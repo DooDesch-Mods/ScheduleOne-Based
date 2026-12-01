@@ -177,6 +177,7 @@ public sealed class Mod : MelonMod
             PeerSnapshots.Clear();
             ContainedErrors.Clear();
             Outlined.Clear();
+            SkippedBuilds.Reset();
             _planRequest = null;
             _lastWorld = _lastAck = Failure = HeldBy = "";
             _snapshotReceived = _saveWarningShown = false;
@@ -268,6 +269,8 @@ public sealed class Mod : MelonMod
             var load = LoadManager.Instance;
             if (load == null || !load.IsGameLoaded) return;
             if (_loadedAt < 0) _loadedAt = Time.unscaledTime;
+            try { SkippedBuilds.Tick(); }
+            catch (Exception error) { Contain("missing part report", error); }
             if (Time.unscaledTime >= _nextBind)
             {
                 _nextBind = Time.unscaledTime + 1f;
@@ -586,6 +589,54 @@ public sealed class Mod : MelonMod
         {
             Warn("Purchase refused: " + error.Message);
             return error.Message;
+        }
+    }
+
+    // A finished build that stands without a part goes back for its price, so it can be ordered again once the other
+    // mod's part is gone. Rights stay bought.
+    internal static string Undo(SiteDefinition site, string upgradeId)
+    {
+        string key = site.Base.Id + "/" + upgradeId;
+        if (Failure.Length > 0) { Warn("Undo of " + key + " refused: " + Failure); return Text.T("Construction paused because the expansion could not be applied."); }
+        if (!NativeBus.IsHost) { Log("Undo of " + key + " refused: only the host undoes a build."); return Text.T("Only the host can undo a build."); }
+        if (SkippedBuilds.Of(site, upgradeId).Count == 0) { Warn("Undo of " + key + " refused: the build stands complete."); return Text.T("This build stands complete."); }
+        var result = Engine.Undo(site.Base.Id, upgradeId);
+        if (!result.Applied) { Warn("Undo of " + key + " refused by the engine: " + result.Reason + "."); return Text.T("This build cannot be undone now."); }
+        Log("Build undone: " + key + ", revision " + result.Revision + "; refunding " + result.Refund + " to " + (result.PayerId.Length > 0 ? result.PayerId : "the host") + ".");
+        string notice = RefundUndo(key, result);
+        SkippedBuilds.Forget(site, upgradeId);
+        Changed();
+        try
+        {
+            if (!Notices.Send("Based", notice, null, 8f, true)) Warn("Undo notice for " + key + " could not be shown.");
+        }
+        catch (Exception error) { Warn("Undo notice could not be shown: " + error.Message); }
+        return notice;
+    }
+
+    // The engine has already taken the build back, so a failed payment is logged with its amount and payer.
+    private static string RefundUndo(string key, UndoResult result)
+    {
+        string price = string.Format(System.Globalization.CultureInfo.InvariantCulture, "${0:N0}", result.Refund);
+        if (result.Refund <= 0) { Log("Undo of " + key + " refunds nothing: no construction price was paid."); return Text.T("Build undone."); }
+        try
+        {
+            if (result.PayerId.Length == 0 || result.PayerId == NativeBus.LocalPlayerId)
+            {
+                float before = S1API.Money.Money.GetCashBalance();
+                S1API.Money.Money.ChangeCashBalance(result.Refund, true, true);
+                Log("Undo refund of " + result.Refund + " for " + key + " paid in cash: " + before + " -> " + S1API.Money.Money.GetCashBalance() + ".");
+                return Text.T("Build undone, {0} refunded in cash.", price);
+            }
+            // Cash lives on the payer's machine; the host reaches another player's money only through the shared balance.
+            S1API.Money.Money.CreateOnlineTransaction("Based refund", result.Refund, 1f, key);
+            Log("Undo refund of " + result.Refund + " for " + key + " paid to the online balance; the payer " + result.PayerId + " is another player.");
+            return Text.T("Build undone, {0} refunded to the bank account.", price);
+        }
+        catch (Exception error)
+        {
+            Error("Undo refund of " + result.Refund + " for " + key + " to " + result.PayerId + " failed; the build is undone and the money is owed: " + error);
+            return Text.T("Build undone, the refund of {0} failed.", price);
         }
     }
 
