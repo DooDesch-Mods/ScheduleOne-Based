@@ -35,6 +35,19 @@ internal static class SkippedBuilds
     private static Part[] Read(string expansionId) =>
         MapExpansionsApi.GetSkippedParts(expansionId).Select(p => new Part(p.Kind, p.PartId, p.Reason, p.Holder)).ToArray();
 
+    // Whether MapExpansions left one part of an expansion out. False on a MapExpansions that does not report skipped parts.
+    internal static bool Skipped(string expansionId, string kind, string partId)
+    {
+        if (!Available) return false;
+        try { return Read(expansionId).Any(p => p.Kind == kind && p.PartId == partId); }
+        catch (Exception error)
+        {
+            if (ReadErrors.Add(expansionId + ":" + error.Message))
+                Mod.Warn("Skipped parts of " + expansionId + " could not be read: " + error);
+            return false;
+        }
+    }
+
     // The parts a finished upgrade stands without, read from every world state it sets.
     internal static IReadOnlyList<Part> Of(SiteDefinition site, string upgradeId)
     {
