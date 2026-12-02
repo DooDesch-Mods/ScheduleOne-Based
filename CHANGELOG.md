@@ -4,6 +4,14 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.3.4] - 2026-12-02
+
+### Fixed
+- Sweatshop and Bungalow: workers keep going into the new area when a bed or rack closes off another way in.
+
+### Changed
+- Needs MapExpansions 1.6.1 or newer.
+
 ## [1.3.3] - 2026-12-01
 
 ### Fixed
