@@ -40,16 +40,31 @@ internal static class MotelCurtains
     private const string OpenClip = "Motel curtain open";
     private const string CloseClip = "Motel curtain close";
 
+    // A scene-wide GameObject.Find costs tens of milliseconds on this map, so the expansion's root is looked up once and
+    // again only while it is missing, at most this often.
+    private const float RootSearchInterval = 5f;
+
     private sealed class Slot
     {
         internal readonly string Name;
         internal readonly string Path;
+        internal readonly string RootName;
+        internal readonly string ChildPath;
+        internal GameObject? Root;
+        internal float NextRootSearch;
         internal InteractableToggleable? Placeholder;
         internal InteractableToggleable? Copy;
         internal int CopyId;
         internal int Index = -1;
 
-        internal Slot(string name, string path) { Name = name; Path = path; }
+        internal Slot(string name, string path)
+        {
+            Name = name;
+            Path = path;
+            int split = path.IndexOf('/');
+            RootName = path.Substring(0, split);
+            ChildPath = path.Substring(split + 1);
+        }
     }
 
     private static readonly Slot[] Slots =
@@ -116,7 +131,7 @@ internal static class MotelCurtains
         foreach (var slot in Slots)
         {
             if (slot.Placeholder == null) continue;
-            var found = GameObject.Find(slot.Path);
+            var found = FindCopy(slot);
             if (found == null)
             {
                 if (slot.Copy != null || slot.CopyId != 0)
@@ -130,6 +145,20 @@ internal static class MotelCurtains
             if (found.GetInstanceID() == slot.CopyId) continue;
             Bind(slot, found);
         }
+    }
+
+    // The slot's copy while it is shown; a copy that a stage hides counts as gone, as with GameObject.Find.
+    private static GameObject? FindCopy(Slot slot)
+    {
+        if (slot.Root == null)
+        {
+            if (Time.unscaledTime < slot.NextRootSearch) return null;
+            slot.NextRootSearch = Time.unscaledTime + RootSearchInterval;
+            slot.Root = GameObject.Find(slot.RootName);
+            if (slot.Root == null) return null;
+        }
+        var child = slot.Root.transform.Find(slot.ChildPath);
+        return child != null && child.gameObject.activeInHierarchy ? child.gameObject : null;
     }
 
     private static void Bind(Slot slot, GameObject found)
