@@ -8,11 +8,15 @@ room's own curtains must still sync at their vanilla index. Prints PASS/FAIL per
 
     pwsh -File Workspace/tools/session/duo.ps1 -Build _wt-Based-<topic>,_wt-MapExpansions-<topic>
     python _wt-Based-<topic>/Tests/motel-curtains-coop.py --host mptest2 --client mptest4
+
+The client joins through `duo.ps1 -Rejoin` by default (the pair must come from duo.ps1 in this session); both slots
+need the same Personnel packs, or the client hangs while spawning.
 """
 import argparse
 import importlib.util
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -64,7 +68,7 @@ def main():
     parser.add_argument("--host", default="mptest2")
     parser.add_argument("--client", default="mptest4")
     parser.add_argument("--timeout", type=int, default=300)
-    parser.add_argument("--join", choices=("locallobby", "browser"), default="browser")
+    parser.add_argument("--join", choices=("duo", "locallobby", "browser"), default="duo")
     parser.add_argument("--joined", action="store_true", help="the client is already in the host's world")
     args = parser.parse_args()
     run = Run(args.host, args.client)
@@ -85,7 +89,16 @@ def main():
     h = wait_state(host, {"canal": "closed", "canal copy": "closed"})
     run.check("host closes the canal curtains before the join", h.get("canal") == "closed" and h.get("canal copy") == "closed", h["line"])
 
-    if not args.joined:
+    if not args.joined and args.join == "duo":
+        # duo.ps1 -Rejoin restarts the client with --join and waits until it stands in the host's world and stays
+        # listed in the host's lobby past Goldberg's peer time-out.
+        duo = os.path.normpath(os.path.join(_here, "..", "..", "Workspace", "tools", "session", "duo.ps1"))
+        p = subprocess.run(["pwsh", "-File", duo, "-Rejoin"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        tail = (p.stdout + p.stderr).strip().splitlines()[-1:] or ["no output"]
+        if not run.check("client joins through duo.ps1 -Rejoin", p.returncode == 0, "exit %d: %s" % (p.returncode, tail[0][-200:])):
+            sys.exit(run.summary())
+        finish_creator(client)
+    elif not args.joined:
         joined = run.join_locallobby(args.timeout) if args.join == "locallobby" else run.join(args.timeout)
         if not joined:
             sys.exit(run.summary())

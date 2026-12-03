@@ -988,6 +988,8 @@ public sealed class Mod : MelonMod
         return desired;
     }
 
+    private const string WorldStateFailure = "applying world state ";
+
     private static bool ApplyWorld()
     {
         var requested = new List<string>();
@@ -997,7 +999,7 @@ public sealed class Mod : MelonMod
         {
             if (!MapExpansionsApi.TrySetWorldState(target.Key, target.Value, out string error))
             {
-                Fail("applying world state " + target.Key + "/" + target.Value, new InvalidOperationException(error));
+                Fail(WorldStateFailure + target.Key + "/" + target.Value, new InvalidOperationException(error));
                 failed = true;
                 continue;
             }
@@ -1015,6 +1017,13 @@ public sealed class Mod : MelonMod
             return false;
         }
         _worldDirty = false;
+        // A state that failed once and now applied leaves nothing broken behind. Keeping the failure would stop a
+        // joining client's sync for good: it never acknowledges the host's snapshot, and the host drops it.
+        if (Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal))
+        {
+            Log("World states applied after an earlier failure; construction sync resumes. Earlier: " + Failure);
+            Failure = "";
+        }
         string desiredStates = string.Join(",", requested);
         if (_lastWorld != desiredStates)
         {

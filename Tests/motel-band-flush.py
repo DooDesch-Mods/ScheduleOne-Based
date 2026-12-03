@@ -107,7 +107,8 @@ def main():
         slabs = sweep(args.slot, axis, plane, other)
         band, band_area = face_of(slabs, lambda p: "Panel." not in p)
         if band is None:
-            print("FAIL  %s-band  - no band triangles within %.1f mm of %.4f" % (fid, SPAN * 1000, plane), flush=True)
+            print("FAIL  %s-band  - no band triangles within %.1f mm of %.4f (is the %s in a stage with walls?)" % (
+                fid, SPAN * 1000, plane, "annex" if part == "annex" else "back room"), flush=True)
             failed += 1
             continue
         for panel in panels:
