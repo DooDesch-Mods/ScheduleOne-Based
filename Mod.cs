@@ -128,10 +128,12 @@ public sealed class Mod : MelonMod
         NativeBus.HostReceived += ReceiveHost;
         NativeBus.ClientReceived += ReceiveClient;
         Tips.Listen();
+        Secrets.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
         foreach (var site in Sites) site.Crew?.Initialize(Log, Warn);
+        Content.MotelRoom.MotelVance.Initialize();
         _initialized = true;
         LoggerInstance.Msg("Based initialized; " + Sites.Count + " site(s) registered with MapExpansions.");
     }
@@ -164,6 +166,14 @@ public sealed class Mod : MelonMod
             ProjectFolder.Reset();
             PlanCopies.Reset();
             Tips.Reset();
+            Secrets.Reset();
+            StoryQuests.Reset();
+            Content.MotelRoom.MotelSecret.Reset();
+            Content.MotelRoom.MotelCellarLights.Reset();
+            Content.MotelRoom.MotelCellarTrash.Reset();
+            Content.MotelRoom.MotelVance.Reset();
+            Content.MotelRoom.MotelVanceCorner.Reset();
+            Content.MotelRoom.MotelJumpscare.Reset();
             Content.StorageUnit.StorageVfx.Reset();
             Content.Bungalow.BungalowVfx.Reset();
             Content.Bungalow.BungalowPlaque.Reset();
@@ -210,6 +220,8 @@ public sealed class Mod : MelonMod
     {
         try { ProjectFolder.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering the project folder failed: " + error); }
+        try { Content.MotelRoom.MotelVanceWares.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's wares failed: " + error); }
     }
 
     // The save state of the last save must not carry over into the next one, with or without the required mods.
@@ -280,6 +292,10 @@ public sealed class Mod : MelonMod
             Payments.Tick();
             try { Tips.Tick(); }
             catch (Exception error) { Contain("tips", error); }
+            try { Secrets.Tick(); }
+            catch (Exception error) { Contain("hidden build actions", error); }
+            try { StoryQuests.Tick(Sites); }
+            catch (Exception error) { Contain("story pages", error); }
             TickClientSync();
             if (_worldDirty) ApplyWorld();
             if (Failure.Length > 0) return;
@@ -311,6 +327,18 @@ public sealed class Mod : MelonMod
             catch (Exception error) { Contain("birthday cake", error); }
             try { Content.MotelRoom.MotelDockSign.Tick(); }
             catch (Exception error) { Contain("motel dock sign", error); }
+            try { Content.MotelRoom.MotelSecret.Tick(); }
+            catch (Exception error) { Contain("motel secret", error); }
+            try { Content.MotelRoom.MotelCellarLights.Tick(); }
+            catch (Exception error) { Contain("motel cellar lights", error); }
+            try { Content.MotelRoom.MotelCellarTrash.Tick(); }
+            catch (Exception error) { Contain("motel cellar trash", error); }
+            try { Content.MotelRoom.MotelVance.Tick(); }
+            catch (Exception error) { Contain("Mr. Vance", error); }
+            try { Content.MotelRoom.MotelVanceCorner.Tick(); }
+            catch (Exception error) { Contain("Mr. Vance's corner", error); }
+            try { Content.MotelRoom.MotelJumpscare.Tick(); }
+            catch (Exception error) { Contain("cellar scare", error); }
         }
         catch (Exception error) { Contain("runtime update", error); }
     }
@@ -577,6 +605,13 @@ public sealed class Mod : MelonMod
         var site = Sites.FirstOrDefault(s => s.Base.Id == command.BaseId);
         if (site == null) return "unknown-base";
         if (!Owns(site)) return Text.T(site.BuyFirst);
+        // A story's payment is open only while its story waits for it.
+        var story = site.Stories.FirstOrDefault(s => s.Payment?.PermitId == command.UpgradeId);
+        if (story != null && Engine.GetUpgrade(site.Base.Id, story.UpgradeId).StoryStep != story.Payment!.OpenAt)
+        {
+            Log("Payment " + command.UpgradeId + " refused: the story of " + story.UpgradeId + " is not at step " + story.Payment.OpenAt + ".");
+            return Text.T("This payment is not due.");
+        }
         // Only a build with marked walls needs them free; the Sweatshop's dock stands outside the room.
         if (command.Kind != PurchaseKind.Construction) return null;
         var items = BlockingItems(site, command.UpgradeId);
@@ -640,7 +675,11 @@ public sealed class Mod : MelonMod
     }
 
     internal static string ActiveUpgradeId(SiteDefinition site) =>
-        site.ActiveUpgradeId(id => Engine.GetUpgrade(site.Base.Id, id).Stage);
+        site.ActiveUpgradeId(id => Engine.GetUpgrade(site.Base.Id, id).Stage, id => Shown(site, id));
+
+    // False for a hidden build nobody has found yet: no folder, no plan, no journal shows it.
+    internal static bool Shown(SiteDefinition site, string upgradeId) =>
+        site.Shown(upgradeId, id => Engine.GetUpgrade(site.Base.Id, id).Discovered);
 
     internal static string Purchase(SiteDefinition site, string upgradeId, PurchaseKind kind)
     {
@@ -834,7 +873,12 @@ public sealed class Mod : MelonMod
         RequestPlan(site);
     }
 
-    internal static void DebugAdvance() => AdvanceCycle(Engine.ExportState().LastSleepCycle + 1);
+    // Stands in for a sleep: the next construction cycle and the same morning as after a real sleep.
+    internal static void DebugAdvance()
+    {
+        AdvanceCycle(Engine.ExportState().LastSleepCycle + 1);
+        Morning();
+    }
 
     // A jump to another construction state starts over, so one bad state does not need a restart of the game.
     internal static void DebugClearFailure()
@@ -879,6 +923,14 @@ public sealed class Mod : MelonMod
         if (Failure.Length > 0) { Warn("Sleep ended; construction unchanged because of an earlier failure: " + Failure); return; }
         try { AdvanceCycle((long)VariableDatabase.Instance.GetValue<float>("Sleep_Count")); }
         catch (Exception error) { Fail("sleep transition", error); }
+        Morning();
+    }
+
+    // Host, after the night's construction cycle.
+    private static void Morning()
+    {
+        try { Content.MotelRoom.MotelVance.SleepEnded(); }
+        catch (Exception error) { Error("Mr. Vance's trade could not open after the sleep: " + error); }
     }
 
     private static void AdvanceCycle(long cycle)
@@ -895,7 +947,10 @@ public sealed class Mod : MelonMod
         SetHeld("");
         var before = Engine.ExportState();
         var finishedBefore = Finished();
-        DelayForRain(cycle);
+        // The night's weather is read once and serves both the rain delay and the hidden builds.
+        bool rained = NightRain.Take(out string source);
+        var waiting = Secrets.WaitingTonight();
+        DelayForRain(cycle, rained, source);
         var result = Engine.AdvanceSleep(cycle);
         if (!result.Applied) { Log("Sleep skipped: " + result.Reason); return; }
         _worldDirty = true;
@@ -904,7 +959,9 @@ public sealed class Mod : MelonMod
             Engine.RestoreState(before);
             return;
         }
+        var texts = Secrets.RecordMissed(cycle, waiting, rained, source);
         Changed();
+        foreach (var text in texts) text();
         Log("Construction sleep cycle " + cycle + " applied; revision " + Engine.Revision + ".");
         // A stage that finished in this sleep leaves the crew's trash behind, once, on the host.
         foreach (var (site, upgradeId) in Finished().Except(finishedBefore))
@@ -916,9 +973,8 @@ public sealed class Mod : MelonMod
 
     // Rain on a night spent without a roof costs a running build one night, once per build. The delay is recorded
     // before AdvanceSleep, which then leaves that build where it is and moves the others on.
-    private static void DelayForRain(long cycle)
+    private static void DelayForRain(long cycle, bool rained, string source)
     {
-        bool rained = NightRain.Take(out string source);
         foreach (var site in Sites)
         {
             string? upgradeId = Constructing(site);
