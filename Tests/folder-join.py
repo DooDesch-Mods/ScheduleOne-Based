@@ -3,13 +3,20 @@ Co-op join check for the project folder item (Based Runtime/ProjectFolder.cs). A
 object whose spawn data carries the item; a joining client reads that item while the host's world arrives. The client
 must have the item registered by then, or the read throws and the join hangs on "synching".
 
-Needs two running slots from `duo.ps1 -Build <Based worktree>`: the host in a loaded save, the client in the menu,
-both with a Debug build of Based. The host hangs a folder on the wall nearest to its player through
-`baseddiag folder wall`, then the client joins: by default it is restarted with LocalLobby's `--join`, which reads the
-lobby id duo.ps1 shared; `--join browser` clicks Join in the vanilla lobby list instead. Then the client log is read.
-Prints PASS or FAIL per check.
+Needs a co-op lease of TWO slots, started with `duo.ps1 -Build <Based worktree>` (or `session.ps1 -Coop`): the host slot
+(--host, or --slot, default mptest) in a loaded save, the client slot (--client, default mptest2) in the menu, both with a
+Debug build of Based. A single-slot run cannot start it, and nothing here acquires or releases a lease.
 
-    python _wt-Based-folderjoin/Tests/folder-join.py --host mptest --client mptest2 [--join browser] [--no-hang]
+--site names the Based site whose folder is hung (`motelroom` for the motel). With --build-motel the host first builds
+the motel's three upgrades (annex, back room, dock complete), so the joining client has to dress the whole built site
+along with the folder.
+
+The host hangs a folder on the wall nearest to its player through `baseddiag site=<site> folder wall`, then the client
+joins: by default it is restarted with LocalLobby's `--join`, which reads the lobby id duo.ps1 shared; `--join browser`
+clicks Join in the vanilla lobby list instead. Then the client log is read. Prints one PASS or FAIL line per check and
+exits 0 only when all pass.
+
+    python -I Tests/folder-join.py --host mptest --client mptest2 --site motelroom [--build-motel] [--join browser] [--no-hang]
 """
 import argparse
 import hashlib
@@ -40,6 +47,9 @@ JOIN_START = r"Joining as client to:"
 # join the registry stays quiet and FishNet writes its parse error only to Unity's Player.log, so the decisive check is
 # that the client dresses the folder at all: a dropped spawn packet leaves the folder, and more, missing.
 MISSING = r"based_project_folder' not found in registry|CreateInstanceAndRead|ReadItemInstance"
+# The motel's upgrades, built on the host in this order before the client joins.
+MOTEL_PHASES = ("annex:complete", "backroom:complete", "dock:complete")
+PHASE_DONE = r"construction moved to|baseddiag: .*(not|no |unknown)|Exception|baseddiag [a-z]+ usage: "
 
 
 class Log:
@@ -75,24 +85,35 @@ class Log:
 
 
 class Run:
-    def __init__(self, host, client):
+    def __init__(self, host, client, site=""):
         for stream in (sys.stdout, sys.stderr):
             stream.reconfigure(encoding="utf-8", errors="replace")
         self.host, self.client = Game(host), Game(client)
+        self.site = site
         self.results = []
 
     def check(self, name, ok, detail=""):
         verdict = "PASS" if ok else "FAIL"
         self.results.append((name, verdict, detail))
-        print("%s  %s%s" % (verdict, name, ("  - " + str(detail)) if detail else ""), flush=True)
+        print("%s %s%s" % (verdict, name, (": " + str(detail)) if detail else ""), flush=True)
         return ok
 
     def summary(self):
         failed = [r for r in self.results if r[1] != "PASS"]
-        print("\n===== %d PASS, %d FAIL" % (len(self.results) - len(failed), len(failed)))
-        for name, verdict, detail in failed:
-            print("%s  %s  - %s" % (verdict, name, detail))
+        print("%s folder-join: %d checks, %d failed" % ("FAIL" if failed else "PASS", len(self.results), len(failed)), flush=True)
         return 1 if failed else 0
+
+    def build_motel(self):
+        """Builds the motel's annex, back room and dock on the host, each waiting for the phase change."""
+        built = True
+        for phase in MOTEL_PHASES:
+            log = Log(self.host)
+            self.host.call("run_console_command", {"command": "baseddiag site=motelroom phase " + phase, "capture": False})
+            line = log.wait(PHASE_DONE, 60)
+            built = self.check("host builds motel %s" % phase, bool(line and "construction moved to" in line),
+                               line or "no answer in 60 s") and built
+            time.sleep(8)
+        return built
 
     # Different Personnel packs give the peers different NPC prefab lists; the host's spawn packet then fails on the
     # client, the join hangs, and the folder looks missing although the folder has nothing to do with it.
@@ -122,7 +143,8 @@ class Run:
 
     def hang_on_host(self):
         log = Log(self.host)
-        self.host.call("run_console_command", {"command": "baseddiag folder wall", "capture": False})
+        site = "site=%s " % self.site if self.site else ""
+        self.host.call("run_console_command", {"command": "baseddiag %sfolder wall" % site, "capture": False})
         line = log.wait(r"baseddiag: folder hung on the|baseddiag.*(Exception|failed)", 10)
         self.check("host hangs a folder on a wall", bool(line and "folder hung on the" in line), line or "no answer in 10 s")
         dressed = log.wait(HUNG, 5)
@@ -213,15 +235,19 @@ class Run:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default="mptest")
-    parser.add_argument("--client", default="mptest2")
+    parser.add_argument("--host", "--slot", dest="host", default="mptest", help="the host slot of the co-op lease (--slot is an alias)")
+    parser.add_argument("--client", default="mptest2", help="the client slot of the same co-op lease")
+    parser.add_argument("--site", default="", help="Based site whose folder is hung, for example motelroom; default the first site")
+    parser.add_argument("--build-motel", action="store_true", help="build the motel's annex, back room and dock on the host first")
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--join", choices=("locallobby", "browser"), default="locallobby",
                         help="locallobby restarts the client with --join; browser clicks Join in the vanilla lobby list")
     parser.add_argument("--no-hang", action="store_true", help="the host already has a folder on a wall")
     args = parser.parse_args()
-    run = Run(args.host, args.client)
+    run = Run(args.host, args.client, args.site)
     if not run.same_packs():
+        sys.exit(run.summary())
+    if args.build_motel and not run.build_motel():
         sys.exit(run.summary())
     if not args.no_hang:
         run.hang_on_host()

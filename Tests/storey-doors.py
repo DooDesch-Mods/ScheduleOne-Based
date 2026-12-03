@@ -60,7 +60,8 @@ def state(slot, door, timeout=8):
 
 
 def shot(slot, name, eye, target):
-    _, out = s1("--slot", slot, "cam", "shot", "--eye", *map(str, eye), "--target", *map(str, target), "--hud", "hide", "--settle", "20")
+    _, out = s1("--slot", slot, "cam", "shot", "--eye", *map(str, eye), "--target", *map(str, target), "--hud", "hide", "--settle", "20",
+                "--sight", "off")
     m = re.search(r'"path":\s*"([^"]+)"', out)
     if not m:
         print("INFO shot %s failed: %s" % (name, out.strip()[-200:]), flush=True)
@@ -79,7 +80,9 @@ def main():
     run(a.slot, "baseddiag site=bungalow phase complete")
     for stage in ("storey-walls", "storey-roof", "complete"):
         out = run(a.slot, "baseddiag site=bungalow phase %s storey" % stage)
-        check("phase %s" % stage, "ray.bungalow-storey" in out and "failed" not in out, out.strip()[-200:])
+        # Only Based's own reply counts; MapExpansions' nav warnings for the bake also contain "failed".
+        check("phase %s" % stage, "ray.bungalow-storey" in out and not re.search(r"baseddiag:[^\n]*failed", out),
+              out.strip()[-200:])
         time.sleep(3)
         for door in DOORS:
             label = "%s %s" % (stage, door[1].lower())

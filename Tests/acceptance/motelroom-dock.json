@@ -1,0 +1,87 @@
+{
+  "name": "Motel Room loading dock",
+  "spawn": [-60.5, 0.1, 76.5],
+  "time": 1200,
+  "enter": {
+    "command": "baseddiag site=motelroom phase dock:{stage}",
+    "until": "construction moved to|baseddiag: .*(not|no |unknown)|Exception|baseddiag [a-z]+ usage: ",
+    "ok": "construction moved to",
+    "settle": 8
+  },
+  "include": [{"file": "base-template.json", "vars": {
+    "site": "motelroom",
+    "propertyCode": "motelroom",
+    "siteRect": [-66, 78, -55, 89],
+    "groundedUnder": "based_motel_",
+    "groundedPath": "based_motel_dock",
+    "groundedSkip": "MapExpansions\\.(Panel|Block)\\.|Copies/(Step|Colliders)(/|$)|Outline$|MapExpansions (patch MapExpansions )?state cut",
+    "zfightFilter": "based_motel",
+    "zfightAt": "-60.4 0.5 83.5 6",
+    "gridAllow": [
+      {"box": [-68.91, 82.14, -67.87, 83.68], "parts": ["MotelRoom/InteriorColliders/Cube'", "InteriorColliders/Cube (3)'", "end-wall-east"], "reason": "vanilla grid notch in the room (rows 6-8, cols 10-11): the floor runs on past it"},
+      {"box": [-67.91, 86.39, -67.87, 86.43], "parts": ["MotelRoom/Colliders/Cube (1)'"], "reason": "vanilla grid corner at the front wall"},
+      {"box": [-69.91, 81.64, -68.37, 81.68], "parts": ["MotelRoom/InteriorColliders/Cube'", "gap-threshold-collision"], "reason": "the room's floor runs on through the breakthrough into the annex"},
+      {"box": [-69.91, 80.92, -68.37, 80.96], "parts": ["Copies/InteriorColliders/Cube'", "gap-threshold-collision"], "reason": "the annex floor runs on through the breakthrough into the room"},
+      {"box": [-74.41, 82.14, -73.87, 84.18], "parts": ["back-wall-sill", "gap-threshold-collision", "boards-collision"], "reason": "the floor runs on through the back room's doorway; its 34 cm wall holds no tile"},
+      {"box": [-74.41, 81.64, -74.37, 86.68], "parts": ["wall-east", "back-wall-south", "back-wall-north"], "maxOff": 17.0, "reason": "the vanilla wall's face at x -74.24 lies 15 cm off the room's 0.5 m grid, which the back room's grid continues"}
+    ],
+    "materialsPath": "based_motel_dock",
+    "materialsIgnore": "Shadow caster($|/)|Pallet Prop \\(2\\)/pallet/Topboards/Cube$|turning-circle-dock/Outline$|Colliders/Motel Roof collider$",
+    "unbuiltPath": "based_motel_dock",
+    "dayChangeBefore": ["baseddiag site=motelroom phase dock:ordered"],
+    "dayChangePhase": "dock:complete",
+    "dayChangeState": "based_motel_dock"
+  }}],
+  "progress": {"kind": "renderer", "rect": [-66, 78, -55, 89], "path": "based_motel_dock"},
+  "logscan": {"allow": ["logscan-allow.txt"], "boot": ["(?i)trampoline", "(?s)Exception.*\\bBased\\b"]},
+  "shots": {
+    "time": 1200,
+    "box": [-62.1, 0.0, 80.3, -58.6, 1.6, 87.4],
+    "floors": [],
+    "omit": {"corner-se-0.15": "a planter bush stands on that corner at eye height; corner-se-1.40 shows the corner",
+             "under-s": "the south edge lies 1.5 m from Donna's office north wall (Office collider z max 78.82, box z 80.3): the eye 2.5 m out stands inside the office; south-gap looks from the gap"},
+    "sightIgnore": ["Capsule", "mixamorig:"],
+    "extra": [
+      {"name": "approach", "eye": [-60.5, 1.7, 93.0], "target": [-60.5, 0.3, 84.2]},
+      {"name": "from-room-step", "eye": [-65.6, 1.7, 82.85], "target": [-60.5, 0.3, 84.2]},
+      {"name": "dock-close", "eye": [-62.6, 1.5, 80.4], "target": [-60.5, 0.0, 83.5]},
+      {"name": "south-gap", "eye": [-60.35, 1.7, 79.2], "target": [-60.35, 0.3, 82.0]},
+      {"name": "sign", "eye": [-60.6, 1.7, 83.5], "target": [-60.65, 2.0, 78.83], "stages": ["complete"]}
+    ]
+  },
+  "stages": [
+    {"id": "ordered", "shots": true, "checks": [
+      {"id": "bay-cleared", "item": "Rampe frei", "type": "console",
+       "command": "baseddiag site=motelroom dock vacate -60.5 84.25 4.5 -46 62 0",
+       "until": "dock vacate: [0-9]+ vehicle", "expect": "dock vacate: [0-9]+ vehicle"},
+      {"id": "foreman-only", "item": "Bauleiter", "type": "console", "time": 1200,
+       "command": "baseddiag site=motelroom workers", "until": "motel workers diagnostics",
+       "expect": "active=(\\d+)", "op": ">=", "value": 1, "retry": 45},
+      {"id": "no-default-material", "item": "Material", "type": "materials", "site": "motelroom",
+       "find": {"kind": "renderer", "path": "based_motel", "rect": [-66, 78, -55, 89], "limit": 2000},
+       "ignore": "Shadow caster($|/)|Pallet Prop \\(2\\)/pallet/Topboards/Cube$|turning-circle-dock/Outline$|Colliders/Motel Roof collider$",
+       "texture": true, "maxWait": 60000}
+    ]},
+    {"id": "complete", "shots": true, "checks": [
+      {"id": "bay-cleared", "item": "Rampe frei", "type": "console",
+       "command": "baseddiag site=motelroom dock vacate -60.5 84.25 4.5 -46 62 0",
+       "until": "dock vacate: [0-9]+ vehicle", "expect": "dock vacate: [0-9]+ vehicle"},
+      {"id": "bay-free", "item": "Rampe frei", "type": "console",
+       "command": "baseddiag site=motelroom dock inspect motelroom", "until": "dock inspect motelroom\\[0\\]",
+       "expect": "dock inspect motelroom\\[0\\] .*occupied=False", "retry": 15},
+      {"id": "dock-registered", "item": "Rampe", "type": "console",
+       "command": "baseddiag site=motelroom dock inspect motelroom", "until": "dock marking motelroom|dock inspect property=motelroom owned=\\w+ count=0",
+       "expect": "dock marking motelroom\\[0\\] .*active=True"},
+      {"id": "sign", "item": "Schild", "type": "console",
+       "command": "baseddiag site=motelroom dock inspect motelroom", "until": "dock sign motelroom",
+       "expect": "dock sign motelroom\\[0\\] dock sign at .* text 'LOADING DOCK'", "retry": 5},
+      {"id": "delivery-destination", "item": "Lieferziel", "type": "console",
+       "command": "baseddiag site=motelroom dock destinations", "until": "dock destinations",
+       "expect": "dock destinations shop=.*motelroom"},
+      {"id": "bollards", "item": "Poller", "type": "count",
+       "find": {"kind": "renderer", "path": "based_motel_dock", "rect": [-62.6, 80.2, -58.4, 80.95]}, "min": 2},
+      {"id": "delivery", "item": "Lieferung an die Rampe", "type": "script", "timeout": 1500,
+       "run": ["{python}", "-I", "{spec_dir}/../motel-delivery.py", "--slot", "{slot}"]}
+    ]}
+  ]
+}

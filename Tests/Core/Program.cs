@@ -45,7 +45,8 @@ var checks = new (string Name, Action Run)[]
     ("the rain delay survives save/load and reaches clients", RainDelaySaved),
     ("rain delay is host only and ignores processed or invalid cycles", RainDelayGuards),
     ("a rainy slot counts only once fully in place inside the night", RainWindowSlots),
-    ("a saved item on an old grid moves onto the new grid with its tile shifted, other items stay as saved", GridMoves)
+    ("a saved item on an old grid moves onto the new grid with its tile shifted, other items stay as saved", GridMoves),
+    ("the order day shows its own world state; a permit or an empty id is rejected", OrderDayWorldState)
 };
 int failed = 0;
 foreach (var check in checks)
@@ -184,6 +185,23 @@ static void PermitDefinitions()
         Permit(100, 0, none, new[] { new UpgradeEffect("world-state", "t", "s") })
     })
         Throws<DefinitionException>(() => Engine(new BaseDefinition("fixture", "isolated-property", new[] { bad })));
+}
+static void OrderDayWorldState()
+{
+    var phases = new[] { new ConstructionPhase("a", 1, "s1"), new ConstructionPhase("b", 2, "s2") };
+    var effects = new[] { new UpgradeEffect("world-state", "x", "complete") };
+    UpgradeDefinition Build(string? orderDay) => new("u", 100, 200, 3, Array.Empty<string>(), phases, effects, OrderDayWorldState: orderDay);
+    var felling = Build("felling");
+    Equal("felling", felling.ConstructionWorldState(null));
+    Equal("s1", felling.ConstructionWorldState("a"));
+    Equal("s2", felling.ConstructionWorldState("b"));
+    Equal("", felling.ConstructionWorldState("missing"));
+    Equal("", Build(null).ConstructionWorldState(null));
+    Engine(new BaseDefinition("fixture", "isolated-property", new[] { felling }));
+    Throws<DefinitionException>(() => Engine(new BaseDefinition("fixture", "isolated-property", new[] { Build("") })));
+    var permit = new UpgradeDefinition("permit", 100, 0, 0, Array.Empty<string>(), Array.Empty<ConstructionPhase>(),
+        Array.Empty<UpgradeEffect>(), OrderDayWorldState: "felling");
+    Throws<DefinitionException>(() => Engine(new BaseDefinition("fixture", "isolated-property", new[] { permit })));
 }
 static void FourMornings()
 {
