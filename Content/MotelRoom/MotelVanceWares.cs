@@ -56,7 +56,8 @@ internal static class MotelVanceWares
         var built = Il2CppScheduleOne.Registry.GetItem(id)?.TryCast<NativeStorable>()
             ?? throw new InvalidOperationException("the clone is missing from the registry after its build");
         // S1API's WithStationItem keeps its copy under an active root, where the copy's drag constraints run without a
-        // station and throw every physics step. The cursed copy under the inactive holder serves as the template instead.
+        // station and throw every physics step (ifBars/S1API#433). The cursed copy under the inactive holder serves as the
+        // template instead, until S1API keeps its cache inactive.
         if (original.StationItem != null)
         {
             var station = CursedCopy(original.StationItem.gameObject, id + "-station", look, ref cursed, ref parts)
