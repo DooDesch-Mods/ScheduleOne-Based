@@ -1,0 +1,262 @@
+using Based.Core;
+using Based.Runtime;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Based.Content.MotelRoom;
+
+// The lair's props as models from the Secret D bundle (group "corner", Art/SecretD/corner). Each part returns false when
+// its model is missing, and the primitive builder of that part runs instead. Places and sizes are the primitives' own.
+internal static partial class MotelVanceCorner
+{
+    private const string Group = "corner";
+    // The dug walls (MotelCellarLiner) stand up to 7.5 cm in front of the cellar's west and north faces.
+    private const float WestWallFront = -73.80f, NorthWallFront = 86.32f;
+    private static int _models;
+    private static bool _photoLogged;
+
+    // Fronts are modelled facing Blender -Y, which arrives as the object's +Z; these props face the room, so -Z. The wall
+    // spoon's bowl lies on Blender +Y: turned the same way, the bowl goes into the wall along its placed forward.
+    private static readonly HashSet<string> FacingRoom = new() { "crt_tv", "shelf", "jar", "polaroid", "spoon" };
+
+    private static GameObject? Model(string name, Transform root, Vector3 pos, Quaternion rot, Vector3? scale = null, bool shadow = true)
+    {
+        if (FacingRoom.Contains(name)) rot *= Quaternion.Euler(0f, 180f, 0f);
+        var go = SecretDAssets.Spawn(Group, name, root, pos, rot, scale);
+        if (go == null) return null;
+        Prepare(go, shadow);
+        return go;
+    }
+
+    private static GameObject? ModelPart(GameObject placed, string main, string part, bool shadow = false)
+    {
+        var go = SecretDAssets.Part(placed, Group, main, part);
+        if (go == null) return null;
+        Prepare(go, shadow);
+        return go;
+    }
+
+    // Props get no colliders of their own (the boxes below stand in where the player could walk into one).
+    private static void Prepare(GameObject go, bool shadow)
+    {
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+        _props++;
+        _models++;
+    }
+
+    private static void BoxCollider(Transform root, string name, Vector3 centre, Vector3 size)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(root, false);
+        go.transform.position = centre;
+        go.AddComponent<BoxCollider>().size = size;
+    }
+
+    private static bool ModelMattress(Transform root)
+    {
+        if (Model("mattress", root, new Vector3(-73.4f, Floor, 84.825f), Quaternion.identity) == null) return false;
+        BoxCollider(root, "MattressCollider", new Vector3(-73.4f, Floor + .09f, 84.825f), new Vector3(.9f, .18f, 1.85f));
+        return true;
+    }
+
+    private static bool ModelBuckets(Transform root)
+    {
+        var open = Model("bucket_open", root, new Vector3(-73.6f, Floor, 86.15f), Quaternion.Euler(0f, 20f, 0f));
+        var lid = Model("bucket_lid", root, new Vector3(-73.25f, Floor, 86.15f), Quaternion.Euler(0f, -35f, 0f));
+        if (open == null || lid == null)
+        {
+            if (open != null) Object.Destroy(open);
+            if (lid != null) Object.Destroy(lid);
+            return false;
+        }
+        if (ModelPart(open, "bucket_open", "bucket_sludge") == null) Mod.Warn("Motel Vance corner: the open bucket has no sludge model.");
+        float[] xs = { -73.6f, -73.25f };
+        int[] flyCount = { 6, 5 };
+        for (int i = 0; i < xs.Length; i++)
+            for (int f = 0; f < flyCount[i]; f++)
+            {
+                var centre = new Vector3(xs[i], Floor + .47f + Rf(-.03f, .05f), 86.15f);
+                var fly = Model("fly", root, centre, Quaternion.Euler(0f, Rf(0f, 360f), 0f), shadow: false);
+                if (fly == null)
+                {
+                    Mod.Warn("Motel Vance corner: no fly model; the buckets have no flies.");
+                    return true;
+                }
+                Flies.Add(new Fly { Body = fly.transform, Centre = centre, Phase = Rf(0f, 6.28f), Speed = Rf(3f, 7f), Radius = Rf(.05f, .14f) });
+            }
+        return true;
+    }
+
+    private static bool ModelShelf(Transform root)
+    {
+        if (Model("shelf", root, new Vector3(-70f, Floor, 86.25f), Quaternion.identity) == null) return false;
+        BoxCollider(root, "ShelfCollider", new Vector3(-70f, -1.675f, 86.25f), new Vector3(1.4f, 1.45f, .3f));
+
+        float[] tops = { -1.985f, -1.535f, -1.085f };
+        int year = 1995;
+        Material? labelBase = null, glassLook = null;
+        for (int b = 0; b < tops.Length; b++)
+            for (int j = 0; j < 10; j++, year++)
+            {
+                var at = new Vector3(-70.6f + j * .133f + Rf(-.004f, .004f), tops[b], 86.17f + Rf(-.012f, .012f));
+                var jar = Model("jar", root, at, Quaternion.Euler(0f, Rf(-8f, 8f), 0f), shadow: false);
+                if (jar == null) return true;
+                ModelPart(jar, "jar", "jar_lid");
+                var label = ModelPart(jar, "jar", "jar_label");
+                var labelRenderer = label != null ? label.GetComponentInChildren<Renderer>() : null;
+                if (labelRenderer != null)
+                {
+                    labelBase ??= labelRenderer.sharedMaterial;
+                    labelRenderer.sharedMaterial = LabelCell(labelBase, year);
+                }
+                for (int k = 0; k < 3; k++)
+                {
+                    var tooth = Model(k % 2 == 0 ? "tooth_molar" : "tooth_incisor", root,
+                        at + new Vector3(Rf(-.014f, .014f), .009f + k * .004f, Rf(-.014f, .014f)),
+                        Quaternion.Euler(Rf(0f, 90f), Rf(0f, 180f), Rf(0f, 90f)), Vector3.one * .8f, shadow: false);
+                    if (tooth == null) break;
+                }
+                glassLook ??= JarGlass(jar.GetComponentInChildren<MeshRenderer>());
+                var glass = jar.GetComponentInChildren<MeshRenderer>();
+                if (glass != null && glassLook != null)
+                {
+                    glass.sharedMaterial = glassLook;
+                    glass.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+        return true;
+    }
+
+    // Dirty see-through glass on the game's Lit shader, so the teeth inside and the year label read from the room.
+    private static Material? JarGlass(Renderer? renderer)
+    {
+        if (renderer == null || renderer.sharedMaterial == null)
+        {
+            Mod.Warn("Motel Vance corner: the jar model has no glass renderer; the jars stay opaque.");
+            return null;
+        }
+        var m = new Material(renderer.sharedMaterial) { name = "Based_VanceJarGlass" };
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", 0f);
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_ZWrite", 0f);
+        m.SetFloat("_Smoothness", .7f);
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.DisableKeyword("_ALPHATEST_ON");
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        var tint = m.GetColor("_BaseColor");
+        m.SetColor("_BaseColor", new Color(tint.r * .8f, tint.g * .85f, tint.b * .7f, .38f));
+        Assets.Add(m);
+        Mod.Log("Motel Vance corner: jars are see-through glass.");
+        return m;
+    }
+
+    // One cell of the label atlas: 6 columns by 5 rows, 1995 top left, row by row (the bundle's table says so).
+    private static Material LabelCell(Material atlas, int year)
+    {
+        var table = SecretDAssets.Entry(atlas.name.Replace("Based_SecretD_", ""), "atlas");
+        int cols = table?["cols"] != null ? (int)table["cols"]! : 6, rows = table?["rows"] != null ? (int)table["rows"]! : 5;
+        int first = table?["first"] != null ? (int)table["first"]! : 1995;
+        int cell = Mathf.Clamp(year - first, 0, cols * rows - 1);
+        var m = new Material(atlas) { name = "Based_VanceJarLabel" + year };
+        if (m.GetTexture("_BaseMap") == null)
+        {
+            var sheet = SecretDAssets.Texture("jar_labels");
+            if (sheet != null) m.SetTexture("_BaseMap", sheet);
+            else Mod.Warn("Motel Vance corner: the jar label atlas is missing; labels show their base colour.");
+        }
+        m.SetTextureScale("_BaseMap", new Vector2(1f / cols, 1f / rows));
+        m.SetTextureOffset("_BaseMap", new Vector2((cell % cols) / (float)cols, 1f - (cell / cols + 1) / (float)rows));
+        Assets.Add(m);
+        return m;
+    }
+
+    private static bool ModelRats(Transform root)
+    {
+        const int count = 7;
+        for (int i = 0; i < count; i++)
+        {
+            float s = .6f + i * .08f;
+            var at = new Vector3(-71.9f + i * (1f / (count - 1)), Floor, 85.75f - .13f * s);
+            if (Model("rat_skeleton", root, at, Quaternion.Euler(0f, Rf(-6f, 6f), 0f), Vector3.one * s, shadow: false) == null) return i > 0;
+        }
+        return true;
+    }
+
+    private static bool ModelSpoons(Transform root)
+    {
+        // Stuck into the north wall up to the handle, right of the tally: the bowl is in the clay, the handle stands out
+        // and a little up.
+        var stuck = MotelCellarLiner.Surface(new Vector3(-71.25f, -.85f, 85.6f), Vector3.forward, out var onWall)
+            ? onWall + Vector3.back * .11f
+            : new Vector3(-71.25f, -.85f, NorthWallFront - .11f);
+        var wall = Model("spoon", root, stuck, Quaternion.LookRotation(new Vector3(0f, -.18f, 1f)));
+        if (wall == null) return false;
+        var baseAt = new Vector3(-72.7f, Floor + .004f, 83.6f);
+        Vector2[] offsets = { new(-.2f, 0f), new(.15f, .1f), new(-.05f, -.15f), new(.25f, -.05f) };
+        foreach (var o in offsets)
+            Model("spoon_bent", root, baseAt + new Vector3(o.x, 0f, o.y), Quaternion.Euler(0f, Rf(0f, 360f), 0f), shadow: false);
+        Vector3[] foilAt = { new(-72.75f, Floor + .002f, 83.5f), new(-72.5f, Floor + .002f, 83.72f), new(-72.95f, Floor + .002f, 83.68f) };
+        foreach (var at in foilAt) Model("foil", root, at, Quaternion.Euler(0f, Rf(0f, 360f), 0f), shadow: false);
+        return true;
+    }
+
+    // The frame model replaces the primitive frame; the photo is put on the model's photo window.
+    private static bool ModelPolaroid(Transform pol, Texture2D photo, float scale)
+    {
+        var frame = Model("polaroid", pol, pol.position, pol.rotation, Vector3.one * scale, shadow: false);
+        if (frame == null) return false;
+        var window = ModelPart(frame, "polaroid", "polaroid_photo");
+        var renderer = window != null ? window.GetComponentInChildren<Renderer>() : null;
+        if (renderer == null)
+        {
+            Mod.Warn("Motel Vance corner: the polaroid model has no photo window; the photo goes on a quad.");
+            return false;
+        }
+        var m = new Material(renderer.sharedMaterial) { name = "Based_VancePhoto_" + photo.name };
+        m.SetTexture("_BaseMap", photo);
+        m.SetColor("_BaseColor", Color.white);
+        Assets.Add(m);
+        renderer.sharedMaterial = m;
+        if (!_photoLogged)
+        {
+            // Which way the window's lit side points, against the room side of the frame: a window lit from behind reads black.
+            _photoLogged = true;
+            var mesh = window!.GetComponentInChildren<MeshFilter>()?.sharedMesh;
+            var normal = mesh != null && mesh.normals.Length > 0 ? renderer.transform.TransformDirection(mesh.normals[0]).normalized : Vector3.zero;
+            var room = -pol.forward;
+            Mod.Log("Motel Vance corner: polaroid photo window normal " + normal.ToString("F2") + ", room side " + room.ToString("F2")
+                + ", dot " + Vector3.Dot(normal, room).ToString("F2") + ", window " + (renderer.bounds.center - pol.position).ToString("F3")
+                + " from the frame, photo " + photo.width + "x" + photo.height + ", base map " + (m.GetTexture("_BaseMap")?.name ?? "none") + ".");
+        }
+        return true;
+    }
+
+    // The TV body and its screen; the static and the cursed inset go on the model's screen.
+    private static bool ModelTv(Transform tv, Material screenMat, Material windowMat, out Vector3 screenCentre)
+    {
+        screenCentre = Vector3.zero;
+        var body = Model("crt_tv", tv, TvAt, Quaternion.identity);
+        if (body == null) return false;
+        var screen = ModelPart(body, "crt_tv", "crt_screen");
+        var renderer = screen != null ? screen.GetComponentInChildren<Renderer>() : null;
+        if (renderer == null)
+        {
+            Mod.Warn("Motel Vance corner: the TV model has no screen; it stays dark.");
+            return true;
+        }
+        renderer.sharedMaterial = screenMat;
+        var bounds = renderer.bounds;
+        screenCentre = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z);
+        var window = Face("TvFalseWindow", tv, screenCentre + new Vector3(0f, 0f, -.004f), new Vector2(.14f, .11f), windowMat);
+        Curse(window.GetComponent<MeshRenderer>(), CursedLook.FalseWindow);
+        BoxCollider(tv, "TvCollider", TvAt + new Vector3(0f, .225f, 0f), new Vector3(.5f, .45f, .45f));
+        return true;
+    }
+}

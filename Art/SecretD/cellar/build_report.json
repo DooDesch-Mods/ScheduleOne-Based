@@ -1,0 +1,231 @@
+{
+  "wall_b": {
+    "faces_facing_away": 0,
+    "tris": 11922,
+    "verts": 6356,
+    "minY": -0.05649999901652336,
+    "maxY": 0.0,
+    "x_range": [
+      0.0,
+      5.679999828338623
+    ],
+    "z_range": [
+      0.0,
+      2.819999933242798
+    ],
+    "border_verts": 308,
+    "border_all_Y0": true,
+    "within_relief": true,
+    "max_allowed": 0.06,
+    "seed": 2317,
+    "material": "cellar_earth",
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "grid": {
+      "grid_verts": 4928,
+      "grid_tris": 9546,
+      "spacing": 0.051000000000000024,
+      "cols": 111,
+      "rows": 43,
+      "max_relief": 0.06
+    }
+  },
+  "wall_e": {
+    "faces_facing_away": 0,
+    "tris": 11878,
+    "verts": 6315,
+    "minY": -0.05649999901652336,
+    "maxY": 0.0,
+    "x_range": [
+      0.0,
+      4.75
+    ],
+    "z_range": [
+      0.0,
+      2.819999933242798
+    ],
+    "border_verts": 300,
+    "border_all_Y0": true,
+    "within_relief": true,
+    "max_allowed": 0.06,
+    "seed": 5923,
+    "material": "cellar_earth",
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "grid": {
+      "grid_verts": 4992,
+      "grid_tris": 9682,
+      "spacing": 0.04600000000000002,
+      "cols": 103,
+      "rows": 47,
+      "max_relief": 0.06
+    }
+  },
+  "wall_f": {
+    "faces_facing_away": 0,
+    "tris": 11748,
+    "verts": 6257,
+    "minY": -0.0560000017285347,
+    "maxY": 0.0,
+    "x_range": [
+      0.0,
+      3.950000047683716
+    ],
+    "z_range": [
+      0.0,
+      2.819999933242798
+    ],
+    "border_verts": 286,
+    "border_all_Y0": true,
+    "within_relief": true,
+    "max_allowed": 0.06,
+    "seed": 6781,
+    "material": "cellar_earth",
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "grid": {
+      "grid_verts": 4836,
+      "grid_tris": 9384,
+      "spacing": 0.04300000000000002,
+      "cols": 92,
+      "rows": 51,
+      "max_relief": 0.06
+    }
+  },
+  "floor_b": {
+    "faces_facing_away": 0,
+    "tris": 5824,
+    "verts": 3061,
+    "minY": -0.023000000044703484,
+    "maxY": 0.0,
+    "x_range": [
+      0.0,
+      5.679999828338623
+    ],
+    "z_range": [
+      0.0,
+      4.75
+    ],
+    "border_verts": 206,
+    "border_all_Y0": true,
+    "within_relief": true,
+    "max_allowed": 0.025,
+    "seed": 8219,
+    "material": "cellar_floor",
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "grid": {
+      "grid_verts": 2736,
+      "grid_tris": 5264,
+      "spacing": 0.101,
+      "cols": 56,
+      "rows": 47,
+      "max_relief": 0.025
+    }
+  },
+  "room_a": {
+    "tris": 29792,
+    "verts": 15228,
+    "bbox_min": [
+      0.04600000008940697,
+      0.01600000075995922,
+      0.01600000075995922
+    ],
+    "bbox_max": [
+      5.648413181304932,
+      4.693999767303467,
+      2.7598037719726562
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "material": "cellar_earth",
+    "min_inset_per_face": {
+      "west": 0.04600000008940697,
+      "east": 0.031586647033691406,
+      "south": 0.01600000075995922,
+      "north": 0.046000003814697266,
+      "floor": 0.01600000075995922,
+      "ceiling": 0.0601961612701416
+    },
+    "ceiling_z_range": [
+      2.7598037719726562,
+      2.160799980163574
+    ]
+  },
+  "room_a_roots": {
+    "tris": 1512,
+    "verts": 810,
+    "bbox_min": [
+      0.9018580317497253,
+      0.8709672093391418,
+      2.1024622917175293
+    ],
+    "bbox_max": [
+      4.974642276763916,
+      3.9215197563171387,
+      2.5737850666046143
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "material": "cellar_earth"
+  },
+  "room_a_marker_ne": {
+    "tris": 12,
+    "verts": 8,
+    "bbox_min": [
+      5.675000190734863,
+      4.735000133514404,
+      2.815000057220459
+    ],
+    "bbox_max": [
+      5.684999942779541,
+      4.744999885559082,
+      2.825000047683716
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "material": "cellar_earth"
+  },
+  "wall_tally": {
+    "tris": 3936,
+    "verts": 2058,
+    "bbox_min": [
+      0.5799999833106995,
+      4.568473815917969,
+      0.20000000298023224
+    ],
+    "bbox_max": [
+      2.2799999713897705,
+      4.691999912261963,
+      2.200000047683716
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "material": "cellar_tally",
+    "strokes": 1500
+  }
+}

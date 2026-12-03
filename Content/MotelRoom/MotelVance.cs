@@ -57,7 +57,7 @@ internal static class MotelVance
     private static float _nextScan, _nextDrift, _standSince;
     private static int _lastLine = -1, _missedWarps, _dialogueStep = -1;
     private static Light? _lamp;
-    private static float _lampBase = 1.6f, _nextFlicker;
+    private static float _lampBase = 4f, _nextFlicker;
     private static readonly List<(Transform Fly, float Phase, float Radius, float Height)> Flies = new();
     private static readonly HashSet<string> Warned = new();
 
@@ -157,11 +157,13 @@ internal static class MotelVance
         {
             if (_shown || _placed) Mod.Log("Mr. Vance leaves sight: the cellar is not finished.");
             SetShown(false);
+            MotelVanceModel.Keep(false);
             _placed = false;
             return;
         }
         if (InstanceFinder.IsServer) Place();
         SetShown(true);
+        MotelVanceModel.Keep(true);
         Posture();
         Animate();
     }
@@ -225,6 +227,7 @@ internal static class MotelVance
             _hooked = true;
         }
         RefreshDialogue();
+        MotelVanceModel.Attach(native);
         BuildLamp();
         BuildFlies();
         Mod.Log("Mr. Vance attached (" + npc.ID + "); host=" + InstanceFinder.IsServer + ", supplier root=" + npc.Supplier.IsSupplier + ".");
@@ -314,10 +317,15 @@ internal static class MotelVance
         {
             _standing = stand;
             _standSince = Time.time;
-            if (avatar.Animation != null) avatar.Animation.SetCrouched(!stand);
-            else WarnOnce("anim", "Mr. Vance has no avatar animation; he cannot kneel.");
+            // His own model kneels and stands with its clips and hands over to the animator once he is up.
+            MotelVanceModel.SetStanding(stand, eye);
+            if (!MotelVanceModel.Active)
+            {
+                if (avatar.Animation != null) avatar.Animation.SetCrouched(!stand);
+                else WarnOnce("anim", "Mr. Vance has no avatar animation; he cannot kneel.");
+            }
         }
-        else if (!stand && avatar.Animation != null && Time.frameCount % 30 == 0) avatar.Animation.SetCrouched(true);
+        else if (!stand && !MotelVanceModel.Active && avatar.Animation != null && Time.frameCount % 30 == 0) avatar.Animation.SetCrouched(true);
         if (stand && avatar.LookController != null)
             avatar.LookController.OverrideLookTarget(eye, 100, Time.time - _standSince > HeadFirst);
     }
@@ -337,6 +345,12 @@ internal static class MotelVance
         lamp.transform.position = head.position + root.forward * .11f + root.up * .1f;
         lamp.transform.rotation = Quaternion.LookRotation(root.forward + Vector3.down * .25f);
         lamp.transform.SetParent(head, true);
+        if (MotelVanceModel.HasLamp)
+        {
+            // His model wears the lamp; only the light is added.
+            AddLampLight(lamp, head);
+            return;
+        }
         var housing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         housing.name = "Housing";
         Object.Destroy(housing.GetComponent<Collider>());
@@ -364,14 +378,20 @@ internal static class MotelVance
             bright.SetColor("_BaseColor", new Color(1f, .86f, .45f) * 2f);
             glass.GetComponent<MeshRenderer>().sharedMaterial = bright;
         }
+        AddLampLight(lamp, head);
+    }
+
+    private static void AddLampLight(GameObject lamp, Transform head)
+    {
         _lamp = lamp.AddComponent<Light>();
         _lamp.type = LightType.Spot;
         _lamp.color = new Color(1f, .85f, .45f);
-        _lamp.range = 7f;
-        _lamp.spotAngle = 55f;
+        _lamp.range = 9f;
+        _lamp.spotAngle = 70f;
+        _lamp.innerSpotAngle = 30f;
         _lamp.intensity = _lampBase;
         _lamp.shadows = LightShadows.Soft;
-        Mod.Log("Mr. Vance's head lamp built on " + head.name + ".");
+        Mod.Log("Mr. Vance's head lamp built on " + head.name + (MotelVanceModel.HasLamp ? " (the model's lamp)" : " (primitive lamp)") + ".");
     }
 
     // Small black flies circle his head and chest. Meshes, since the game's IL2CPP build has no particle systems.
@@ -389,6 +409,15 @@ internal static class MotelVance
         var root = new GameObject("Based_VanceFlies");
         for (int i = 0; i < 9; i++)
         {
+            // The corner's fly model when the bundle has it, else a squashed sphere.
+            var model = SecretDAssets.Spawn("corner", "fly", root.transform, Vector3.zero, Quaternion.identity);
+            if (model != null)
+            {
+                model.name = "Fly-" + i;
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Flies.Add((model.transform, i * 2.399f, .25f + (i % 3) * .1f, .9f + (i % 4) * .22f));
+                continue;
+            }
             var fly = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             fly.name = "Fly-" + i;
             Object.Destroy(fly.GetComponent<Collider>());
@@ -536,6 +565,7 @@ internal static class MotelVance
         _hooked = false;
         _waresReported = false;
         _lamp = null;
+        MotelVanceModel.Reset();
         Colliders.Clear();
         foreach (var (fly, _, _, _) in Flies) if (fly != null) Object.Destroy(fly.parent != null ? fly.parent.gameObject : fly.gameObject);
         Flies.Clear();

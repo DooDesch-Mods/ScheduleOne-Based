@@ -193,15 +193,24 @@ def main():
     print("info %s" % (m.group(0) if m else "no schedule switch-off logged"), flush=True)
     run.check("head lamp and flies", "lamp=True, flies=9" in text, text)
     run.check("supplier root", "supplier=True" in text, text)
-    m = re.search(r"vance corner: built=True, active=True, props=(\d+), cursed=(\d+)/(\d+), polaroidRender=(\w+)", text)
+    m = re.search(r"vance corner: built=True, active=True, props=(\d+), models=(\d+), cursed=(\d+)/(\d+), polaroidRender=(\w+)", text)
     run.check("corner built", m is not None and int(m.group(1)) > 20, text)
-    run.check("corner cursed looks", m is not None and m.group(2) == m.group(3) and int(m.group(3)) > 0, text)
-    run.check("newest polaroid shows the room", m is not None and m.group(4) == "ok", text)
+    run.check("corner props are models", m is not None and int(m.group(2)) > 20, text)
+    run.check("corner cursed looks", m is not None and m.group(3) == m.group(4) and int(m.group(4)) > 0, text)
+    run.check("newest polaroid shows the room", m is not None and m.group(5) == "ok", text)
+    run.check("dug cellar walls with the tally", re.search(r"cellar liner: built, (\d+)/\1 panels, tally ok", text) is not None, text)
+    model = re.search(r"vance model: on: (\d+) meshes \(([^)]*)\)[^\r\n]*clips ([^\r\n]*?), skeleton residual ([\d.]+) m", text)
+    run.check("Vance wears his own model", model is not None and "vance_body" in model.group(2), text)
+    run.check("his clips loaded", model is not None and "kneel_scratch" in model.group(3) and "stand_up" in model.group(3), text)
+    run.check("his model fits the skeleton", model is not None and float(model.group(4)) < .05, model.group(0) if model else text)
+    run.check("the model wears the head lamp", "(the model's lamp)" in run.since((run.g.log_path(), 0)), "no model lamp line")
 
     text = run.lines("baseddiag %s secret wares" % SITE, r"vance wares|Exception")
     # The command's lines come back from the bridge and from the log, so each ware shows up twice.
-    mixing = {m.group(1) for m in re.finditer(r"(based_\w+) \([^)]*\): cursed \w+ on (\d+)/\2 parts, mixes", text)}
+    mixing = {m.group(1) for m in re.finditer(r"(based_\w+) \([^)]*\): cursed \w+ on (\d+)/\2 parts, (?:own|vanilla) icon, mixes", text)}
     run.check("three wares mix", len(mixing) == 3, text)
+    icons = {m.group(1) for m in re.finditer(r"(based_\w+) \([^)]*\): [^;]*own icon", text)}
+    run.check("three wares have their own icon", len(icons) == 3, text)
 
     # Posture: kneeling far off, standing within four metres.
     run.tp(-70.6, -1.4, 77.0)
@@ -209,9 +218,12 @@ def main():
     run.check("kneels while nobody is near", ok, text)
     # His posture takes the camera for the player's eye: the kneeling shot stays beyond his four metres.
     run.shot("vance-kneel", (-70.0, -1.2, 82.2), (-72.55, -1.9, 85.95))
+    run.check("cellar ambient turned down with the camera inside", "Motel cellar: ambient light at 12% while the camera is in the cellar" in run.since((run.g.log_path(), 0)), "no ambient line")
+    mark = run.mark()
     run.tp(-71.6, -1.4, 84.2)
     ok, text = run.wait_vance(r"standing=True", 10)
     run.check("stands when the player is near", ok, text)
+    run.check("his stand-up clip plays", bool(run.wait_line(mark, r"Mr\. Vance's model: StandUp", 5)), run.since(mark)[-300:])
     time.sleep(1.5)
     # He turns his head, then his body towards the camera; the shot waits for both.
     run.shot("vance-stand-face", (-72.3, -0.9, 84.9), (-72.55, -1.0, 85.95), settle=150)
@@ -252,6 +264,8 @@ def main():
     run.tp(-73.45, -1.4, 79.0)
     line = run.wait_line(mark, r"Cellar scare played for [^\r\n]*", 8)
     run.check("scare at the foot of the stair", bool(line) and "apparition True, shake True, sound True" in line, line or run.since(mark)[-300:])
+    face = re.search(r"Cellar scare: his face at ([\d.]+) m in front of the camera \(own model\)", run.since(mark))
+    run.check("scare shows his own face close up", face is not None and float(face.group(1)) < .6, run.since(mark)[-300:])
     recorded = run.wait_line(mark, r"One-time event of [^\r\n]*recorded for [^\r\n]*", 10)
     run.check("host records the scare", bool(recorded), run.since(mark)[-300:])
     run.tp(-70.6, -1.4, 77.0)
@@ -267,6 +281,9 @@ def main():
     run.shot("corner-mattress-polaroids", (-71.6, -1.2, 84.6), (-73.88, -1.5, 84.8))
     run.shot("corner-rats", (-71.4, -1.7, 84.9), (-71.4, -2.4, 85.75))
     run.shot("corner-wall", (-72.0, -1.0, 83.4), (-72.4, -1.2, 86.4))
+    run.shot("cellar-room-west", (-68.8, -1.0, 83.6), (-73.88, -1.5, 83.6))
+    run.shot("cellar-annex-south", (-70.8, -1.0, 80.2), (-70.8, -1.7, 75.95))
+    run.shot("vance-close", (-72.55, -1.1, 85.1), (-72.55, -1.7, 85.95))
     run.tp(-73.0, -1.4, 80.0)
     s1 = os.path.join(ROOT, "Workspace", "tools", "bridge", "s1.py")
     p = subprocess.run([sys.executable, s1, "--slot", run.g.slot, "where"], capture_output=True, text=True, encoding="utf-8", errors="replace")

@@ -1032,6 +1032,9 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             case "vance":
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVance.Describe() + ".");
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceCorner.Describe() + ".");
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelCellarLiner.Describe());
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceModel.Describe());
+                Mod.Log("baseddiag: " + Based.Runtime.SecretDAssets.Describe());
                 break;
             case "supplier":
                 Content.MotelRoom.MotelVance.UnlockSupplier("debug command");

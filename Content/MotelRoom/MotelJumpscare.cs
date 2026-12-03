@@ -15,7 +15,7 @@ namespace Based.Content.MotelRoom;
 internal static class MotelJumpscare
 {
     private static readonly Vector3 Foot = new(-73.45f, MotelCellar.CellarFloor, 79.0f);
-    private const float Reach = 1.0f, Show = .35f;
+    private const float Reach = 1.0f, Show = .35f, FaceDistance = .45f, FaceDrop = .04f;
     private const string BakedPrefix = "Based_VanceBaked_";
 
     private static bool _doneHere;
@@ -64,8 +64,15 @@ internal static class MotelJumpscare
         Mod.Log("Cellar scare played for " + NativeBus.LocalPlayerId + (record ? "" : " (replay)") + ": apparition " + shown + ", shake " + shaken + ", sound " + heard + ".");
     }
 
-    // A frozen copy of Mr. Vance's body, baked from his skinned meshes, stands between the player and the wall.
+    // A frozen copy of Mr. Vance, standing, baked from his drawn parts: his face fills the view a hand's breadth away.
     private static bool ShowApparition(float seconds)
+    {
+        bool shown = false;
+        MotelVanceModel.WithStandingPose(() => shown = BuildApparition(seconds));
+        return shown;
+    }
+
+    private static bool BuildApparition(float seconds)
     {
         HideApparition();
         var native = MotelVance.Native;
@@ -158,6 +165,31 @@ internal static class MotelJumpscare
         var flat = Vector3.ProjectOnPlane(camera.forward, Vector3.up);
         if (flat.sqrMagnitude < .01f) flat = camera.up;
         flat.Normalize();
+        var facing = Quaternion.LookRotation(-flat);
+        var head = MotelVanceModel.Head ?? native.Avatar.GetComponentInChildren<Animator>(true)?.GetBoneTransform(HumanBodyBones.Head);
+        if (head != null)
+        {
+            // His head right in front of the player's eyes, a little below them; the rest of him hangs below the view.
+            var headInRoot = root.transform.InverseTransformPoint(head.position);
+            var face = camera.position + flat * FaceDistance + Vector3.down * FaceDrop;
+            root.transform.SetPositionAndRotation(face - facing * headInRoot, facing);
+            // The stair foot is dark: his face is lit from below by a pale, sickly glow, or it is only a black shape. A pale
+            // light keeps the skin grey-green and the milky eye white instead of washing the face yellow.
+            var glow = new GameObject("FaceGlow");
+            glow.transform.SetParent(root.transform, false);
+            glow.transform.position = face - flat * .25f + Vector3.down * .3f;
+            var light = glow.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(.78f, .86f, .8f);
+            light.range = 1.4f;
+            light.intensity = 2.4f;
+            light.shadows = LightShadows.None;
+            _apparition = root;
+            _hideAt = Time.time + seconds;
+            Mod.Log("Cellar scare: his face at " + FaceDistance.ToString("0.00") + " m in front of the camera (" + (MotelVanceModel.Active ? "own model" : "vanilla look") + ").");
+            return true;
+        }
+        Mod.Warn("Cellar scare: no head bone; the apparition stands on the floor a metre away instead of face to face.");
         var feet = camera.position + flat * 1.0f;
         // He stands on the floor in front of the player; the player's transform sits about a metre above it.
         if (Physics.Raycast(feet + Vector3.up * .5f, Vector3.down, out var ground, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
@@ -167,7 +199,7 @@ internal static class MotelJumpscare
             feet.y = camera.position.y - 1.6f;
             Mod.Warn("Cellar scare: no floor under the apparition's spot " + feet + "; it stands 1.6 m under the camera.");
         }
-        root.transform.SetPositionAndRotation(feet, Quaternion.LookRotation(-flat));
+        root.transform.SetPositionAndRotation(feet, facing);
         _apparition = root;
         _hideAt = Time.time + seconds;
         return true;

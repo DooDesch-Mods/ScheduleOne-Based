@@ -173,6 +173,7 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelCellarTrash.Reset();
             Content.MotelRoom.MotelVance.Reset();
             Content.MotelRoom.MotelVanceCorner.Reset();
+            Content.MotelRoom.MotelCellarLiner.Reset();
             Content.MotelRoom.MotelJumpscare.Reset();
             Content.StorageUnit.StorageVfx.Reset();
             Content.Bungalow.BungalowVfx.Reset();
@@ -264,6 +265,20 @@ public sealed class Mod : MelonMod
 #endif
     }
 
+    // Mr. Vance's own clips go on his bones after the animator ran.
+    public override void OnLateUpdate()
+    {
+        if (MissingMods.Any || !_initialized || !_main) return;
+        LateFrame();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void LateFrame()
+    {
+        Timed("Based.VanceModel", "Mr. Vance's model", Content.MotelRoom.MotelVanceModel.LateTick);
+        Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Frame()
     {
@@ -322,6 +337,7 @@ public sealed class Mod : MelonMod
             Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
             Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);
             Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
+            Timed("Based.CellarLiner", "the dug cellar walls", Content.MotelRoom.MotelCellarLiner.Tick);
             Timed("Based.VanceCorner", "Mr. Vance's corner", Content.MotelRoom.MotelVanceCorner.Tick);
             Timed("Based.CellarScare", "cellar scare", Content.MotelRoom.MotelJumpscare.Tick);
         }

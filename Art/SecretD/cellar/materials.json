@@ -1,0 +1,30 @@
+{
+  "cellar_earth": {
+    "smoothness": 0.12,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_floor": {
+    "smoothness": 0.18,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_tally": {
+    "smoothness": 0.08,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ],
+    "cutout": 0.5
+  }
+}

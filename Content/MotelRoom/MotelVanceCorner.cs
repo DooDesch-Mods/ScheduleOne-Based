@@ -10,7 +10,7 @@ namespace Based.Content.MotelRoom;
 // polaroids of people asleep. Everything is built at runtime from primitives and procedural textures, in world
 // coordinates under one root at the origin. The space around Vance (-72.55, -2.4, 85.95) stays free and everything
 // inside the walking area stays below y -2.05. Every peer builds it from its own snapshot.
-internal static class MotelVanceCorner
+internal static partial class MotelVanceCorner
 {
     private const string Name = "Based_MotelVanceCorner";
     private const float CheckInterval = 1f;
@@ -46,7 +46,8 @@ internal static class MotelVanceCorner
     private static string _polaroid = "n/a";
     private static string _tvLook = "n/a";
 
-    private static readonly Vector3 TvAt = new(-71.25f, Floor, 86.165f);
+    // 4 mm above the floor: on the dug shell's uneven floor a corner of the base would otherwise lie in its plane.
+    private static readonly Vector3 TvAt = new(-71.25f, Floor + .004f, 86.165f);
     private static Texture2D? _tvTex;
     private static Color32[]? _tvPixels;
     private static Light? _tvLight;
@@ -96,7 +97,7 @@ internal static class MotelVanceCorner
 
     /// <summary>One line for the debug console: built, active, props, cursed looks applied and the polaroid render.</summary>
     internal static string Describe() =>
-        "vance corner: built=" + (_root != null) + ", active=" + _active + ", props=" + _props + ", cursed=" + _cursedOk + "/" +
+        "vance corner: built=" + (_root != null) + ", active=" + _active + ", props=" + _props + ", models=" + _models + ", cursed=" + _cursedOk + "/" +
         _cursedTotal + ", polaroidRender=" + _polaroid + ", tvLook=" + _tvLook + (_buildFailed ? ", BUILD FAILED" : "") +
         (_animateBroken ? ", ANIMATION STOPPED" : "");
 
@@ -107,6 +108,7 @@ internal static class MotelVanceCorner
         Assets.Clear();
         Flies.Clear();
         _props = 0;
+        _models = 0;
         _cursedOk = 0;
         _cursedTotal = 0;
         _polaroid = "n/a";
@@ -131,16 +133,19 @@ internal static class MotelVanceCorner
         _rng = new System.Random(1337);
         var root = new GameObject(Name);
         var t = root.transform;
-        Guard("mattress", () => BuildMattress(t));
-        Guard("buckets and flies", () => BuildBuckets(t));
-        Guard("north wall marks", () => BuildNorthWall(t));
-        Guard("CRT TV", () => BuildTv(t));
-        Guard("shelf and jars", () => BuildShelf(t));
-        Guard("rat skeletons", () => BuildRats(t));
-        Guard("spoons and foil", () => BuildSpoons(t));
-        Guard("polaroids", () => BuildPolaroids(t));
-        Mod.Log("Motel Vance corner built: " + _props + " props, cursed looks " + _cursedOk + "/" + _cursedTotal + ", polaroid render " +
-                _polaroid + ".");
+        MotelCellarLiner.Ensure();
+        bool models = SecretDAssets.Available;
+        Guard("mattress", () => { if (!models || !ModelMattress(t)) BuildMattress(t); });
+        Guard("buckets and flies", () => { if (!models || !ModelBuckets(t)) BuildBuckets(t); });
+        // With the dug walls the scratches are part of the north wall (MotelCellarLiner); the flat panel would float.
+        Guard("north wall marks", () => { if (!MotelCellarLiner.HasTally) BuildNorthWall(t); });
+        Guard("CRT TV", () => BuildTv(t, models));
+        Guard("shelf and jars", () => { if (!models || !ModelShelf(t)) BuildShelf(t); });
+        Guard("rat skeletons", () => { if (!models || !ModelRats(t)) BuildRats(t); });
+        Guard("spoons and foil", () => { if (!models || !ModelSpoons(t)) BuildSpoons(t); });
+        Guard("polaroids", () => BuildPolaroids(t, models));
+        Mod.Log("Motel Vance corner built: " + _props + " props (" + _models + " models), cursed looks " + _cursedOk + "/" + _cursedTotal
+                + ", polaroid render " + _polaroid + ".");
         return root;
     }
 
@@ -213,20 +218,14 @@ internal static class MotelVanceCorner
         Face("TallyWall", root, new Vector3(-72.45f, -1.2f, 86.396f), new Vector2(1.7f, 2f), mat);
     }
 
-    private static void BuildTv(Transform root)
+    private static void BuildTv(Transform root, bool models)
     {
         var tv = new GameObject("CrtTv");
         tv.transform.SetParent(root, false);
         tv.transform.position = TvAt;
         _props++;
 
-        var shell = Lit("Based_VanceTvShell", new Color(.6f, .56f, .46f), .3f);
-        var dark = Lit("Based_VanceTvDark", new Color(.03f, .03f, .03f), .5f);
-        var body = Prim(PrimitiveType.Cube, "TvBody", tv.transform, TvAt + new Vector3(0f, .225f, 0f), new Vector3(.5f, .45f, .45f), shell,
-            collider: true, shadow: true);
-        _ = body;
-
-        // Screen: 64x48 static texture on an unlit quad, refreshed every TvStaticStep in Animate.
+        // Screen: 64x48 static texture on an unlit surface, refreshed every TvStaticStep in Animate.
         _tvPixels = new Color32[64 * 48];
         _tvTex = new Texture2D(64, 48, TextureFormat.RGBA32, false) { name = "Based_VanceTvStatic", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
         Assets.Add(_tvTex);
@@ -235,24 +234,32 @@ internal static class MotelVanceCorner
         screenMat.SetColor("_BaseColor", Color.white);
         screenMat.SetTexture("_BaseMap", _tvTex);
         Assets.Add(screenMat);
+        // The cursed window sits on a smaller quad in front of the static, so the static still shows around it.
+        var windowMat = Lit("Based_VanceTvWindow", Color.white, .4f, NightWindowTexture());
 
         float fz = 85.94f;
         float cx = -71.31f, cy = Floor + .235f;
-        Face("TvBezel", tv.transform, new Vector3(cx, cy, fz - .003f), new Vector2(.36f, .3f), dark);
-        var screen = Face("TvScreen", tv.transform, new Vector3(cx, cy, fz - .006f), new Vector2(.31f, .24f), screenMat);
-
-        // The cursed window sits on a smaller quad 1 mm in front of the static, so the static still shows around it.
-        var windowMat = Lit("Based_VanceTvWindow", Color.white, .4f, NightWindowTexture());
-        var window = Face("TvFalseWindow", tv.transform, new Vector3(cx, cy, fz - .009f), new Vector2(.14f, .11f), windowMat);
-        Curse(window.GetComponent<MeshRenderer>(), CursedLook.FalseWindow);
+        if (models && ModelTv(tv.transform, screenMat, windowMat, out var modelScreen))
+        {
+            if (modelScreen != Vector3.zero) { cx = modelScreen.x; cy = modelScreen.y; fz = modelScreen.z; }
+        }
+        else
+        {
+            var shell = Lit("Based_VanceTvShell", new Color(.6f, .56f, .46f), .3f);
+            var dark = Lit("Based_VanceTvDark", new Color(.03f, .03f, .03f), .5f);
+            Prim(PrimitiveType.Cube, "TvBody", tv.transform, TvAt + new Vector3(0f, .225f, 0f), new Vector3(.5f, .45f, .45f), shell,
+                collider: true, shadow: true);
+            Face("TvBezel", tv.transform, new Vector3(cx, cy, fz - .003f), new Vector2(.36f, .3f), dark);
+            Face("TvScreen", tv.transform, new Vector3(cx, cy, fz - .006f), new Vector2(.31f, .24f), screenMat);
+            var window = Face("TvFalseWindow", tv.transform, new Vector3(cx, cy, fz - .009f), new Vector2(.14f, .11f), windowMat);
+            Curse(window.GetComponent<MeshRenderer>(), CursedLook.FalseWindow);
+            // Knobs on the right of the bezel.
+            for (int k = 0; k < 2; k++)
+                Prim(PrimitiveType.Cylinder, "TvKnob" + k, tv.transform, new Vector3(-71.065f, Floor + .3f - k * .08f, fz - .004f),
+                    new Vector3(.032f, .008f, .032f), dark, rot: Quaternion.Euler(90f, 0f, 0f));
+        }
         _tvLook = "FalseWindow inset over static";
         Mod.Log("Motel Vance corner: the TV keeps its static; FalseWindow is applied to a 14x11 cm inset quad in front of it.");
-        _ = screen;
-
-        // Knobs on the right of the bezel.
-        for (int k = 0; k < 2; k++)
-            Prim(PrimitiveType.Cylinder, "TvKnob" + k, tv.transform, new Vector3(-71.065f, Floor + .3f - k * .08f, fz - .004f),
-                new Vector3(.032f, .008f, .032f), dark, rot: Quaternion.Euler(90f, 0f, 0f));
 
         var lightGo = new GameObject("TvLight");
         lightGo.transform.SetParent(tv.transform, false);
@@ -260,8 +267,8 @@ internal static class MotelVanceCorner
         _tvLight = lightGo.AddComponent<Light>();
         _tvLight.type = LightType.Point;
         _tvLight.color = new Color(.72f, .84f, 1f);
-        _tvLight.range = 1.5f;
-        _tvLight.intensity = .3f;
+        _tvLight.range = 2.6f;
+        _tvLight.intensity = .5f;
         _tvLight.shadows = LightShadows.None;
 
         var hiss = MakeHiss();
@@ -410,10 +417,11 @@ internal static class MotelVanceCorner
         }
     }
 
-    private static void BuildPolaroids(Transform root)
+    private static void BuildPolaroids(Transform root, bool models)
     {
         var frameMat = Lit("Based_VanceFrame", new Color(.86f, .84f, .76f), .3f);
-        const float wallX = -73.877f;
+        // In front of the dug wall when it stands; on the bare concrete face otherwise.
+        float wallX = MotelCellarLiner.Built ? WestWallFront : -73.877f;
         for (int i = 0; i < 8; i++)
         {
             bool newest = i == 7;
@@ -424,7 +432,10 @@ internal static class MotelVanceCorner
 
             var pol = new GameObject("Polaroid" + i);
             pol.transform.SetParent(root, false);
-            pol.transform.position = new Vector3(wallX, y, z);
+            // On the dug shell the wall is uneven: each photo goes where the wall actually is.
+            pol.transform.position = MotelCellarLiner.Surface(new Vector3(-72.6f, y, z), Vector3.left, out var onWall)
+                ? onWall + Vector3.right * .006f
+                : new Vector3(wallX, y, z);
             pol.transform.rotation = Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(0f, 0f, roll);
             _props++;
 
@@ -448,6 +459,7 @@ internal static class MotelVanceCorner
             {
                 photo = SleeperPhoto(i);
             }
+            if (models && ModelPolaroid(pol.transform, photo, scale)) continue;
             var photoMat = Lit("Based_VancePhoto" + i, Color.white, .35f, photo);
             Face("PolaroidFrame", pol.transform, Vector3.zero, new Vector2(.088f, .107f) * scale, frameMat, local: true);
             Face("PolaroidPhoto", pol.transform, new Vector3(0f, .007f * scale, -.004f), new Vector2(.075f, .075f) * scale, photoMat, local: true);
@@ -516,7 +528,7 @@ internal static class MotelVanceCorner
         _tvSeed = s;
         _tvTex.SetPixels32(px);
         _tvTex.Apply(false);
-        if (_tvLight != null) _tvLight.intensity = .3f * (.6f + .8f * (((s >> 8) & 255u) / 255f));
+        if (_tvLight != null) _tvLight.intensity = .5f * (.6f + .8f * (((s >> 8) & 255u) / 255f));
     }
 
     // ---------------------------------------------------------------- helpers
@@ -727,12 +739,14 @@ internal static class MotelVanceCorner
         for (int y = 0; y < S; y++)
         for (int x = 0; x < S; x++)
         {
-            float l = .06f + .1f * Fbm(x * .05f, y * .05f, 10 + index) + .05f * (y / (float)S);
+            // Sheets and pillow catch the flash too; the room behind falls off with the vignette.
+            float l = .22f + .14f * Fbm(x * .05f, y * .05f, 10 + index) + .05f * (y / (float)S);
             float rx = x - cx, ry = y - cy;
             float lx = rx * ca + ry * sa, ly = -rx * sa + ry * ca;
             float body = 1f - Mathf.SmoothStep(.6f, 1f, Mathf.Sqrt(lx * lx / (22f * 22f) + ly * ly / (9f * 9f)));
             float hx = lx + 21f, head = 1f - Mathf.SmoothStep(.6f, 1f, Mathf.Sqrt(hx * hx / (7f * 7f) + ly * ly / (7f * 7f)));
-            lum[y * S + x] = l + .24f * Mathf.Max(body, head);
+            // Taken with the flash: the sleeper is bright, the room behind falls off to black.
+            lum[y * S + x] = l + .5f * Mathf.Max(body, head);
         }
         Blur(lum, S, S, 2);
         return NightPhoto("Based_VancePhoto" + index, lum, S, S);

@@ -55,6 +55,8 @@ internal static class MotelVanceWares
         builder.Build();
         var built = Il2CppScheduleOne.Registry.GetItem(id)?.TryCast<NativeStorable>()
             ?? throw new InvalidOperationException("the clone is missing from the registry after its build");
+        var icon = Icon(id);
+        if (icon != null) built.Icon = icon;
         // S1API's WithStationItem keeps its copy under an active root, where the copy's drag constraints run without a
         // station and throw every physics step (ifBars/S1API#433). The cursed copy under the inactive holder serves as the
         // template instead, until S1API keeps its cache inactive.
@@ -72,7 +74,33 @@ internal static class MotelVanceWares
             if (equippable != null) built.Equippable = equippable;
             else Mod.Warn("Mr. Vance's ware " + id + ": the copied hand model of " + source + " has no Equippable; it keeps the plain one.");
         }
-        return "cursed " + look + " on " + cursed + "/" + parts + " parts";
+        return "cursed " + look + " on " + cursed + "/" + parts + " parts, " + (icon != null ? "own icon" : "vanilla icon");
+    }
+
+    // The ware's own cursed icon (Assets/wares/<id>.png); without it the clone keeps the vanilla icon.
+    private static Sprite? Icon(string id)
+    {
+        string resource = "Based.Assets.wares." + id + ".png";
+        using var stream = typeof(MotelVanceWares).Assembly.GetManifestResourceStream(resource);
+        if (stream == null)
+        {
+            Mod.Warn("Mr. Vance's ware " + id + ": icon resource " + resource + " is missing; it keeps the vanilla icon.");
+            return null;
+        }
+        using var buffer = new System.IO.MemoryStream();
+        stream.CopyTo(buffer);
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "Based_" + id + "_icon", filterMode = FilterMode.Bilinear };
+        if (!ImageConversion.LoadImage(texture, (Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte>)buffer.ToArray(), false))
+        {
+            Mod.Warn("Mr. Vance's ware " + id + ": icon " + resource + " did not decode; it keeps the vanilla icon.");
+            Object.Destroy(texture);
+            return null;
+        }
+        texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(.5f, .5f), 100f);
+        sprite.name = "Based_" + id + "_icon";
+        sprite.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        return sprite;
     }
 
     // A copy of a vanilla prefab under a hidden, inactive holder: the game instantiates it like the original, and the

@@ -1,4 +1,5 @@
 using Based.Core;
+using Il2CppScheduleOne.DevUtilities;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -14,10 +15,18 @@ internal static class MotelCellarLights
 
     private static readonly (string Id, Vector3 At, float Range, float Intensity)[] Bulbs =
     {
-        ("annex", new Vector3(-71.0f, -.1f, 78.2f), 5.5f, 1.4f),
-        ("room", new Vector3(-71.0f, -.1f, 84.2f), 5.5f, 1.1f),
-        ("stair", new Vector3(-73.4f, -.6f, 81.15f), 3.2f, .6f)
+        ("annex", new Vector3(-71.0f, -.1f, 78.2f), 4f, .6f),
+        // Over his corner, so the mattress and the polaroids on the west wall sit in its pool.
+        ("room", new Vector3(-72.5f, -.45f, 84.7f), 2.8f, .8f),
+        ("stair", new Vector3(-73.4f, -.6f, 81.15f), 2.6f, .35f)
     };
+
+    // Underground the sky's ambient light still fills the cellar evenly. While this peer's camera is in the cellar, the
+    // ambient colours the weather sets are turned down after it ran, so the dim bulbs and his head lamp make the light.
+    private const float CellarAmbient = .12f;
+    private static readonly Bounds Inside = new(new Vector3(-71.0f, -1.0f, 81.2f), new Vector3(5.9f, 2.9f, 10.6f));
+    private static Color _sky, _equator, _ground, _wroteSky;
+    private static bool _dark;
 
     private static GameObject? _root;
     private static float _next, _flickerUntil, _nextFlicker;
@@ -63,6 +72,37 @@ internal static class MotelCellarLights
         if (_root == null) _buildFailed = true;
     }
 
+    /// <summary>After every Update: the cellar's ambient light while this peer's camera is inside it.</summary>
+    internal static void LateTick()
+    {
+        bool inside = _root != null && _root.activeSelf
+            && PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists
+            && Inside.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position);
+        if (inside)
+        {
+            // A value other than the last one written here is the weather's fresh colour.
+            if (!_dark || RenderSettings.ambientSkyColor != _wroteSky)
+            {
+                _sky = RenderSettings.ambientSkyColor;
+                _equator = RenderSettings.ambientEquatorColor;
+                _ground = RenderSettings.ambientGroundColor;
+            }
+            RenderSettings.ambientSkyColor = _wroteSky = _sky * CellarAmbient;
+            RenderSettings.ambientEquatorColor = _equator * CellarAmbient;
+            RenderSettings.ambientGroundColor = _ground * CellarAmbient;
+            if (!_dark) Mod.Log("Motel cellar: ambient light at " + (CellarAmbient * 100f).ToString("0") + "% while the camera is in the cellar.");
+            _dark = true;
+        }
+        else if (_dark)
+        {
+            RenderSettings.ambientSkyColor = _sky;
+            RenderSettings.ambientEquatorColor = _equator;
+            RenderSettings.ambientGroundColor = _ground;
+            _dark = false;
+            Mod.Log("Motel cellar: ambient light back to the weather's.");
+        }
+    }
+
     private static GameObject? Build()
     {
         var unlit = Shader.Find("Universal Render Pipeline/Unlit");
@@ -72,7 +112,8 @@ internal static class MotelCellarLights
             return null;
         }
         var glass = new Material(unlit) { name = "Based_CellarBulb" };
-        glass.SetColor("_BaseColor", Bulb * 2.2f);
+        // A dim glow, not a bright disc: the bulbs are weak and dusty.
+        glass.SetColor("_BaseColor", Bulb * .55f);
         var root = new GameObject(Name);
         foreach (var (id, at, range, intensity) in Bulbs)
         {
@@ -81,7 +122,7 @@ internal static class MotelCellarLights
             Object.Destroy(bulb.GetComponent<Collider>());
             bulb.transform.SetParent(root.transform, false);
             bulb.transform.position = at;
-            bulb.transform.localScale = Vector3.one * .07f;
+            bulb.transform.localScale = Vector3.one * .045f;
             var renderer = bulb.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = glass;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -119,5 +160,6 @@ internal static class MotelCellarLights
         _shown = null;
         _buildFailed = false;
         _next = 0;
+        _dark = false;
     }
 }
