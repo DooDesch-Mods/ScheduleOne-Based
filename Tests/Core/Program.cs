@@ -36,6 +36,7 @@ var checks = new (string Name, Action Run)[]
     ("restored upgrades keep their state when a prerequisite was added", MigrateNewPrerequisite),
     ("employee limit: one becomes three, every other limit doubles", StaffLimits),
     ("an upgrade without a rights price is ordered directly after its prerequisite", DirectOrder),
+    ("undo takes a finished build back once, returns its price and payer, and it can be ordered again", UndoRefunds),
     ("the real Ming definition passes DefinitionRegistry with its saved ids, prices and phases", MingThroughRegistry),
     ("a permit completes on its rights payment and unlocks a menu of builds, one at a time", PermitMenu),
     ("definitions reject a permit with construction, phases or effects", PermitDefinitions),
@@ -591,6 +592,47 @@ static void DirectOrder()
     Equal(2, engine.CompletedEffects("fixture").Count);
     engine = RoundTrip(engine, definition);
     Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "dock").Stage);
+}
+static void UndoRefunds()
+{
+    var definition = Fixture(includeDock: false) with { Upgrades = new[]
+    {
+        Upgrade("A", Array.Empty<string>(), "area-a", 2),
+        new UpgradeDefinition("dock", 0, 1500, 1, new[] { "A" }, Array.Empty<ConstructionPhase>(), new[] { new UpgradeEffect("world-state", "dock", "complete") })
+    } };
+    var engine = Engine(definition);
+    Equal("not-complete", engine.Undo("fixture", "dock").Reason);
+    Order(engine, "A", "a");
+    engine.AdvanceSleep(1); engine.AdvanceSleep(2);
+    Equal(PurchaseStatus.Applied, Pay(engine, "dock-order", "dock", PurchaseKind.Construction).Status);
+    Equal("not-complete", engine.Undo("fixture", "dock").Reason);
+    engine.AdvanceSleep(3);
+    Equal("needed-by-later-build", engine.Undo("fixture", "A").Reason);
+    Equal("unknown-upgrade", engine.Undo("fixture", "nope").Reason);
+    Equal("host-required", Engine(definition, host: false).Undo("fixture", "dock").Reason);
+    long revision = engine.Revision;
+    var undone = engine.Undo("fixture", "dock");
+    Equal((true, 1500, "buyer", revision + 1), (undone.Applied, undone.Refund, undone.PayerId, undone.Revision));
+    var state = engine.GetUpgrade("fixture", "dock");
+    Equal((UpgradeStage.RightsMissing, 0, 0, 0), (state.Stage, state.ConstructionPaid, state.CompletedCycles, state.RightsPaid));
+    Equal("not-complete", engine.Undo("fixture", "dock").Reason);
+    engine = RoundTrip(engine, definition);
+    Equal(UpgradeStage.RightsMissing, engine.GetUpgrade("fixture", "dock").Stage);
+    Equal(PurchaseStatus.Applied, Pay(engine, "dock-again", "dock", PurchaseKind.Construction).Status);
+    engine.AdvanceSleep(4);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "dock").Stage);
+
+    // Sold rights stay bought: the build goes back to ordering its construction.
+    var rights = Engine();
+    Order(rights, "A", "a");
+    rights.AdvanceSleep(1); rights.AdvanceSleep(2);
+    Order(rights, "B", "b");
+    rights.AdvanceSleep(3);
+    var back = rights.Undo("fixture", "B");
+    Equal((true, 500), (back.Applied, back.Refund));
+    Equal((UpgradeStage.RightsOwned, 100), (rights.GetUpgrade("fixture", "B").Stage, rights.GetUpgrade("fixture", "B").RightsPaid));
+    rights = RoundTrip(rights);
+    Equal(PurchaseStatus.Applied, Pay(rights, "b-again", "B", PurchaseKind.Construction).Status);
 }
 static void Tips()
 {

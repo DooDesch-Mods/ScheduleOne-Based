@@ -4,6 +4,24 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.3.4] - 2026-12-02
+
+### Fixed
+- Sweatshop and Bungalow: workers keep going into the new area when a bed or rack closes off another way in.
+
+### Changed
+- Needs MapExpansions 1.6.1 or newer.
+
+## [1.3.3] - 2026-12-01
+
+### Fixed
+- Sweatshop: when another mod already uses the loading dock slot, the dock is left out instead of stopping construction
+  and blocking saving. A notice names the other mod.
+- The build plan can undo a build that stands without its dock, for a full refund.
+
+### Changed
+- Needs MapExpansions 1.6.0 or newer.
+
 ## [1.3.2] - 2026-11-27
 
 ### Fixed

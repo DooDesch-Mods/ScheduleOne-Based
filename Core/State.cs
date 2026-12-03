@@ -16,6 +16,7 @@ public sealed record PaymentAcknowledgement(bool Succeeded, string ReceiptId, st
 public sealed record PurchaseResult(PurchaseStatus Status, string Reason, long Revision,
     PaymentRequest? Payment = null, string? ReceiptId = null);
 public sealed record TransitionResult(bool Applied, string Reason, long Revision);
+public sealed record UndoResult(bool Applied, string Reason, long Revision, int Refund = 0, string PayerId = "");
 
 // These mutable DTOs carry only managed data for the Saveable serializer.
 public sealed class BasedState

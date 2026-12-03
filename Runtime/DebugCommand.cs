@@ -151,10 +151,26 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "buy":
                     // buy rights|construction = the plan page's purchase for the site's main build, for runs whose
                     // Sideload is a Release build without the page probe (the mod set of a player's install).
-                    string kind = args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag buy <rights|construction>");
-                    if (kind != "rights" && kind != "construction") throw new ArgumentException("baseddiag buy <rights|construction>");
-                    string answer = Mod.Purchase(_site, _site.UpgradeId, kind == "rights" ? PurchaseKind.Rights : PurchaseKind.Construction);
-                    Mod.Log("baseddiag: buy " + kind + " for " + _site.UpgradeId + ": " + (answer.Length == 0 ? "accepted" : answer) + ".");
+                    // An upgrade id after the kind buys a follow-up build of the site instead.
+                    string kind = args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag buy <rights|construction> [upgradeId]");
+                    if (kind != "rights" && kind != "construction") throw new ArgumentException("baseddiag buy <rights|construction> [upgradeId]");
+                    string buyId = args.Count > 2 ? args[2] : _site.UpgradeId;
+                    string answer = Mod.Purchase(_site, buyId, kind == "rights" ? PurchaseKind.Rights : PurchaseKind.Construction);
+                    Mod.Log("baseddiag: buy " + kind + " for " + buyId + ": " + (answer.Length == 0 ? "accepted" : answer) + ".");
+                    break;
+                case "undo":
+                    string undoId = args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag undo <upgradeId>");
+                    Mod.Log("baseddiag: undo " + undoId + ": " + Mod.Undo(_site, undoId));
+                    break;
+                case "skipped":
+                    int skippedCount = 0;
+                    foreach (var upgrade in _site.Base.Upgrades)
+                    foreach (var part in SkippedBuilds.Of(_site, upgrade.Id))
+                    {
+                        skippedCount++;
+                        Mod.Log("baseddiag: skipped " + upgrade.Id + " " + part.Kind + " '" + part.PartId + "', holder '" + part.Holder + "': " + part.Reason);
+                    }
+                    Mod.Log("baseddiag: " + skippedCount + " skipped part(s) on " + _site.Base.Id + "; reporting " + (SkippedBuilds.Available ? "available" : "unavailable") + ".");
                     break;
                 case "rain":
                     Rain(args);

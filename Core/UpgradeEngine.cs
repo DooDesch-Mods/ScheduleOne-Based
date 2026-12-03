@@ -278,6 +278,37 @@ public sealed class UpgradeEngine
         }
     }
 
+    // Takes a finished build back so it can be ordered again. Its construction price is returned to the caller for the
+    // refund, together with the payer of the latest applied order. Rights stay bought, and a build that a later build
+    // needs stays as it is.
+    public UndoResult Undo(string baseId, string upgradeId)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (!_definitions.TryGetValue(baseId, out var b) || !b.Upgrades.Any(u => u.Id == upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var definition = FindDefinition(baseId, upgradeId);
+            if (definition.IsPermit) return new(false, "permit-has-no-construction", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            if (state.Stage != UpgradeStage.Complete) return new(false, "not-complete", _state.Revision);
+            if (b.Upgrades.Any(u => u.Prerequisites.Contains(upgradeId) && FindState(baseId, u.Id).Stage != UpgradeStage.RightsMissing))
+                return new(false, "needed-by-later-build", _state.Revision);
+            if (_state.Purchases.Any(p => p.Result.Status == PurchaseStatus.PaymentPending && p.Command.BaseId == baseId && p.Command.UpgradeId == upgradeId))
+                return new(false, "purchase-pending", _state.Revision);
+            int refund = state.ConstructionPaid;
+            string payer = _state.Purchases.LastOrDefault(p => p.Result.Status == PurchaseStatus.Applied && p.Command.BaseId == baseId &&
+                p.Command.UpgradeId == upgradeId && p.Command.Kind == PurchaseKind.Construction)?.Command.PayerId ?? "";
+            state.Stage = definition.RightsPrice > 0 ? UpgradeStage.RightsOwned : UpgradeStage.RightsMissing;
+            state.CompletedCycles = 0;
+            state.ConstructionPaid = 0;
+            state.Tips = 0;
+            state.RainDelayed = false;
+            state.RainDelayedCycle = 0;
+            _state.Revision++;
+            return new(true, "undone", _state.Revision, refund, payer);
+        }
+    }
+
     private const int MaxTip = 1_000_000, MaxTipIds = 64;
 
     public BasedState ExportState()

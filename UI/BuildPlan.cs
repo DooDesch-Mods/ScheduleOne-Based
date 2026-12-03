@@ -101,6 +101,20 @@ internal static class BuildPlan
                 Mod.Log("Construction plan of " + site.Base.Id + " shows " + (upgradeId.Length > 0 ? upgradeId : "the list of builds") + ".");
                 return "ok";
             })
+            .OnCall("plan.undo", _ =>
+            {
+                Payments.ClearSettledStatus();
+                string upgradeId = RememberNoticeStage(site);
+                if (upgradeId.Length == 0)
+                {
+                    Mod.Warn("Construction plan sent an undo while it shows the list of builds.");
+                    return "invalid-undo";
+                }
+                _notice = Mod.Undo(site, upgradeId);
+                // The answer belongs to the stage the build went back to.
+                RememberNoticeStage(site);
+                return _notice;
+            })
             .OnCall("plan.close", _ => { _closeRequested = true; return "ok"; });
         Mod.Log("Construction plan opened for " + site.Base.Id + ".");
     }
@@ -325,6 +339,7 @@ internal static class BuildPlan
         bool broken = Mod.Failure.Length > 0;
         // A build with its own drawing marks its own openings; the others mark the first upgrade's.
         bool ownPlan = followUp is { Plan.Count: > 0 };
+        var missing = SkippedBuilds.Of(site, upgradeId);
         return JsonConvert.SerializeObject(new
         {
             mode = "plan",
@@ -344,6 +359,7 @@ internal static class BuildPlan
             canOrder = ordering && !locked,
             canBuy = owned && !broken && ordering && !locked && reason.Length == 0,
             take = !locked && (site.Menu || followUp == null) && ProjectFolder.Offered(site) ? Text.T("Take the project folder") : "",
+            undo = !locked && missing.Count > 0 && NativeBus.IsHost ? Text.T("Undo build") + " - " + Price(state.ConstructionPaid) : "",
             buy = permit ? Text.T("Buy permit") + " - " + Price(upgrade.RightsPrice)
                 : buyRights ? Text.T("Buy rights") + " - " + Price(upgrade.RightsPrice)
                 : Text.T("Order construction") + " - " + Price(upgrade.ConstructionPrice),
@@ -363,7 +379,8 @@ internal static class BuildPlan
                 : Mod.HeldBy.Length > 0 && Mod.Constructing(site) != null ? Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldBy))
                 : reason.Length > 0 && ordering && !wall ? reason
                 : locked && !wall && ordering && !permit ? Text.T(site.OrderEntry)
-                : state.Stage == _noticeStage && upgradeId == _noticeUpgrade ? _notice : "",
+                : state.Stage == _noticeStage && upgradeId == _noticeUpgrade && _notice.Length > 0 ? _notice
+                : missing.Count > 0 ? SkippedBuilds.Sentence(site, upgradeId, missing[0], translate: true) : "",
             // The confirmation answers a purchase, so it ends with the ordering. Every other status stays until it clears.
             payment = locked || (!ordering && Payments.StatusText == Text.T("Payment confirmed.")) ? "" : Payments.StatusText,
             steps = permit ? Array.Empty<object>() : Steps(site, upgrade, state, phase, done),

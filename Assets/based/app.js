@@ -82,7 +82,7 @@ function renderMenu(data) {
   $('take').textContent = data.take;
   show('menu', true);
   show('back', false);
-  for (const id of ['report', 'costs', 'steps', 'notes', 'payment', 'buy']) show(id, false);
+  for (const id of ['report', 'costs', 'steps', 'notes', 'payment', 'buy', 'undo']) show(id, false);
   show('take', data.take.length > 0);
   show('notice', data.notice.length > 0);
 }
@@ -120,6 +120,8 @@ function render(raw) {
     $('take').textContent = data.take;
     show('buy', data.canOrder);
     show('take', data.take.length > 0);
+    $('undo').textContent = data.undo;
+    show('undo', data.undo.length > 0);
     show('report', !data.ordering);
     // Once the bills are paid, the page gives their room to the progress, which also counts the nights.
     show('costs', data.ordering);
@@ -140,6 +142,12 @@ $('buy').addEventListener('click', () => {
 });
 $('take').addEventListener('click', () => {
   if (s1.call('plan.take') === null) console.error('Taking the project folder returned no answer.');
+  render(s1.call('plan.state'));
+});
+$('undo').addEventListener('click', () => {
+  if (!current || !current.undo) return;
+  const answer = s1.call('plan.undo');
+  if (answer === null || answer === undefined) console.error('The undo request returned no answer.');
   render(s1.call('plan.state'));
 });
 $('back').addEventListener('click', () => select(''));

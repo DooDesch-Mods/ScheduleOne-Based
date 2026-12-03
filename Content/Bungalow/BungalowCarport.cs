@@ -89,9 +89,22 @@ public static class BungalowCarport
             Mod.Warn("Bungalow carport: the property is not in the scene; the second bay keeps its \"1\" marking.");
             return;
         }
+        if (Runtime.SkippedBuilds.Skipped(BungalowDefinition.CarportExpansionId, "dock", DockId))
+        {
+            Mod.Log("Bungalow carport: MapExpansions left the second bay out because another dock holds its slot; that dock's marking stays as it is.");
+            return;
+        }
         if (bungalow.LoadingDocks == null || bungalow.LoadingDocks.Length < 2 || bungalow.LoadingDocks[1] == null)
         {
             Mod.Warn("Bungalow carport: the property has " + (bungalow.LoadingDocks?.Length ?? 0) + " loading docks; the second bay's marking is not renumbered.");
+            return;
+        }
+        // MapExpansions puts each dock it builds under a root of this name; any other dock in slot 1 belongs to another mod.
+        string ownRoot = "MapExpansions." + BungalowDefinition.CarportExpansionId + "." + ExtensionId + ".Dock." + DockId;
+        var slotOne = bungalow.LoadingDocks[1].transform.parent;
+        if (slotOne == null || slotOne.name != ownRoot)
+        {
+            Mod.Log("Bungalow carport: slot 1 holds '" + (slotOne?.name ?? bungalow.LoadingDocks[1].name) + "', not the carport's dock; its marking stays as it is.");
             return;
         }
         var marking = FindMarking(SecondBayMarking);
