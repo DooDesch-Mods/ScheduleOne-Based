@@ -17,21 +17,53 @@ internal static class BungalowVfx
     private static float _next;
     private static string _shown = "";
 
+    // Whether the storey was under construction at the last check; the stage check of the diagnostics asks the same question.
+    private static bool _constructing;
+
+    // The effects that belong to the stage: the fire at night while the site stands, the sparks only while the fitter
+    // stands at the weld.
+    private static Dictionary<string, (string Template, Vector3 At)> Wanted(bool constructing, int level, bool night, bool welder)
+    {
+        bool force = StorageVfx.Current == StorageVfx.Mode.Force, off = StorageVfx.Current == StorageVfx.Mode.Off;
+        bool site = level is >= 1 and <= 5;
+        var wanted = new Dictionary<string, (string Template, Vector3 At)>();
+        if (!off && site && (night || force)) wanted[FireId] = (StorageVfx.Fire, BungalowSiteProps.FireSpot);
+        var weld = BungalowSiteProps.Weld(level);
+        if (!off && weld != null && ((constructing && welder) || force)) wanted[SparksId] = (StorageVfx.Sparks, weld.Value.Spark);
+        return wanted;
+    }
+
+#if DEBUG
+    // Live effects against what the current stage wants: an effect that is destroyed, not wanted now or at another spot
+    // than the stage's is off-stage.
+    internal static (int Total, int OffStage, string Detail) StageCheck()
+    {
+        string? state = MapExpansionsApi.IsWorldStateApplied(BungalowDefinition.StoreyExpansionId)
+            ? MapExpansionsApi.GetWorldState(BungalowDefinition.StoreyExpansionId) : null;
+        var wanted = Wanted(_constructing, BungalowSiteProps.LevelOf(state), StorageVfx.IsNight(), BungalowCrew.WelderAtSpot);
+        int offStage = 0;
+        var detail = new List<string>();
+        foreach (var (id, clone) in Live)
+        {
+            if (clone == null) { offStage++; detail.Add(id + " destroyed"); continue; }
+            if (!wanted.TryGetValue(id, out var keep)) { offStage++; detail.Add(id + " live but not wanted at stage " + (state ?? "none")); continue; }
+            if ((clone.transform.position - keep.At).sqrMagnitude > .01f) { offStage++; detail.Add(id + " at " + clone.transform.position + " instead of " + keep.At); }
+        }
+        return (Live.Count, offStage, string.Join("; ", detail));
+    }
+#endif
+
     internal static void Tick(bool constructing)
     {
+        _constructing = constructing;
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + CheckInterval;
         string? state = MapExpansionsApi.IsWorldStateApplied(BungalowDefinition.StoreyExpansionId)
             ? MapExpansionsApi.GetWorldState(BungalowDefinition.StoreyExpansionId) : null;
         int level = BungalowSiteProps.LevelOf(state);
         bool night = StorageVfx.IsNight();
-        bool force = StorageVfx.Current == StorageVfx.Mode.Force, off = StorageVfx.Current == StorageVfx.Mode.Off;
-        bool site = level is >= 1 and <= 5;
-        var wanted = new Dictionary<string, (string Template, Vector3 At)>();
-        if (!off && site && (night || force)) wanted[FireId] = (StorageVfx.Fire, BungalowSiteProps.FireSpot);
-        var weld = BungalowSiteProps.Weld(level);
         bool welder = BungalowCrew.WelderAtSpot;
-        if (!off && weld != null && ((constructing && welder) || force)) wanted[SparksId] = (StorageVfx.Sparks, weld.Value.Spark);
+        var wanted = Wanted(constructing, level, night, welder);
 
         foreach (var id in Live.Keys.ToList())
             if (!wanted.TryGetValue(id, out var keep) || Live[id] == null || (Live[id].transform.position - keep.At).sqrMagnitude > .01f) Remove(id);

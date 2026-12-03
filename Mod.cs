@@ -47,10 +47,13 @@ public sealed class Mod : MelonMod
     // run first so a missing S1API still reaches the player.
     private static IReadOnlyList<SiteDefinition>? _sites;
     internal static IReadOnlyList<SiteDefinition> Sites => _sites ??= new[]
-        { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create() };
+        { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create() };
     // The vendors that name missing mods, without building the sites.
     private static readonly (string NpcId, string ContainerId, string Choice)[] NoticeVendors =
-        { (MingSite.VendorNpcId, MingSite.VendorContainerId, MingSite.RequestChoice) };
+    {
+        (MingSite.VendorNpcId, MingSite.VendorContainerId, MingSite.RequestChoice),
+        (Content.MotelRoom.MotelSite.VendorNpcId, Content.MotelRoom.MotelSite.VendorContainerId, Content.MotelRoom.MotelSite.RequestChoice)
+    };
     internal static Mod Instance { get; private set; } = null!;
     internal static UpgradeEngine Engine { get; private set; } = null!;
     // Set when the world and the saved state no longer match; only this blocks saving.
@@ -121,6 +124,7 @@ public sealed class Mod : MelonMod
 #endif
         Payments.Initialize(Engine, Changed);
         Payments.ValidatePurchase = ValidatePurchase;
+        Payments.PurchaseApplied += SayPurchaseLine;
         NativeBus.HostReceived += ReceiveHost;
         NativeBus.ClientReceived += ReceiveClient;
         Tips.Listen();
@@ -164,6 +168,10 @@ public sealed class Mod : MelonMod
             Content.Bungalow.BungalowVfx.Reset();
             Content.Bungalow.BungalowPlaque.Reset();
             Content.Bungalow.BungalowCake.Reset();
+            Content.MotelRoom.MotelDockSign.Reset();
+            Content.MotelRoom.MotelCurtains.Reset();
+            Content.Bungalow.BungalowDoors.Reset();
+            Content.MotelRoom.MotelDoors.Reset();
             Content.StorageUnit.StorageLadder.Reset();
             RayMenu.Reset();
             StaffRoom.Reset();
@@ -190,6 +198,8 @@ public sealed class Mod : MelonMod
             _main = true;
             _nextBind = 0;
             _worldDirty = true;
+            try { Content.MotelRoom.MotelCurtains.AddSlots(); }
+            catch (Exception error) { Contain("motel curtain slots", error); }
         }
     }
 
@@ -250,7 +260,14 @@ public sealed class Mod : MelonMod
             // The plan has to stay closable after a failure, so it runs before the failure check.
             TickPlan();
             // The folder reports a failed expansion too, so it runs before the failure check as well.
-            if (LoadManager.Instance?.IsGameLoaded == true) TickFolder();
+            if (LoadManager.Instance?.IsGameLoaded == true)
+            {
+                TickFolder();
+                // The curtains are vanilla state on a vanilla property: they follow the save and the other players
+                // whether or not construction sync runs, so they tick before its gates.
+                try { Content.MotelRoom.MotelCurtains.Tick(); }
+                catch (Exception error) { Contain("motel curtains", error); }
+            }
             if (Failure.Length > 0) return;
             if (!NativeBus.Start()) return;
             if (!NativeBus.IsConnected)
@@ -286,10 +303,14 @@ public sealed class Mod : MelonMod
             TickJournal();
             try { Content.Bungalow.BungalowDoors.Tick(); }
             catch (Exception error) { Contain("bungalow doors", error); }
+            try { Content.MotelRoom.MotelDoors.Tick(); }
+            catch (Exception error) { Contain("motel doors", error); }
             try { Content.Bungalow.BungalowPlaque.Tick(); }
             catch (Exception error) { Contain("sunroom plaque", error); }
             try { Content.Bungalow.BungalowCake.Tick(); }
             catch (Exception error) { Contain("birthday cake", error); }
+            try { Content.MotelRoom.MotelDockSign.Tick(); }
+            catch (Exception error) { Contain("motel dock sign", error); }
         }
         catch (Exception error) { Contain("runtime update", error); }
     }
@@ -559,7 +580,63 @@ public sealed class Mod : MelonMod
         // Only a build with marked walls needs them free; the Sweatshop's dock stands outside the room.
         if (command.Kind != PurchaseKind.Construction) return null;
         var items = BlockingItems(site, command.UpgradeId);
-        return items.Length > 0 ? BlockedText(items) : null;
+        if (items.Length > 0) return BlockedText(items);
+        var vehicles = BlockingVehicles(site, command.UpgradeId);
+        if (vehicles.Length > 0)
+        {
+            Log("Construction order refused, vehicles stand in the way: " + string.Join(", ", vehicles) + ".");
+            return VehicleBlockedText(site, command.UpgradeId, vehicles);
+        }
+        return null;
+    }
+
+    // The names of the vehicles standing in the follow-up's vehicle-clear areas, once each. A vehicle counts by any of its
+    // colliders inside an area.
+    internal static string[] BlockingVehicles(SiteDefinition site, string upgradeId)
+    {
+        var found = new Dictionary<IntPtr, string>();
+        foreach (var area in site.VehicleClearOf(upgradeId))
+        {
+            var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                var vehicle = colliders[i].GetComponentInParent<Il2CppScheduleOne.Vehicles.LandVehicle>();
+                if (vehicle != null) found[vehicle.Pointer] = vehicle.VehicleName;
+            }
+        }
+        return found.Values.Distinct().ToArray();
+    }
+
+    private static string VehicleBlockedText(SiteDefinition site, string upgradeId, string[] vehicles) =>
+        Text.T(site.FollowUp(upgradeId)!.VehicleBlocked, Text.Items(string.Join(Text.ItemSeparator, vehicles)));
+
+    // The vendor texts the buyer; without the vendor in the save the line goes out as a notification.
+    private static void SayPurchaseLine(PurchaseCommand command)
+    {
+        if (command.Kind != PurchaseKind.Construction) return;
+        var site = Sites.FirstOrDefault(s => s.Base.Id == command.BaseId);
+        if (site == null)
+        {
+            Warn("No purchase line: the applied purchase names the unknown base " + command.BaseId + ".");
+            return;
+        }
+        string upgradeId = command.UpgradeId;
+        string key = site.FollowUp(upgradeId)?.PurchaseLine ?? "";
+        if (key.Length == 0) return;
+        string line = Text.T(key);
+        try
+        {
+            var vendor = S1API.Entities.NPC.Get(site.VendorNpcId);
+            if (vendor == null)
+            {
+                Warn("The vendor " + site.VendorNpcId + " is not in this save; the purchase line goes out as a notification.");
+                Notices.Send(Text.T(site.PropertyName), line, null, 8f, false);
+                return;
+            }
+            vendor.SendTextMessage(line, null, 1f, false);
+            Log("Purchase line texted by " + site.VendorNpcId + ": " + line);
+        }
+        catch (Exception error) { Warn("The purchase line of " + upgradeId + " could not be sent: " + error); }
     }
 
     internal static string ActiveUpgradeId(SiteDefinition site) =>
@@ -577,6 +654,12 @@ public sealed class Mod : MelonMod
             {
                 Log("Construction order refused, on the marked walls: " + BlockerNames(items) + ".");
                 return BlockedText(items);
+            }
+            var vehicles = BlockingVehicles(site, upgradeId);
+            if (vehicles.Length > 0)
+            {
+                Log("Construction order refused, vehicles stand in the way: " + string.Join(", ", vehicles) + ".");
+                return VehicleBlockedText(site, upgradeId, vehicles);
             }
         }
         try
@@ -736,10 +819,11 @@ public sealed class Mod : MelonMod
         SetHeld(names);
     }
 
-    internal static void DebugBlockers(SiteDefinition site)
+    internal static void DebugBlockers(SiteDefinition site, string upgradeId)
     {
         var property = UnityEngine.Object.FindObjectsOfType<Il2CppScheduleOne.Property.Property>().FirstOrDefault(p => p.PropertyCode == site.Base.PropertyId);
-        Log("baseddiag: blockers=" + BlockerNames(BlockingItems(site)) + "; culled=" + (property?.IsContentCulled.ToString() ?? "no property")
+        Log("baseddiag: blockers=" + BlockerNames(BlockingItems(site, upgradeId)) + "; vehicles=" + string.Join(", ", BlockingVehicles(site, upgradeId))
+            + "; upgrade=" + upgradeId + "; culled=" + (property?.IsContentCulled.ToString() ?? "no property")
             + "; placed items=" + (property?.BuildableItems.Count.ToString() ?? "?"));
     }
 
@@ -896,7 +980,7 @@ public sealed class Mod : MelonMod
             var state = Engine.GetUpgrade(definition.Id, upgrade.Id);
             string? phaseId = Engine.CurrentPhase(definition.Id, upgrade.Id);
             string wanted = state.Stage == UpgradeStage.Complete ? effect.StateId
-                : state.Stage == UpgradeStage.Constructing ? upgrade.Phases.FirstOrDefault(p => p.Id == phaseId)?.WorldStateId ?? "" : "";
+                : state.Stage == UpgradeStage.Constructing ? upgrade.ConstructionWorldState(phaseId) : "";
             if (underConstruction.Contains(effect.TargetId)) continue;
             if (state.Stage == UpgradeStage.Constructing && wanted.Length > 0) underConstruction.Add(effect.TargetId);
             if (wanted.Length > 0 || !desired.ContainsKey(effect.TargetId)) desired[effect.TargetId] = wanted;
@@ -904,18 +988,24 @@ public sealed class Mod : MelonMod
         return desired;
     }
 
+    private const string WorldStateFailure = "applying world state ";
+
     private static bool ApplyWorld()
     {
         var requested = new List<string>();
+        bool failed = false;
+        // A state that fails leaves the other targets alone: a broken back room must not keep the loading dock away.
         foreach (var target in DesiredWorld())
         {
             if (!MapExpansionsApi.TrySetWorldState(target.Key, target.Value, out string error))
             {
-                Fail("applying world state " + target.Key + "/" + target.Value, new InvalidOperationException(error));
-                return false;
+                Fail(WorldStateFailure + target.Key + "/" + target.Value, new InvalidOperationException(error));
+                failed = true;
+                continue;
             }
             requested.Add(target.Key + "/" + target.Value);
         }
+        if (failed) return false;
         // Employees above the game's limit would be dropped on load, and the next save would lose them for good.
         try
         {
@@ -927,6 +1017,13 @@ public sealed class Mod : MelonMod
             return false;
         }
         _worldDirty = false;
+        // A state that failed once and now applied leaves nothing broken behind. Keeping the failure would stop a
+        // joining client's sync for good: it never acknowledges the host's snapshot, and the host drops it.
+        if (Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal))
+        {
+            Log("World states applied after an earlier failure; construction sync resumes. Earlier: " + Failure);
+            Failure = "";
+        }
         string desiredStates = string.Join(",", requested);
         if (_lastWorld != desiredStates)
         {

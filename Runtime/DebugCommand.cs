@@ -14,7 +14,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
 {
     public override string CommandWord => "baseddiag";
     public override string CommandDescription => "Based construction state and isolated runtime diagnostics.";
-    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | plan | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius]";
+    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter]";
 
     // The site a command works on; "site=<id>" anywhere in the arguments picks it, without one it is the first site.
     private static SiteDefinition _site = null!;
@@ -39,7 +39,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     Sites();
                     break;
                 case "door":
-                    Mod.Log("baseddiag: " + Content.Bungalow.BungalowDoors.Debug(args));
+                    Mod.Log("baseddiag: " + (args.Count > 1 && args[1] == "motel"
+                        ? Content.MotelRoom.MotelDoors.Debug(args)
+                        : Content.Bungalow.BungalowDoors.Debug(args)));
+                    break;
+                case "curtains":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.MotelCurtains.Debug(args));
                     break;
                 case "plaque":
                     // plaque x y z lean = moves the live sunroom plaque until the next scene; plaque alone only reports.
@@ -69,7 +74,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     else RayMenuGuard.DebugThief();
                     break;
                 case "blockers":
-                    Mod.DebugBlockers(_site);
+                    // blockers [clear] [upgrade] = items in the build's keep-clear areas and vehicles in its vehicle-clear
+                    // areas; the upgrade is named in full or by its last part ("backroom"), default the site's main build.
+                    bool clear = args.Count > 1 && args[1] == "clear";
+                    string blockersOf = BuildId(args.Count > (clear ? 2 : 1) ? args[clear ? 2 : 1] : "");
+                    if (clear) ClearBlockers(blockersOf);
+                    Mod.DebugBlockers(_site, blockersOf);
                     break;
                 case "planfree":
                     Mod.DebugFreeConversation = args.Count > 1 && args[1] == "on";
@@ -271,10 +281,25 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                         : new Vector3(-176f, -2f, 113f);
                     BuildChecks.ZFight(args.Count > 1 ? args[1] : "based_", at, args.Count > 5 ? float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 24f);
                     break;
+                case "tris":
+                    // tris <x0> <y0> <z0> <x1> <y1> <z1> [path filter] = drawn renderers with triangles inside the box
+                    if (args.Count < 7) throw new ArgumentException("baseddiag tris <x0> <y0> <z0> <x1> <y1> <z1> [path filter]");
+                    float Tri(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    BuildChecks.TrianglesIn(new Vector3(Tri(1), Tri(2), Tri(3)), new Vector3(Tri(4), Tri(5), Tri(6)), args.Count > 7 ? string.Join(" ", args.Skip(7)) : "");
+                    break;
+                case "mats":
+                    // mats <x0> <z0> <x1> <z1> [pathRegex] = material, shader and main texture of every renderer in the rectangle
+                    if (args.Count < 5) throw new ArgumentException("baseddiag mats <x0> <z0> <x1> <z1> [pathRegex]");
+                    float M(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    BuildChecks.Materials(M(1), M(2), M(3), M(4), args.Count > 5 ? string.Join(" ", args.Skip(5)) : "");
+                    break;
                 default:
                     throw new ArgumentException(ExampleUsage);
             }
         }
+        // A wrong argument is a typo at the console, answered with the usage line; anything else, including a subclass
+        // such as ArgumentOutOfRangeException from a real fault, is a failed command.
+        catch (ArgumentException usage) when (usage.GetType() == typeof(ArgumentException)) {Mod.Log("baseddiag " + action + " usage: " + usage.Message); }
         catch (Exception error) { Mod.Warn("baseddiag " + action + " failed: " + error); }
     }
 
@@ -292,9 +317,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         };
         Vector3 from = property.NPCSpawnPoint.position;
         float vanLength = 0f;
+        Il2CppScheduleOne.Vehicles.LandVehicle? deliveryVan = null;
         var shops = Il2CppScheduleOne.UI.Shop.ShopInterface.AllShops;
-        for (int i = 0; shops != null && i < shops.Count && vanLength == 0f; i++)
-            if (shops[i]?.DeliveryVehicle?.Vehicle != null) vanLength = shops[i].DeliveryVehicle.Vehicle.BoundingBoxDimensions.z;
+        for (int i = 0; shops != null && i < shops.Count && deliveryVan == null; i++)
+            if (shops[i]?.DeliveryVehicle?.Vehicle != null) deliveryVan = shops[i].DeliveryVehicle.Vehicle;
+        if (deliveryVan != null) vanLength = deliveryVan.BoundingBoxDimensions.z;
+        else Mod.Warn("baseddiag: dockroute: no shop has a delivery van; the parking spots are not checked");
         int docks = property.LoadingDocks?.Length ?? 0;
         Mod.Log($"baseddiag: dockroute {property.PropertyCode}: {docks} docks, spawn {from}, delivery van length {vanLength:0.00}");
         for (int d = 0; d < docks; d++)
@@ -311,11 +339,16 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             var spots = dock.Parking?.ParkingSpots;
             for (int s = 0; spots != null && s < spots.Count; s++)
             {
-                var align = spots[s]?.AlignmentPoint;
-                if (align == null) continue;
-                float back = vanLength / 2f + 0.6f;
-                Reach($"parking {s} behind a van facing +forward", align.position - align.forward * back);
-                Reach($"parking {s} behind a van facing -forward", align.position + align.forward * back);
+                var spot = spots[s];
+                var align = spot?.AlignmentPoint;
+                if (align == null) { Mod.Warn($"baseddiag: dockroute   parking {s} has no alignment point"); continue; }
+                if (deliveryVan == null) continue;
+                // A delivery van parks with the spot's own alignment. GetAlignmentTransform puts the van's centre about half a
+                // van length ahead of the alignment point and turns the van for FrontToKerb, and LoadingDock.RefreshOccupant
+                // moves the employees' access point half a van length plus 0.6 m behind that centre, against the van's forward.
+                var pose = deliveryVan.GetAlignmentTransform(align, spot!.Alignment);
+                Vector3 facing = pose.Item2 * Vector3.forward;
+                Reach($"parking {s} unloading spot ({spot.Alignment})", pose.Item1 - facing * (vanLength / 2f + 0.6f));
             }
             if (van != null) Reach("behind the parked van", van.transform.position - van.transform.forward * (van.BoundingBoxDimensions.z / 2f + 0.6f));
         }
@@ -349,14 +382,22 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             agentTypeID = Il2CppScheduleOne.DevUtilities.NavMeshUtility.GetNavMeshAgentID("Employee"),
             areaMask = UnityEngine.AI.NavMesh.AllAreas
         };
+        int built = StaffRoom.BuiltLimit(_site, property), most = StaffRoom.MaxLimit(_site, property);
         // A placed item can stand on a waiting place; the game then walks the employee to the nearest NavMesh, so the
         // route goes to the closest point within 2 m and the line names how far off it lies.
         for (int i = 0; i < places.Length; i++)
         {
             var at = places[i].position;
+            // Places are made up to the limit with every room finished; a place of a room the site has not finished
+            // gets no employee. The game's limit can stand higher: within one session it never drops, and another mod
+            // can raise it.
+            bool unbuilt = i >= built && i < most;
+            bool inUse = i < property.EmployeeCapacity && !unbuilt;
             if (!UnityEngine.AI.NavMesh.SamplePosition(at, out var hit, 2f, filter))
             {
-                Mod.Warn("baseddiag: place " + i + " at " + at + " route none, no Employee NavMesh within 2 m");
+                string none = "baseddiag: place " + i + " at " + at + " route none, no Employee NavMesh within 2 m";
+                if (inUse) Mod.Warn(none);
+                else Mod.Log(none + "; past the limit of " + built + ", its room is not built yet");
                 continue;
             }
             var path = new UnityEngine.AI.NavMeshPath();
@@ -364,7 +405,9 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             string line = "baseddiag: place " + i + " at " + at + " route " + (found ? path.status.ToString() : "none")
                 + ", mesh " + Vector3.Distance(hit.position, at).ToString("0.00") + " m away, faces " + places[i].forward.ToString("F2")
                 + ", object " + (places[i].parent != null ? places[i].parent.name + "/" : "") + places[i].name;
-            if (found && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete) Mod.Log(line); else Mod.Warn(line);
+            if (found && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete) Mod.Log(line);
+            else if (!inUse) Mod.Log(line + "; past the limit of " + built + ", its room is not built yet");
+            else Mod.Warn(line);
         }
         for (int i = 0; i < property.Employees.Count; i++)
         {
@@ -384,7 +427,8 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 + ", behaviour " + (behaviour != null ? behaviour.Name : "none")
                 // The game's own reasons for "Wait outside": no locker, not paid for today, or the end of the day.
                 + ", home " + (employee.GetHome() != null) + ", paid " + employee.PaidForToday
-                + ", end of day " + Il2CppScheduleOne.DevUtilities.NetworkSingleton<Il2CppScheduleOne.GameTime.TimeManager>.Instance.IsEndOfDay;
+                + ", end of day " + Il2CppScheduleOne.DevUtilities.NetworkSingleton<Il2CppScheduleOne.GameTime.TimeManager>.Instance.IsEndOfDay
+                + ", npc " + employee.ID;
             if (reaches) Mod.Log(line); else Mod.Warn(line);
         }
     }
@@ -825,6 +869,33 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         Mod.Log($"baseddiag ghost: wall item '{wall.ItemInstance?.ID}', valid {wall.validPosition}, hit {hit}, surface {surface}.");
     }
 
+    // blockers clear = takes every placed item out of the site's keep-clear areas, as the player must before ordering.
+    // An item the player could pick up goes back into the inventory; one that can't (a full rack) is removed with its
+    // contents. A phase jump skips the order's check, so a test save's furniture would otherwise stand in the build.
+    private static string BuildId(string name) => name.Length == 0 ? _site.UpgradeId
+        : _site.BuildIds.FirstOrDefault(id => id == name || id.EndsWith("-" + name, StringComparison.Ordinal))
+          ?? throw new ArgumentException("baseddiag: " + _site.Base.Id + " builds " + string.Join(", ", _site.BuildIds) + ", not " + name);
+
+    private static void ClearBlockers(string upgradeId)
+    {
+        var items = Mod.BlockingItems(_site, upgradeId);
+        if (items.Length == 0) { Mod.Log("baseddiag: blockers clear found nothing in the keep-clear areas."); return; }
+        foreach (var item in items)
+        {
+            string name = item.GetManagementName();
+            if (item.CanBePickedUp(out string reason))
+            {
+                item.PickupItem();
+                Mod.Log("baseddiag: blockers clear picked up '" + name + "'.");
+            }
+            else
+            {
+                item.Destroy_Server();
+                Mod.Warn("baseddiag: blockers clear removed '" + name + "' with its contents; it could not be picked up: " + reason);
+            }
+        }
+    }
+
     private static void Pickup(int count)
     {
         var grabber = UnityEngine.Object.FindObjectOfType<Il2CppScheduleOne.Equipping.Equippable_TrashGrabber>();
@@ -1141,31 +1212,45 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         var state = Mod.Engine.ExportState();
         var upgrade = state.Upgrades.First(u => u.BaseId == _site.Base.Id && u.UpgradeId == upgradeId);
         var definition = _site.UpgradeOf(upgradeId);
-        if (upgradeId != _site.UpgradeId)
+        // One base builds one thing at a time, and a follow-up needs its prerequisites finished: the prerequisites are
+        // set complete, any other build under construction is reset, and when the jump lands before "complete" every
+        // follow-up that needs this build is reset too.
+        bool landsComplete = phase == "complete";
+        var needed = new HashSet<string>();
+        void Need(string id)
         {
-            var needed = new HashSet<string>();
-            void Need(string id)
+            foreach (var p in _site.UpgradeOf(id).Prerequisites)
+                if (needed.Add(p)) Need(p);
+        }
+        Need(upgradeId);
+        bool NeedsThis(string id) => _site.UpgradeOf(id).Prerequisites.Any(p => p == upgradeId || NeedsThis(p));
+        var reset = new List<string>();
+        foreach (var other in state.Upgrades.Where(u => u.BaseId == _site.Base.Id && u.UpgradeId != upgradeId))
+        {
+            if (needed.Contains(other.UpgradeId))
             {
-                foreach (var p in _site.UpgradeOf(id).Prerequisites)
-                    if (needed.Add(p)) Need(p);
+                other.Stage = UpgradeStage.Complete;
+                other.CompletedCycles = _site.UpgradeOf(other.UpgradeId).ConstructionCycles;
             }
-            Need(upgradeId);
-            foreach (var other in state.Upgrades.Where(u => u.BaseId == _site.Base.Id && u.UpgradeId != upgradeId))
+            else if (other.Stage == UpgradeStage.Constructing || (!landsComplete && other.Stage > UpgradeStage.RightsMissing && NeedsThis(other.UpgradeId)))
             {
-                if (needed.Contains(other.UpgradeId))
-                {
-                    other.Stage = UpgradeStage.Complete;
-                    other.CompletedCycles = _site.UpgradeOf(other.UpgradeId).ConstructionCycles;
-                }
-                else if (other.Stage == UpgradeStage.Constructing)
-                {
-                    other.Stage = UpgradeStage.RightsMissing;
-                    other.CompletedCycles = 0;
-                    other.RightsPaid = 0;
-                    other.ConstructionPaid = 0;
-                }
+                other.Stage = UpgradeStage.RightsMissing;
+                other.CompletedCycles = 0;
+                other.RightsPaid = 0;
+                other.ConstructionPaid = 0;
+                reset.Add(other.UpgradeId);
             }
-            Mod.Log("baseddiag: phase: " + upgradeId + " needs " + (needed.Count == 0 ? "nothing" : string.Join(", ", needed)) + "; those are complete, builds under construction reset, finished ones stay.");
+        }
+        Mod.Log("baseddiag: phase: " + upgradeId + " needs " + (needed.Count == 0 ? "nothing" : string.Join(", ", needed))
+            + "; reset " + (reset.Count == 0 ? "nothing" : string.Join(", ", reset)) + "; finished builds stay.");
+        // The reset builds leave the world first. A follow-up's cut can lie on top of this build's cut of the same
+        // part; taking this build back first would leave that part open until the follow-up is gone.
+        if (reset.Count > 0)
+        {
+            state.Revision++;
+            Mod.Engine.RestoreState(state);
+            Mod.Changed();
+            Mod.Log("baseddiag: phase: " + string.Join(", ", reset) + " taken out of the world; revision " + state.Revision + ".");
         }
         // The named stages around the construction, and each phase at the night it starts.
         var stages = new List<(string Id, UpgradeStage Stage, int Cycles)>

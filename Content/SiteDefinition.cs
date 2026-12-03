@@ -23,6 +23,12 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
     public IReadOnlyList<PlanRoom> Plan { get; init; } = Array.Empty<PlanRoom>();
     // Height of the new rooms' floor, where the crew's trash lands; NaN takes the site's first staff place.
     public float Floor { get; init; } = float.NaN;
+    // What the vendor texts the buyer once the order went through; nothing when empty.
+    public string PurchaseLine { get; init; } = "";
+    // Ground areas that must hold no vehicle when the build is ordered, and the refusal that names the vehicles in
+    // them ({0} is the list).
+    public IReadOnlyList<Bounds> VehicleClear { get; init; } = Array.Empty<Bounds>();
+    public string VehicleBlocked { get; init; } = "";
     public string ListName => Name.Length > 0 ? Name : Title;
 }
 
@@ -84,6 +90,9 @@ internal sealed class SiteDefinition
     public IReadOnlyList<PlanRoom> Plan { get; init; } = Array.Empty<PlanRoom>();
     // Where the additional employees of the finished room wait, in world metres.
     public IReadOnlyList<StaffPlace> StaffPlaces { get; init; } = Array.Empty<StaffPlace>();
+    // Employees the finished first upgrade adds on top of the game's limit; null doubles the limit instead. For a
+    // property whose game limit is zero, where doubling adds nobody.
+    public int? FirstStaff { get; init; }
     public Action RegisterWorld { get; init; } = () => { };
     public ISiteCrew? Crew { get; init; }
 #if DEBUG
@@ -116,6 +125,8 @@ internal sealed class SiteDefinition
     public IReadOnlyList<Bounds> KeepClearOf(string upgradeId) =>
         upgradeId == UpgradeId ? KeepClear : FollowUp(upgradeId)?.KeepClear ?? Array.Empty<Bounds>();
 
+    public IReadOnlyList<Bounds> VehicleClearOf(string upgradeId) => FollowUp(upgradeId)?.VehicleClear ?? Array.Empty<Bounds>();
+
     public IReadOnlyList<PlanRoom> PlanOf(string upgradeId) =>
         FollowUp(upgradeId) is { Plan.Count: > 0 } followUp ? followUp.Plan : Plan;
 
@@ -123,10 +134,12 @@ internal sealed class SiteDefinition
     public string? ConstructingId(Func<string, UpgradeStage> stageOf) =>
         BuildIds.FirstOrDefault(id => stageOf(id) == UpgradeStage.Constructing);
 
-    // Employees on top of the game's limit: the first upgrade's room doubles it, each finished follow-up adds its own.
+    // Employees on top of the game's limit: the first upgrade's room doubles it or adds FirstStaff, each finished
+    // follow-up adds its own.
     public int StaffLimit(int vanilla, Func<string, UpgradeStage> stageOf)
     {
-        int limit = !Upgrade.IsPermit && stageOf(UpgradeId) == UpgradeStage.Complete ? Core.StaffLimit.Expanded(vanilla) : vanilla;
+        bool firstDone = !Upgrade.IsPermit && stageOf(UpgradeId) == UpgradeStage.Complete;
+        int limit = !firstDone ? vanilla : FirstStaff is int first ? vanilla + first : Core.StaffLimit.Expanded(vanilla);
         foreach (var followUp in FollowUps)
             if (stageOf(followUp.UpgradeId) == UpgradeStage.Complete) limit += followUp.Staff;
         return limit;
@@ -179,6 +192,8 @@ internal sealed class SiteDefinition
         if (string.IsNullOrWhiteSpace(BuyFirst)) throw new InvalidOperationException(Base.Id + " needs the text BuyFirst.");
         if (!Upgrade.IsPermit && (QuestType == null || string.IsNullOrWhiteSpace(OrderEntry)))
             throw new InvalidOperationException(Base.Id + " needs a quest class and the text OrderEntry for " + UpgradeId + ".");
+        if (FirstStaff is < 0) throw new InvalidOperationException(Base.Id + ": FirstStaff must not be negative.");
+        if (FirstStaff != null && Upgrade.IsPermit) throw new InvalidOperationException(Base.Id + ": a permit adds no room, so FirstStaff needs a built first upgrade.");
         if (Menu && !Upgrade.IsPermit) throw new InvalidOperationException(Base.Id + ": a menu site starts with a permit.");
         if (FollowUps.Select(f => f.UpgradeId).Distinct().Count() != FollowUps.Count) throw new InvalidOperationException(Base.Id + " lists a follow-up twice.");
         foreach (var followUp in FollowUps)
@@ -189,6 +204,8 @@ internal sealed class SiteDefinition
             if (upgrade.Phases.Count > 0 && (followUp.QuestType == null || string.IsNullOrWhiteSpace(followUp.OrderEntry)))
                 throw new InvalidOperationException(followUp.UpgradeId + " has stages, so it needs a quest class and the text OrderEntry.");
             if (followUp.Staff < 0) throw new InvalidOperationException(followUp.UpgradeId + ": staff must not be negative.");
+            if (followUp.VehicleClear.Count > 0 && string.IsNullOrWhiteSpace(followUp.VehicleBlocked))
+                throw new InvalidOperationException(followUp.UpgradeId + " keeps vehicles off an area, so it needs the text VehicleBlocked.");
             if (!Needs(upgrade, UpgradeId)) throw new InvalidOperationException(followUp.UpgradeId + " must need " + UpgradeId + ".");
         }
         foreach (var upgrade in Base.Upgrades)

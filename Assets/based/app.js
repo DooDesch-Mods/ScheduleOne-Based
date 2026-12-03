@@ -123,8 +123,8 @@ function render(raw) {
     $('undo').textContent = data.undo;
     show('undo', data.undo.length > 0);
     show('report', !data.ordering);
-    // Once the bills are paid, the wall page gives their room to the progress and the hold list.
-    show('costs', !data.wall || data.ordering);
+    // Once the bills are paid, the page gives their room to the progress, which also counts the nights.
+    show('costs', data.ordering);
     show('notice', data.notice.length > 0);
     show('payment', data.payment.length > 0);
     const notes = $('notes');

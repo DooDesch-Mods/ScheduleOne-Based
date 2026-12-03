@@ -89,6 +89,9 @@ internal sealed class BungalowCrew : ConstructionCrew
     private static readonly Vector3 SlabNorthEdge = new(-183.05f, -3.4f, 117.8f);
 
     protected override string Tag => "bungalow workers";
+#if DEBUG
+    protected override (int Total, int OffStage, string Detail) EffectsStageCheck() => BungalowVfx.StageCheck();
+#endif
     protected override string BaseId => BungalowDefinition.BaseId;
     // The foreman is on every build and takes the tips.
     protected override int ForemanIndex => Foreman;

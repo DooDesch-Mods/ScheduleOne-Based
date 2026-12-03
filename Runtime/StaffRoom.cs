@@ -69,6 +69,13 @@ internal static class StaffRoom
         if (needed > (property.EmployeeIdlePoints?.Length ?? 0)) AddPlaces(site, property, needed);
     }
 
+    // Based's limit for the site's current stages, without what another mod adds on top.
+    internal static int BuiltLimit(SiteDefinition site, Property property) =>
+        site.StaffLimit(VanillaLimit(property), id => Mod.StageOf(site, id));
+
+    // Based's limit with every room of the site finished.
+    internal static int MaxLimit(SiteDefinition site, Property property) => site.MaxStaffLimit(VanillaLimit(property));
+
     private static int VanillaLimit(Property property)
     {
         if (!VanillaLimits.TryGetValue(property.PropertyCode, out int vanilla))
