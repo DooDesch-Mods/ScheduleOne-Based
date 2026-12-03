@@ -144,6 +144,10 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "hammer":
                     Hammer(args);
                     break;
+                case "gcprobe":
+                    if (args.Count > 1 && args[1] == "watch") GcProbe.Watch();
+                    else GcProbe.Run(args.Count > 1 && int.TryParse(args[1], out int collections) ? collections : 2);
+                    break;
                 case "advance":
                     Mod.DebugAdvance();
                     Mod.Log("baseddiag: one sleep cycle requested; revision " + Mod.Engine.Revision + ".");
