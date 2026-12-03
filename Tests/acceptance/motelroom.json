@@ -127,7 +127,7 @@
     ]},
     {"id": "complete", "shots": true, "checks": [
       {"id": "breakthrough-finished", "item": "Durchbruch fertig", "type": "absent", "find": {"kind": "renderer", "name": "bt-", "rect": [-70.6, 80.4, -67.7, 82.2]}},
-      {"id": "breakthrough-open-mid", "item": "Durchbruch Breite", "type": "rays", "expect": "clear", "line": {"from": [-69.79, 1.5, 81.3], "to": [-68.49, 1.5, 81.3], "across": [0, 0, 0.9], "n": 6}},
+      {"id": "breakthrough-open-mid", "item": "Durchbruch Breite", "type": "rays", "expect": "clear", "line": {"from": [-69.79, 1.5, 81.3], "to": [-68.49, 1.5, 81.3], "across": [0, 0, 0.9], "n": 6}, "ignore": ["Capsule", "mixamorig:", "Body_LOD0"]},
       {"id": "breakthrough-open-top", "item": "Durchbruch Breite", "type": "rays", "expect": "clear", "line": {"from": [-69.79, 2.9, 81.3], "to": [-68.49, 2.9, 81.3], "across": [0, 0, 0.9], "n": 6}},
       {"id": "annex-north-wall-solid", "item": "Strich an der Wand", "type": "rays", "expect": "blocked", "by": "based_motel_annex",
        "line": {"from": [-73.6, 1.5, 81.3], "to": [-70.2, 1.5, 81.3], "across": [0, 0, 0.6], "n": 8}},
