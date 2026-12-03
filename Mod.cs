@@ -277,8 +277,7 @@ public sealed class Mod : MelonMod
                 TickFolder();
                 // The curtains are vanilla state on a vanilla property: they follow the save and the other players
                 // whether or not construction sync runs, so they tick before its gates.
-                try { Content.MotelRoom.MotelCurtains.Tick(); }
-                catch (Exception error) { Contain("motel curtains", error); }
+                Timed("Based.Curtains", "motel curtains", Content.MotelRoom.MotelCurtains.Tick);
             }
             if (Failure.Length > 0) return;
             if (!NativeBus.Start()) return;
@@ -290,12 +289,9 @@ public sealed class Mod : MelonMod
             if (_waitingNetwork) { Log("Game network session connected; construction sync resumed."); _waitingNetwork = false; }
             if (NativeBus.IsHost && BasedSave.SaveIdKnown) Payments.SetSession(BasedSave.SaveId);
             Payments.Tick();
-            try { Tips.Tick(); }
-            catch (Exception error) { Contain("tips", error); }
-            try { Secrets.Tick(); }
-            catch (Exception error) { Contain("hidden build actions", error); }
-            try { StoryQuests.Tick(Sites); }
-            catch (Exception error) { Contain("story pages", error); }
+            Timed("Based.Tips", "tips", Tips.Tick);
+            Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
+            Timed("Based.StoryQuests", "story pages", () => StoryQuests.Tick(Sites));
             TickClientSync();
             if (_worldDirty) ApplyWorld();
             if (Failure.Length > 0) return;
@@ -313,34 +309,35 @@ public sealed class Mod : MelonMod
                 try { RayMenu.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
             }
-            foreach (var site in Sites) TickCrew(site);
-            TickStorageEffects();
-            TickHold();
-            TickJournal();
-            try { Content.Bungalow.BungalowDoors.Tick(); }
-            catch (Exception error) { Contain("bungalow doors", error); }
-            try { Content.MotelRoom.MotelDoors.Tick(); }
-            catch (Exception error) { Contain("motel doors", error); }
-            try { Content.Bungalow.BungalowPlaque.Tick(); }
-            catch (Exception error) { Contain("sunroom plaque", error); }
-            try { Content.Bungalow.BungalowCake.Tick(); }
-            catch (Exception error) { Contain("birthday cake", error); }
-            try { Content.MotelRoom.MotelDockSign.Tick(); }
-            catch (Exception error) { Contain("motel dock sign", error); }
-            try { Content.MotelRoom.MotelSecret.Tick(); }
-            catch (Exception error) { Contain("motel secret", error); }
-            try { Content.MotelRoom.MotelCellarLights.Tick(); }
-            catch (Exception error) { Contain("motel cellar lights", error); }
-            try { Content.MotelRoom.MotelCellarTrash.Tick(); }
-            catch (Exception error) { Contain("motel cellar trash", error); }
-            try { Content.MotelRoom.MotelVance.Tick(); }
-            catch (Exception error) { Contain("Mr. Vance", error); }
-            try { Content.MotelRoom.MotelVanceCorner.Tick(); }
-            catch (Exception error) { Contain("Mr. Vance's corner", error); }
-            try { Content.MotelRoom.MotelJumpscare.Tick(); }
-            catch (Exception error) { Contain("cellar scare", error); }
+            Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
+            Timed("Based.StorageEffects", "storage site effects", TickStorageEffects);
+            Timed("Based.Hold", "blocking items", TickHold);
+            Timed("Based.Journal", "journal", TickJournal);
+            Timed("Based.BungalowDoors", "bungalow doors", Content.Bungalow.BungalowDoors.Tick);
+            Timed("Based.MotelDoors", "motel doors", Content.MotelRoom.MotelDoors.Tick);
+            Timed("Based.BungalowPlaque", "sunroom plaque", Content.Bungalow.BungalowPlaque.Tick);
+            Timed("Based.BungalowCake", "birthday cake", Content.Bungalow.BungalowCake.Tick);
+            Timed("Based.MotelDockSign", "motel dock sign", Content.MotelRoom.MotelDockSign.Tick);
+            Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
+            Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
+            Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);
+            Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
+            Timed("Based.VanceCorner", "Mr. Vance's corner", Content.MotelRoom.MotelVanceCorner.Tick);
+            Timed("Based.CellarScare", "cellar scare", Content.MotelRoom.MotelJumpscare.Tick);
         }
         catch (Exception error) { Contain("runtime update", error); }
+    }
+
+    // One per-frame tick: a failure is contained to it, and a Debug build with Snitch shows its time as its own section.
+    private static void Timed(string section, string what, Action tick)
+    {
+#if SNITCH
+        using (Profiler.Sample(section))
+#endif
+        {
+            try { tick(); }
+            catch (Exception error) { Contain(what, error); }
+        }
     }
 
     private static void TickStorageEffects()
