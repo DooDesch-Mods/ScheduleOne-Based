@@ -87,8 +87,24 @@ internal abstract class ConstructionCrew : ISiteCrew
     {
         _info(Tag + " diagnostics: attached=" + Workers.Count + "/" + Ids.Length + ", active=" + ActiveCount +
             ", upgrade=" + Upgrade + ", phase=" + (_phase ?? "none") + ", stage=" + _stage + ", pending=" + PendingSpawns.Count);
-        foreach (var worker in Workers.Values.OrderBy(w => w.Npc.ID)) worker.Diagnostics();
+        int stations = 0, offStage = 0;
+        foreach (var worker in Workers.Values.OrderBy(w => w.Npc.ID))
+        {
+            worker.Diagnostics();
+            var (station, offReason) = worker.StageCheck();
+            if (station) stations++;
+            if (offReason == null) continue;
+            offStage++;
+            Mod.Warn("baseddiag workers stagecheck: " + worker.Npc.ID + " off-stage: " + offReason);
+        }
+        var (effects, effectsOff, effectsDetail) = EffectsStageCheck();
+        if (effectsOff > 0) Mod.Warn("baseddiag workers stagecheck: effects off-stage: " + effectsDetail);
+        Mod.Log("baseddiag workers stagecheck: " + stations + " stations, " + offStage + " off-stage, " + effects + " vfx, " + effectsOff + " vfx off-stage");
     }
+
+    // The construction effects of the site and how many of them do not belong to the current stage. A crew without
+    // effects (the motel's) has none.
+    protected virtual (int Total, int OffStage, string Detail) EffectsStageCheck() => (0, 0, "");
 #endif
 
     public void Initialize(Action<string>? info, Action<string>? warn)
@@ -274,6 +290,7 @@ internal abstract class ConstructionCrew : ISiteCrew
         private bool? _pendingSecondary;
         private Vector3 _requestedAnchor, _resolvedAnchor, _contact;
         private float _nextAction, _nextCheck, _workStartsAt, _rhythmSwitch, _previousNormalized = -1;
+        private float _walkLength, _walkLimit = 15f;
         private const float WorkStoppingDistance = 0.15f;
         private const float ArrivalHorizontal = 0.22f;
         private const float ArrivalVertical = 0.2f;
@@ -511,7 +528,7 @@ internal abstract class ConstructionCrew : ISiteCrew
                 var anchor = _crew.WorkPoint(_index, _workAtSecondary, _crew._phase);
                 if (!TryResolveAnchor(anchor, out var resolved, out string reason))
                 {
-                    Failure(reason);
+                    Failure(reason, transient: true);
                     SetVisible(false);
                     return;
                 }
@@ -533,10 +550,17 @@ internal abstract class ConstructionCrew : ISiteCrew
                 {
                     if (Time.time > _nextAction)
                     {
+                        // The agent's state is read before Stop, which clears its path.
+                        string message = "work anchor path did not arrive within " + _walkLimit.ToString("0") + " seconds (path " + _walkLength.ToString("0.0") + " m): at "
+                            + Npc.Position.ToString("F2") + ", anchor " + _resolvedAnchor.ToString("F2")
+                            + ", horizontal " + HorizontalDistance(Npc.Position, _resolvedAnchor).ToString("0.00") + " m"
+                            + (_agent != null ? ", agent on mesh " + _agent.isOnNavMesh + ", on link " + _agent.isOnOffMeshLink + ", stopped " + _agent.isStopped
+                                + ", path " + _agent.pathStatus + ", has path " + _agent.hasPath + ", remaining " + _agent.remainingDistance.ToString("0.00")
+                                + ", velocity " + _agent.velocity.magnitude.ToString("0.00") : ", no agent");
                         Npc.Movement.Stop();
                         _walking = false;
                         _pendingSecondary = _workAtSecondary;
-                        Failure("work anchor path did not arrive within 15 seconds");
+                        Failure(message);
                         _nextAction = Time.time + 8f;
                     }
                     return;
@@ -557,7 +581,9 @@ internal abstract class ConstructionCrew : ISiteCrew
                 _stationWorking = false;
                 _pendingSecondary = _workAtSecondary;
                 _nextAction = Time.time;
-                Failure("worker left its assigned work anchor; activity stopped");
+                // A passer-by can nudge a standing worker off its anchor; it walks back at once. A worker that never
+                // gets back raises the non-transient "did not arrive within 15 seconds" warning of the walk.
+                Failure("worker left its assigned work anchor; activity stopped", transient: true);
             }
             else if (Time.time >= _nextAction)
             {
@@ -638,7 +664,7 @@ internal abstract class ConstructionCrew : ISiteCrew
             var requested = _crew.WorkPoint(_index, secondary, _crew._phase);
             if (!TryResolveAnchor(requested, out var resolved, out string reason))
             {
-                Failure(reason);
+                Failure(reason, transient: true);
                 _nextAction = Time.time + 8f;
                 return;
             }
@@ -647,7 +673,7 @@ internal abstract class ConstructionCrew : ISiteCrew
             if (!_agent.isOnNavMesh || !NavMesh.CalculatePath(Npc.Position, resolved, filter, path) || path.status != NavMeshPathStatus.PathComplete)
             {
                 // A rebuilt site can leave a working worker outside the walls. The next check puts them back at work.
-                Failure("no complete path to work anchor " + requested + " for worker agent/mask; placing the worker again");
+                Failure("no complete path to work anchor " + requested + " for worker agent/mask; placing the worker again", transient: true);
                 _placed = false;
                 _nextAction = Time.time + 8f;
                 return;
@@ -655,18 +681,59 @@ internal abstract class ConstructionCrew : ISiteCrew
             CommitAnchor(secondary, requested, resolved);
             _pendingSecondary = null;
             _agent.stoppingDistance = WorkStoppingDistance;
-            // The S1API convenience overload uses a one-metre success distance, too far for tool contact.
-            _native.Movement.SetDestination(resolved, null, ArrivalHorizontal, 0.01f);
-            // The agent's own request waits in a queue shared with every walking NPC, which after a load can outlast the whole walk. The checked path is ready now.
-            if (!_agent.SetPath(path))
+            if (!AssignPath(resolved, path))
             {
-                _native.Movement.Stop();
-                Failure("work anchor path to " + requested + " was refused by the agent");
-                _nextAction = Time.time + 8f;
-                return;
+                // A state change rebuilds the walking map under a worker who stands still: the agent still reports itself
+                // on the mesh, but its polygon is gone, so no path can start there and every assignment is refused. A warp
+                // on the spot moves the agent onto the current mesh without a visible jump; the path is then computed again.
+                string refused = AgentState(path);
+                Npc.Movement.Warp(Npc.Position);
+                path = new NavMeshPath();
+                if (!_agent.isOnNavMesh || !NavMesh.CalculatePath(Npc.Position, resolved, filter, path) || path.status != NavMeshPathStatus.PathComplete
+                    || !AssignPath(resolved, path))
+                {
+                    _native.Movement.Stop();
+                    _placed = false;
+                    Failure("work anchor path to " + requested + " was refused by the agent, also after a warp on the spot (" + refused
+                        + "; after the warp " + AgentState(path) + "); placing the worker again", transient: true);
+                    _nextAction = Time.time + 8f;
+                    return;
+                }
+                _crew._info(_crew.Tag + ": " + Npc.ID + " work anchor path to " + requested + " was refused by the agent (" + refused
+                    + ") and accepted after a warp on the spot");
             }
             _walking = true;
-            _nextAction = Time.time + 15f;
+            // A phase change during the day leaves the worker at the old station, and the new anchor can lie on the other
+            // side of the building (the back room's platform is only reachable through the room, about 60 m). The limit
+            // covers the walk at the agent's speed with half again as slack, and never less than 15 seconds.
+            _walkLength = PathLength(path);
+            _walkLimit = Mathf.Max(15f, _walkLength / Mathf.Max(_agent.speed, .5f) * 1.5f + 5f);
+            _nextAction = Time.time + _walkLimit;
+        }
+
+        // Hands the checked path to the agent. The S1API convenience overload uses a one-metre success distance, too far for
+        // tool contact. The agent's own request waits in a queue shared with every walking NPC, which after a load can outlast
+        // the whole walk; the checked path is ready now.
+        private bool AssignPath(Vector3 resolved, NavMeshPath path)
+        {
+            _native.Movement.SetDestination(resolved, null, ArrivalHorizontal, 0.01f);
+            return _agent.SetPath(path);
+        }
+
+        private string AgentState(NavMeshPath path)
+        {
+            var corners = path.corners;
+            return "npc " + Npc.Position.ToString("F2") + ", agent next " + _agent.nextPosition.ToString("F2") + ", onMesh "
+                + _agent.isOnNavMesh + ", type " + _agent.agentTypeID + ", path " + path.status + " from "
+                + (corners.Length > 0 ? corners[0].ToString("F2") : "none");
+        }
+
+        private static float PathLength(NavMeshPath path)
+        {
+            var corners = path.corners;
+            float length = 0f;
+            for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+            return length;
         }
 
         private void CommitAnchor(bool secondary, Vector3 requested, Vector3 resolved)
@@ -771,6 +838,24 @@ internal abstract class ConstructionCrew : ISiteCrew
         }
 
 #if DEBUG
+        // A station is the committed work anchor of a visible worker. The worker is off-stage (reason returned) when he is
+        // on site while the build's stage, the working hours or today's job do not call for him, or when his committed
+        // anchor is none of the two stations the crew defines for the followed upgrade and phase: a leftover of an
+        // earlier stage. A worker without a committed anchor (a client, or one not placed yet) counts no station.
+        internal (bool Station, string? OffStage) StageCheck()
+        {
+            if (!Visible) return (false, null);
+            bool station = _targetValid;
+            var c = _crew;
+            string at = "upgrade " + c.Upgrade + ", stage " + c._stage + ", phase " + (c._phase ?? "none");
+            if (!c.WorkingHours) return (station, "visible outside the working hours of the build (" + at + ")");
+            if (!c.OnJob(_index, c._phase)) return (station, "visible although he has no part in today's job (" + at + ")");
+            if (!_targetValid) return (false, null);
+            foreach (bool secondary in new[] { false, true })
+                if ((c.WorkPoint(_index, secondary, c._phase) - _requestedAnchor).sqrMagnitude < .0001f) return (true, null);
+            return (true, "anchor " + _requestedAnchor.ToString("F2") + " is no station of " + at);
+        }
+
         internal void Diagnostics()
         {
             if (Npc.gameObject == null) { _crew._info("worker diagnostics: " + Npc.ID + " root missing"); return; }
@@ -864,18 +949,42 @@ internal abstract class ConstructionCrew : ISiteCrew
             _nextAction = Time.time + 1f + _index * 2.35f;
         }
 
-        private void Failure(string reason)
+        // A state switch refills the world's walking map under a removed carving block over a few seconds, so a transient
+        // failure (no walking map or path at the anchor) is a warning only once it outlasts FailureGrace; until then it is
+        // logged as information and retried. Every other failure warns at once. Transient failures that follow each other
+        // without an arrival in between count as one, so a worker that alternates between them still warns.
+        private const float FailureGrace = 20f;
+        private float _failureSince;
+        private bool _failureWarned, _failureTransient;
+
+        private void Failure(string reason, bool transient = false)
         {
-            if (_failure == reason) return;
-            _failure = reason;
-            _crew._warn(_crew.Tag + ": " + Npc.ID + " phase=" + (_crew._phase ?? "none") + ": " + reason);
+            string line = _crew.Tag + ": " + Npc.ID + " phase=" + (_crew._phase ?? "none") + ": " + reason;
+            if (_failure != reason)
+            {
+                bool streak = transient && _failure != null && _failureTransient;
+                _failure = reason;
+                _failureTransient = transient;
+                if (transient) _crew._info(line + "; retrying");
+                else _crew._warn(line);
+                if (!streak)
+                {
+                    _failureSince = Time.time;
+                    _failureWarned = !transient;
+                    return;
+                }
+            }
+            if (_failureWarned || Time.time - _failureSince < FailureGrace) return;
+            _failureWarned = true;
+            _crew._warn(line + " (for " + Mathf.RoundToInt(Time.time - _failureSince) + " s)");
         }
 
         private void Recover()
         {
             if (_failure == null) return;
-            _crew._info(_crew.Tag + ": " + Npc.ID + " recovered from " + _failure);
+            _crew._info(_crew.Tag + ": " + Npc.ID + " recovered from " + _failure + " after " + Mathf.RoundToInt(Time.time - _failureSince) + " s");
             _failure = null;
+            _failureWarned = false;
         }
 
         internal void Dispose()

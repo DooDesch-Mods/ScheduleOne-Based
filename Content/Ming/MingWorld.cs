@@ -186,13 +186,14 @@ public static class MingWorld
         // into one beam line and props hold them; the finished room has neither.
         if (morning < 4)
         {
-            Solid(geometry, "old-bay-east-header", Trim, -56.02f, 2.38f, 137.8f, -55.78f, CeilingY, 141.18f);
-            Solid(geometry, "old-bay-south-header", Trim, -60.04f, 2.38f, 137.8f, -55.78f, CeilingY, 138.05f);
-            Solid(geometry, "old-bay-north-header", Trim, -60.04f, 2.38f, 140.95f, -55.78f, CeilingY, 141.18f);
-            Solid(geometry, "old-main-east-header", Trim, -60.05f, 2.38f, 135.9f, -59.78f, CeilingY, 138.05f);
-            Post(geometry, "junction-north", -59.94f, 141.07f, 2.38f);
-            Post(geometry, "bay-northeast", -55.9f, 141.07f, 2.38f);
-            Post(geometry, "bay-southeast", -55.9f, 137.93f, 2.38f);
+            var timber = BreakthroughOf(true, 0f, 0f, true);
+            Breakthrough.Header(geometry, "old-bay-east-header", timber, -56.02f, 2.38f, 137.8f, -55.78f, CeilingY, 141.18f);
+            Breakthrough.Header(geometry, "old-bay-south-header", timber, -60.04f, 2.38f, 137.8f, -55.78f, CeilingY, 138.05f);
+            Breakthrough.Header(geometry, "old-bay-north-header", timber, -60.04f, 2.38f, 140.95f, -55.78f, CeilingY, 141.18f);
+            Breakthrough.Header(geometry, "old-main-east-header", timber, -60.05f, 2.38f, 135.9f, -59.78f, CeilingY, 138.05f);
+            Breakthrough.Post(geometry, "junction-north", timber, -59.94f, 141.07f, 2.38f);
+            Breakthrough.Post(geometry, "bay-northeast", timber, -55.9f, 141.07f, 2.38f);
+            Breakthrough.Post(geometry, "bay-southeast", timber, -55.9f, 137.93f, 2.38f);
         }
 
         if (morning < 3)
@@ -216,10 +217,10 @@ public static class MingWorld
         }
         if (morning == 1)
         {
-            BrokenWall(geometry, "broken-main-east", false, -60f, -59.85f, false, 135.9f, 137.9f, 2.3f, .9f);
-            BrokenWall(geometry, "broken-bay-south", true, 137.9f, 138.05f, true, -59.85f, -56f, .9f, 1.6f);
-            BrokenWall(geometry, "broken-bay-east", false, -56f, -55.85f, false, 138.05f, 141f, 1.6f, 1.3f);
-            BrokenWall(geometry, "broken-bay-north", true, 141f, 141.15f, false, -58.95f, -56f, .7f, 1.3f);
+            Breakthrough.BrokenWall(geometry, "broken-main-east", BreakthroughOf(false, -60f, -59.85f, false), 135.9f, 137.9f, 2.3f, .9f);
+            Breakthrough.BrokenWall(geometry, "broken-bay-south", BreakthroughOf(true, 137.9f, 138.05f, true), -59.85f, -56f, .9f, 1.6f);
+            Breakthrough.BrokenWall(geometry, "broken-bay-east", BreakthroughOf(false, -56f, -55.85f, false), 138.05f, 141f, 1.6f, 1.3f);
+            Breakthrough.BrokenWall(geometry, "broken-bay-north", BreakthroughOf(true, 141f, 141.15f, false), -58.95f, -56f, .7f, 1.3f);
         }
         if (morning <= 2) Rubble(state, morning);
 
@@ -383,119 +384,32 @@ public static class MingWorld
     private static void Joist(CopyDefinition geometry, float z, float start) =>
         Face(geometry, "joist-" + (int)(z * 10), Trim, start, JoistBottom, z - .05f, -53.97f, CeilingY, z + .05f);
 
-    // What the breakers leave of a wall: toothed brick stumps at both ends, scraps of its foot between them.
-    private static void BrokenWall(CopyDefinition geometry, string id, bool alongX, float low, float high, bool roomOnHigh, float start, float end, float startHeight, float endHeight)
-    {
-        float[] widths = { .09f, .07f, .1f, .06f, .08f, .11f, .07f, .09f, .06f, .1f };
-        float length = widths.Sum();
-        int seed = id.Sum(c => c);
-        Stump(geometry, id + "-a", alongX, low, high, roomOnHigh, start, 1, widths, startHeight, seed);
-        Stump(geometry, id + "-b", alongX, low, high, roomOnHigh, end, -1, widths, endHeight, seed + 3);
-        float[] pieces = { .16f, .09f, .2f, .12f, .18f, .07f, .14f, .1f };
-        float[] gaps = { .12f, .26f, .08f, .34f, .17f, .4f, .14f };
-        float[] heights = { .07f, .03f, .1f, .05f, .08f, .02f, .06f };
-        float cursor = start + length;
-        for (int i = 0; cursor + .05f < end - length; i++)
-        {
-            float next = Math.Min(cursor + pieces[(i + seed) % pieces.Length], end - length);
-            float top = FloorY + heights[(i + seed) % heights.Length], inset = i % 3 * .012f;
-            if (alongX) Face(geometry, id + "-foot-" + i, Brick, cursor, FloorY, low + inset, next, top, high - inset);
-            else Face(geometry, id + "-foot-" + i, Brick, low + inset, FloorY, cursor, high - inset, top, next);
-            cursor = next + gaps[(i + seed) % gaps.Length];
-        }
-    }
-
-    private static void Stump(CopyDefinition geometry, string id, bool alongX, float low, float high, bool roomOnHigh, float from, int direction, float[] widths, float height, int seed)
-    {
-        const float course = .075f;
-        // Whole courses of brick fall away from the standing wall, each course a little longer or shorter than the last.
-        float[] profile = { 1f, .9f, .94f, .72f, .78f, .55f, .6f, .36f, .22f, .1f };
-        float[] wobble = { .03f, -.04f, .02f, .05f, -.03f, 0f, -.02f };
-        // The plaster came off higher up than the brick behind it, and further the nearer it is to the tear.
-        float[] tear = { .02f, .08f, .05f, .15f, .11f, .24f, .18f, .3f, .25f, .33f };
-        float cursor = from, roomEdge = float.MaxValue, outerEdge = float.MaxValue;
-        for (int i = 0; i < widths.Length; i++)
-        {
-            float next = cursor + direction * widths[i], a = Math.Min(cursor, next), b = Math.Max(cursor, next);
-            float rise = Math.Max(course, Mathf.Round(height * (profile[i] + wobble[(i + seed) % wobble.Length]) / course) * course);
-            float top = FloorY + rise;
-            string part = id + "-" + i;
-            // Only the courses a player could walk into block; the low ones are stepped over.
-            if (rise > .4f) WallBox(geometry, part, Brick, alongX, low, high, a, b, FloorY, top);
-            else if (alongX) Face(geometry, part, Brick, a, FloorY, low, b, top, high);
-            else Face(geometry, part, Brick, low, FloorY, a, high, top, b);
-
-            // The edge only falls towards the tear, so no brick shows as a slit inside standing plaster.
-            float roomSkin = roomEdge = Math.Min(roomEdge, top - height * tear[i]);
-            float outerSkin = outerEdge = Math.Min(outerEdge, top - height * tear[Math.Min(i + 1 + seed % 2, tear.Length - 1)]);
-            string roomMaterial = roomOnHigh ? Wall : Exterior, outerMaterial = roomOnHigh ? Exterior : Wall;
-            if (roomSkin > FloorY + .03f)
-            {
-                SkinFace(geometry, part + "-room", roomMaterial, alongX, high, high + .012f, a, b, roomSkin);
-            }
-            if (outerSkin > FloorY + .03f)
-            {
-                SkinFace(geometry, part + "-outer", outerMaterial, alongX, low - .012f, low, a, b, outerSkin);
-            }
-            // The room's wood panelling stays on its plaster.
-            float panel = Math.Min(roomOnHigh ? roomSkin : outerSkin, WainscotTop);
-            if (panel > FloorY + .03f)
-            {
-                if (roomOnHigh) SkinFace(geometry, part + "-panel", Trim, alongX, high + .012f, high + .024f, a, b, panel);
-                else SkinFace(geometry, part + "-panel", Trim, alongX, low - .024f, low - .012f, a, b, panel);
-            }
-            cursor = next;
-        }
-    }
-
-    private static void SkinFace(CopyDefinition geometry, string id, string material, bool alongX, float low, float high, float start, float end, float top)
-    {
-        if (alongX) Face(geometry, id, material, start, FloorY, low, end, top, high);
-        else Face(geometry, id, material, low, FloorY, start, high, top, end);
-    }
+    // The breakthrough wall in Ming's materials. The face at High carries the room's wallpaper when the room is on the
+    // high side and the exterior render when it is not; the panelling stays on the room's face.
+    private static WallSpec BreakthroughOf(bool alongX, float low, float high, bool roomOnHigh) => new(
+        alongX, low, high, roomOnHigh, FloorY,
+        Brick, TileOf(Brick),
+        roomOnHigh ? Wall : Exterior, TileOf(roomOnHigh ? Wall : Exterior),
+        roomOnHigh ? Exterior : Wall, TileOf(roomOnHigh ? Exterior : Wall),
+        Trim, WainscotTop, TileOf(Trim),
+        Trim, TileOf(Trim));
 
     // Heaps at the foot of the broken walls and a few stray bricks. By the second morning most of it is swept up.
     private static void Rubble(WorldStateDefinition state, int morning)
     {
-        RubblePile(state, "rubble-main", -59.45f, 136.4f, morning == 1 ? .38f : .28f, 11);
-        RubblePile(state, "rubble-bay-north", -58.7f, 140.65f, .28f, 53);
+        // The shards of a heap are wallpaper or render with the same fair draw whichever wall it lies at.
+        var spec = BreakthroughOf(true, 0f, 0f, true);
+        void Pile(string id, float x, float z, float radius, int seed) =>
+            Breakthrough.Rubble(state.Copies, id, spec, Anchor, AnchorPoint, x, z, radius, seed);
+        Pile("rubble-main", -59.45f, 136.4f, morning == 1 ? .38f : .28f, 11);
+        Pile("rubble-bay-north", -58.7f, 140.65f, .28f, 53);
         if (morning != 1) return;
-        RubblePile(state, "rubble-corner", -59.3f, 137.55f, .3f, 23);
-        RubblePile(state, "rubble-bay-south", -56.3f, 138.45f, .42f, 37);
-        RubblePile(state, "rubble-bay-east", -56.4f, 140.6f, .38f, 41);
-        RubblePile(state, "rubble-stray-a", -57.5f, 138.6f, .14f, 61);
-        RubblePile(state, "rubble-stray-b", -56.95f, 141.45f, .14f, 67);
-        RubblePile(state, "rubble-stray-c", -55.35f, 139.35f, .14f, 71);
-    }
-
-    // A low mound of broken brick with some flat shards of plaster. A box cannot turn on its own, so each handful
-    // is a copy with its own yaw around the middle of the heap.
-    private static void RubblePile(WorldStateDefinition state, string id, float x, float z, float radius, int seed)
-    {
-        var random = new System.Random(seed);
-        float Between(float from, float to) => from + (float)random.NextDouble() * (to - from);
-        var centre = new Vector3(x, FloorY, z);
-        for (int turn = 0; turn < 3; turn++)
-        {
-            float yaw = Between(0f, 180f);
-            var handful = new CopyDefinition
-            {
-                Id = id + "-" + turn, Template = Anchor, Frame = Anchor, OwnMesh = false, Obstacle = false,
-                At = new LocalPoint(centre - Quaternion.Euler(0, yaw, 0) * (centre - AnchorPoint), yaw)
-            };
-            int pieces = Math.Max(2, (int)(radius * 18f));
-            for (int i = 0; i < pieces; i++)
-            {
-                float angle = Between(0f, Mathf.PI * 2f), distance = radius * Mathf.Sqrt(Between(0f, 1f));
-                float px = x + Mathf.Cos(angle) * distance, pz = z + Mathf.Sin(angle) * distance;
-                float bottom = FloorY + Between(0f, (1f - distance / radius) * radius * .5f);
-                bool shard = random.Next(4) == 0;
-                string material = shard ? (random.Next(2) == 0 ? Wall : Exterior) : Brick;
-                float halfLength = Between(.05f, .12f), halfWidth = Between(.03f, .06f), tall = shard ? .012f : Between(.05f, .085f);
-                Face(handful, "piece-" + i, material, px - halfLength, bottom, pz - halfWidth, px + halfLength, bottom + tall, pz + halfWidth);
-            }
-            state.Copies.Add(handful);
-        }
+        Pile("rubble-corner", -59.3f, 137.55f, .3f, 23);
+        Pile("rubble-bay-south", -56.3f, 138.45f, .42f, 37);
+        Pile("rubble-bay-east", -56.4f, 140.6f, .38f, 41);
+        Pile("rubble-stray-a", -57.5f, 138.6f, .14f, 61);
+        Pile("rubble-stray-b", -56.95f, 141.45f, .14f, 67);
+        Pile("rubble-stray-c", -55.35f, 139.35f, .14f, 71);
     }
 
     // The closing piece of a new wall where it meets an old one, in the room's finish. Its wainscot reaches
@@ -781,9 +695,6 @@ public static class MingWorld
         if (alongX) Solid(copy, id, material, start, bottom, low, end, top, high);
         else Solid(copy, id, material, low, bottom, start, high, top, end);
     }
-
-    private static void Post(CopyDefinition copy, string id, float x, float z, float top) =>
-        Solid(copy, id, Trim, x - .06f, FloorY, z - .06f, x + .06f, top, z + .06f);
 
     private static void AddSurface(PropertyExtensionDefinition property, string id, string box, PropertySurfaceKind kind, PropertySurfaceFace face)
     {

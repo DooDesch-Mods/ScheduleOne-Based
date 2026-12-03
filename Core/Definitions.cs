@@ -10,10 +10,16 @@ public sealed record UpgradeDefinition(
     IReadOnlyList<string> Prerequisites,
     IReadOnlyList<ConstructionPhase> Phases,
     IReadOnlyList<UpgradeEffect> Effects,
-    bool OpenToRainOnOrderDay = false)
+    bool OpenToRainOnOrderDay = false,
+    string? OrderDayWorldState = null)
 {
     // A permit is rights without construction: buying it completes it.
     public bool IsPermit => ConstructionCycles == 0;
+
+    // The world state of a build under construction: the phase's, or on the order day (phase null) the optional
+    // order-day state, for a build whose crew starts working before the first night. Empty means no state.
+    public string ConstructionWorldState(string? phaseId) =>
+        phaseId == null ? OrderDayWorldState ?? "" : Phases.FirstOrDefault(p => p.Id == phaseId)?.WorldStateId ?? "";
 }
 
 // OpenToRain: the build stands without a roof in this phase, so rain on a night spent in it can cost one night.
@@ -52,6 +58,11 @@ internal static class DefinitionRegistry
                     throw new DefinitionException(key + ": an upgrade without construction cycles is a permit: a rights price only, no construction price, phases or effects.");
                 if (upgrade.Prerequisites == null || upgrade.Phases == null || upgrade.Effects == null)
                     throw new DefinitionException(key + ": definition lists must not be null.");
+                if (upgrade.OrderDayWorldState != null)
+                {
+                    if (upgrade.IsPermit) throw new DefinitionException(key + ": a permit has no order day to show.");
+                    RequireId(upgrade.OrderDayWorldState, key + " order-day world state");
+                }
                 var prerequisites = upgrade.Prerequisites.ToArray();
                 foreach (var prerequisite in prerequisites) RequireId(prerequisite, key + " prerequisite");
                 if (prerequisites.Distinct(StringComparer.Ordinal).Count() != prerequisites.Length)

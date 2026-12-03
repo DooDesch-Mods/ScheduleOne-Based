@@ -51,6 +51,12 @@ internal static class BungalowDoors
         }
     }
 
+    // The open states live in this process, not in the save: back at the menu every door starts closed again.
+    internal static void Reset()
+    {
+        foreach (var door in All) door.Reset();
+    }
+
     // Dev console: "door [sunroom|storey|landing|hall] open|close|state"; without a door name the sunroom's door answers.
     internal static string Debug(List<string> args)
     {
@@ -98,6 +104,8 @@ internal sealed class CopiedDoor
     private readonly Vector3? _copyRoot;
     private readonly bool _swing;
     private readonly string[] _states;
+    // Without a copy root, the copy stands this far from the house door's root: lifted with the upper storey by default.
+    internal Vector3 Offset { get; init; } = new(0f, BungalowStorey.Lift, 0f);
 
     private Transform? _leaf;
     private InteractableObject? _interaction;
@@ -156,6 +164,14 @@ internal sealed class CopiedDoor
         Move();
     }
 
+    internal void Reset()
+    {
+        _side = 0;
+        _nextSearch = _nextNpcCheck = 0f;
+        _lastMiss = "";
+        Release();
+    }
+
     private void Release()
     {
         _leaf = null;
@@ -171,7 +187,7 @@ internal sealed class CopiedDoor
     {
         var house = GameObject.Find(_housePath);
         if (house == null) { Miss("the house door '" + _housePath + "' is not in the scene"); return false; }
-        var root = _copyRoot ?? house.transform.position + new Vector3(0f, BungalowStorey.Lift, 0f);
+        var root = _copyRoot ?? house.transform.position + Offset;
         var copy = FindCopy(root);
         if (copy == null) { Miss("no copy named '" + _copyName + "' stands at " + root); return false; }
 
