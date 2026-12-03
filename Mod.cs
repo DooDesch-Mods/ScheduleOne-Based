@@ -121,6 +121,7 @@ public sealed class Mod : MelonMod
         foreach (var site in Sites) site.RegisterWorld();
 #if DEBUG
         DockProbe.Register();
+        if (Environment.GetEnvironmentVariable("BASED_GCPROBE") == "1") GcProbe.Watch();
 #endif
         Payments.Initialize(Engine, Changed);
         Payments.ValidatePurchase = ValidatePurchase;
