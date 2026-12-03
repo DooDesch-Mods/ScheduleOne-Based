@@ -234,12 +234,10 @@ internal static partial class MotelVanceCorner
         screenMat.SetColor("_BaseColor", Color.white);
         screenMat.SetTexture("_BaseMap", _tvTex);
         Assets.Add(screenMat);
-        // The cursed window sits on a smaller quad in front of the static, so the static still shows around it.
-        var windowMat = Lit("Based_VanceTvWindow", Color.white, .4f, NightWindowTexture());
 
         float fz = 85.94f;
         float cx = -71.31f, cy = Floor + .235f;
-        if (models && ModelTv(tv.transform, screenMat, windowMat, out var modelScreen))
+        if (models && ModelTv(tv.transform, screenMat, out var modelScreen))
         {
             if (modelScreen != Vector3.zero) { cx = modelScreen.x; cy = modelScreen.y; fz = modelScreen.z; }
         }
@@ -251,15 +249,13 @@ internal static partial class MotelVanceCorner
                 collider: true, shadow: true);
             Face("TvBezel", tv.transform, new Vector3(cx, cy, fz - .003f), new Vector2(.36f, .3f), dark);
             Face("TvScreen", tv.transform, new Vector3(cx, cy, fz - .006f), new Vector2(.31f, .24f), screenMat);
-            var window = Face("TvFalseWindow", tv.transform, new Vector3(cx, cy, fz - .009f), new Vector2(.14f, .11f), windowMat);
-            Curse(window.GetComponent<MeshRenderer>(), CursedLook.FalseWindow);
             // Knobs on the right of the bezel.
             for (int k = 0; k < 2; k++)
                 Prim(PrimitiveType.Cylinder, "TvKnob" + k, tv.transform, new Vector3(-71.065f, Floor + .3f - k * .08f, fz - .004f),
                     new Vector3(.032f, .008f, .032f), dark, rot: Quaternion.Euler(90f, 0f, 0f));
         }
-        _tvLook = "FalseWindow inset over static";
-        Mod.Log("Motel Vance corner: the TV keeps its static; FalseWindow is applied to a 14x11 cm inset quad in front of it.");
+        _tvLook = "static over the whole screen";
+        Mod.Log("Motel Vance corner: the TV shows static over the whole screen.");
 
         var lightGo = new GameObject("TvLight");
         lightGo.transform.SetParent(tv.transform, false);
@@ -658,22 +654,6 @@ internal static partial class MotelVanceCorner
         return Tex("Based_VanceFoil", S, S, px, FilterMode.Bilinear);
     }
 
-    // Dim night window with a frame cross, shown by the FalseWindow look.
-    private static Texture2D NightWindowTexture()
-    {
-        const int W = 64, H = 48;
-        var px = new Color32[W * H];
-        for (int y = 0; y < H; y++)
-        for (int x = 0; x < W; x++)
-        {
-            float k = .16f + .1f * Fbm(x * .08f, y * .08f, 6) + .06f * (y / (float)H);
-            bool frame = x < 3 || x >= W - 3 || y < 3 || y >= H - 3 || Mathf.Abs(x - W / 2) < 2 || Mathf.Abs(y - H / 2) < 2;
-            if (frame) k = .03f;
-            px[y * W + x] = new Color(k * .7f, k * .85f, k * 1.2f, 1f);
-        }
-        return Tex("Based_VanceWindow", W, H, px, FilterMode.Bilinear);
-    }
-
     private static Texture2D LabelTexture(string text)
     {
         const int W = 32, H = 16;
@@ -700,7 +680,7 @@ internal static partial class MotelVanceCorner
             float dx = (x / (float)w - .5f) * 2f, dy = (y / (float)h - .5f) * 2f;
             float vignette = Mathf.Clamp01(1.15f - (dx * dx + dy * dy) * .55f);
             float l = Mathf.Clamp01(lum[y * w + x] * vignette + ((float)_rng.NextDouble() - .5f) * .06f);
-            px[y * w + x] = new Color(l * .8f, l * .95f, l * 1.18f, 1f);
+            px[y * w + x] = new Color(l * .92f, l * .97f, l * 1.05f, 1f);
         }
         return Tex(name, w, h, px, FilterMode.Bilinear);
     }
@@ -740,13 +720,13 @@ internal static partial class MotelVanceCorner
         for (int x = 0; x < S; x++)
         {
             // Sheets and pillow catch the flash too; the room behind falls off with the vignette.
-            float l = .22f + .14f * Fbm(x * .05f, y * .05f, 10 + index) + .05f * (y / (float)S);
+            float l = .42f + .16f * Fbm(x * .05f, y * .05f, 10 + index) + .05f * (y / (float)S);
             float rx = x - cx, ry = y - cy;
             float lx = rx * ca + ry * sa, ly = -rx * sa + ry * ca;
             float body = 1f - Mathf.SmoothStep(.6f, 1f, Mathf.Sqrt(lx * lx / (22f * 22f) + ly * ly / (9f * 9f)));
             float hx = lx + 21f, head = 1f - Mathf.SmoothStep(.6f, 1f, Mathf.Sqrt(hx * hx / (7f * 7f) + ly * ly / (7f * 7f)));
             // Taken with the flash: the sleeper is bright, the room behind falls off to black.
-            lum[y * S + x] = l + .5f * Mathf.Max(body, head);
+            lum[y * S + x] = l + .45f * Mathf.Max(body, head);
         }
         Blur(lum, S, S, 2);
         return NightPhoto("Based_VancePhoto" + index, lum, S, S);
@@ -816,11 +796,11 @@ internal static partial class MotelVanceCorner
             {
                 var p = px[y * 256 + x];
                 float l = (.299f * p.r + .587f * p.g + .114f * p.b) / 255f;
-                l = Mathf.Pow(l, 1.25f) * .6f;
+                l = .1f + Mathf.Pow(l, .75f) * .95f;
                 float dx = (x / 255f - .5f) * 2f, dy = (y / 255f - .5f) * 2f;
                 l *= Mathf.Clamp01(1.2f - (dx * dx + dy * dy) * .6f);
                 l = Mathf.Clamp01(l + ((float)_rng.NextDouble() - .5f) * .1f);
-                px[y * 256 + x] = new Color(l * .82f, l * .96f, l * 1.12f, 1f);
+                px[y * 256 + x] = new Color(l * .92f, l * .97f, l * 1.05f, 1f);
             }
             tex.SetPixels32(px);
             tex.Apply();

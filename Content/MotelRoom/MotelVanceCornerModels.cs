@@ -222,6 +222,11 @@ internal static partial class MotelVanceCorner
         var m = new Material(renderer.sharedMaterial) { name = "Based_VancePhoto_" + photo.name };
         m.SetTexture("_BaseMap", photo);
         m.SetColor("_BaseColor", Color.white);
+        // Glossy photo paper reads lighter than the clay around it even in the dim cellar: a faint glow of the photo itself.
+        m.EnableKeyword("_EMISSION");
+        m.SetTexture("_EmissionMap", photo);
+        m.SetColor("_EmissionColor", new Color(.22f, .22f, .22f));
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
         Assets.Add(m);
         renderer.sharedMaterial = m;
         if (!_photoLogged)
@@ -238,8 +243,8 @@ internal static partial class MotelVanceCorner
         return true;
     }
 
-    // The TV body and its screen; the static and the cursed inset go on the model's screen.
-    private static bool ModelTv(Transform tv, Material screenMat, Material windowMat, out Vector3 screenCentre)
+    // The TV body and its screen; the static covers the model's whole screen.
+    private static bool ModelTv(Transform tv, Material screenMat, out Vector3 screenCentre)
     {
         screenCentre = Vector3.zero;
         var body = Model("crt_tv", tv, TvAt, Quaternion.identity);
@@ -254,8 +259,6 @@ internal static partial class MotelVanceCorner
         renderer.sharedMaterial = screenMat;
         var bounds = renderer.bounds;
         screenCentre = new Vector3(bounds.center.x, bounds.center.y, bounds.min.z);
-        var window = Face("TvFalseWindow", tv, screenCentre + new Vector3(0f, 0f, -.004f), new Vector2(.14f, .11f), windowMat);
-        Curse(window.GetComponent<MeshRenderer>(), CursedLook.FalseWindow);
         BoxCollider(tv, "TvCollider", TvAt + new Vector3(0f, .225f, 0f), new Vector3(.5f, .45f, .45f));
         return true;
     }

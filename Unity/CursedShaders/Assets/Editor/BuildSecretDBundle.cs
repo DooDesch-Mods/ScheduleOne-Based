@@ -73,6 +73,9 @@ public static class BuildSecretDBundle
                 return;
             }
             foreach (string name in bundle.GetAllAssetNames()) Debug.Log("SECRETD_BUNDLE_ASSET " + name);
+            foreach (var tex in bundle.LoadAllAssets<Texture2D>())
+                if (tex.name.StartsWith("vance_skin", StringComparison.Ordinal))
+                    Debug.Log("SECRETD_TEXTURE " + tex.name + " " + tex.width + "x" + tex.height + " " + tex.format);
             int models = bundle.LoadAllAssets<GameObject>().Length;
             bundle.Unload(true);
             if (models < fbx)
@@ -213,7 +216,7 @@ public static class BuildSecretDBundle
 public sealed class SecretDImport : AssetPostprocessor
 {
     // A new number reimports every asset this postprocessor touches.
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
 
     private void OnPreprocessModel()
     {
@@ -243,12 +246,14 @@ public sealed class SecretDImport : AssetPostprocessor
         importer.mipmapEnabled = true;
         importer.isReadable = false;
         // The bundle is embedded in Based.dll: crunched DXT keeps it small. Small props get 512, Mr. Vance's skin (seen
-        // a hand's breadth away in the scare) 2048, the rest 1024.
+        // a hand's breadth away in the scare) 2048, the rest 1024. His skin's normal map stays uncrunched at 2048:
+        // crunch smears the sculpted pores, veins and sockets into a smooth face.
+        bool skinNormal = normal && assetPath.EndsWith("/vance_skin_normal.png", StringComparison.OrdinalIgnoreCase);
         importer.textureCompression = TextureImporterCompression.Compressed;
-        importer.crunchedCompression = true;
+        importer.crunchedCompression = !skinNormal;
         importer.compressionQuality = 60;
         importer.maxTextureSize = assetPath.Contains("/corner/") ? 512
-            : assetPath.Contains("/vance/") && !normal ? 2048
+            : assetPath.Contains("/vance/") && (!normal || skinNormal) ? 2048
             : 1024;
         importer.alphaIsTransparency = false;
     }

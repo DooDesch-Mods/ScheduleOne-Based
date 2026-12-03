@@ -196,7 +196,7 @@ def main():
     m = re.search(r"vance corner: built=True, active=True, props=(\d+), models=(\d+), cursed=(\d+)/(\d+), polaroidRender=(\w+)", text)
     run.check("corner built", m is not None and int(m.group(1)) > 20, text)
     run.check("corner props are models", m is not None and int(m.group(2)) > 20, text)
-    run.check("corner cursed looks", m is not None and m.group(3) == m.group(4) and int(m.group(4)) > 0, text)
+    run.check("corner cursed looks", m is not None and m.group(3) == m.group(4), text)
     run.check("newest polaroid shows the room", m is not None and m.group(5) == "ok", text)
     run.check("dug cellar walls with the tally", re.search(r"cellar liner: built, (\d+)/\1 panels, tally ok", text) is not None, text)
     model = re.search(r"vance model: on: (\d+) meshes \(([^)]*)\)[^\r\n]*clips ([^\r\n]*?), skeleton residual ([\d.]+) m", text)

@@ -496,13 +496,18 @@ log("body tris (before triangulation)", sum(len(f) - 2 for f in BB.f))
 # ---------------------------------------------------------------------------------------------
 SB = Builder()
 set_builder(SB)
-sz = [0.93, 0.98, 1.04, 1.10, 1.17, 1.24, 1.31, 1.38, 1.44, 1.49, 1.525]
+sz = [0.93, 0.98, 1.04, 1.10, 1.17, 1.24, 1.31, 1.38, 1.44, 1.49, 1.525, 1.552]
 sc_, sa, sb_ = [], [], []
 for z in sz:
     hw, cy, hd = torso_profile(z)
     sc_.append(Vector((0, cy, z)))
     sa.append(hw + 0.009)
     sb_.append(hd + 0.009)
+# funnel closing round the neck: the rim is a smooth ring just under the Adam's apple (z 1.598)
+for z_, a_, b_, cy_ in ((1.566, 0.071, 0.061, 0.0015), (1.576, 0.052, 0.050, 0.005), (1.584, 0.043, 0.043, 0.0075)):
+    sc_.append(Vector((0, cy_, z_)))
+    sa.append(a_)
+    sb_.append(b_)
 N_S = 24
 s_thetas = [2 * math.pi * j / N_S for j in range(N_S)]
 shirt_first = len(SB.f)
@@ -526,13 +531,13 @@ for fi, ids in enumerate(SB.f):
     drop = False
     if c.z > 1.385 and abs(c.x) > 0.100:
         drop = True                                   # armholes
-    if c.z > 1.435 and abs(c.x) < 0.052 and c.y < cyz:
+    if False:
         drop = True                                   # front scoop
-    if c.z > 1.48 and abs(c.x) < 0.052 and c.y >= cyz:
+    if False:
         drop = True                                   # back neckline
     keep.append(not drop)
 # briefs
-bz = [0.995, 0.965, 0.93, 0.895, 0.86, 0.83, 0.805]
+bz = [0.995, 0.965, 0.93, 0.895, 0.86, 0.83, 0.805, 0.788, 0.774]
 bc, ba, bb_ = [], [], []
 for z in bz:
     hw, cy, hd = torso_profile(z)
@@ -549,10 +554,22 @@ for fi in range(n_before, len(SB.f)):
     if c.z < 0.88:
         for sx in (1, -1):
             lx, ly = sx * leg_cx(c.z), interp_table(LEG_REF, max(c.z, 0.07))[2]
-            lr = max(interp_table(LEG_REF, max(c.z, 0.07))[:2]) * 0.8 + 0.012
+            lr = min(interp_table(LEG_REF, max(c.z, 0.07))[0] * 0.80, interp_table(LEG_REF, max(c.z, 0.07))[1] * 0.78) + 0.004
             if (c.x - lx) ** 2 + (c.y - ly) ** 2 < lr * lr and abs(c.x) > 0.02:
                 drop = True
     keep.append(not drop)
+# shorts legs down to mid-thigh so no thigh skin shows between the robe flaps
+for sx_ in (1, -1):
+    cs_, as_, bs_ = [], [], []
+    for z_ in (0.90, 0.84, 0.78, 0.72, 0.66, 0.62):
+        ax0, by0, cy0 = interp_table(LEG_REF, z_)
+        as_.append(ax0 * 0.80 + 0.010)
+        bs_.append(by0 * 0.78 + 0.010)
+        cs_.append(Vector((sx_ * leg_cx(z_), cy0, z_)))
+    n0_ = len(SB.f)
+    tube(SB, "shorts" + ("L" if sx_ > 0 else "R"), cs_, as_, bs_, Y, thetas=[2 * math.pi * j / 12 for j in range(12)], cap0=None, cap1=None,
+         tag="briefs", n_exp=2.2)
+    keep.extend([True] * (len(SB.f) - n0_))
 # apply deletion
 nf, nu, np_, ns = [], [], [], []
 for fi in range(len(SB.f)):

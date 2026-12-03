@@ -367,7 +367,7 @@ def paint_shirt(ob):
     P = pos[idx].astype(np.float64)
     pname = np.array(names)[np.clip(pm[idx], 0, None)]
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    brief = pname == "briefs"
+    brief = np.isin(pname, ["briefs", "shortsL", "shortsR"])
     th = np.arctan2(y - 0.01, x)
     # shirt: yellowed off-white, sweat and grime
     c = np.tile(col(0.56, 0.54, 0.44), (len(x), 1))

@@ -173,16 +173,17 @@ internal static class MotelJumpscare
             var headInRoot = root.transform.InverseTransformPoint(head.position);
             var face = camera.position + flat * FaceDistance + Vector3.down * FaceDrop;
             root.transform.SetPositionAndRotation(face - facing * headInRoot, facing);
-            // The stair foot is dark: his face is lit from below by a pale, sickly glow, or it is only a black shape. A pale
-            // light keeps the skin grey-green and the milky eye white instead of washing the face yellow.
+            // The stair foot is dark: his face needs its own light, or it is only a black shape. It comes from the front and
+            // a little above, so the eye sockets stay readable instead of merging into one dark band like a mask; a neutral
+            // white keeps the skin's own grey-green and the milky eye white.
             var glow = new GameObject("FaceGlow");
             glow.transform.SetParent(root.transform, false);
-            glow.transform.position = face - flat * .25f + Vector3.down * .3f;
+            glow.transform.position = face - flat * .3f + Vector3.up * .1f;
             var light = glow.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(.78f, .86f, .8f);
+            light.color = new Color(.92f, .92f, .88f);
             light.range = 1.4f;
-            light.intensity = 2.4f;
+            light.intensity = 1.6f;
             light.shadows = LightShadows.None;
             _apparition = root;
             _hideAt = Time.time + seconds;

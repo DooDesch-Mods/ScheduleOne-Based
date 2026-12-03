@@ -133,7 +133,7 @@ def wall_target(side, t, S):
     tt = 2 * math.pi * t
     dz = 0.050 * math.sin(3 * tt + ph[0]) + 0.032 * math.sin(5 * tt + ph[1]) + 0.020 * math.sin(8 * tt + ph[2]) + 0.010 * math.sin(13 * tt + ph[3])
     dx = 0.030 * math.sin(2 * tt + ph[4]) + 0.022 * math.sin(4 * tt + ph[5]) + 0.012 * math.sin(7 * tt + ph[6]) + 0.006 * math.sin(11 * tt + ph[7])
-    gap = 0.155 + 0.008 * math.sin(9 * tt + ph[8])
+    gap = 0.200 + 0.008 * math.sin(9 * tt + ph[8])
     zrel = 0.0 if side == "L" else 0.08
     return Vector((sx * 0.115 + dx, Y_WALL + gap, S.z + zrel + dz))
 
