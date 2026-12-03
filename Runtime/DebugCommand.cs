@@ -422,7 +422,10 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             var agent = employee.GetComponentInChildren<UnityEngine.AI.NavMeshAgent>(true);
             // An employee whose NavMesh piece has no way down to the street cannot reach the dock or the stairs.
             var street = new UnityEngine.AI.NavMeshPath();
-            bool found = UnityEngine.AI.NavMesh.CalculatePath(agent.transform.position, property.NPCSpawnPoint.position, filter, street);
+            // At a seam between two NavMesh pieces the transform can stand a few centimetres off both, and a path from
+            // there fails although the agent walks on; the path starts where the agent itself sits on the mesh.
+            var start = agent.isOnNavMesh ? agent.nextPosition : agent.transform.position;
+            bool found = UnityEngine.AI.NavMesh.CalculatePath(start, property.NPCSpawnPoint.position, filter, street);
             bool reaches = found && street.status == UnityEngine.AI.NavMeshPathStatus.PathComplete;
             // A worker that is there to the game but not to the player: hidden avatar, inside a building, or no behaviour.
             var behaviour = employee.Behaviour != null ? employee.Behaviour.activeBehaviour : null;
