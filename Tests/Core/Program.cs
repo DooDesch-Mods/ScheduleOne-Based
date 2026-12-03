@@ -47,7 +47,10 @@ var checks = new (string Name, Action Run)[]
     ("rain delay is host only and ignores processed or invalid cycles", RainDelayGuards),
     ("a rainy slot counts only once fully in place inside the night", RainWindowSlots),
     ("a saved item on an old grid moves onto the new grid with its tile shifted, other items stay as saved", GridMoves),
-    ("the order day shows its own world state; a permit or an empty id is rejected", OrderDayWorldState)
+    ("the order day shows its own world state; a permit or an empty id is rejected", OrderDayWorldState),
+    ("a hidden upgrade waits for its prerequisites and its nights, is discovered once, and only then sold", HiddenDiscovery),
+    ("a missed night is reported once per cycle; story steps and player marks only move forward and survive save/load", HiddenNoticeAndStory),
+    ("definitions guard hidden upgrades; a bought hidden upgrade from an older save counts as discovered", HiddenDefinitionsAndMigration)
 };
 int failed = 0;
 foreach (var check in checks)
@@ -756,6 +759,143 @@ static void RainWindowSlots()
     // Only the moving-in transition lies in the night: not counted.
     Equal(false, RainWindow.Rains(new[] { new WeatherSlot(1100, 0, false), new WeatherSlot(0, 340, true) }, 900, 1200));
     Equal(false, RainWindow.Rains(Array.Empty<WeatherSlot>(), 0, 1440));
+}
+
+static BaseDefinition HiddenFixture() => new("fixture", "isolated-property", new[]
+{
+    Upgrade("A", Array.Empty<string>(), "area-a", 2),
+    new UpgradeDefinition("S", 0, 2500, 1, new[] { "A" }, Array.Empty<ConstructionPhase>(),
+        new[] { new UpgradeEffect("space", "area-s", "ready") }, Hidden: true, RevealAfterSleeps: 3)
+});
+
+static UpgradeEngine HiddenBuilt()
+{
+    var engine = Engine(HiddenFixture());
+    Order(engine, "A", "a");
+    for (int cycle = 1; cycle <= 5; cycle++) engine.AdvanceSleep(cycle);
+    Equal("discovered", engine.Discover("fixture", "S").Reason);
+    Equal(PurchaseStatus.Applied, Pay(engine, "s-order", "S", PurchaseKind.Construction).Status);
+    engine.AdvanceSleep(6);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "S").Stage);
+    return engine;
+}
+
+static void HiddenDiscovery()
+{
+    var engine = Engine(HiddenFixture());
+    Equal(false, engine.IsRevealReady("fixture", "S"));
+    Equal("not-discovered", engine.BeginPurchase(Command("early", "S", PurchaseKind.Construction)).Reason);
+    Order(engine, "A", "a");
+    engine.AdvanceSleep(1); engine.AdvanceSleep(2);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "A").Stage);
+    // A completed on cycle 2; three more nights must pass.
+    Equal("not-ready", engine.Discover("fixture", "S").Reason);
+    engine.AdvanceSleep(3); engine.AdvanceSleep(4);
+    Equal(false, engine.IsRevealReady("fixture", "S"));
+    engine.AdvanceSleep(5);
+    Equal(true, engine.IsRevealReady("fixture", "S"));
+    var client = Engine(HiddenFixture(), host: false); client.RestoreState(engine.ExportSnapshot());
+    Equal("host-required", client.Discover("fixture", "S").Reason);
+    Equal("not-hidden", engine.Discover("fixture", "A").Reason);
+    Equal("unknown-upgrade", engine.Discover("fixture", "missing").Reason);
+    Equal("discovered", engine.Discover("fixture", "S").Reason);
+    Equal("already-discovered", engine.Discover("fixture", "S").Reason);
+    Equal(false, engine.IsRevealReady("fixture", "S"));
+    client.RestoreState(engine.ExportSnapshot());
+    Equal(true, client.GetUpgrade("fixture", "S").Discovered);
+    Equal(PurchaseStatus.Applied, Pay(engine, "s-order", "S", PurchaseKind.Construction).Status);
+    engine = RoundTrip(engine, HiddenFixture());
+    Equal(true, engine.GetUpgrade("fixture", "S").Discovered);
+    engine.AdvanceSleep(6);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "S").Stage);
+}
+
+static void HiddenNoticeAndStory()
+{
+    var engine = Engine(HiddenFixture());
+    Order(engine, "A", "a");
+    for (int cycle = 1; cycle <= 6; cycle++) engine.AdvanceSleep(cycle);
+    Equal("noticed", engine.RecordNotice("fixture", "S", 5).Reason);
+    Equal("already-noticed", engine.RecordNotice("fixture", "S", 5).Reason);
+    Equal("already-noticed", engine.RecordNotice("fixture", "S", 4).Reason);
+    Equal("noticed", engine.RecordNotice("fixture", "S", 6).Reason);
+    Equal("invalid-cycle", engine.RecordNotice("fixture", "S", -1).Reason);
+    Equal(6L, RoundTrip(engine, HiddenFixture()).GetUpgrade("fixture", "S").NoticeCycle);
+    Equal("not-complete", engine.AdvanceStory("fixture", "S", 1).Reason);
+
+    engine = HiddenBuilt();
+    Equal("already-discovered", engine.RecordNotice("fixture", "S", 6).Reason);
+    Equal("story-advanced", engine.AdvanceStory("fixture", "S", 1).Reason);
+    Equal("already-at-step", engine.AdvanceStory("fixture", "S", 1).Reason);
+    Equal("story-advanced", engine.AdvanceStory("fixture", "S", 3).Reason);
+    Equal("already-at-step", engine.AdvanceStory("fixture", "S", 2).Reason);
+    Equal("seen", engine.MarkSeen("fixture", "S", "p1").Reason);
+    Equal("already-seen", engine.MarkSeen("fixture", "S", "p1").Reason);
+    Equal("seen", engine.MarkSeen("fixture", "S", "p2").Reason);
+    Equal("invalid-player", engine.MarkSeen("fixture", "S", " ").Reason);
+    // A copy handed out does not reach into the engine.
+    engine.GetUpgrade("fixture", "S").SeenBy.Add("p3");
+    Equal(2, engine.GetUpgrade("fixture", "S").SeenBy.Count);
+    var client = Engine(HiddenFixture(), host: false);
+    Equal("host-required", client.MarkSeen("fixture", "S", "p1").Reason);
+    Equal("host-required", client.AdvanceStory("fixture", "S", 4).Reason);
+    engine = RoundTrip(engine, HiddenFixture());
+    var saved = engine.GetUpgrade("fixture", "S");
+    Equal(3, saved.StoryStep);
+    Equal("p1,p2", string.Join(",", saved.SeenBy));
+    client.RestoreState(engine.ExportSnapshot());
+    Equal(3, client.GetUpgrade("fixture", "S").StoryStep);
+    Equal("seen-reset", engine.MarkSeen("fixture", "S", "", reset: true).Reason);
+    Equal(0, engine.GetUpgrade("fixture", "S").SeenBy.Count);
+    Equal("story-set", engine.SetStory("fixture", "S", 0).Reason);
+    Equal(0, engine.GetUpgrade("fixture", "S").StoryStep);
+}
+
+static void HiddenDefinitionsAndMigration()
+{
+    Throws<DefinitionException>(() => Engine(new BaseDefinition("fixture", "p", new[]
+    {
+        new UpgradeDefinition("S", 0, 1, 1, Array.Empty<string>(), Array.Empty<ConstructionPhase>(), Array.Empty<UpgradeEffect>(), Hidden: true)
+    })));
+    Throws<DefinitionException>(() => Engine(new BaseDefinition("fixture", "p", new[]
+    {
+        Upgrade("A", Array.Empty<string>(), "area-a", 1) with { RevealAfterSleeps = 2 }
+    })));
+    Throws<DefinitionException>(() => Engine(new BaseDefinition("fixture", "p", new[]
+    {
+        Upgrade("A", Array.Empty<string>(), "area-a", 1),
+        Upgrade("S", new[] { "A" }, "area-s", 1) with { Hidden = true, RevealAfterSleeps = -1 }
+    })));
+
+    var saved = HiddenBuilt().ExportState();
+    saved.Upgrades.First(u => u.UpgradeId == "S").Discovered = false;
+    var engine = Engine(HiddenFixture());
+    var warnings = new List<string>();
+    engine.MigrationWarning += warnings.Add;
+    engine.RestoreState(saved);
+    Equal(true, engine.GetUpgrade("fixture", "S").Discovered);
+    Equal(1, warnings.Count(w => w.Contains("as discovered")));
+
+    // A save from before these fields: defaults, nothing to adapt.
+    string json = JsonSerializer.Serialize(Engine(HiddenFixture()).ExportState());
+    using (var doc = JsonDocument.Parse(json))
+    {
+        var stripped = JsonSerializer.Serialize(new
+        {
+            SchemaVersion = 1, Revision = 0L, LastSleepCycle = -1L,
+            Upgrades = doc.RootElement.GetProperty("Upgrades").EnumerateArray().Select(u => new { BaseId = u.GetProperty("BaseId").GetString(), UpgradeId = u.GetProperty("UpgradeId").GetString() }).ToArray(),
+            Purchases = Array.Empty<object>()
+        });
+        var old = Engine(HiddenFixture());
+        old.RestoreState(JsonSerializer.Deserialize<BasedState>(stripped)!);
+        var s = old.GetUpgrade("fixture", "S");
+        Equal((false, -1L, 0, 0), (s.Discovered, s.NoticeCycle, s.StoryStep, s.SeenBy.Count));
+    }
+
+    // Corrupt values are rejected and leave the live state as it was.
+    var bad = HiddenBuilt().ExportState();
+    bad.Upgrades.First(u => u.UpgradeId == "S").NoticeCycle = 99;
+    Throws<ArgumentException>(() => Engine(HiddenFixture()).RestoreState(bad));
 }
 
 sealed class AuthorityFlag(bool canMutate) : IAuthority { public bool CanMutate => canMutate; }

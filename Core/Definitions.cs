@@ -11,8 +11,12 @@ public sealed record UpgradeDefinition(
     IReadOnlyList<ConstructionPhase> Phases,
     IReadOnlyList<UpgradeEffect> Effects,
     bool OpenToRainOnOrderDay = false,
-    string? OrderDayWorldState = null)
+    string? OrderDayWorldState = null,
+    bool Hidden = false,
+    int RevealAfterSleeps = 0)
 {
+    // A hidden upgrade appears nowhere until the player discovers it in the world. Discovery opens once every
+    // prerequisite is complete and RevealAfterSleeps nights have passed since the last of them completed.
     // A permit is rights without construction: buying it completes it.
     public bool IsPermit => ConstructionCycles == 0;
 
@@ -63,6 +67,9 @@ internal static class DefinitionRegistry
                     if (upgrade.IsPermit) throw new DefinitionException(key + ": a permit has no order day to show.");
                     RequireId(upgrade.OrderDayWorldState, key + " order-day world state");
                 }
+                if (upgrade.RevealAfterSleeps < 0) throw new DefinitionException(key + ": reveal nights must be nonnegative.");
+                if (!upgrade.Hidden && upgrade.RevealAfterSleeps != 0) throw new DefinitionException(key + ": only a hidden upgrade waits for its reveal.");
+                if (upgrade.Hidden && upgrade.Prerequisites.Count == 0) throw new DefinitionException(key + ": a hidden upgrade is revealed after its prerequisites and needs at least one.");
                 var prerequisites = upgrade.Prerequisites.ToArray();
                 foreach (var prerequisite in prerequisites) RequireId(prerequisite, key + " prerequisite");
                 if (prerequisites.Distinct(StringComparer.Ordinal).Count() != prerequisites.Length)
