@@ -151,8 +151,9 @@ public static class MotelBackRoom
     // between the table and the skip bin.
     private static void SiteTable(WorldStateDefinition state)
     {
-        // East of x -68.9 the lawn lies within 2 cm of level under all four legs.
-        Kit.Table(state, "backroom-kit", new Vector3(-67.6f, 0f, 70.3f), 0f);
+        // Turned along the path, its block spans x -68.80..-67.70: west of the path's painted edge at -67.63 and east of
+        // x -68.9, where the lawn lies within 2 cm of level under all four legs.
+        Kit.Table(state, "backroom-kit", new Vector3(-68.25f, 0f, 70.1f), 90f);
         Kit.Bucket(state, "backroom-kit-bucket", new Vector3(-68.2f, 0f, 71.6f), 35f);
         Kit.JerryCan(state, "backroom-kit-can", new Vector3(-68.3f, 0f, 73.4f), 60f);
     }

@@ -19,6 +19,11 @@ internal static class MotelDeliveryPatch
 
     private static void Postfix(Il2CppSystem.Collections.Generic.List<VanillaProperty> __result)
     {
+        if (!Mod.Initialized)
+        {
+            Report("Deliveries: Based stays off for a missing required mod; the motel room is not added.", false);
+            return;
+        }
         try
         {
             if (__result == null)

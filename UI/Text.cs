@@ -237,7 +237,7 @@ internal static class Text
         ["Keep the turning circle clear."] = "Halt den Wendekreis frei.",
         ["Keep the turning circle clear, or the delivery van can't back in."] = "Halt den Wendekreis frei, sonst kann der Lieferwagen nicht rückwärts ranfahren.",
         ["Move {0} off the turning circle."] = "Fahr {0} vom Wendekreis weg.",
-        ["Keep the turning circle clear. The ramp goes in tonight."] = "Halt den Wendekreis frei. Heute Nacht kommt die Rampe.",
+        ["Keep the turning circle clear. The loading bay and the bollards go in tonight."] = "Halt den Wendekreis frei. Heute Nacht kommen die Ladebucht und die Poller.",
         ["Cellar"] = "Keller",
         ["Cellar: Motel Room"] = "Keller: Motelzimmer",
         ["Ready to go down"] = "Bereit zum Abstieg",

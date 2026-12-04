@@ -78,6 +78,9 @@ public sealed class Mod : MelonMod
     private static SiteDefinition? _planRequest;
     private static float _planRequestedAt, _nextBind, _nextRequest, _nextProgress, _nextHoldCheck, _loadedAt = -1;
     private static bool _main, _snapshotReceived, _worldDirty = true, _initialized, _waitingNetwork, _saveWarningShown;
+
+    /// <summary>False while Based stays off for a missing or outdated required mod; patches then leave the game alone.</summary>
+    internal static bool Initialized => _initialized;
     // A loaded save holds started construction while required mods are missing; the player hears it once the game is loaded.
     private static string _pausedNotice = "";
     // When the loading screen was last seen closed; -1 while it is open.
@@ -651,16 +654,23 @@ public sealed class Mod : MelonMod
     internal static string[] BlockingVehicles(SiteDefinition site, string upgradeId)
     {
         var found = new Dictionary<IntPtr, string>();
+        var others = new Dictionary<IntPtr, string>();
         foreach (var area in site.VehicleClearOf(upgradeId))
         {
-            var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity);
+            var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < colliders.Length; i++)
             {
                 var vehicle = colliders[i].GetComponentInParent<Il2CppScheduleOne.Vehicles.LandVehicle>();
-                if (vehicle != null) found[vehicle.Pointer] = vehicle.VehicleName;
+                if (vehicle == null) continue;
+                // Traffic and police cars pass through or stop there; the player cannot move them, so they do not block.
+                if (vehicle.IsPlayerOwned) found[vehicle.Pointer] = vehicle.VehicleName;
+                else others[vehicle.Pointer] = vehicle.VehicleName;
             }
         }
-        return found.Values.Distinct().ToArray();
+        if (others.Count > 0)
+            Log("Vehicle-clear check for " + site.Base.Id + "/" + upgradeId + ": ignored vehicles the player does not own: " + string.Join(", ", others.Values) + ".");
+        // Two cars of the same model stay two entries, with a count.
+        return found.Values.GroupBy(n => n).Select(g => g.Count() > 1 ? g.Key + " (" + g.Count() + ")" : g.Key).ToArray();
     }
 
     private static string VehicleBlockedText(SiteDefinition site, string upgradeId, string[] vehicles) =>
@@ -978,6 +988,12 @@ public sealed class Mod : MelonMod
         if (!ApplyWorld())
         {
             Engine.RestoreState(before);
+            // The other targets already moved on to the next night; put the world back to the restored plan. A second
+            // failure stays logged and keeps saving off.
+            Warn("Sleep cycle " + cycle + " not applied; the world goes back to the state before the night.");
+            _worldDirty = true;
+            if (ApplyWorld()) Log("World re-applied for the state before sleep cycle " + cycle + ".");
+            else Warn("Re-applying the world for the state before sleep cycle " + cycle + " failed too; saving stays off.");
             return;
         }
         var texts = Secrets.RecordMissed(cycle, waiting, rained, source);
@@ -1094,9 +1110,11 @@ public sealed class Mod : MelonMod
             return false;
         }
         _worldDirty = false;
-        // A state that failed once and now applied leaves nothing broken behind. Keeping the failure would stop a
-        // joining client's sync for good: it never acknowledges the host's snapshot, and the host drops it.
-        if (Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal))
+        // On a client, a state that failed once and now applied leaves nothing broken behind. Keeping the failure would
+        // stop a joining client's sync for good: it never acknowledges the host's snapshot, and the host drops it. The
+        // host keeps its failure: the game may already have dropped employees above the limit while loading, and the
+        // next save would lose them for good.
+        if (!NativeBus.IsHost && Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal))
         {
             Log("World states applied after an earlier failure; construction sync resumes. Earlier: " + Failure);
             Failure = "";

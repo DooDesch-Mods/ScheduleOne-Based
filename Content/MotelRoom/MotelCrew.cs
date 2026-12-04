@@ -109,7 +109,7 @@ internal sealed class MotelCrew : ConstructionCrew
     protected override string Tool(int index) => index is LumberjackA or LumberjackB ? "weapons/machete/Machete_AvatarEquippable" : base.Tool(index);
     protected override bool GrabsBetweenSwings(int index) => index == Carpenter;
 
-    protected override string Line(int index, string? phase) => Dock ? "Keep the turning circle clear. The ramp goes in tonight."
+    protected override string Line(int index, string? phase) => Dock ? "Keep the turning circle clear. The loading bay and the bollards go in tonight."
         : Cellar ? CellarLine(index, phase) : BackRoom ? BackRoomLine(index, phase) : AnnexLine(index, phase);
 
     private static string CellarLine(int index, string? phase) => index != Foreman ? "Keep the site clear, please." : phase switch
