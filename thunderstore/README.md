@@ -17,7 +17,7 @@
 
 ![Based](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/header.jpg)
 
-> Too little room? Expand the Sweatshop or the Storage Unit, order the work and watch a crew build it night by night.
+> Too little room? Expand the Sweatshop, the Storage Unit, the Bungalow or the Motel Room, order the work and watch a crew build it night by night.
 
 ## What it does
 
@@ -73,9 +73,23 @@ Own the Bungalow and talk to Ray at Ray's Realty. The permit comes first, then o
 
 A crew you can watch builds every stage. This site has no foreman to tip.
 
+## Motel Room
+
+Own the Motel Room and ask Donna at the motel office to expand it. She owns the lawn behind your room and sells one
+build at a time:
+
+| Build | Price | Nights | What you get |
+|---|---|---|---|
+| Annex | $1,000 rights + $3,000 | 4 | A second motel unit on the south lawn, opened by a breakthrough in the end wall, room for 2 employees |
+| Back room | $2,000 | 4 | A timber room on posts down the canal slope, with a canal window, 1 more employee |
+| Loading dock | $1,500 | 1 | A dock on the turning circle in front of Donna's office; the Motel Room shows up in the Deliveries app |
+
+The crew fells the pines on the day you order, then builds one stage per night. Once the annex stands, Manny offers
+the Motel Room when you hire. Keep the turning circle clear: a parked car blocks the dock.
+
 ## You pick the next base
 
-The Sweatshop, the Storage Unit and the Bungalow are done. The Discord votes on which property comes next:
+The Sweatshop, the Storage Unit, the Bungalow and the Motel Room are done. The Discord votes on which property comes next:
 [mods.doodesch.de](https://mods.doodesch.de).
 
 ## Co-op
@@ -86,9 +100,13 @@ money comes from the player who clicks.
 ## Removing the mod
 
 Pick up what stands in the new rooms first. It disappears with the mod, and the Sweatshop keeps only its first employee.
-Wait until no delivery is on its way to the Sweatshop, since the dock goes with the mod.
+Wait until no delivery is on its way to the Sweatshop or the Motel Room, since the docks go with the mod.
 
 ## Screenshots
+
+![The Motel Room with its annex](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/motel-annex.jpg)
+
+![The back room on the canal slope](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/motel-backroom.jpg)
 
 ![The Bungalow with its second storey and carport](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/bungalow-storey.jpg)
 
