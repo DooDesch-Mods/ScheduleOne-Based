@@ -7,9 +7,10 @@ using Object = UnityEngine.Object;
 
 namespace Based.Content.MotelRoom;
 
-// Three rusty cage lamps on the cellar's walls, one in each room and a weak one over the stair's landing, each with its
-// cable running up the wall. They cast shadows, so the concrete slabs keep their light out of the rooms above. Without
-// the Secret D models they fall back to bare bulbs at the same spots. Every peer builds them from its own snapshot.
+// Rusty caged wall lamps on the cellar's walls: one in each room, a weak one over the stair's landing and one on each
+// side of the passage, each with a short cable stub up the wall. They cast shadows, so the concrete slabs keep their
+// light out of the rooms above. Without the Secret D models they fall back to bare bulbs at the same spots. Every peer
+// builds them from its own snapshot.
 internal static class MotelCellarLights
 {
     private const string Name = "Based_MotelCellarLights";
@@ -18,23 +19,22 @@ internal static class MotelCellarLights
     private static readonly Color Bulb = new(1f, .78f, .5f);
 
     // Where each lamp hangs: a ray from inside the room onto its wall (the dug wall where the liner stands, else the spot
-    // given), the ceiling its cable runs up to, and its light.
-    private sealed record Lamp(string Id, Vector3 From, Vector3 ToWall, Vector3 Fallback, float Ceiling, float Range, float Intensity, bool Shadows = true,
-        bool Cable = true);
+    // given), and its light.
+    private sealed record Lamp(string Id, Vector3 From, Vector3 ToWall, Vector3 Fallback, float Range, float Intensity, bool Shadows = true);
 
     private static readonly Lamp[] Lamps =
     {
-        new("annex", new Vector3(-69.6f, -.3f, 78.2f), Vector3.right, new Vector3(-68.215f, -.3f, 78.2f), .42f, 4f, .6f),
+        new("annex", new Vector3(-69.6f, -.3f, 78.2f), Vector3.right, new Vector3(MotelCellar.AnnexEast - .015f, -.3f, 78.2f), 4f, .6f),
         // South of his corner on the west wall, so the mattress and the polaroids sit in its pool.
-        new("room", new Vector3(-72.6f, -.3f, 83.3f), Vector3.left, new Vector3(-73.86f, -.3f, 83.3f), .42f, 2.8f, .8f),
+        new("room", new Vector3(-72.6f, -.3f, 83.3f), Vector3.left, new Vector3(-73.86f, -.3f, 83.3f), 2.8f, .8f),
         // On the slot's north wall over the landing, 1.9 m over it, under the annex's slab: from there it also lights the
         // slab's underside over the lower flight, which stayed black and read as a dark wedge in the stair's south wall.
-        // Seen from the stair it hangs in profile against its wall. No shadows: its light cannot leave the slot anyway.
-        new("stair", new Vector3(-73.45f, .2f, 81.15f), Vector3.forward, new Vector3(-73.45f, .2f, MotelCellar.SlotNorth - .002f), MotelCellar.SlotTop, 2.6f, .35f, Shadows: false),
-        // One weak, grimy lamp on each side of the passage, just west of its clay collar and flush on the wall without a
-        // cable, so both collars read at night. They cast shadows: unshaded, their light would reach the rooms above.
-        new("passage-room", new Vector3(-70.25f, -.45f, 82.4f), Vector3.back, new Vector3(-70.25f, -.45f, MotelCellar.RoomSouth + .002f), MotelCellar.SlabBottom, 3f, .9f, Cable: false),
-        new("passage-annex", new Vector3(-70.25f, -.45f, 80f), Vector3.forward, new Vector3(-70.25f, -.45f, MotelCellar.FalseFace - .002f), MotelCellar.SlabBottom, 3f, .9f, Cable: false)
+        // No shadows: its light cannot leave the slot anyway.
+        new("stair", new Vector3(-73.45f, .2f, 81.15f), Vector3.forward, new Vector3(-73.45f, .2f, MotelCellar.SlotNorth - .002f), 2.6f, .35f, Shadows: false),
+        // One weak, grimy lamp on each side of the passage, just west of its clay collar, so both collars read at night.
+        // They cast shadows: unshaded, their light would reach the rooms above.
+        new("passage-room", new Vector3(-70.25f, -.45f, 82.4f), Vector3.back, new Vector3(-70.25f, -.45f, MotelCellar.RoomSouth + .002f), 3f, .9f),
+        new("passage-annex", new Vector3(-70.25f, -.45f, 80f), Vector3.forward, new Vector3(-70.25f, -.45f, MotelCellar.FalseFace - .002f), 3f, .9f)
     };
 
     // Underground the sky's ambient light still fills the cellar evenly. While this peer's camera is in the cellar, the
@@ -42,6 +42,7 @@ internal static class MotelCellarLights
     private const float CellarAmbient = .12f;
     private static readonly Color MinCeilings = new(.42f, .39f, .34f), MinWalls = new(.17f, .16f, .14f);
     private static readonly Bounds Inside = new(new Vector3(-71.0f, -1.0f, 81.2f), new Vector3(5.9f, 2.9f, 10.6f));
+    private static readonly Bounds Near = new(new Vector3(-71.0f, .6f, 81.2f), new Vector3(7f, 6.2f, 12f));
     private static Color _sky, _equator, _ground, _wroteSky;
     private static bool _dark;
     private static float _nextProbeSweep;
@@ -51,7 +52,16 @@ internal static class MotelCellarLights
 
     // The world's light probes hang over the ground; the cellar's renderers sampled them from below and took the surface's
     // night, so faces turned black and each panel came out a little brighter or darker than its neighbour. The cellar's
-    // own renderers take the ambient set above instead. People keep their probes. New props are caught every 10 s.
+    // own renderers get one fixed underground ambient of their own instead, the same wherever the camera stands, so the
+    // stair seen from the annex does not take the night sky's blue: dim on the walls, more on faces that look down, so the
+    // ceilings and the slabs' undersides read. People keep their probes. New props are caught every 10 s.
+    private static readonly Color AmbientWalls = new(.05f, .043f, .033f), AmbientCeilings = new(.18f, .155f, .115f);
+    // Timber (the passage frame, the lower flight's frame) gets more side light: its posts stand in the open, their feet
+    // far below the bulbs, and with the walls' light the dark wood went black from the knee down.
+    private const float TimberSide = 2.4f;
+    private static UnityEngine.Rendering.SphericalHarmonicsL2? _underground, _undergroundTimber;
+    private static bool _undergroundFailed;
+
     private static void OwnAmbient()
     {
         _nextProbeSweep = Time.unscaledTime + 10f;
@@ -60,15 +70,85 @@ internal static class MotelCellarLights
         {
             if (r == null || !Inside.Contains(r.bounds.center)) continue;
             total++;
-            if (r.lightProbeUsage == UnityEngine.Rendering.LightProbeUsage.Off) continue;
-            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            changed++;
+            if (Own(r)) changed++;
         }
         changed += MotelCellarLiner.OwnAmbient();
         if (changed > 0 || _ownAmbient < 0)
-            Mod.Log("Motel cellar: " + changed + " renderers switched from the world's light probes to the cellar's ambient (" + total + " in the cellar).");
+            Mod.Log("Motel cellar: " + changed + " renderers switched from the world's light probes to the cellar's ambient (" + total + " in the cellar, "
+                + (_undergroundFailed ? "flat scene ambient" : "fixed underground light") + ").");
         _ownAmbient = total;
     }
+
+    /// <summary>Gives a cellar renderer the cellar's own ambient light. Returns true when it changed.</summary>
+    internal static bool Own(Renderer r)
+    {
+        var custom = UnityEngine.Rendering.LightProbeUsage.CustomProvided;
+        if (r.lightProbeUsage == custom || (_undergroundFailed && r.lightProbeUsage == UnityEngine.Rendering.LightProbeUsage.Off)) return false;
+        if (_underground == null && !_undergroundFailed) _undergroundFailed = !BuildUnderground();
+        if (_undergroundFailed)
+        {
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            return true;
+        }
+        try
+        {
+            var sh = MotelCellarLiner.IsTimber(r) ? _undergroundTimber!.Value : _underground!.Value;
+            var block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            block.CopySHCoefficientArraysFrom(new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<UnityEngine.Rendering.SphericalHarmonicsL2>(new[] { sh }));
+            r.SetPropertyBlock(block);
+            r.lightProbeUsage = custom;
+        }
+        catch (Exception error)
+        {
+            Mod.Error("Motel cellar: the underground light could not be set on " + r.name + "; the cellar takes the scene's ambient: " + error.Message);
+            _undergroundFailed = true;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+        }
+        return true;
+    }
+
+    // Wall light everywhere, plus a light from below for faces that look down. Which way the light's direction points is
+    // read back from the harmonics, so the down-facing side gets it.
+    private static bool BuildUnderground()
+    {
+        try
+        {
+            var dirs = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(new[] { Vector3.down, Vector3.up, Vector3.right });
+            var res = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color>(3);
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            probe.AddDirectionalLight(Vector3.up, Color.white, 1f);
+            probe.Evaluate(dirs, res);
+            var dir = res[0].r > res[1].r ? Vector3.up : Vector3.down;
+            float gain = Mathf.Max(res[0].r, res[1].r);
+            if (gain < 1e-4f)
+            {
+                Mod.Warn("Motel cellar: the harmonics gave no light for a test light (" + res[0].r + ", " + res[1].r + "); the cellar takes the scene's ambient.");
+                return false;
+            }
+            var sh = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            sh.AddAmbientLight(AmbientWalls);
+            sh.AddDirectionalLight(dir, (AmbientCeilings - AmbientWalls) * (1f / gain), 1f);
+            sh.Evaluate(dirs, res);
+            _underground = sh;
+            Mod.Log("Motel cellar: underground light built: ceilings " + Rgb(res[0]) + ", floors " + Rgb(res[1]) + ", walls " + Rgb(res[2]) + ".");
+            var timberWalls = AmbientWalls * TimberSide;
+            var timber = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            timber.AddAmbientLight(timberWalls);
+            timber.AddDirectionalLight(dir, (AmbientCeilings - timberWalls) * (1f / gain), 1f);
+            timber.Evaluate(dirs, res);
+            _undergroundTimber = timber;
+            Mod.Log("Motel cellar: underground light for timber built: undersides " + Rgb(res[0]) + ", tops " + Rgb(res[1]) + ", sides " + Rgb(res[2]) + ".");
+            return true;
+        }
+        catch (Exception error)
+        {
+            Mod.Error("Motel cellar: the underground light could not be built; the cellar takes the scene's ambient: " + error);
+            return false;
+        }
+    }
+
+    private static string Rgb(Color c) => "(" + c.r.ToString("0.000") + ", " + c.g.ToString("0.000") + ", " + c.b.ToString("0.000") + ")";
 
     private static GameObject? _root;
     private static float _next, _flickerUntil, _nextFlicker;
@@ -107,6 +187,7 @@ internal static class MotelCellarLights
         if (_root != null)
         {
             if (!_root.activeSelf) _root.SetActive(true);
+            if (Time.unscaledTime >= _nextProbeSweep) OwnAmbient();
             return;
         }
         if (_buildFailed) return;
@@ -114,13 +195,40 @@ internal static class MotelCellarLights
         if (_root == null) _buildFailed = true;
     }
 
-    /// <summary>After every Update: the cellar's ambient light while this peer's camera is inside it.</summary>
+    // The ambient light fades with the camera's height over the stair instead of switching at one line: none above the
+    // annex floor (crouching included), the full cellar share once the camera stands at the cellar's eye height. The share
+    // is written every frame, so a camera standing on the boundary sees no jump.
+    private const float BlendTop = 1.4f, BlendBottom = -.6f;
+    private static float _blend;
+    private static readonly Dictionary<string, (float At, int Skipped)> BlendLogs = new();
+
+    private static float CellarShare()
+    {
+        if (_root == null || !_root.activeSelf || !PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists) return 0f;
+        return ShareAt(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position);
+    }
+
+    /// <summary>The cellar's share of the ambient light for a camera at this point.</summary>
+    internal static float ShareAt(Vector3 at) => Near.Contains(at) ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BlendTop, BlendBottom, at.y)) : 0f;
+
+    // Each line at most every 5 s, so a player pacing on the stair's head does not fill the log.
+    private static void LogBlend(string line)
+    {
+        BlendLogs.TryGetValue(line, out var last);
+        if (last.At > 0f && Time.unscaledTime - last.At < 5f)
+        {
+            BlendLogs[line] = (last.At, last.Skipped + 1);
+            return;
+        }
+        Mod.Log(line + (last.Skipped > 0 ? " (" + last.Skipped + " more times in the 5 s before, not logged)" : ""));
+        BlendLogs[line] = (Time.unscaledTime, 0);
+    }
+
+    /// <summary>After every Update: the cellar's ambient light, faded in by how deep this peer's camera is.</summary>
     internal static void LateTick()
     {
-        bool inside = _root != null && _root.activeSelf
-            && PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists
-            && Inside.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position);
-        if (inside)
+        float share = CellarShare();
+        if (share > 0f)
         {
             // A value other than the last one written here is the weather's fresh colour.
             if (!_dark || RenderSettings.ambientSkyColor != _wroteSky)
@@ -129,15 +237,17 @@ internal static class MotelCellarLights
                 _equator = RenderSettings.ambientEquatorColor;
                 _ground = RenderSettings.ambientGroundColor;
             }
-            RenderSettings.ambientSkyColor = _wroteSky = _sky * CellarAmbient;
-            RenderSettings.ambientEquatorColor = Max(_equator * CellarAmbient, MinWalls);
+            var sky = _sky * CellarAmbient;
+            var equator = Max(_equator * CellarAmbient, MinWalls);
             // The ground colour lights faces that look down; at night it is near black and the ceilings, the slabs' undersides
             // and the stair's head read as a void. They get the sky's share, and never less than a dim floor.
-            RenderSettings.ambientGroundColor = Max(Color.Lerp(_ground, _sky, .7f) * CellarAmbient, MinCeilings);
-            if (!_dark) Mod.Log("Motel cellar: ambient light at " + (CellarAmbient * 100f).ToString("0") + "% while the camera is in the cellar.");
-            if (!_dark) EnterFiltering();
+            var ground = Max(Color.Lerp(_ground, _sky, .7f) * CellarAmbient, MinCeilings);
+            RenderSettings.ambientSkyColor = _wroteSky = Color.Lerp(_sky, sky, share);
+            RenderSettings.ambientEquatorColor = Color.Lerp(_equator, equator, share);
+            RenderSettings.ambientGroundColor = Color.Lerp(_ground, ground, share);
+            if (!_dark && share < 1f) LogBlend("Motel cellar: ambient light fading towards " + (CellarAmbient * 100f).ToString("0") + "% as the camera goes down the stair.");
+            if (share >= 1f && _blend < 1f) LogBlend("Motel cellar: ambient light at the cellar's " + (CellarAmbient * 100f).ToString("0") + "%.");
             _dark = true;
-            if (Time.unscaledTime >= _nextProbeSweep) OwnAmbient();
         }
         else if (_dark)
         {
@@ -145,30 +255,71 @@ internal static class MotelCellarLights
             RenderSettings.ambientEquatorColor = _equator;
             RenderSettings.ambientGroundColor = _ground;
             _dark = false;
-            Mod.Log("Motel cellar: ambient light back to the weather's.");
-            LeaveFiltering();
+            LogBlend("Motel cellar: ambient light back to the weather's.");
         }
+        _blend = share;
+        // The stair is seen at grazing angles from the annex as well, so the filter covers the annex too.
+        bool near = _root != null && _root.activeSelf
+            && PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists
+            && Near.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position);
+        if (near && !_filtering) EnterFiltering();
+        else if (!near) LeaveFiltering();
     }
 
     // With the game's anisotropic filtering off, the dug earth blurs into streaks wherever a wall is seen at a grazing angle,
-    // along the stair and under the slabs. While the camera is in the cellar, textures that ask for it (the cellar's, see
-    // MotelCellarLiner) get it; on leaving, the game's setting comes back.
+    // along the stair and under the slabs. While the camera is in the cellar or the annex over it, textures that ask for it
+    // (the cellar's, see MotelCellarLiner) get it; on leaving, and when the scene ends, the game's setting comes back. The
+    // game never saves this setting, so a quit while inside leaves nothing behind. The camera dithers meanwhile as well: the
+    // dim lamp pools on dark earth otherwise step into visible rings.
+    private static bool _filtering;
     private static AnisotropicFiltering? _gameFiltering;
+    private static UnityEngine.Rendering.Universal.UniversalAdditionalCameraData? _ditherCamera;
+    private static bool _gameDithering;
 
     private static void EnterFiltering()
     {
-        if (QualitySettings.anisotropicFiltering != AnisotropicFiltering.Disable) return;
-        _gameFiltering = QualitySettings.anisotropicFiltering;
-        QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
-        Mod.Log("Motel cellar: anisotropic filtering on for the cellar's textures while the camera is inside (the game's setting is Disable).");
+        _filtering = true;
+        if (QualitySettings.anisotropicFiltering == AnisotropicFiltering.Disable)
+        {
+            _gameFiltering = QualitySettings.anisotropicFiltering;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
+            Mod.Log("Motel cellar: anisotropic filtering on for the cellar's textures while the camera is inside (the game's setting is Disable).");
+        }
+        else Mod.Log("Motel cellar: anisotropic filtering left as the game has it (" + QualitySettings.anisotropicFiltering + ").");
+        try
+        {
+            var cam = PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.Camera;
+            var data = cam != null ? cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() : null;
+            if (data == null) { Mod.Warn("Motel cellar: the player camera has no URP camera data; no dithering against the lamp pools' banding."); return; }
+            if (data.dithering) { Mod.Log("Motel cellar: the player camera dithers already."); return; }
+            _ditherCamera = data;
+            _gameDithering = false;
+            data.dithering = true;
+            Mod.Log("Motel cellar: camera dithering on while the camera is inside.");
+        }
+        catch (System.Exception e) { Mod.Error("Motel cellar: camera dithering could not be switched on: " + e.Message); }
     }
 
     private static void LeaveFiltering()
     {
-        if (_gameFiltering == null) return;
-        QualitySettings.anisotropicFiltering = _gameFiltering.Value;
-        _gameFiltering = null;
-        Mod.Log("Motel cellar: anisotropic filtering back to the game's setting.");
+        if (!_filtering) return;
+        _filtering = false;
+        if (_gameFiltering != null)
+        {
+            QualitySettings.anisotropicFiltering = _gameFiltering.Value;
+            _gameFiltering = null;
+            Mod.Log("Motel cellar: anisotropic filtering back to the game's setting.");
+        }
+        if (_ditherCamera != null)
+        {
+            try
+            {
+                _ditherCamera.dithering = _gameDithering;
+                Mod.Log("Motel cellar: camera dithering back to the game's setting.");
+            }
+            catch (System.Exception e) { Mod.Warn("Motel cellar: camera dithering not restored, the camera is gone: " + e.Message); }
+            _ditherCamera = null;
+        }
     }
 
     private static GameObject? Build()
@@ -243,62 +394,20 @@ internal static class MotelCellarLights
             Mod.Warn("Motel cellar lamp " + lamp.Id + ": the lamp model has no bulb; the light sits in front of its cage.");
             glowAt = Bounds(body).center + inward * .1f;
         }
-        var cable = SecretDAssets.Part(body, Group, "wall_lamp", "wall_lamp_cable");
-        if (cable != null && !lamp.Cable)
-        {
-            cable.SetActive(false);
-            Mod.Log("Motel cellar lamp " + lamp.Id + ": mounted without its cable.");
-        }
-        else if (cable != null)
+        // The cage sits on a short bracket at the wall; an older model also carries a cable stub, shown as modelled.
+        var cable = SecretDAssets.Has(Group, "wall_lamp_cable") ? SecretDAssets.Part(body, Group, "wall_lamp", "wall_lamp_cable") : null;
+        if (cable != null)
         {
             NoShadows(cable);
-            Stretch(cable, lamp.Ceiling, lamp.Id);
+            var c = Bounds(cable);
+            Mod.Log("Motel cellar lamp " + lamp.Id + ": cable stub as modelled, " + c.size.y.ToString("0.00") + " m up to " + c.max.y.ToString("0.00") + ".");
         }
-        else Mod.Warn("Motel cellar lamp " + lamp.Id + ": the lamp model has no cable.");
+        else Mod.Log("Motel cellar lamp " + lamp.Id + ": cage on its bracket, no cable.");
         var size = Bounds(body).size;
         Mod.Log("Motel cellar lamp " + lamp.Id + " on the wall at " + wall.ToString("F2") + ", facing " + inward + ", " + size.ToString("F2")
             + " m, bulb " + (bulb != null) + ", cable " + (cable != null) + ".");
         model = true;
         return glowAt;
-    }
-
-    // The cable is modelled one metre long, straight up; it is stretched along the axis that points up until its top
-    // meets the ceiling, its foot staying where the model put it.
-    private static void Stretch(GameObject cable, float ceiling, string id)
-    {
-        var before = Bounds(cable);
-        float height = before.size.y;
-        if (height < .05f)
-        {
-            Mod.Warn("Motel cellar lamp " + id + ": the cable is only " + height.ToString("0.000") + " m tall; left as modelled.");
-            return;
-        }
-        float want = ceiling - before.min.y;
-        if (want <= .02f)
-        {
-            Mod.Warn("Motel cellar lamp " + id + ": the cable's foot at " + before.min.y.ToString("0.00") + " is not under the ceiling at "
-                + ceiling.ToString("0.00") + "; left as modelled.");
-            return;
-        }
-        var t = cable.transform;
-        int axis = 0;
-        float best = 0f;
-        for (int i = 0; i < 3; i++)
-        {
-            var local = Vector3.zero;
-            local[i] = 1f;
-            float up = Mathf.Abs(Vector3.Dot(t.TransformDirection(local).normalized, Vector3.up));
-            if (up <= best) continue;
-            best = up;
-            axis = i;
-        }
-        var scale = t.localScale;
-        scale[axis] *= want / height;
-        t.localScale = scale;
-        var after = Bounds(cable);
-        t.position += Vector3.up * (before.min.y - after.min.y);
-        Mod.Log("Motel cellar lamp " + id + ": cable stretched from " + height.ToString("0.00") + " to " + want.ToString("0.00") + " m, up to "
-            + ceiling.ToString("0.00") + ".");
     }
 
     private static Vector3 BareBulb(Transform root, string id, Vector3 at, Material glass)
@@ -349,6 +458,8 @@ internal static class MotelCellarLights
         _buildFailed = false;
         _next = 0;
         _dark = false;
+        _blend = 0;
+        BlendLogs.Clear();
         _nextProbeSweep = 0;
         _ownAmbient = -1;
         LeaveFiltering();

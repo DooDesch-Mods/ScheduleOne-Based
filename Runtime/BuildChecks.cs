@@ -16,8 +16,14 @@ internal static class BuildChecks
     // Every outer edge of every grid of a property: a wall or railing must stand on the grid line (its face from 2 cm
     // inside the tile to 1 cm outside), and an edge without one must be where the floor ends or another grid goes on.
     // Prints one line per edge that fails, with its offset, and a PASS or FAIL line per grid.
-    internal static void GridEdges(string code)
+    // With a grid filter only the matching grids are checked, the wall may stand up to "gap" outside the line and "inside"
+    // into the tile (dug walls with relief), and an edge towards a missing tile inside the grid's rectangle is a hole left
+    // for something standing there: counted, not judged.
+    internal static void GridEdges(string code, string? filter = null, float gap = .01f, float inside = .02f)
     {
+        _filter = filter;
+        _gap = gap;
+        _inside = inside;
         Il2CppScheduleOne.Property.Property? property = null;
         foreach (var p in Il2CppScheduleOne.Property.Property.Properties)
             if (p != null && string.Equals(p.PropertyCode, code, StringComparison.OrdinalIgnoreCase)) property = p;
@@ -36,10 +42,13 @@ internal static class BuildChecks
         for (int gi = 0; gi < property.Grids.Count; gi++)
         {
             var grid = property.Grids[gi];
+            if (_filter != null && grid.name.IndexOf(_filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
             var t = grid.transform;
             var set = new HashSet<(int, int)>();
             foreach (var tile in grid.Tiles) if (tile != null) set.Add((tile.x, tile.y));
             if (set.Count == 0) { Mod.Log($"baseddiag gridedges grid {gi} '{grid.name}': no tiles."); continue; }
+            int rx0 = set.Min(c => c.Item1), rx1 = set.Max(c => c.Item1), ry0 = set.Min(c => c.Item2), ry1 = set.Max(c => c.Item2);
+            int holes = 0;
             var extent = new Bounds(t.TransformPoint(new Vector3(set.First().Item1 * Tile, 0, set.First().Item2 * Tile)), Vector3.zero);
             foreach (var (x, y) in set)
             {
@@ -49,10 +58,13 @@ internal static class BuildChecks
             Mod.Log($"baseddiag gridedges grid {gi} '{grid.name}': {set.Count} tiles, origin {F(t.position)}, yaw {t.eulerAngles.y:0}, " +
                     $"tiles x {extent.min.x:0.000}..{extent.max.x:0.000} z {extent.min.z:0.000}..{extent.max.z:0.000} y {extent.center.y:0.000}");
             int edges = 0, failed = 0, walls = 0, shared = 0, open = 0;
+            // Wall distance per side of the grid (grid x+ / x- / y+ / y-), positive when the wall stands outside the edge.
+            var sides = new Dictionary<(int, int), List<float>>();
             foreach (var (x, y) in set)
                 foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                 {
                     if (set.Contains((x + dx, y + dy))) continue;
+                    if (_filter != null && x + dx >= rx0 && x + dx <= rx1 && y + dy >= ry0 && y + dy <= ry1) { holes++; continue; }
                     edges++;
                     var mid = t.TransformPoint(new Vector3((x + dx * .5f) * Tile, 0, (y + dy * .5f) * Tile));
                     var outward = t.TransformDirection(new Vector3(dx, 0, dy)).normalized;
@@ -72,7 +84,9 @@ internal static class BuildChecks
                     {
                         walls++;
                         float off = hit.distance - inside;
-                        if (off > .01f || off < -.02f)
+                        if (!sides.TryGetValue((dx, dy), out var side)) sides[(dx, dy)] = side = new List<float>();
+                        side.Add(off);
+                        if (off > _gap || off < -_inside)
                         {
                             failed++;
                             Mod.Log($"baseddiag gridedges grid {gi} {where}: wall '{Path(hit.collider.transform, 6)}' off {off * 100f:0.0} cm");
@@ -87,11 +101,20 @@ internal static class BuildChecks
                         Mod.Log($"baseddiag gridedges grid {gi} {where}: floor '{Path(floor.collider.transform, 6)}' goes on past the line");
                     }
                 }
+            foreach (var ((sx, sy), offs) in sides)
+            {
+                var dir = t.TransformDirection(new Vector3(sx, 0, sy)).normalized;
+                Mod.Log($"baseddiag gridedges grid {gi} side out {F(dir)}: {offs.Count} edges at a wall, off {offs.Min() * 100f:0.0}..{offs.Max() * 100f:0.0} cm, mean {offs.Average() * 100f:0.0} cm");
+            }
             if (failed > 0) failedGrids++;
-            Mod.Log($"baseddiag gridedges grid {gi} '{grid.name}' {(failed == 0 ? "PASS" : "FAIL")}: {edges} outer edges, {walls} at a wall, {shared} shared, {open} open, {failed} off the line");
+            Mod.Log($"baseddiag gridedges grid {gi} '{grid.name}' {(failed == 0 ? "PASS" : "FAIL")}: {edges} outer edges, {walls} at a wall, {shared} shared, {open} open, {failed} off the line" +
+                    (_filter != null ? $", {holes} edges at holes, wall within {_gap * 100f:0} cm out and {_inside * 100f:0} cm in" : ""));
         }
         Mod.Log($"baseddiag gridedges {code} done: {property.Grids.Count} grids, {failedGrids} failed");
     }
+
+    private static string? _filter;
+    private static float _gap = .01f, _inside = .02f;
 
     private static bool CoveredByOtherGrid(Il2CppScheduleOne.Property.Property p, int own, Vector3 point)
     {
@@ -253,6 +276,60 @@ internal static class BuildChecks
     // another loaded material of the same name, the sign of a material that lost its texture on the way (a copy made
     // before the texture loaded). Materials without a main texture property are printed with "tex null" as well, and
     // their shader says why.
+    // Paints every renderer whose bounds touch the box in its own flat unlit colour, so a screenshot shows which object fills
+    // which pixels; a pixel that stays black shows no object at all. One log line per renderer with its colour.
+    internal static void FalseColour(float x0, float y0, float z0, float x1, float y1, float z1)
+    {
+        var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        if (unlit == null) throw new InvalidOperationException("the URP Unlit shader is not loaded");
+        var box = new Bounds();
+        box.SetMinMax(new Vector3(Mathf.Min(x0, x1), Mathf.Min(y0, y1), Mathf.Min(z0, z1)), new Vector3(Mathf.Max(x0, x1), Mathf.Max(y0, y1), Mathf.Max(z0, z1)));
+        int n = 0;
+        foreach (var renderer in UnityEngine.Object.FindObjectsOfType<Renderer>())
+        {
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || !renderer.bounds.Intersects(box)) continue;
+            var colour = Color.HSVToRGB(n * .618034f % 1f, n % 3 == 2 ? .55f : 1f, n % 2 == 0 ? 1f : .7f);
+            var m = new Material(unlit) { name = "Based_FalseColour" + n };
+            m.SetColor("_BaseColor", colour);
+            var slots = renderer.sharedMaterials;
+            var paint = new Material[slots.Length];
+            for (int i = 0; i < paint.Length; i++) paint[i] = m;
+            renderer.sharedMaterials = paint;
+            Mod.Log($"baseddiag falsecolour: {n} rgb({(int)(colour.r * 255)},{(int)(colour.g * 255)},{(int)(colour.b * 255)}) {Path(renderer.transform, 32)} mode {renderer.shadowCastingMode}");
+            n++;
+        }
+        Mod.Log($"baseddiag falsecolour done {n} renderers");
+    }
+
+    // How every renderer touching the box takes its ambient light: probe usage, anchor, material, and the world probes'
+    // light at the point it samples (up, down, sideways), so a face that reads black can be told apart from one in shadow.
+    internal static void LightInfo(float x0, float y0, float z0, float x1, float y1, float z1)
+    {
+        var box = new Bounds();
+        box.SetMinMax(new Vector3(Mathf.Min(x0, x1), Mathf.Min(y0, y1), Mathf.Min(z0, z1)), new Vector3(Mathf.Max(x0, x1), Mathf.Max(y0, y1), Mathf.Max(z0, z1)));
+        var dirs = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(new[] { Vector3.up, Vector3.down, Vector3.right, Vector3.forward });
+        var res = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color>(4);
+        int n = 0;
+        foreach (var renderer in UnityEngine.Object.FindObjectsOfType<Renderer>())
+        {
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || !renderer.bounds.Intersects(box)) continue;
+            var at = renderer.probeAnchor != null ? renderer.probeAnchor.position : renderer.bounds.center;
+            string probe;
+            try
+            {
+                LightProbes.GetInterpolatedProbe(at, renderer, out var sh);
+                sh.Evaluate(dirs, res);
+                static string L(Color c) => ((c.r + c.g + c.b) / 3f).ToString("0.000");
+                probe = $"up {L(res[0])} down {L(res[1])} x {L(res[2])} z {L(res[3])}";
+            }
+            catch (Exception error) { probe = "probe unreadable: " + error.Message; }
+            var material = renderer.sharedMaterial;
+            Mod.Log($"baseddiag lightinfo: {Path(renderer.transform, 32)} usage {renderer.lightProbeUsage} anchor {(renderer.probeAnchor != null ? renderer.probeAnchor.name : "-")} at {at.ToString("F2")} world probes {probe} mat '{(material != null ? material.name : "null")}' shadows {renderer.shadowCastingMode} bounds {renderer.bounds.min.ToString("F2")}..{renderer.bounds.max.ToString("F2")}");
+            n++;
+        }
+        Mod.Log($"baseddiag lightinfo done {n} renderers");
+    }
+
     internal static void Materials(float x0, float z0, float x1, float z1, string pathRegex)
     {
         // The console lowercases every argument, so the path pattern ignores case.
@@ -309,7 +386,7 @@ internal static class BuildChecks
                             if (other.Id != self) { line += " twin " + other.Texture; twins++; break; }
                     }
                 }
-                Mod.Log($"{line} | scale {scale}");
+                Mod.Log($"{line} | scale {scale} | probes {renderer.lightProbeUsage} | y {b.min.y:0.00}..{b.max.y:0.00} x {b.min.x:0.00}..{b.max.x:0.00} z {b.min.z:0.00}..{b.max.z:0.00}");
             }
         }
         if (failed > 0 || unreadable > 0) Mod.Warn($"baseddiag mats: {failed} slots and {unreadable} loaded materials had an unreadable main texture.");

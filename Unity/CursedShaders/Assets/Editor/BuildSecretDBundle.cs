@@ -35,8 +35,12 @@ public static class BuildSecretDBundle
             {
                 if (AssetDatabase.IsValidFolder(path)) continue;
                 string ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext == ".fbx" || ext == ".png" || ext == ".json" || ext == ".bytes") assets.Add(path);
+                if (ext == ".fbx" || ext == ".png" || ext == ".json" || ext == ".bytes" || ext == ".wav" || ext == ".ogg") assets.Add(path);
             }
+            // Sounds (Assets/SecretD/audio/*.wav|.ogg) go in by file name: the scare "cellar_scare", the bone cracks
+            // "vance_crack_<n>".
+            Debug.Log("SECRETD_AUDIO " + assets.Count(p => p.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
+                + " sound file(s): " + string.Join(", ", assets.Where(p => p.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)).Select(Path.GetFileName)));
             int fbx = assets.Count(p => p.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase));
             if (fbx == 0)
             {
@@ -216,7 +220,7 @@ public static class BuildSecretDBundle
 public sealed class SecretDImport : AssetPostprocessor
 {
     // A new number reimports every asset this postprocessor touches.
-    public override uint GetVersion() => 3;
+    public override uint GetVersion() => 4;
 
     private void OnPreprocessModel()
     {
@@ -252,9 +256,22 @@ public sealed class SecretDImport : AssetPostprocessor
         importer.textureCompression = TextureImporterCompression.Compressed;
         importer.crunchedCompression = !skinNormal;
         importer.compressionQuality = 60;
+        // The cellar's earth and floor are seen from a hand's breadth on the stair: at 1024 px a 1.5 m tile gave 1.5 mm
+        // per texel and blurred into blobs, and crunch rippled their normal maps.
+        bool dug = assetPath.Contains("/cellar/cellar_earth_") || assetPath.Contains("/cellar/cellar_floor_");
+        if (dug && normal) importer.crunchedCompression = false;
         importer.maxTextureSize = assetPath.Contains("/corner/") ? 512
             : assetPath.Contains("/vance/") && (!normal || skinNormal) ? 2048
+            : dug ? 2048
             : 1024;
         importer.alphaIsTransparency = false;
+        // The tally's scratches are alpha-tested cutouts a few millimetres wide: plain mips average them away at room
+        // distance, and crunch blurs the alpha edge. Coverage is kept per mip level and the texture stays uncrunched.
+        if (assetPath.EndsWith("/cellar_tally_albedo.png", StringComparison.OrdinalIgnoreCase))
+        {
+            importer.mipMapsPreserveCoverage = true;
+            importer.alphaTestReferenceValue = .5f;
+            importer.crunchedCompression = false;
+        }
     }
 }

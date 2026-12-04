@@ -15,7 +15,7 @@ internal static partial class MotelVanceCorner
     private const string Name = "Based_MotelVanceCorner";
     private const float CheckInterval = 1f;
     private const float Floor = -2.4f;
-    private const float TvStaticStep = .05f, TvVolume = .09f;
+    private const float TvStaticStep = .05f, TvVolume = .035f;
     private const float AnimateRange = 20f;
 
     private sealed class Fly
@@ -47,7 +47,7 @@ internal static partial class MotelVanceCorner
     private static string _tvLook = "n/a";
 
     // 4 mm above the floor: on the dug shell's uneven floor a corner of the base would otherwise lie in its plane.
-    private static readonly Vector3 TvAt = new(-71.25f, Floor + .004f, 86.165f);
+    private static readonly Vector3 TvAt = new(-71.25f, Floor + .004f, 86.165f + MotelCellar.NorthShift);
     private static Texture2D? _tvTex;
     private static Color32[]? _tvPixels;
     private static Light? _tvLight;
@@ -181,19 +181,19 @@ internal static partial class MotelVanceCorner
         int[] flyCount = { 6, 5 };
         for (int i = 0; i < xs.Length; i++)
         {
-            Prim(PrimitiveType.Cylinder, "Bucket" + (i + 1), root, new Vector3(xs[i], Floor + .175f, 86.15f), new Vector3(.3f, .175f, .3f), bucket,
+            Prim(PrimitiveType.Cylinder, "Bucket" + (i + 1), root, new Vector3(xs[i], Floor + .175f, 86.15f + MotelCellar.NorthShift), new Vector3(.3f, .175f, .3f), bucket,
                 shadow: true);
             if (i == 0)
-                Prim(PrimitiveType.Cylinder, "BucketSludge", root, new Vector3(xs[i], Floor + .3505f, 86.15f), new Vector3(.26f, .002f, .26f), sludge);
+                Prim(PrimitiveType.Cylinder, "BucketSludge", root, new Vector3(xs[i], Floor + .3505f, 86.15f + MotelCellar.NorthShift), new Vector3(.26f, .002f, .26f), sludge);
             else
-                Prim(PrimitiveType.Cylinder, "BucketLid", root, new Vector3(xs[i], Floor + .356f, 86.15f), new Vector3(.32f, .006f, .32f), lid);
+                Prim(PrimitiveType.Cylinder, "BucketLid", root, new Vector3(xs[i], Floor + .356f, 86.15f + MotelCellar.NorthShift), new Vector3(.32f, .006f, .32f), lid);
             for (int f = 0; f < flyCount[i]; f++)
             {
-                var body = Prim(PrimitiveType.Sphere, "Fly", root, new Vector3(xs[i], Floor + .47f, 86.15f), Vector3.one * .015f, fly);
+                var body = Prim(PrimitiveType.Sphere, "Fly", root, new Vector3(xs[i], Floor + .47f, 86.15f + MotelCellar.NorthShift), Vector3.one * .015f, fly);
                 Flies.Add(new Fly
                 {
                     Body = body.transform,
-                    Centre = new Vector3(xs[i], Floor + .47f + Rf(-.03f, .05f), 86.15f),
+                    Centre = new Vector3(xs[i], Floor + .47f + Rf(-.03f, .05f), 86.15f + MotelCellar.NorthShift),
                     Phase = Rf(0f, 6.28f),
                     Speed = Rf(3f, 7f),
                     Radius = Rf(.05f, .14f)
@@ -215,7 +215,7 @@ internal static partial class MotelVanceCorner
         mat.EnableKeyword("_ALPHATEST_ON");
         mat.renderQueue = 2450;
         Assets.Add(mat);
-        Face("TallyWall", root, new Vector3(-72.45f, -1.2f, 86.396f), new Vector2(1.7f, 2f), mat);
+        Face("TallyWall", root, new Vector3(-72.45f, -1.2f, 86.396f + MotelCellar.NorthShift), new Vector2(1.7f, 2f), mat);
     }
 
     private static void BuildTv(Transform root, bool models)
@@ -235,7 +235,7 @@ internal static partial class MotelVanceCorner
         screenMat.SetTexture("_BaseMap", _tvTex);
         Assets.Add(screenMat);
 
-        float fz = 85.94f;
+        float fz = 85.94f + MotelCellar.NorthShift;
         float cx = -71.31f, cy = Floor + .235f;
         if (models && ModelTv(tv.transform, screenMat, out var modelScreen))
         {
@@ -278,13 +278,14 @@ internal static partial class MotelVanceCorner
         source.clip = hiss;
         source.loop = true;
         source.spatialBlend = 1f;
-        source.minDistance = .5f;
-        source.maxDistance = 6f;
-        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = .4f;
+        source.maxDistance = 5f;
+        // Logarithmic: at his mattress it is a hiss in the corner, across the room it is nearly gone.
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
         source.volume = TvVolume;
         source.playOnAwake = true;
         source.Play();
-        Mod.Log("Motel Vance corner: TV hiss playing (" + hiss.length.ToString("0.0") + " s loop, volume " + TvVolume.ToString("0.00") + ").");
+        Mod.Log("Motel Vance corner: TV hiss playing (" + hiss.length.ToString("0.0") + " s loop, volume " + TvVolume.ToString("0.000") + ", logarithmic from " + source.minDistance.ToString("0.0") + " m to " + source.maxDistance.ToString("0") + " m).");
     }
 
     private static void BuildShelf(Transform root)
@@ -296,13 +297,13 @@ internal static partial class MotelVanceCorner
 
         float[] boards = { -2.0f, -1.55f, -1.1f };
         foreach (float y in boards)
-            Prim(PrimitiveType.Cube, "ShelfBoard", root, new Vector3(-70f, y, 86.25f), new Vector3(1.39f, .03f, .3f), wood, shadow: true);
-        Prim(PrimitiveType.Cube, "ShelfPostW", root, new Vector3(-70.68f, -1.675f, 86.25f), new Vector3(.04f, 1.45f, .28f), wood, shadow: true);
-        Prim(PrimitiveType.Cube, "ShelfPostE", root, new Vector3(-69.32f, -1.675f, 86.25f), new Vector3(.04f, 1.45f, .28f), wood, shadow: true);
+            Prim(PrimitiveType.Cube, "ShelfBoard", root, new Vector3(-70f, y, 86.25f + MotelCellar.NorthShift), new Vector3(1.39f, .03f, .3f), wood, shadow: true);
+        Prim(PrimitiveType.Cube, "ShelfPostW", root, new Vector3(-70.68f, -1.675f, 86.25f + MotelCellar.NorthShift), new Vector3(.04f, 1.45f, .28f), wood, shadow: true);
+        Prim(PrimitiveType.Cube, "ShelfPostE", root, new Vector3(-69.32f, -1.675f, 86.25f + MotelCellar.NorthShift), new Vector3(.04f, 1.45f, .28f), wood, shadow: true);
 
         var shelf = new GameObject("ShelfCollider");
         shelf.transform.SetParent(root, false);
-        shelf.transform.position = new Vector3(-70f, -1.675f, 86.25f);
+        shelf.transform.position = new Vector3(-70f, -1.675f, 86.25f + MotelCellar.NorthShift);
         var box = shelf.AddComponent<BoxCollider>();
         box.size = new Vector3(1.4f, 1.45f, .3f);
         _props++;
@@ -314,7 +315,7 @@ internal static partial class MotelVanceCorner
             for (int j = 0; j < 10; j++, year++)
             {
                 float x = -70.6f + j * .133f + Rf(-.004f, .004f);
-                float z = 86.17f + Rf(-.012f, .012f);
+                float z = 86.17f + MotelCellar.NorthShift + Rf(-.012f, .012f);
                 var jar = Prim(PrimitiveType.Cylinder, "Jar" + year, root, new Vector3(x, top + .045f, z), new Vector3(.06f, .045f, .06f), glass);
                 Prim(PrimitiveType.Cylinder, "JarLid", root, new Vector3(x, top + .0925f, z), new Vector3(.062f, .0025f, .062f), metal);
                 var labelMat = Lit("Based_VanceJarLabel" + year, Color.white, .1f, LabelTexture(year.ToString()));
@@ -336,7 +337,7 @@ internal static partial class MotelVanceCorner
             float s = .6f + i * .08f;
             int spine = 8 + Mathf.RoundToInt(i * 4f / (count - 1));
             float x = -71.9f + i * (1f / (count - 1));
-            float headZ = 85.75f;
+            float headZ = 85.75f + MotelCellar.NorthShift;
             float y = Floor + .01f;
             float wobble = Rf(0f, 6f);
             Prim(PrimitiveType.Sphere, "RatSkull", root, new Vector3(x, y, headZ), new Vector3(.02f, .014f, .03f) * s, bone);
@@ -369,7 +370,7 @@ internal static partial class MotelVanceCorner
         // Stuck in the north wall: only the bowl and 2 cm of handle stick out, tipped slightly down.
         var wall = new GameObject("WallSpoon");
         wall.transform.SetParent(root, false);
-        wall.transform.position = new Vector3(-70f, -.85f, 86.4f);
+        wall.transform.position = new Vector3(-70f, -.85f, 86.4f + MotelCellar.NorthShift);
         wall.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -.2f, -1f));
         _props++;
         Prim(PrimitiveType.Cylinder, "WallSpoonHandle", wall.transform, new Vector3(0f, 0f, .0075f), new Vector3(.008f, .0125f, .008f), metal,

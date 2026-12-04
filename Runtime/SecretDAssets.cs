@@ -26,6 +26,7 @@ internal static class SecretDAssets
     private static readonly Dictionary<string, GameObject?> Groups = new();
     private static readonly Dictionary<string, Material> Materials = new();
     private static readonly Dictionary<string, Texture2D?> Textures = new();
+    private static readonly Dictionary<string, AudioClip?> Sounds = new();
     private static readonly HashSet<string> Warned = new();
     private static int _spawned;
 
@@ -96,6 +97,14 @@ internal static class SecretDAssets
         return found;
     }
 
+    /// <summary>True when the group has the object; for parts an older or newer model may leave out, without a warning.</summary>
+    internal static bool Has(string group, string name)
+    {
+        if (!Available) return false;
+        var root = Group(group);
+        return root != null && FindDeep(root.transform, name) != null;
+    }
+
     /// <summary>A game material built from the bundle's textures and table entry for <paramref name="name"/>.</summary>
     internal static Material? MaterialFor(string name)
     {
@@ -158,6 +167,30 @@ internal static class SecretDAssets
         }
         Textures[name] = texture;
         return texture;
+    }
+
+    /// <summary>A sound from the bundle by file name (without extension), or null when the bundle has none of that name.</summary>
+    internal static AudioClip? Audio(string name)
+    {
+        if (!Available) return null;
+        if (Sounds.TryGetValue(name, out var cached)) return cached;
+        AudioClip? clip = null;
+        try
+        {
+            clip = _bundle!.LoadAsset<AudioClip>(name);
+            if (clip != null)
+            {
+                clip.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                Mod.Log("secret D assets: sound '" + name + "' loaded (" + clip.length.ToString("0.00") + " s, " + clip.channels + " channel(s), " + clip.frequency + " Hz).");
+            }
+            else WarnOnce("audio/" + name, "secret D assets: no sound '" + name + "' in the bundle.", info: true);
+        }
+        catch (Exception error)
+        {
+            Mod.Warn("secret D assets: sound '" + name + "' did not load: " + error.Message);
+        }
+        Sounds[name] = clip;
+        return clip;
     }
 
     /// <summary>Raw bytes of a TextAsset in the bundle (the baked poses), or null.</summary>

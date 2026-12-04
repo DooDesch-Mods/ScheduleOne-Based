@@ -16,6 +16,7 @@ import sys
 import time
 import zlib
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -246,7 +247,7 @@ def floor_field(W, D, rng, puddles=()):
 
 PUDDLE_SWATCH = (0.30, 0.62, 0.065)   # tile u, v, radius in metres: radial wet stain that the puddle patches reuse
 TARGET_MEAN_WALL = 95.0 / 255.0
-TARGET_MEAN_FLOOR = 100.0 / 255.0
+TARGET_MEAN_FLOOR = 90.0 / 255.0
 
 
 def grade(tone, target):
@@ -264,6 +265,31 @@ def vdown(a):
     return a.reshape(h // 2, 2, *a.shape[1:]).mean(axis=1)
 
 
+def spade(H, L, cx, cy, length, width, th, depth):
+    """One spade cut into the height map: a flat facet `length` x `width` px, deepest along one long edge (a crisp
+    wall) and feathering out at the other, no rim. Overlapping cuts keep the deeper surface, like real spade work."""
+    n = H.shape[0]
+    R = int(0.5 * max(length, width) + 4)
+    xr = np.arange(int(cx) - R, int(cx) + R + 1)
+    yr = np.arange(int(cy) - R, int(cy) + R + 1)
+    X, Y = np.meshgrid(xr - cx, yr - cy)
+    c, s_ = math.cos(th), math.sin(th)
+    u = X * c + Y * s_
+    v = -X * s_ + Y * c
+    hu, hw = 0.5 * length, 0.5 * width
+    t = (v + hw) / (2 * hw)
+    end = smooth(hu, hu * 0.72, np.abs(u))
+    edge = np.clip(t * width / 1.5, 0, 1) * (t <= 1.0)
+    cut = depth * np.clip(1.0 - t, 0, 1) ** 1.3 * (1.0 - 0.3 * np.clip(u / hu, -1, 1) ** 2) * end * edge
+    ix = np.ix_(yr % n, xr % n)
+    H[ix] = np.minimum(H[ix], np.where(cut > 0, L[ix] - cut, H[ix]))
+
+
+def grain(shape, rng, sigma):
+    g = blur(rng.standard_normal(shape).astype(np.float32), sigma)
+    return g / (g.std() + 1e-9)
+
+
 def earth_tile(seed):
     rng = np.random.default_rng(seed)
     nw, nh = TEX, TEX
@@ -274,40 +300,23 @@ def earth_tile(seed):
     H = L.copy()
     A = np.full(shp, 0.5, np.float32)
 
-    # slanted, uneven rows of crescent scoops: 7-8 cm wide, 1-2 cm deep (world-square texels, squashed at the end)
-    rows = 24
-    for j in range(rows):
-        psi = 0.22 + rng.normal(0.0, 0.10)
-        slope = math.tan(psi)
-        bsign = 1.0 if rng.random() < 0.8 else -1.0
-        y0 = (j + rng.uniform(-0.2, 0.2)) * nh / rows
-        k = 18
-        ph = rng.uniform(0, nw)
-        wob_ph = rng.uniform(0, 6.28)
-        for i in range(k):
-            x = ph + (i + rng.uniform(-0.35, 0.35)) * nw / k
-            y = y0 + slope * (x - ph) + rng.normal(0, P(0.007)) + P(0.012) * math.sin(2 * math.pi * x / nw * 2 + wob_ph)
-            a = P(0.058) * rng.uniform(0.8, 1.25)
-            b = P(0.038) * rng.uniform(0.8, 1.2)
-            stamp(H, A, L, x % nw, y % nh, a, b, psi + rng.normal(0, 0.28), bsign * rng.uniform(0.15, 0.4),
-                  0.0145 * rng.uniform(0.7, 1.3), 0.0055 * rng.uniform(0.5, 1.2), rng.uniform(0, 1))
-    for _ in range(230):
-        a = P(0.05) * rng.uniform(0.8, 1.2)
-        stamp(H, A, L, rng.uniform(0, nw), rng.uniform(0, nh), a, a * rng.uniform(0.6, 0.75), 0.22 + rng.normal(0, 0.5),
-              rng.choice([-1, 1]) * rng.uniform(0.1, 0.4), 0.010 * rng.uniform(0.7, 1.3), 0.004, rng.uniform(0, 1))
-    for _ in range(140):
-        a = P(0.026) * rng.uniform(0.8, 1.3)
-        stamp(H, A, L, rng.uniform(0, nw), rng.uniform(0, nh), a, a * rng.uniform(0.6, 0.8), rng.uniform(-1, 1.5),
-              rng.choice([-1, 1]) * 0.25, 0.006 * rng.uniform(0.7, 1.2), 0.0025, rng.uniform(0, 1))
-    log("earth scoops done %.1fs" % (time.time() - t0))
-    H += (0.00012 * pnoise(shp, rng, 1.8, 7, 0.6) + 0.0003 * pnoise(shp, rng, 7, 40, 1.0)
-          + 0.0006 * pnoise(shp, rng, 40, 200, 1.4)).astype(np.float32)
+    # spade work: flat facets 7-14 cm long, 2.5-5 cm wide, cut mostly downward, each with one crisp edge
+    for _ in range(900):
+        spade(H, L, rng.uniform(0, nw), rng.uniform(0, nh), P(rng.uniform(0.07, 0.14)), P(rng.uniform(0.025, 0.05)),
+              math.pi / 2 + rng.normal(0, 0.45), rng.uniform(0.004, 0.009))
+    log("earth spade marks done %.1fs" % (time.time() - t0))
+    # fine grain (1-3 mm) and slight lumpiness, no streaks
+    H += (0.00022 * grain(shp, rng, 0.8) + 0.00012 * pnoise(shp, rng, 3, 10, 0.8)
+          + 0.0009 * pnoise(shp, rng, 12, 60, 1.1) + 0.0004 * pnoise(shp, rng, 20, 120, 1.2)).astype(np.float32)
 
     PM = np.zeros(shp, np.float32)
     PT = np.zeros(shp, np.float32)
-    for _ in range(30):
-        pebble(PM, PT, H, L, rng, rng.uniform(0, nw), rng.uniform(0, nh), P(rng.uniform(0.006, 0.016)),
-               rng.uniform(0.15, 0.85), rng.uniform(0.0015, 0.003), aspect=rng.uniform(1.0, 1.5), th=rng.uniform(0, 3.14))
+    for _ in range(220):    # small stones, 1-3 cm across
+        pebble(PM, PT, H, L, rng, rng.uniform(0, nw), rng.uniform(0, nh), P(rng.uniform(0.005, 0.015)),
+               rng.uniform(0.15, 0.85), rng.uniform(0.0012, 0.0028), aspect=rng.uniform(1.0, 1.6), th=rng.uniform(0, 3.14))
+    for _ in range(600):    # grit, 3-8 mm
+        pebble(PM, PT, H, L, rng, rng.uniform(0, nw), rng.uniform(0, nh), P(rng.uniform(0.0015, 0.004)),
+               rng.uniform(0.1, 0.9), rng.uniform(0.0004, 0.0009), aspect=rng.uniform(1.0, 1.5), th=rng.uniform(0, 3.14))
     for (u, v, tone) in STONE_SWATCHES:
         pebble(PM, PT, H, L, rng, u * nw, (1 - v) * nh, P(STONE_SWATCH_R), tone, 0.0035, soft=True)
 
@@ -332,16 +341,15 @@ def earth_tile(seed):
     nA = pnoise(shp, rng, 150, 1000, 1.3)
     nA2 = pnoise(shp, rng, 40, 200, 1.2)
     C_dark, C_light = rgb(84, 72, 58), rgb(122, 104, 82)
-    tone = lerp(C_dark, C_light, smooth(-1.8, 1.8, nA)[..., None])
-    tone = tone * (1.0 + 0.05 * nA2[..., None])
-    tone = tone * (0.80 + 0.40 * A)[..., None]
-    Hb = blur(H, 16.0)
+    tone = lerp(C_dark, C_light, smooth(-2.6, 2.6, nA)[..., None])
+    tone = tone * (1.0 + 0.04 * nA2[..., None])
+    Hb = blur(H, 10.0)
     cav = H - Hb
-    tone = tone * np.clip(1.0 + cav * 60.0, 0.55, 1.32)[..., None]
-    s1 = pnoise(shp, rng, 12, 220, 1.1, aniso=(1.0, 3.5))
-    tone = lerp(tone, rgb(150, 130, 102), (smooth(1.1, 2.3, s1) * 0.35)[..., None])
-    s2 = pnoise(shp, rng, 6, 80, 1.0, aniso=(1.0, 4.0))
-    tone = lerp(tone, rgb(60, 50, 40), (smooth(1.4, 2.4, s2) * 0.28)[..., None])
+    tone = tone * np.clip(1.0 + cav * 45.0, 0.65, 1.25)[..., None]
+    # crumbs and fine colour grain: the dug face reads crisp up close
+    tone = tone * (1.0 + 0.08 * grain(shp, rng, 0.7)[..., None])
+    sp = rng.random(shp).astype(np.float32)
+    tone = tone * (1.0 - 0.25 * (sp > 0.992)[..., None] + 0.18 * (sp < 0.004)[..., None])
     # damp band in the lowest 40 cm of the 3 m texture, irregular upper edge
     hm = (nh - (np.arange(nh, dtype=np.float32)[:, None] + 0.5)) * PX     # metres above the foot
     nE = pnoise(shp, rng, 80, 400, 1.2)
@@ -372,52 +380,54 @@ def floor_tile(seed):
     L = (0.0030 * pnoise((n, n), rng, 100, 900, 1.6) + 0.0010 * pnoise((n, n), rng, 40, 100, 1.4)).astype(np.float32)
     H = L.copy()
     A = np.full((n, n), 0.5, np.float32)
-    for _ in range(420):   # trodden scuffs
-        a = P(0.08) * rng.uniform(0.5, 1.2)
-        stamp(H, None, L, rng.uniform(0, n), rng.uniform(0, n), a, P(0.03) * rng.uniform(0.6, 1.3),
-              rng.uniform(-0.5, 0.5) + (math.pi / 2 if rng.random() < 0.3 else 0), 0.0, 0.0012 * rng.uniform(0.5, 1.4),
-              0.0003, 0.0, with_crest=False)
-    for _ in range(60):    # scattered spoon scrapes
-        a = P(0.05) * rng.uniform(0.8, 1.25)
-        stamp(H, A, L, rng.uniform(0, n), rng.uniform(0, n), a, a * rng.uniform(0.6, 0.75), rng.uniform(0, 6.28),
-              rng.choice([-1, 1]) * rng.uniform(0.1, 0.4), 0.0075 * rng.uniform(0.7, 1.2), 0.0035, rng.uniform(0, 1))
-    H += (0.00014 * pnoise((n, n), rng, 1.8, 8, 0.6) + 0.0003 * pnoise((n, n), rng, 8, 50, 1.0)
-          + 0.0007 * pnoise((n, n), rng, 50, 260, 1.4)).astype(np.float32)
+    for _ in range(260):   # shallow scuffs and heel marks in the packed dirt
+        spade(H, L, rng.uniform(0, n), rng.uniform(0, n), P(rng.uniform(0.06, 0.12)), P(rng.uniform(0.03, 0.06)),
+              rng.uniform(0, 6.28), rng.uniform(0.0007, 0.0016))
+    H += (0.00016 * grain((n, n), rng, 0.8) + 0.00012 * pnoise((n, n), rng, 3, 10, 0.8)
+          + 0.0003 * pnoise((n, n), rng, 20, 120, 1.2)).astype(np.float32)
     PM = np.zeros((n, n), np.float32)
     PT = np.zeros((n, n), np.float32)
-    for _ in range(90):
-        pebble(PM, PT, H, L, rng, rng.uniform(0, n), rng.uniform(0, n), P(rng.uniform(0.004, 0.012)),
-               rng.uniform(0.1, 0.9), rng.uniform(0.0012, 0.0026), aspect=rng.uniform(1.0, 1.5), th=rng.uniform(0, 3.14))
+    for _ in range(160):   # small stones pressed into the packed dirt, 0.6-2 cm
+        pebble(PM, PT, H, L, rng, rng.uniform(0, n), rng.uniform(0, n), P(rng.uniform(0.003, 0.010)),
+               rng.uniform(0.1, 0.9), rng.uniform(0.0005, 0.0013), aspect=rng.uniform(1.0, 1.6), th=rng.uniform(0, 3.14))
+    for _ in range(700):   # grit
+        pebble(PM, PT, H, L, rng, rng.uniform(0, n), rng.uniform(0, n), P(rng.uniform(0.0012, 0.003)),
+               rng.uniform(0.1, 0.9), rng.uniform(0.0002, 0.0005), aspect=rng.uniform(1.0, 1.5), th=rng.uniform(0, 3.14))
     nk = pnoise((n, n), rng, 60, 400, 1.2)
     gate = smooth(0.3, 1.1, pnoise((n, n), rng, 200, 900, 1.2))
     crack = (1.0 - smooth(0.0, 0.04, np.abs(nk))) * gate
-    H = H - 0.0010 * crack
+    H = H - 0.0005 * crack
 
     # radial puddle stain swatch: dark wet centre, pale tide ring, blends into clay at the edge
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
     su, sv, sr = PUDDLE_SWATCH
     d = np.sqrt((xx - su * n) ** 2 + (yy - (1 - sv) * n) ** 2) / P(sr)
-    stain = smooth(0.95, 0.70, d)
-    ring = np.exp(-(((d - 0.90) / 0.09) ** 2))
+    stain = smooth(1.0, 0.25, d)        # wet mud: darkest in the middle, fading to the plain floor at the rim
     Hs = blur(H, 6.0)
     flat = smooth(1.0, 0.8, d)
     H = H + flat * (Hs - H)
 
     nA = pnoise((n, n), rng, 150, 1000, 1.3)
     nA2 = pnoise((n, n), rng, 40, 200, 1.2)
-    tone = lerp(rgb(92, 76, 58), rgb(128, 108, 84), smooth(-1.8, 1.8, nA)[..., None])
-    tone = tone * (1.0 + 0.05 * nA2[..., None])
+    # trodden, compacted earth: warm brown, darker and smoother where feet packed it down
+    trod = smooth(-0.2, 1.4, pnoise((n, n), rng, 250, 1100, 1.4))
+    H = H + trod * (blur(H, 4.0) - H) * 0.5
+    tone = lerp(rgb(82, 68, 54), rgb(108, 91, 72), smooth(-2.8, 2.8, nA)[..., None])
+    tone = tone * (1.0 + 0.03 * nA2[..., None])
+    tone = tone * (1.0 - 0.05 * trod[..., None])
     tone = tone * (0.84 + 0.32 * A)[..., None]
     Hb = blur(H, 12.0)
     cav = H - Hb
     tone = tone * np.clip(1.0 + cav * 55.0, 0.6, 1.25)[..., None]
-    tone = tone * (1.0 - 0.3 * crack[..., None])
-    tone = lerp(tone, rgb(146, 126, 100), (smooth(1.0, 2.0, pnoise((n, n), rng, 20, 200, 1.1)) * 0.25)[..., None])
-    grey = lerp(rgb(84, 82, 80), rgb(150, 146, 138), PT[..., None]) * (0.92 + 0.14 * nA2[..., None])
+    tone = tone * (1.0 - 0.12 * crack[..., None])
+    tone = tone * (1.0 + 0.07 * grain((n, n), rng, 0.7)[..., None])
+    # fine grit: dark and pale grains in the dirt
+    g = rng.random((n, n)).astype(np.float32)
+    tone = tone * (1.0 - 0.22 * (g > 0.985)[..., None] + 0.12 * (g < 0.008)[..., None])
+    grey = lerp(rgb(86, 72, 58), rgb(140, 120, 96), PT[..., None]) * (0.92 + 0.14 * nA2[..., None])
     grey = grey * np.clip(1.0 + cav[..., None] * 40.0, 0.7, 1.25)
-    tone = lerp(tone, grey, PM[..., None] * 0.95)
-    tone = lerp(tone, rgb(146, 126, 100), (ring * 0.35)[..., None])
-    tone = lerp(tone, rgb(52, 42, 33) * (0.92 + 0.16 * nA2[..., None]), (stain * 0.6)[..., None])
+    tone = lerp(tone, grey, PM[..., None] * 0.9)
+    tone = lerp(tone, tone * np.array([0.66, 0.64, 0.62], np.float32), (stain * 0.9)[..., None])
     tone = tone * (1.0 + 0.015 * rng.standard_normal((n, n, 1)).astype(np.float32))
     tone = grade(tone, TARGET_MEAN_FLOOR)
     albedo = (tone * 255.0 + 0.5).astype(np.uint8)
@@ -493,7 +503,8 @@ def wall_field(W, H, rng):
 
 
 def tally_tex(seed):
-    """About 1500 countable tally strokes (300 groups of five) around LANDLORD, which is gouged crudely on top."""
+    """About 1000 countable tally strokes (groups of five) around LANDLORD, which is gouged crudely on top. Strokes are
+    5-7 mm wide, letters 9-13 mm: thinner scratches fall under a pixel from 2-3 m and drop out of the mip chain."""
     rng = np.random.default_rng(seed)
     n = TEX
     RW = TALLY_RECT["x1"] - TALLY_RECT["x0"]
@@ -516,7 +527,7 @@ def tally_tex(seed):
         L2 = vx * vx + vz * vz + 1e-12
         t = np.clip(((px_ - x0) * vx + (pz_ - z0) * vz) / L2, 0, 1)
         d = np.sqrt((px_ - (x0 + t * vx)) ** 2 + (pz_ - (z0 + t * vz)) ** 2)
-        soft = 0.0007
+        soft = 0.0012
         c = np.clip((width * 0.5 + soft - d) / soft, 0, 1)
         sl = (slice(ra, rb + 1), slice(ca, cb + 1))
         cov[sl] = np.maximum(cov[sl], c)
@@ -542,10 +553,10 @@ def tally_tex(seed):
 
     # ---- LANDLORD: letters of different size, own baseline and tilt, gone over several times
     word = "LANDLORD"
-    sizes = [(rng.uniform(0.19, 0.30), rng.uniform(0.10, 0.19)) for _ in word]
+    sizes = [(rng.uniform(0.24, 0.34), rng.uniform(0.12, 0.20)) for _ in word]
     gaps = [rng.uniform(0.02, 0.07) for _ in word]
     total = sum(w for _, w in sizes) + sum(gaps[:-1])
-    scale = min(1.0, 1.52 / total)
+    scale = min(1.0, (RW - 0.18) / total)
     x = 0.09 + rng.uniform(0, 0.05)
     base_z = 1.30
     word_boxes = []
@@ -557,7 +568,7 @@ def tally_tex(seed):
         passes = int(rng.integers(2, 4))
         for _pass in range(passes):
             jit = rng.uniform(0.004, 0.009)
-            width = rng.uniform(0.0022, 0.0036)
+            width = rng.uniform(0.009, 0.013)
             iv_pass = rng.uniform(0.55, 1.0)
             for poly in LETTERS[ch]:
                 pts = []
@@ -570,13 +581,13 @@ def tally_tex(seed):
                     ext = rng.uniform(0.0, 0.012)
                     dx_, dz_ = b_[0] - a_[0], b_[1] - a_[1]
                     ll = math.hypot(dx_, dz_) + 1e-9
-                    wobbly(a_, (b_[0] + dx_ / ll * ext, b_[1] + dz_ / ll * ext), width, iv_pass, 0.0018, step=0.008)
+                    wobbly(a_, (b_[0] + dx_ / ll * ext, b_[1] + dz_ / ll * ext), width, iv_pass, 0.0022, step=0.010)
         word_boxes.append((x - 0.04, oz - 0.05, x + lw + 0.04, oz + lh + 0.06))
         x += lw + gap * scale
 
     # ---- tally groups of five in uneven rows, kept clear of the word
     zr0, zr1 = min(b[1] for b in word_boxes), max(b[3] for b in word_boxes)
-    rows, per_row = 23, 21
+    rows, per_row = 16, max(8, int((RW - 0.12) / 0.105) + 1)
     groups = []
     for j in range(rows):
         zb = 0.05 + j * ((RH - 0.12) / (rows - 1)) + rng.normal(0, 0.006)
@@ -588,34 +599,34 @@ def tally_tex(seed):
                 continue
             groups.append((gx, gz))
     rng.shuffle(groups)
-    groups = groups[:300]
+    groups = groups[:220]
     total_strokes = 0
     for gx, gz in groups:
-        h = rng.uniform(0.035, 0.046)
+        h = rng.uniform(0.062, 0.078)
         lean = rng.normal(0, 0.07)
-        iv = 0.25 + 0.75 * rng.random() ** 1.3
-        w = rng.uniform(0.0018, 0.0030)
-        sp = rng.uniform(0.0100, 0.0115)
+        iv = 0.45 + 0.55 * rng.random() ** 1.3
+        w = rng.uniform(0.0050, 0.0068)
+        sp = rng.uniform(0.0170, 0.0195)
         for k in range(4):
             xk = gx + k * sp + rng.normal(0, 0.0005)
             hk = h * rng.uniform(0.94, 1.05)
             z_s = gz + rng.uniform(-0.003, 0.004)
-            wobbly((xk, z_s), (xk + (lean + rng.normal(0, 0.05)) * hk, z_s + hk), w * rng.uniform(0.8, 1.25), iv, 0.0006, step=0.006)
+            wobbly((xk, z_s), (xk + (lean + rng.normal(0, 0.05)) * hk, z_s + hk), w * rng.uniform(0.85, 1.2), iv, 0.0009, step=0.008)
             total_strokes += 1
-        wobbly((gx - 0.006 + rng.normal(0, 0.002), gz + rng.uniform(0.1, 0.3) * h), (gx + 3 * sp + 0.006 + rng.normal(0, 0.002), gz + rng.uniform(0.7, 0.9) * h), w, iv, 0.0008, step=0.006)
+        wobbly((gx - 0.010 + rng.normal(0, 0.003), gz + rng.uniform(0.1, 0.3) * h), (gx + 3 * sp + 0.010 + rng.normal(0, 0.003), gz + rng.uniform(0.7, 0.9) * h), w, iv, 0.0012, step=0.008)
         if rng.random() < 0.12:
             # a crossed-out group: one or two hard scrapes through it
             for _x in range(int(rng.integers(1, 3))):
-                wobbly((gx - 0.012, gz + rng.uniform(0.3, 0.7) * h), (gx + 3 * sp + 0.014, gz + rng.uniform(0.3, 0.7) * h), w * 1.3, min(1.0, iv + 0.2), 0.0012, step=0.006)
+                wobbly((gx - 0.018, gz + rng.uniform(0.3, 0.7) * h), (gx + 3 * sp + 0.020, gz + rng.uniform(0.3, 0.7) * h), w * 1.3, min(1.0, iv + 0.2), 0.0016, step=0.008)
         total_strokes += 1
 
-    depth = 0.0018 + 0.0030 * inten
+    depth = 0.0025 + 0.0035 * inten
     Hm = -depth * cov + 0.30 * depth * blur(cov, 2.6)
     Hm = (Hm + 0.0003 * pnoise((n, n), rng, 2, 8, 0.6) * cov).astype(np.float32)
     noiseA = pnoise((n, n), rng, 6, 60, 1.0)
-    fresh, old, dark = rgb(158, 134, 104), rgb(116, 98, 76), rgb(38, 29, 22)
+    fresh, old, dark = rgb(200, 174, 138), rgb(156, 134, 104), rgb(30, 22, 16)
     core = lerp(old, fresh, inten[..., None]) * (1.0 + 0.06 * noiseA[..., None])
-    rim = smooth(0.60, 0.95, cov)[..., None]
+    rim = smooth(0.70, 0.98, cov)[..., None]
     col = lerp(dark * (0.85 + 0.3 * inten[..., None]), core, rim)
     alpha = smooth(0.38, 0.56, cov)
     col = np.where(alpha[..., None] > 0, col, dark[None, None, :])
@@ -626,16 +637,71 @@ def tally_tex(seed):
     return albedo, normal, total_strokes
 
 
-def build_floor_puddles(mb, xs, zs, R, W, D, rng, puddles):
-    """Flat stain patches on the floor surface, 1 mm above it. UVs read the radial stain swatch in the floor texture."""
-    max_r = FLOOR_MAX_RELIEF - 0.0004
-    segs, rings = 16, 4
-    su, sv, sr = PUDDLE_SWATCH
-    uvr = (sr / TILE) * 0.97
+PUDDLE_SEGS, PUDDLE_RINGS = 32, 4
+PUDDLE_LIFT = 0.005          # each puddle disc stands this far above its flattened floor dip
+PUDDLE_RAMP = 0.15           # the floor rises back to its relief over this distance past the flat zone
+
+
+def puddle_outlines(puddles, rng):
+    """Wavy outline per puddle: (cx, cz, rx, rz, phi, radial factor per segment)."""
+    out = []
+    ang = np.arange(PUDDLE_SEGS) * 2 * math.pi / PUDDLE_SEGS
     for (cx, cz, rx, rz, phi) in puddles:
         w1, w2, w3 = [rng.uniform(0, 6.28) for _ in range(3)]
-        ang = np.arange(segs) * 2 * math.pi / segs
         radial = 1.0 + 0.16 * np.sin(2 * ang + w1) + 0.10 * np.sin(3 * ang + w2) + 0.06 * np.sin(5 * ang + w3)
+        out.append((cx, cz, rx, rz, phi, radial))
+    return out
+
+
+def puddle_distance(X, Z, o):
+    """Distance estimate (metres, negative inside) from grid points to a puddle outline. Radial distance in the ellipse
+    frame scaled by its short radius: never larger than the true distance, so a zone built on it is conservative."""
+    cx, cz, rx, rz, phi, radial = o
+    c, s_ = math.cos(phi), math.sin(phi)
+    dx, dz = X - cx, Z - cz
+    lx, lz = dx * c + dz * s_, -dx * s_ + dz * c
+    a = np.mod(np.arctan2(lz / rz, lx / rx), 2 * math.pi)
+    rho = np.hypot(lx / rx, lz / rz)
+    k = a / (2 * math.pi) * PUDDLE_SEGS
+    i0 = np.floor(k).astype(int) % PUDDLE_SEGS
+    f = k - np.floor(k)
+    rad = radial[i0] * (1 - f) + radial[(i0 + 1) % PUDDLE_SEGS] * f
+    return (rho - rad) * min(rx, rz)
+
+
+def flatten_for_puddles(X, Z, R, outlines, W, D, spacing):
+    """Flattens the floor under every puddle (plus two grid cells round it) to the median relief of the floor round
+    it, so the wet patch sits level with the floor instead of in a pit and no floor vertex rises through the disc; drops puddles that reach a panel edge, overlap another puddle's zone or
+    would stand above the relief limit. Returns (R, kept [(outline, disc relief)], dropped count)."""
+    margin = 2.0 * spacing
+    taken = np.zeros(R.shape, bool)
+    kept, dropped = [], 0
+    d_edge = np.minimum(np.minimum(X, W - X), np.minimum(Z, D - Z))
+    for o in outlines:
+        dist = puddle_distance(X, Z, o)
+        zone = dist <= margin
+        reach = dist <= margin + PUDDLE_RAMP
+        if not zone.any() or (d_edge[reach] < 0.12).any() or (taken & reach).any():
+            dropped += 1
+            continue
+        r_flat = float(np.median(R[reach & ~zone])) if (reach & ~zone).any() else float(R[zone].mean())
+        if r_flat + PUDDLE_LIFT > FLOOR_MAX_RELIEF - 0.0004:
+            dropped += 1
+            continue
+        R = np.where(reach, r_flat + (R - r_flat) * smooth(margin, margin + PUDDLE_RAMP, dist), R)
+        taken |= reach
+        kept.append((o, r_flat + PUDDLE_LIFT))
+    return R, kept, dropped
+
+
+def build_floor_puddles(mb, kept):
+    """One flat disc per kept puddle at its flat relief. UVs read the radial stain swatch in the floor texture."""
+    su, sv, sr = PUDDLE_SWATCH
+    uvr = (sr / TILE) * 0.97
+    segs, rings = PUDDLE_SEGS, PUDDLE_RINGS
+    ang = np.arange(segs) * 2 * math.pi / segs
+    for (o, r_disc) in kept:
+        cx, cz, rx, rz, phi, radial = o
         pts, uvp = [(0.0, 0.0)], [(0.0, 0.0)]
         for k in range(1, rings + 1):
             rho = k / rings
@@ -643,12 +709,11 @@ def build_floor_puddles(mb, xs, zs, R, W, D, rng, puddles):
                 pts.append((rho * radial[a_i] * math.cos(ang[a_i]), rho * radial[a_i] * math.sin(ang[a_i])))
                 uvp.append((rho * math.cos(ang[a_i]), rho * math.sin(ang[a_i])))
         pts, uvp = np.array(pts), np.array(uvp)
-        c, s = math.cos(phi), math.sin(phi)
+        c, s_ = math.cos(phi), math.sin(phi)
         lx, lz = pts[:, 0] * rx, pts[:, 1] * rz
-        x = cx + lx * c - lz * s
-        z = cz + lx * s + lz * c
-        r = np.minimum(sample_grid_surface(xs, zs, R, x, z) + 0.001, max_r)
-        verts = np.stack([x, -r + 0.0, z], 1)
+        x = cx + lx * c - lz * s_
+        z = cz + lx * s_ + lz * c
+        verts = np.stack([x, np.full(len(x), -r_disc), z], 1)
         uv = np.stack([su + uvp[:, 0] * uvr, sv + uvp[:, 1] * uvr], 1)
         base = mb.add(verts, uv)
         for a_i in range(segs):
@@ -663,7 +728,6 @@ def build_floor_puddles(mb, xs, zs, R, W, D, rng, puddles):
                 q1 = base + 1 + k * segs + b_i
                 mb.tri(p0, q1, p1)
                 mb.tri(p0, q0, q1)
-
 
 
 # ----------------------------------------------------------------------------------------------
@@ -895,7 +959,7 @@ def _build_panel(name, p, mat, extras_budget):
         puddles = [(rng.uniform(0.9, W - 0.9), rng.uniform(0.9, H - 0.9), rng.uniform(0.35, 0.7), rng.uniform(0.28, 0.5),
                     rng.uniform(0, 3.14)) for _ in range(5)]
         field, res = floor_field(W, H, rng, puddles)
-        puddle_tris = 5 * (16 + 3 * 16 * 2)
+        puddle_tris = 5 * PUDDLE_SEGS * (2 * PUDDLE_RINGS - 1)
         s = 0.098
         while True:
             nxc = int(round(W / s))
@@ -912,6 +976,8 @@ def _build_panel(name, p, mat, extras_budget):
         R = np.clip(R, 0.0, FLOOR_MAX_RELIEF - 0.002)
         R = np.where(d <= 1e-9, 0.0, np.maximum(R, 0.001))
         v_off = rng.uniform(0, 1)
+        R, puddles_kept, puddles_dropped = flatten_for_puddles(X, Z, R, puddle_outlines(puddles, rng), W, H, s)
+        log("%s: %d puddles on flattened dips, %d dropped (edge, overlap or relief limit)" % (name, len(puddles_kept), puddles_dropped))
         uvu = X / TILE + u_off
         uvv = Z / TILE + v_off
         max_rel = FLOOR_MAX_RELIEF
@@ -935,7 +1001,7 @@ def _build_panel(name, p, mat, extras_budget):
     if p["kind"] == "wall":
         build_extras_wall(mb, xs, zs, R, W, H, rng, u_off)
     else:
-        build_floor_puddles(mb, xs, zs, R, W, H, rng, puddles)
+        build_floor_puddles(mb, puddles_kept)
     me = mesh_from_builder(name, mb)
     ob = bpy.data.objects.new(name, me)
     ob.data.materials.append(mat)
@@ -946,9 +1012,9 @@ def _build_panel(name, p, mat, extras_budget):
 # ----------------------------------------------------------------------------------------------
 # wall_tally: scratched tally strokes and the word LANDLORD, a cut-out overlay on wall_a
 # ----------------------------------------------------------------------------------------------
-TALLY_RECT = dict(x0=0.58, x1=2.28, z0=0.20, z1=2.20)
+TALLY_RECT = dict(x0=1.05, x1=2.35, z0=0.20, z1=2.20)
 TALLY_TRI_LIMIT = 4000
-TALLY_OFFSET = 0.002
+TALLY_OFFSET = 0.003
 TALLY_SEED = 90210
 LETTERS = {  # polylines in a 0..1 (width fraction 0.8) x 0..1 box
     "L": [[(0, 1), (0, 0), (0.8, 0)]],
@@ -963,52 +1029,53 @@ LETTERS = {  # polylines in a 0..1 (width fraction 0.8) x 0..1 box
 
 
 def build_tally(wall_obj, mat, origin_y=-1.0):
-    """Coarse drape of the surface hit from the room side inside TALLY_RECT, pushed out TALLY_OFFSET."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
+    """The tally overlay as a copy of the shell's own north-wall faces inside TALLY_RECT (cut exactly at the rect),
+    each vertex pushed toward the room so it stands TALLY_OFFSET in front of the shell along the surface normal. It
+    follows the dug relief face for face, so no shell triangle can rise through it between overlay vertices."""
     r = TALLY_RECT
-    cols, rows = 41, 48
-    xs = np.linspace(r["x0"], r["x1"], cols + 1)
-    zs = np.linspace(r["z0"], r["z1"], rows + 1)
     dg = bpy.context.evaluated_depsgraph_get()
-    bvh = BVHTree.FromObject(wall_obj, dg)
-    nbr = 0.012
-
-    def ray(x, z):
-        hit = bvh.ray_cast(Vector((x, origin_y, z)), Vector((0, 1, 0)))
-        if hit[0] is None:
-            raise RuntimeError("tally ray missed %s at x=%.3f z=%.3f" % (wall_obj.name, x, z))
-        return hit[0].y, hit[1]
-
-    verts, uvs = [], []
-    for z in zs:
-        for x in xs:
-            yc, n_c = ray(x, z)
-            ys = [yc]
-            # keep the drape in front of stones and roots that stand between two vertices
-            for dx, dz in ((nbr, 0), (-nbr, 0), (0, nbr), (0, -nbr)):
-                ys.append(ray(min(max(x + dx, 0), 1e9), z + dz)[0])
-            y_front = min(ys)
-            cos_t = max(0.6, abs(n_c.y))
-            y = y_front - TALLY_OFFSET / cos_t
-            verts.append((x, y, z))
-            uvs.append(((x - r["x0"]) / (r["x1"] - r["x0"]), (z - r["z0"]) / (r["z1"] - r["z0"])))
+    ev = wall_obj.evaluated_get(dg)
+    bm = bmesh.new()
+    bm.from_mesh(ev.to_mesh())
+    ev.to_mesh_clear()
+    bm.transform(wall_obj.matrix_world)
+    bm.normal_update()
+    # the north wall faces the room (-Y) and stands behind origin_y
+    drop = [f for f in bm.faces if f.normal.y > -0.2 or f.calc_center_median().y < origin_y + 0.4
+            or not (r["x0"] - 0.2 < f.calc_center_median().x < r["x1"] + 0.2)
+            or not (r["z0"] - 0.2 < f.calc_center_median().z < r["z1"] + 0.2)]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    for co, no, outer in ((r["x0"], (1, 0, 0), "inner"), (r["x1"], (1, 0, 0), "outer"),
+                          (r["z0"], (0, 0, 1), "inner"), (r["z1"], (0, 0, 1), "outer")):
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        pt = (co, 0, 0) if no[0] else (0, 0, co)
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=pt, plane_no=no,
+                               clear_inner=(outer == "inner"), clear_outer=(outer == "outer"))
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    bm.normal_update()
+    if not bm.faces:
+        raise RuntimeError("tally: no north-wall faces of %s inside the rect" % wall_obj.name)
+    # push along -Y by offset / |n_y| (x and z stay put, so the cut edges stay on the rect)
+    for v in bm.verts:
+        n_y = abs(v.normal.y) if v.link_faces else 1.0
+        v.co.y -= TALLY_OFFSET / max(0.6, n_y)
+    verts = [tuple(v.co) for v in bm.verts]
+    index = {v: i for i, v in enumerate(bm.verts)}
     mb = MeshBuilder()
-    mb.verts = verts
-    mb.uvs = uvs
-    nxv = cols + 1
-    for iz in range(rows):
-        for ix in range(cols):
-            a, b, c, d = iz * nxv + ix, iz * nxv + ix + 1, (iz + 1) * nxv + ix + 1, (iz + 1) * nxv + ix
-            if (ix + iz) % 2 == 0:
-                mb.tri(a, b, c)
-                mb.tri(a, c, d)
-            else:
-                mb.tri(a, b, d)
-                mb.tri(b, c, d)
+    mb.verts = list(verts)
+    mb.uvs = [((x - r["x0"]) / (r["x1"] - r["x0"]), (z - r["z0"]) / (r["z1"] - r["z0"])) for (x, y, z) in verts]
+    bm.faces.ensure_lookup_table()
+    tris = bmesh.ops.triangulate(bm, faces=bm.faces[:])["faces"]
+    for f in tris:
+        a, b, c = (index[v] for v in f.verts)
+        mb.tri(a, b, c)
+    bm.free()
     me = mesh_from_builder("wall_tally", mb)
     ob = bpy.data.objects.new("wall_tally", me)
     ob.data.materials.append(mat)
+    log("wall_tally: %d tris copied from %s's north wall, %.1f mm out" % (len(me.polygons), wall_obj.name, TALLY_OFFSET * 1000))
     return ob
 
 
@@ -1021,7 +1088,10 @@ ROOM_MARGIN = 0.016          # every vertex stays at least this far inside the b
 ROOM_R_VERT, ROOM_R_FLOOR, ROOM_R_CEIL = 0.30, 0.25, 0.30
 ROOM_SEED = 4417
 ROOM_TRI_LIMIT = 30000
-ROOTS_TRI_LIMIT = 3000
+ROOTS_TRI_LIMIT = 9000
+ROOTS_WALL_CLEAR = 0.40      # every root vertex keeps this plan distance from the box walls
+ROOTS_HEAD_CLEAR = 1.95      # and this height over the floor under it, so a 1.85 m player walks under
+ROOTS_NW_CLEAR = (0.0, 2.40, 2.60, ROOM_D)   # x0, x1, y0, y1: Mr. Vance's north-west corner keeps a bare ceiling
 ARCH = dict(x0=4.28, x1=5.48, zmax=2.30)
 # keep-out boxes (x0, x1, y0, y1, z0, z1): wall bulge <= 3 cm, floor relief <= 6 mm inside them
 KEEPOUTS = {
@@ -1288,72 +1358,368 @@ def build_room(mat, s):
 
 
 def build_room_roots(room_ob, mat, rng):
-    """Hanging roots: twisted, tapering, a flare where each leaves the ceiling, two or three thin side rootlets.
-    Bark UVs (cellar_root): u around the root, v along it, 0.35 m per repeat."""
+    """Tree roots hanging from the clay ceiling, all from their own random stream `rng`.
+
+    Clumps come out of short cracks (emergence points strung along a curved line) or one spot (within a few
+    centimetres); a few roots run along the ceiling half sunk into the clay before they peel off and drop, with fine
+    roots falling from their run; single long hair roots hang free between the clumps. Most roots are 3-10 mm across,
+    the main roots 12-18 mm; every one tapers to a hair-fine tip, hangs in a soft gravity curve with a slow two-axis
+    sway (a loose twist), and carries short drooping rootlets along it and a few fibres at its tip.
+    Limits: every vertex keeps ROOTS_WALL_CLEAR from the walls in plan, stays out of ROOTS_NW_CLEAR and stays
+    ROOTS_HEAD_CLEAR above the highest floor point under the ceiling area.
+    Bark UVs (cellar_root): u around the root, v along it, ROOT_UV_TILE metres per repeat."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     import cellar_props as props
     dg = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(room_ob, dg)
     m = props.Mesh()
-    placed = []
-    tries = 0
-    while len(placed) < 6 and tries < 300:
-        tries += 1
-        x, y = rng.uniform(0.7, ROOM_W - 0.7), rng.uniform(0.7, ROOM_D - 0.7)
-        if any(math.hypot(x - q[0], y - q[1]) < 0.8 for q in placed):
-            continue
-        placed.append((x, y))
+    lo_x, hi_x = ROOTS_WALL_CLEAR, ROOM_W - ROOTS_WALL_CLEAR
+    lo_y, hi_y = ROOTS_WALL_CLEAR, ROOM_D - ROOTS_WALL_CLEAR
+    nw = ROOTS_NW_CLEAR
 
-    def strand(p0, d0, length, r0, r_tip, nseg, sides, wander, gravity, twist, flare):
+    def ray_z(x, y, up):
+        hit = bvh.ray_cast(Vector((x, y, 1.0)), Vector((0.0, 0.0, 1.0 if up else -1.0)))
+        if hit[0] is None:
+            raise RuntimeError("roots: %s ray missed room_a at %.3f %.3f" % ("ceiling" if up else "floor", x, y))
+        return hit[0].z
+
+    # one floor height for the whole root area: the highest floor point under it
+    floor_top = max(ray_z(x, y, False) for x in np.arange(lo_x, hi_x + 1e-6, 0.05) for y in np.arange(lo_y, hi_y + 1e-6, 0.05))
+    z_low = floor_top + ROOTS_HEAD_CLEAR + 0.01      # 1 cm spare under the stated clearance
+
+    def in_plan(P, pad):
+        P = np.atleast_2d(P)
+        inside = (P[:, 0] >= lo_x + pad) & (P[:, 0] <= hi_x - pad) & (P[:, 1] >= lo_y + pad) & (P[:, 1] <= hi_y - pad)
+        corner = (P[:, 0] >= nw[0] - pad) & (P[:, 0] <= nw[1] + pad) & (P[:, 1] >= nw[2] - pad) & (P[:, 1] <= nw[3] + pad)
+        return bool(np.all(inside & ~corner))
+
+    def unit(v):
+        v = np.asarray(v, float)
+        return v / (np.linalg.norm(v) + 1e-12)
+
+    def arc(pts):
+        return np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+
+    def hang(p0, d0, length, step, droop, sway, settle=-0.25):
+        """Soft hanging curve from p0 along d0: gravity turns it down at `droop` per metre, a slow sway on two
+        horizontal axes a quarter phase apart (wavelength 0.2-0.6 m, `sway` per metre) bends it and twists it like a
+        loose helix. After the first 6 cm it never climbs back toward the ceiling."""
+        n = max(2, int(math.ceil(length / step)))
+        ds = length / n
+        d = unit(d0)
+        a = rng.uniform(0, 2 * math.pi)
+        e1 = np.array([math.cos(a), math.sin(a), 0.0])
+        e2 = np.array([-e1[1], e1[0], 0.0])
+        lam = rng.uniform(0.20, 0.55)
+        lam2 = lam * rng.uniform(0.85, 1.35)
+        ph = rng.uniform(0, 2 * math.pi)
+        ph2 = ph + 0.5 * math.pi + rng.normal(0, 0.4)
         pts = [np.asarray(p0, float)]
-        d = np.asarray(d0, float) / np.linalg.norm(d0)
-        for _ in range(nseg):
-            d = d + rng.normal(0, wander, 3) * np.array([1, 1, 0.3]) + np.array([0, 0, -gravity])
-            d /= np.linalg.norm(d)
-            pts.append(pts[-1] + d * length / nseg)
-        pts = np.array(pts)
-        t = np.linspace(0, 1, nseg + 1)
-        radii = r_tip + (r0 - r_tip) * (1 - t) ** 0.85
-        radii = radii * (1 + flare * np.exp(-t / 0.10))
-        lumps = rng.uniform(-0.10, 0.10, (nseg + 1, sides))
-        ph = rng.uniform(0, 6.28)
+        s = 0.0
+        for _ in range(n):
+            s += ds
+            w = sway * (math.sin(2 * math.pi * s / lam + ph) * e1 + 0.8 * math.sin(2 * math.pi * s / lam2 + ph2) * e2)
+            jit = rng.normal(0, 0.25 * sway, 3) * np.array([1.0, 1.0, 0.3])
+            d = unit(d + (np.array([0.0, 0.0, -droop]) + w + jit) * ds)
+            if s > 0.06 and d[2] > settle:
+                d[2] = settle
+                d = unit(d)
+            pts.append(pts[-1] + d * ds)
+        return np.array(pts)
 
-        def jit(i, j):   # flattened, twisting section with bark knobs
+    def cut_low(pts):
+        """Shorten a path where it first sinks under the head-clearance height (the taper is laid on afterwards)."""
+        below = np.flatnonzero(pts[:, 2] < z_low + 0.002)
+        if len(below) == 0:
+            return pts
+        k = int(below[0])
+        if k < 2:
+            return None
+        a, b = pts[k - 1], pts[k]
+        f = (a[2] - (z_low + 0.002)) / max(a[2] - b[2], 1e-9)
+        return np.vstack([pts[:k], a + (b - a) * f])
+
+    def taper(pts, r0, r_tip, power, knots=0, flare=0.0, s_surface=0.0):
+        s = arc(pts)
+        t = s / max(s[-1], 1e-9)
+        r = r_tip + (r0 - r_tip) * (1 - t) ** power
+        for _ in range(knots):
+            c, w = rng.uniform(0.10, 0.80), rng.uniform(0.03, 0.08)
+            r = r * (1 + rng.choice([-1, 1]) * rng.uniform(0.08, 0.20) * np.exp(-((t - c) / w) ** 2))
+        if flare:
+            r = r * (1 + flare * np.exp(-np.maximum(s - s_surface, 0.0) / 0.025))
+        return r
+
+    stats = dict(main=0, runner=0, fine=0, hair=0, rootlet=0, fibre=0, skipped=0, over_budget=0)
+    tris_by = dict(main=0, runner=0, fine=0, hair=0, rootlet=0, fibre=0)
+    strands = []
+
+    def strand(kind, pts, radii, sides, flat_top=0.0, twist=0.0):
+        """Add one closed-tip tube when it keeps every limit; returns False when it was left out."""
+        if pts is None or len(pts) < 2:
+            stats["skipped"] += 1
+            return False
+        if not in_plan(pts, float(radii.max()) + 0.002) or float((pts[:, 2] - radii).min()) < z_low:
+            stats["skipped"] += 1
+            return False
+        if len(m.tris) + 2 * sides * (len(pts) - 1) + sides > ROOTS_TRI_LIMIT:
+            stats["over_budget"] += 1
+            return False
+        n = len(pts)
+        t = np.linspace(0, 1, n)
+        lumps = rng.uniform(-0.07, 0.07, (n, sides))
+        ph = rng.uniform(0, 2 * math.pi)
+        flat = 0.04 + flat_top * np.exp(-t / 0.15)    # pressed flat where it leaves the clay, rounder further down
+
+        def jit(i, j):
             a = 2 * math.pi * j / sides
-            return 0.26 * math.cos(2 * (a - twist * t[i]) + ph) + lumps[i, j]
+            return flat[i] * math.cos(2 * (a - twist * t[i]) + ph) + lumps[i, j]
         t0 = len(m.tris)
         props.tube(m, pts, radii, sides, mat=0, uv_tile=props.ROOT_UV_TILE, uv_off=tuple(rng.uniform(0, 1, 2)),
                    cap_start=False, cap_end=True, jitter=jit)
         m.orient_closed(t0)
-        return pts, radii
+        stats[kind] += 1
+        tris_by[kind] += len(m.tris) - t0
+        s_ = arc(pts)
+        # thickness 5 cm along the root, past the flare where it leaves the clay
+        strands.append(dict(kind=kind, d_top=2 * float(np.interp(min(0.05, 0.5 * s_[-1]), s_, radii)), length=float(s_[-1]),
+                            drop=float(pts[0, 2] - pts[:, 2].min()), low=float((pts[:, 2] - radii).min())))
+        return True
 
-    n_rootlets = 0
-    for (x, y) in placed:
-        hit = bvh.ray_cast(Vector((x, y, 1.0)), Vector((0, 0, 1)))
-        if hit[0] is None:
-            raise RuntimeError("root ray missed ceiling at %.2f %.2f" % (x, y))
-        z0 = hit[0].z
-        # a thick root stub broken off where the dig cut it: 3-6 cm across at the ceiling, 20-50 cm long, a blunt end
-        length = rng.uniform(0.20, 0.50)
-        d0 = (rng.normal(0, 0.30), rng.normal(0, 0.30), -1.0)
-        r0 = rng.uniform(0.015, 0.024)
-        pts, radii = strand((x, y, min(z0 + 0.02, ROOM_H - 0.02)), d0, length, r0, r0 * rng.uniform(0.28, 0.38), 10, 8,
-                            0.10, 0.10, rng.uniform(3.0, 6.0), 0.20)
-        for _ in range(int(rng.integers(0, 3))):
-            # a short, stubby side root, never a thin strand
-            k = int(rng.integers(3, 7))
-            out = np.array([rng.normal(), rng.normal(), 0.0])
-            out /= np.linalg.norm(out) + 1e-9
-            start = pts[k] + out * radii[k] * 0.5
-            rb = max(0.007, radii[k] * 0.45)
-            strand(start, out + np.array([0, 0, -rng.uniform(0.4, 1.0)]), rng.uniform(0.05, 0.10), rb, rb * 0.5, 4, 6,
-                   0.15, 0.10, rng.uniform(1.0, 3.0), 0.0)
-            n_rootlets += 1
+    def offshoots(pts, radii, n_lat, n_tip):
+        """Short drooping rootlets along a root and a few fibres fanning out of its last centimetres."""
+        s = arc(pts)
+        L = s[-1]
+        for _ in range(n_lat):
+            k = int(np.searchsorted(s, rng.uniform(0.12, 0.85) * L))
+            k = min(max(k, 1), len(pts) - 2)
+            tan = unit(pts[k + 1] - pts[k - 1])
+            out = unit(np.cross(tan, unit(rng.normal(0, 1, 3))))
+            out[2] = -abs(out[2]) - rng.uniform(0.2, 0.7)
+            r0 = float(np.clip(radii[k] * 0.42, 0.0005, 0.0014))
+            lp = cut_low(hang(pts[k], out, rng.uniform(0.04, 0.14), 0.035, rng.uniform(10, 18), rng.uniform(2, 4)))
+            if lp is not None:
+                strand("rootlet", lp, taper(lp, r0, 0.00018, 1.3), 3)
+        tip_d = unit(pts[-1] - pts[-2])
+        for _ in range(n_tip):
+            k = len(pts) - 1 - int(rng.integers(0, min(4, len(pts) - 1)))
+            spread = unit(rng.normal(0, 1, 3) * np.array([1.0, 1.0, 0.3]))
+            r0 = float(np.clip(radii[k] * 0.9, 0.0005, 0.0012))
+            lp = cut_low(hang(pts[k], tip_d + spread * rng.uniform(0.4, 1.0), rng.uniform(0.04, 0.12), 0.035,
+                              rng.uniform(8, 16), rng.uniform(2.5, 4.5)))
+            if lp is not None:
+                strand("fibre", lp, taper(lp, r0, 0.00015, 1.2), 3)
+
+    # per kind: radius at the ceiling, tip radius, taper power, sides, path step, droop, sway, flare, length
+    # (fraction of the drop available above the head-clearance height), rootlets along it, fibres at its tip
+    KIND = {
+        "main": dict(r0=(0.0060, 0.0090), tip=None, pw=(0.6, 1.0), sides=6, step=0.032, droop=(2.5, 4.5), sway=(2.5, 4.5),
+                     flare=0.35, knots=(2, 4), flat=0.16, twist=(2, 5), length=(0.40, 0.65), lat=(2, 4), fib=(1, 3)),
+        "fine": dict(r0=(0.0015, 0.0050), tip=0.0003, pw=(1.4, 2.2), sides=None, step=0.055, droop=(5, 10), sway=(2.0, 4.0),
+                     flare=0.25, knots=(0, 2), flat=0.06, twist=(1, 3), length=(0.30, 0.85), lat=(0, 1), fib=(0, 1)),
+        "hair": dict(r0=(0.0009, 0.0016), tip=0.0002, pw=(1.2, 1.8), sides=3, step=0.07, droop=(8, 14), sway=(2.5, 4.5),
+                     flare=0.20, knots=(0, 1), flat=0.0, twist=(0, 1), length=(0.60, 1.00), lat=(0, 1), fib=(0, 1)),
+    }
+
+    def thin_sides(r0):
+        return 3 if r0 < 0.0022 else (4 if r0 < 0.0035 else 5)
+
+    def split(pts, radii):
+        """A main root keeps its thickness most of the way and then divides into two or three finer roots."""
+        K = KIND["fine"]
+        tan = unit(pts[-1] - pts[-2])
+        for _ in range(int(rng.integers(2, 4))):
+            k = len(pts) - 1 - int(rng.integers(0, min(3, len(pts) - 1)))
+            spread = unit(rng.normal(0, 1, 3) * np.array([1.0, 1.0, 0.2]))
+            p0 = pts[k]
+            avail = p0[2] - z_low
+            if avail < 0.08:
+                stats["skipped"] += 1
+                continue
+            lp = cut_low(hang(p0, tan + spread * rng.uniform(0.3, 0.8), min(rng.uniform(0.5, 1.0) * avail, 0.5), K["step"],
+                              rng.uniform(*K["droop"]), rng.uniform(*K["sway"])))
+            if lp is None:
+                stats["skipped"] += 1
+                continue
+            r0 = max(float(radii[k]) * rng.uniform(0.5, 0.7), 0.0015)
+            rr = taper(lp, r0, K["tip"], rng.uniform(*K["pw"]), 0, 0.0)
+            if strand("fine", lp, rr, thin_sides(r0), 0.1, rng.uniform(0, 2)):
+                offshoots(lp, rr, int(rng.integers(0, 2)), int(rng.integers(0, 2)))
+
+    def drop_root(kind, x, y, d0, r_scale=1.0):
+        """One root out of the ceiling at (x, y): its first 2 cm run inside the clay, then it hangs."""
+        K = KIND[kind]
+        cz = ray_z(x, y, True)
+        p0 = np.array([x, y, min(cz + 0.02, ROOM_H - 0.02)])
+        avail = p0[2] - z_low
+        if avail < 0.12:
+            stats["skipped"] += 1
+            return
+        d0 = unit(d0)
+        length = min(rng.uniform(*K["length"]) * avail, 0.95)
+        pts = cut_low(hang(p0, d0, length, K["step"], rng.uniform(*K["droop"]), rng.uniform(*K["sway"])))
+        if pts is None:
+            stats["skipped"] += 1
+            return
+        r0 = rng.uniform(*K["r0"]) * r_scale
+        r_tip = K["tip"] if K["tip"] is not None else r0 * rng.uniform(0.40, 0.55)
+        radii = taper(pts, r0, r_tip, rng.uniform(*K["pw"]), int(rng.integers(*K["knots"])), K["flare"],
+                      0.02 / max(-d0[2], 0.3))
+        sides = K["sides"] or thin_sides(r0)
+        if strand(kind, pts, radii, sides, K["flat"], rng.uniform(*K["twist"])):
+            offshoots(pts, radii, int(rng.integers(*K["lat"])), int(rng.integers(*K["fib"])))
+            if kind == "main":
+                split(pts, radii)
+
+    def outward(dx, dy, tilt):
+        h = unit((dx, dy, 0.0)) if math.hypot(dx, dy) > 1e-6 else unit((rng.normal(), rng.normal(), 0.0))
+        h = unit(h + 0.4 * np.array([rng.normal(), rng.normal(), 0.0]))
+        return h * tilt + np.array([0.0, 0.0, -1.0])
+
+    def crack(x, y):
+        """Roots strung along a short curved crack: one main root near its middle, fine roots and hairs along it."""
+        th = rng.uniform(0, math.pi)
+        Lc = rng.uniform(0.22, 0.45)
+        bend = rng.uniform(-0.25, 0.25)
+        t_dir = np.array([math.cos(th), math.sin(th)])
+        n_dir = np.array([-t_dir[1], t_dir[0]])
+        roots = ["main"] + ["fine"] * int(rng.integers(5, 9)) + ["hair"] * int(rng.integers(4, 8))
+        for i, kind in enumerate(roots):
+            u = rng.uniform(-0.12, 0.12) if i == 0 else rng.uniform(-0.5, 0.5)
+            off = bend * (1 - (2 * u) ** 2) * Lc * 0.5 + rng.normal(0, 0.008)
+            p = np.array([x, y]) + t_dir * u * Lc + n_dir * off
+            side = rng.choice([-1, 1])
+            drop_root(kind, p[0], p[1], outward(*(n_dir * side), rng.uniform(0.15, 0.6)))
+
+    def spot(x, y):
+        """A tuft out of one spot: maybe a main root in the middle, fine roots and hairs fanning out around it."""
+        roots = (["main"] if rng.random() < 0.7 else []) + ["fine"] * int(rng.integers(4, 7)) + ["hair"] * int(rng.integers(3, 6))
+        for i, kind in enumerate(roots):
+            if kind == "main":
+                dx = dy = 0.0
+            else:
+                a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.015, 0.065)
+                dx, dy = r * math.cos(a), r * math.sin(a)
+            drop_root(kind, x + dx, y + dy, outward(dx, dy, rng.uniform(0.2, 0.7)))
+
+    def runner(x, y):
+        """A root running along the ceiling, a third sunk into the clay, that peels off and drops; fine roots hang
+        from its run."""
+        step = 0.025
+        run = rng.uniform(0.30, 0.75)
+        n = int(run / step)
+        # heads roughly toward the middle of the room, so the run stays inside the root area
+        head = math.atan2(ROOM_D / 2 - y, ROOM_W / 2 - x) + rng.uniform(-1.1, 1.1)
+        lam, ph, amp = rng.uniform(0.3, 0.7), rng.uniform(0, 2 * math.pi), rng.uniform(0.15, 0.45)
+        r0 = rng.uniform(0.0045, 0.0070)
+        xy = [np.array([x, y])]
+        ang = head
+        for i in range(n):
+            ang = head + amp * math.sin(2 * math.pi * (i + 1) * step / lam + ph)
+            xy.append(xy[-1] + step * np.array([math.cos(ang), math.sin(ang)]))
+        xy = np.array(xy)
+        if not in_plan(np.c_[xy, np.zeros(len(xy))], 0.03):
+            stats["skipped"] += 1
+            return False
+        cz = np.array([ray_z(p[0], p[1], True) for p in xy])
+        cz_s = np.convolve(np.pad(cz, 1, mode="edge"), np.ones(3) / 3, mode="valid")
+        r_run = r0 * (1 - 0.3 * np.arange(n + 1) / n)
+        zz = cz_s - 0.35 * r_run
+        zz[0] = min(cz[0] + 0.015, ROOM_H - 0.02)      # comes out of the clay at its start
+        run_pts = np.c_[xy, zz]
+        d_end = unit((math.cos(ang), math.sin(ang), -rng.uniform(0.6, 1.2)))
+        avail = run_pts[-1, 2] - z_low
+        drop = hang(run_pts[-1], d_end, min(rng.uniform(0.55, 0.95) * avail, 0.9), 0.03, rng.uniform(4, 7), rng.uniform(1.5, 3))
+        pts = cut_low(np.vstack([run_pts, drop[1:]]))
+        if pts is None:
+            stats["skipped"] += 1
+            return False
+        s = arc(pts)
+        t_run = s[n] / s[-1]
+        # thickness holds along the run, then tapers hard down the drop to a hair tip
+        t = s / s[-1]
+        radii = 0.00035 + (r0 - 0.00035) * np.where(t <= t_run, 1 - 0.3 * t / t_run, 0.7 * ((1 - t) / (1 - t_run)) ** 1.4)
+        radii = radii * (1 + 0.3 * np.exp(-s / 0.02))
+        if not strand("runner", pts, radii, 6, 0.20, rng.uniform(1, 3)):
+            return False
+        if len(pts) - n >= 3:
+            offshoots(pts[n:], radii[n:], int(rng.integers(2, 4)), int(rng.integers(2, 4)))
+        # fine roots and hairs falling from the underside of the run
+        for k in sorted(rng.choice(np.arange(max(2, n // 6), n), size=min(int(rng.integers(2, 5)), n - 2), replace=False).tolist()):
+            kind = "fine" if rng.random() < 0.6 else "hair"
+            K = KIND[kind]
+            p0 = run_pts[k] - np.array([0.0, 0.0, 0.5 * r_run[k]])
+            dd = unit(np.array([math.cos(head), math.sin(head), 0.0]) * rng.uniform(-0.3, 0.5) + np.array([0, 0, -1.0]))
+            avail_k = p0[2] - z_low
+            lp = cut_low(hang(p0, dd, min(rng.uniform(*K["length"]) * avail_k, 0.9), K["step"], rng.uniform(*K["droop"]),
+                              rng.uniform(*K["sway"])))
+            if lp is None:
+                stats["skipped"] += 1
+                continue
+            rr0 = min(rng.uniform(*K["r0"]), 0.6 * r_run[k])
+            rr = taper(lp, rr0, K["tip"], rng.uniform(*K["pw"]), 0, 0.0)
+            if strand(kind, lp, rr, K["sides"] or thin_sides(rr0), 0.1, rng.uniform(0, 2)):
+                offshoots(lp, rr, int(rng.integers(0, 2)), int(rng.integers(0, 2)))
+        return True
+
+    # clump sites: spread over the open ceiling, apart from each other
+    kinds = ["crack"] * 4 + ["spot"] * 4 + ["runner"] * 2
+    kinds = [kinds[i] for i in rng.permutation(len(kinds))]
+    sites = []
+    tries = 0
+    while len(sites) < len(kinds) and tries < 2000:
+        tries += 1
+        x, y = rng.uniform(lo_x, hi_x), rng.uniform(lo_y, hi_y)
+        if not in_plan((x, y, 0.0), 0.22) or any(math.hypot(x - q[0], y - q[1]) < 0.80 for q in sites):
+            continue
+        sites.append((x, y))
+    if len(sites) < len(kinds):
+        raise RuntimeError("roots: only %d of %d clump sites fit" % (len(sites), len(kinds)))
+    for (x, y), kind in zip(sites, kinds):
+        if kind == "crack":
+            crack(x, y)
+        elif kind == "spot":
+            spot(x, y)
+        elif not runner(x, y):
+            log("WARN roots: runner at %.2f %.2f left the root area; a tuft grows there instead" % (x, y))
+            spot(x, y)
+    # single hair and fine roots hanging free between the clumps
+    singles = 0
+    tries = 0
+    while singles < 8 and tries < 2000:
+        tries += 1
+        x, y = rng.uniform(lo_x, hi_x), rng.uniform(lo_y, hi_y)
+        if not in_plan((x, y, 0.0), 0.10) or any(math.hypot(x - q[0], y - q[1]) < 0.30 for q in sites):
+            continue
+        drop_root("hair" if rng.random() < 0.65 else "fine", x, y, outward(0.0, 0.0, rng.uniform(0.1, 0.5)))
+        singles += 1
+
     me = m.to_mesh("room_a_roots", weld=False)
+    log("room_a_roots: strands %s, tris per kind %s" % (stats, tris_by))
+    if len(me.polygons) > ROOTS_TRI_LIMIT:
+        raise RuntimeError("room_a_roots: %d tris over the limit %d" % (len(me.polygons), ROOTS_TRI_LIMIT))
     ob = bpy.data.objects.new("room_a_roots", me)
     ob.data.materials.append(mat)
-    log("room_a_roots: %d roots, %d rootlets, %d tris" % (len(placed), n_rootlets, len(me.polygons)))
+    # measured limits: plan box, the corner, and each vertex's height over the floor right under it
+    co = np.zeros(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3).astype(np.float64)
+    clear = np.array([p[2] - ray_z(p[0], p[1], False) for p in co])
+    wall_gap = float(np.min(np.minimum(np.minimum(co[:, 0], ROOM_W - co[:, 0]), np.minimum(co[:, 1], ROOM_D - co[:, 1]))))
+    in_nw = int(((co[:, 0] <= nw[1]) & (co[:, 1] >= nw[2])).sum())
+    if clear.min() < ROOTS_HEAD_CLEAR or wall_gap < ROOTS_WALL_CLEAR or in_nw:
+        raise RuntimeError("room_a_roots: limits broken (floor clearance %.3f, wall gap %.3f, %d verts in the NW corner)"
+                           % (clear.min(), wall_gap, in_nw))
+    d_top = np.array([s_["d_top"] for s_ in strands if s_["kind"] in ("main", "runner", "fine", "hair")])
+    build_room_roots.info = dict(
+        strands=stats, tris_per_kind=tris_by, sites=[dict(kind=k_, x=float(p_[0]), y=float(p_[1])) for p_, k_ in zip(sites, kinds)],
+        tris=len(me.polygons), floor_top=floor_top, z_low_limit=z_low,
+        lowest_z=float(co[:, 2].min()), min_floor_clearance=float(clear.min()), min_wall_gap=wall_gap, nw_verts=in_nw,
+        top_diameter_mm=dict(p10=float(np.percentile(d_top, 10) * 1000), median=float(np.median(d_top) * 1000),
+                             p90=float(np.percentile(d_top, 90) * 1000), max=float(d_top.max() * 1000)),
+        longest_drop=float(max(s_["drop"] for s_ in strands)))
+    log("room_a_roots: %s" % json.dumps(build_room_roots.info))
     return ob
 
 
@@ -1453,7 +1819,7 @@ def main():
 
     materials_json = {
         "cellar_earth": {"smoothness": 0.12, "metallic": 0.0, "emission": [0, 0, 0]},
-        "cellar_floor": {"smoothness": 0.18, "metallic": 0.0, "emission": [0, 0, 0]},
+        "cellar_floor": {"smoothness": 0.07, "metallic": 0.0, "emission": [0, 0, 0]},
         "cellar_tally": {"smoothness": 0.08, "metallic": 0.0, "emission": [0, 0, 0], "cutout": 0.5},
         "cellar_timber": {"smoothness": 0.1, "metallic": 0.0, "emission": [0, 0, 0]},
         "cellar_rust": {"smoothness": 0.25, "metallic": 0.35, "emission": [0, 0, 0]},
@@ -1545,11 +1911,7 @@ def main():
     lamp_me.materials.append(pm["cellar_rust"])
     bulb_me = props.build_bulb()
     bulb_me.materials.append(pm["cellar_bulb"])
-    cable_me = props.build_cable()
-    cable_me.materials.append(pm["cellar_rubber"])
-    cable_me.materials.append(pm["cellar_rust"])
-    for ob in (arch_ob, bpy.data.objects.new("wall_lamp", lamp_me), bpy.data.objects.new("wall_lamp_bulb", bulb_me),
-               bpy.data.objects.new("wall_lamp_cable", cable_me)):
+    for ob in (arch_ob, bpy.data.objects.new("wall_lamp", lamp_me), bpy.data.objects.new("wall_lamp_bulb", bulb_me)):
         coll.objects.link(ob)
     stats["arch_frame"] = arch_info
     bpy.context.view_layer.update()
@@ -1604,7 +1966,7 @@ def main():
         log("%s tris=%d Y[%.4f, %.4f] border_ok=%s away_faces=%d" % (
             name, report[name]["tris"], report[name]["minY"], report[name]["maxY"], eps_ok, back_facing))
     for nm in ("room_a", "room_a_roots", "room_a_marker_ne", "wall_tally", "arch_frame", "cellar_corner", "wall_lamp",
-               "wall_lamp_bulb", "wall_lamp_cable"):
+               "wall_lamp_bulb"):
         me = bpy.data.objects[nm].data
         co = np.zeros(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", co)
@@ -1619,6 +1981,8 @@ def main():
             entry["ceiling_z_range"] = [float(co[:, 2].max()), float(co[:, 2][co[:, 2] > 2.0].min())]
         if nm == "wall_tally":
             entry["strokes"] = tally_strokes
+        if nm == "room_a_roots":
+            entry["layout"] = build_room_roots.info
         if nm in ("arch_frame", "cellar_corner"):
             entry["grid"] = stats[nm]
         report[nm] = entry

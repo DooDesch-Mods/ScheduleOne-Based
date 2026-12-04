@@ -120,7 +120,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=os.path.join(UNITY_DIR, "cellar.fbx"), axis_forward="-Z", axis_up="Y")
 objs = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
 expected = set(PANELS) | {"room_a", "room_a_roots", "room_a_marker_ne", "wall_tally", "arch_frame", "cellar_corner", "wall_lamp",
-                          "wall_lamp_bulb", "wall_lamp_cable"}
+                          "wall_lamp_bulb"}
 check("object names exact", set(objs) == expected, str(sorted(objs)))
 
 for name, (W, H, lim) in PANELS.items():
@@ -138,6 +138,41 @@ for name, (W, H, lim) in PANELS.items():
     border = (co[:, 0] < 1e-5) | (co[:, 0] > W - 1e-5) | (co[:, 2] < 1e-5) | (co[:, 2] > H - 1e-5)
     check(name + " all border verts Y=0", bool(np.all(np.abs(co[border, 1]) < 1e-6)), "%d border verts" % border.sum())
     check(name + " material", [m.name for m in me.materials] == (["cellar_earth"] if name.startswith("wall") else ["cellar_floor"]))
+
+# ---------------- floor_b puddles: separate flat discs; the floor (up = -Y) must stay under every point of them
+_fb = objs["floor_b"]
+_fb.data.calc_loop_triangles()
+_fco = world_coords(_fb)
+_ftv = np.array([t.vertices[:] for t in _fb.data.loop_triangles])
+_flab = pieces(_ftv, len(_fco))
+_labs, _cnt = np.unique(_flab, return_counts=True)
+_grid_lab = _labs[_cnt.argmax()]
+_bvh_floor = BVHTree.FromPolygons([Vector(q) for q in _fco], _ftv[_flab == _grid_lab].tolist())
+_pud = [l_ for l_ in _labs if l_ != _grid_lab]
+check("floor_b has 1-5 puddle discs", 1 <= len(_pud) <= 5, "%d" % len(_pud))
+_bary = np.array([(1, 0, 0), (0, 1, 0), (0, 0, 1), (1 / 3, 1 / 3, 1 / 3), (0.5, 0.5, 0), (0, 0.5, 0.5), (0.5, 0, 0.5),
+                  (0.7, 0.15, 0.15), (0.15, 0.7, 0.15), (0.15, 0.15, 0.7)])
+for k_, l_ in enumerate(_pud):
+    tv_ = _ftv[_flab == l_]
+    tri_co = _fco[tv_]                                   # (n, 3, 3)
+    area = 0.5 * np.linalg.norm(np.cross(tri_co[:, 1] - tri_co[:, 0], tri_co[:, 2] - tri_co[:, 0]), axis=1)
+    pts = np.einsum("sk,nkd->nsd", _bary, tri_co)        # (n, samples, 3)
+    gap = np.zeros(pts.shape[:2])
+    for i_ in range(pts.shape[0]):
+        for j_ in range(pts.shape[1]):
+            q = pts[i_, j_]
+            hit = _bvh_floor.ray_cast(Vector((q[0], -1.0, q[2])), Vector((0, 1, 0)))
+            gap[i_, j_] = (hit[0].y - q[1]) if hit[0] is not None else -9.0
+    above = (gap > 0).mean(1)
+    share = float((above * area).sum() / area.sum())
+    vs = np.unique(tv_)
+    edges = {tuple(sorted(e)) for t in tv_ for e in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))}
+    euler = len(vs) - len(edges) + len(tv_)
+    c_ = _fco[vs].mean(0)
+    tag = "puddle %d at (%.2f, %.2f)" % (k_, c_[0], c_[2])
+    check(tag + " is one flat closed disc", euler == 1 and np.ptp(_fco[vs, 1]) < 1e-5, "euler %d, y spread %.6f" % (euler, np.ptp(_fco[vs, 1])))
+    check(tag + " gap to the floor 4-6.5 mm", gap.min() >= 0.004 and gap.max() <= 0.0065, "min %.4f max %.4f m" % (gap.min(), gap.max()))
+    check(tag + " area above the floor 100%", share >= 1.0 - 1e-9, "%.2f%%" % (share * 100))
 
 # ---------------- room_a
 room = objs["room_a"]
@@ -233,33 +268,68 @@ roots = objs["room_a_roots"]
 rc = world_coords(roots)
 roots.data.calc_loop_triangles()
 rt = len(roots.data.loop_triangles)
-check("room_a_roots tris <= 3000", rt <= 3000, str(rt))
+check("room_a_roots tris <= 9000", rt <= 9000, str(rt))
 check("room_a_roots material cellar_root (bark)", [m_.name for m_ in roots.data.materials] == ["cellar_root"])
 check("room_a_roots stay 1.5 cm inside the box", rc[:, 2].max() <= RH - 0.015 and rc.min(0)[0] >= 0.015 and rc.min(0)[1] >= 0.015,
-      "z max %.4f, ceiling hang min z %.3f (%.2f m below the slab)" % (rc[:, 2].max(), rc[:, 2].min(), RH - rc[:, 2].min()))
+      "z max %.4f, lowest z %.3f" % (rc[:, 2].max(), rc[:, 2].min()))
 room.data.calc_loop_triangles()
 _bvh_roots = BVHTree.FromPolygons([Vector(p_) for p_ in co], [t.vertices[:] for t in room.data.loop_triangles])
-_hang = []
+_floor = []
 for p_ in rc:
-    h_ = _bvh_roots.ray_cast(Vector((p_[0], p_[1], RH - 0.001)), Vector((0, 0, -1)))
-    _hang.append(h_[0].z - p_[2] if h_[0] is not None else 9.0)
-_hang = np.array(_hang)
-check("roots hang at most 50 cm below the ceiling above them", _hang.max() <= 0.50, "deepest %.3f m below the ceiling" % _hang.max())
+    h_ = _bvh_roots.ray_cast(Vector((p_[0], p_[1], 1.0)), Vector((0, 0, -1)))
+    _floor.append(h_[0].z if h_[0] is not None else 9.0)
+_clear = rc[:, 2] - np.array(_floor)
+check("every root vertex 1.95 m or more above the floor under it (a 1.85 m player walks under)", _clear.min() >= 1.95,
+      "lowest clearance %.3f m at (%.2f, %.2f, %.3f)" % (_clear.min(), *rc[np.argmin(_clear)]))
+_gap = np.minimum(np.minimum(rc[:, 0], RW - rc[:, 0]), np.minimum(rc[:, 1], RD - rc[:, 1]))
+check("roots keep 0.40 m from the walls in plan", _gap.min() >= 0.40, "closest %.3f m" % _gap.min())
+_nw = int(((rc[:, 0] <= 2.40) & (rc[:, 1] >= 2.60)).sum())
+check("north-west corner (x <= 2.40, y >= 2.60) has no roots", _nw == 0, "%d vertices" % _nw)
 _RP, _RU, _RM, _RV = tri_data(roots)
 _rl = pieces(_RV, len(roots.data.vertices))
-_main = []
+
+
+def _section(pts_, z0, z1):
+    """Mean diameter of a root between z0 and z1 under its top: axis by PCA, a quadratic centre line fitted along it
+    (the root curves), diameter = twice the mean vertex distance from that line. None when too few rings fall inside."""
+    zt = pts_[:, 2].max()
+    sl = np.unique(pts_[(pts_[:, 2] <= zt - z0) & (pts_[:, 2] >= zt - z1)], axis=0)
+    if len(sl) < 8:
+        return None
+    c_ = sl - sl.mean(0)
+    ax_ = np.linalg.eigh(c_.T @ c_)[1][:, -1]
+    t_ = c_ @ ax_
+    perp_ = c_ - np.outer(t_, ax_)
+    A_ = np.stack([np.ones_like(t_), t_, t_ * t_], 1)
+    res_ = perp_ - A_ @ np.linalg.lstsq(A_, perp_, rcond=None)[0]
+    return 2 * float(np.linalg.norm(res_, axis=1).mean())
+
+
+_hangs, _top, _mid = [], [], []
 for lab in np.unique(_rl):
     pts_ = _RP[_rl == lab].reshape(-1, 3)
-    top = pts_[pts_[:, 2] > pts_[:, 2].max() - 0.04]
-    _main.append((pts_[:, 2].max() - pts_[:, 2].min(), 2 * np.hypot(*(top[:, :2] - top[:, :2].mean(0)).T).mean()))
-_main = np.array(_main)
-_big = _main[_main[:, 0] > 0.15]
-print("root pieces (drop, top diameter): %s" % np.round(_main, 3).tolist())
-check("4 to 6 main roots, 20-50 cm drop, 3-6 cm thick (mean diameter) in their top 4 cm",
-      4 <= len(_big) <= 6 and _big[:, 0].min() >= 0.17 and _big[:, 0].max() <= 0.52 and _big[:, 1].min() >= 0.03 and _big[:, 1].max() <= 0.06,
-      "%d main roots, drop %.3f..%.3f m, top diameter %.3f..%.3f m" % (len(_big), _big[:, 0].min(), _big[:, 0].max(), _big[:, 1].min(), _big[:, 1].max()))
-_thin = _main[_main[:, 0] <= 0.15]
-check("no long thin strands: every side root is shorter than 15 cm", len(_thin) == 0 or _thin[:, 0].max() <= 0.15, "%d side roots" % len(_thin))
+    drop_ = pts_[:, 2].max() - pts_[:, 2].min()
+    if drop_ < 0.10:
+        continue
+    _hangs.append(drop_)
+    if drop_ < 0.15:
+        continue
+    # just under the clay (3-10 cm under the top) and past the flare where a root leaves it (6-16 cm)
+    for lst_, z0, z1 in ((_top, 0.03, 0.10), (_mid, 0.06, 0.16)):
+        d_ = _section(pts_, z0, z1)
+        if d_ is not None:
+            lst_.append(d_)
+_hangs, _top, _mid = np.array(_hangs), np.array(_top), np.array(_mid)
+print("root strands hanging 10 cm or more: %d, drop p50/max %.3f/%.3f m; strands hanging 15 cm or more, diameter 3-10 cm under "
+      "the top p10/p50/p90/max %s mm, 6-16 cm under the top %s mm" % (
+          len(_hangs), np.median(_hangs), _hangs.max(), np.round(np.percentile(_top, [10, 50, 90, 100]) * 1000, 1).tolist(),
+          np.round(np.percentile(_mid, [10, 50, 90, 100]) * 1000, 1).tolist()))
+check("at least 50 hanging strands (10 cm or more)", len(_hangs) >= 50, "%d" % len(_hangs))
+check("most strands thin: median diameter 3-10 cm under the top is 3-10 mm", 0.003 <= np.median(_top) <= 0.010,
+      "%.1f mm" % (np.median(_top) * 1000))
+check("a few main roots: 4 to 15 strands 11 mm or thicker 6-16 cm under the top, none over 20 mm",
+      4 <= int((_mid >= 0.011).sum()) <= 15 and _mid.max() <= 0.020,
+      "%d thick strands, thickest %.1f mm" % (int((_mid >= 0.011).sum()), _mid.max() * 1000))
 mk = world_coords(objs["room_a_marker_ne"])
 check("marker is a 1 cm cube at (5.68, 4.74, 2.82)", np.allclose(mk.mean(0), [RW, RD, RH], atol=1e-4) and np.allclose(mk.max(0) - mk.min(0), 0.01, atol=1e-4),
       "centre %s size %s" % (mk.mean(0).round(4), (mk.max(0) - mk.min(0)).round(4)))
@@ -269,22 +339,30 @@ tco = world_coords(tob)
 tob.data.calc_loop_triangles()
 tt = len(tob.data.loop_triangles)
 check("wall_tally tris <= 4000", tt <= 4000, str(tt))
-check("wall_tally rect x 0.58..2.28 z 0.20..2.20",
-      abs(tco[:, 0].min() - 0.58) < 1e-4 and abs(tco[:, 0].max() - 2.28) < 1e-4 and abs(tco[:, 2].min() - 0.2) < 1e-4 and abs(tco[:, 2].max() - 2.2) < 1e-4)
+check("wall_tally rect x 1.05..2.35 z 0.20..2.20 (clear of the north-west cove, which ends at x 0.9)",
+      abs(tco[:, 0].min() - 1.05) < 1e-4 and abs(tco[:, 0].max() - 2.35) < 1e-4 and abs(tco[:, 2].min() - 0.2) < 1e-4 and abs(tco[:, 2].max() - 2.2) < 1e-4)
 check("wall_tally hugs the north wall (y 4.4..4.74)", tco[:, 1].min() > 4.3 and tco[:, 1].max() < RD)
 check("wall_tally material", [m.name for m in tob.data.materials] == ["cellar_tally"])
-dg = bpy.context.evaluated_depsgraph_get()
-bvh = BVHTree.FromObject(room, dg)
-wmat = room.matrix_world
-inv = wmat.inverted()
-gaps = []
-for v in tob.data.vertices:
-    p = tob.matrix_world @ v.co
-    hit = bvh.ray_cast(inv @ Vector((p.x, 3.6, p.z)), inv.to_3x3() @ Vector((0, 1, 0)))
-    gaps.append((wmat @ hit[0]).y - p.y if hit[0] is not None else -9.0)
-gaps = np.array(gaps)
-check("tally in front of the wall, gap 2-18 mm", gaps.min() >= 0.0019 and gaps.max() <= 0.0185,
-      "min %.4f mean %.4f max %.4f m" % (gaps.min(), gaps.mean(), gaps.max()))
+_rco = world_coords(room)
+_bvh_shell = BVHTree.FromPolygons([Vector(q) for q in _rco], [t.vertices[:] for t in room.data.loop_triangles])
+_ttv = np.array([t.vertices[:] for t in tob.data.loop_triangles])
+_tpts = np.concatenate([tco, tco[_ttv].mean(1), 0.5 * (tco[_ttv[:, 0]] + tco[_ttv[:, 1]]), 0.5 * (tco[_ttv[:, 1]] + tco[_ttv[:, 2]])])
+_tn = len(tco)
+_tgap, _tbehind = [], 0
+for q in _tpts:
+    loc, nrm, _i, dist = _bvh_shell.find_nearest(Vector(q))
+    side = (Vector(q) - loc).dot(nrm)
+    _tgap.append(dist if side >= 0 else -dist)
+    # a ray from the room side toward the wall must reach the tally point before the shell
+    hit = _bvh_shell.ray_cast(Vector((q[0], 3.6, q[2])), Vector((0, 1, 0)))
+    if hit[0] is None or hit[0].y < q[1]:
+        _tbehind += 1
+_tgap = np.array(_tgap)
+check("tally vertices 1-6 mm in front of the shell surface", _tgap[:_tn].min() >= 0.001 and _tgap[:_tn].max() <= 0.006,
+      "min %.4f mean %.4f max %.4f m over %d verts" % (_tgap[:_tn].min(), _tgap[:_tn].mean(), _tgap[:_tn].max(), _tn))
+check("tally face centres and edge midpoints in front of the shell (> 0.5 mm)", _tgap[_tn:].min() >= 0.0005,
+      "min %.4f m over %d points" % (_tgap[_tn:].min(), len(_tgap) - _tn))
+check("no tally point behind the shell along the room ray", _tbehind == 0, "%d of %d" % (_tbehind, len(_tpts)))
 
 def tri_count(ob):
     ob.data.calc_loop_triangles()
@@ -378,6 +456,28 @@ for lab in _rock_lab:
     if b_.overlap(_bvh_t):
         _hits.append(np.round(_AP[sel_].reshape(-1, 3).mean(0), 3).tolist())
 check("no collar clod or stone intersects a post, header or lagging pole", not _hits, "%d rocks, %d cut into timber %s" % (len(_rock_lab), len(_hits), _hits[:4]))
+# clearance, not just crossing: every rock vertex keeps 5 mm off every timber surface, reported separately for the post
+# feet (the bottom 35 cm beside the posts, where the foot spill lies)
+_rv = np.unique(_AV[_is_rock].ravel())
+_rd = np.array([_bvh_t.find_nearest(Vector(ac[vi]))[3] for vi in _rv]) if len(_rv) else np.array([9.0])
+_feet = (ac[_rv, 2] < 0.35) & (np.abs(ac[_rv, 0]) > 0.40) & (np.abs(ac[_rv, 0]) < 0.80) if len(_rv) else np.zeros(1, bool)
+check("rocks keep >= 5 mm off every post, header and pole (nearest timber surface)", _rd.min() >= 0.005,
+      "%d rock verts, nearest %.4f m" % (len(_rv), _rd.min()))
+check("post feet: no rock within 5 mm of a post's bottom 35 cm", not _feet.any() or _rd[_feet].min() >= 0.005,
+      "%d foot rock verts, nearest %.4f m" % (int(_feet.sum()), _rd[_feet].min() if _feet.any() else 9.0))
+_tim_v = np.unique(_AV[_tim].ravel())
+_bvh_rock = BVHTree.FromPolygons([Vector(p) for p in ac], _AV[_is_rock].tolist()) if _is_rock.any() else None
+_inside_rock = 0
+if _bvh_rock is not None:
+    for vi in _tim_v:
+        hit_ = _bvh_rock.ray_cast(Vector(ac[vi]), Vector((0.0, 0.0, 1.0)), 0.3)
+        if hit_[0] is not None and hit_[1].dot(Vector((0.0, 0.0, 1.0))) > 0:
+            _inside_rock += 1
+check("no timber vertex sits inside a rock (ray up exits a rock surface)", _inside_rock == 0, "%d timber verts" % _inside_rock)
+_g = json.load(open(os.path.join(ART_DIR, "build_report.json")))["arch_frame"].get("grid", {})
+print("collar verts inside timber at build (build_report): annex %s, room %s; collar edges moved off timber: annex %s, room %s" % (
+    _g.get("collar_annex_verts_in_timber"), _g.get("collar_room_verts_in_timber"), _g.get("collar_annex_edge_moved_off_timber"),
+    _g.get("collar_room_edge_moved_off_timber")))
 
 # clearance: rays up at the game's three test depths (world z 80.78 / 81.20 / 81.60) and across the opening
 low = 9.0
@@ -409,10 +509,13 @@ for off in (0.0, 0.05, 0.10, 0.15):
     probes = [(-0.60 - off, z_) for z_ in np.linspace(0.10, 2.25, 10)] + [(0.60 + off, z_) for z_ in np.linspace(0.10, 2.25, 10)] \
         + [(x_, 2.30 + off) for x_ in np.linspace(-0.55, 0.55, 8)]
     for (x_, z_) in probes:
-        hit = bvh_a.ray_cast(Vector((x_, -0.6, z_)), Vector((0, 1, 0)), 0.6)
-        if hit[0] is None or hit[0].y > 0.0:
+        hit = bvh_a.ray_cast(Vector((x_, -0.6, z_)), Vector((0, 1, 0)), 0.7)
+        # the clay's edge packs against the post's outer side, so straight on the opening line the post's front
+        # (4.5 cm in) is what covers the wall corner
+        on_timber = hit[0] is not None and hit[3] is not None and tri_m[hit[2]] == 1 and hit[0].y <= 0.06
+        if hit[0] is None or (hit[0].y > 0.0 and not on_timber):
             miss.append((round(x_, 2), round(z_, 2), off))
-check("annex collar covers the opening edge 0..0.15 m out (rays toward the wall hit the collar in front of y 0)", not miss,
+check("annex collar covers the opening edge 0..0.15 m out (rays toward the wall hit the collar in front of y 0, or a post or header front within 6 cm)", not miss,
       "%d uncovered of %d, first %s" % (len(miss), 4 * 28, miss[:4]))
 
 # room face: room_a's hole rim lies behind the collar (room_a frame -> arch frame: x - 4.88, y + 0.96)
@@ -488,57 +591,42 @@ check("cellar_corner faces point into the room (-Y)", bad_c == 0, "%d of %d face
 bm_c.free()
 
 # ---------------- wall lamp
-print("---- wall_lamp, wall_lamp_bulb, wall_lamp_cable")
-lamp, bulb, cable = objs["wall_lamp"], objs["wall_lamp_bulb"], objs["wall_lamp_cable"]
-lc, bc, cc = report_obj("wall_lamp"), report_obj("wall_lamp_bulb"), report_obj("wall_lamp_cable")
-check("wall_lamp tris <= 6000, bulb <= 1000, cable <= 600", tri_count(lamp) <= 6000 and tri_count(bulb) <= 1000 and tri_count(cable) <= 600,
-      "%d / %d / %d" % (tri_count(lamp), tri_count(bulb), tri_count(cable)))
-for nm, ob, c_ in (("wall_lamp", lamp, lc), ("wall_lamp_bulb", bulb, bc), ("wall_lamp_cable", cable, cc)):
+print("---- wall_lamp, wall_lamp_bulb")
+lamp, bulb = objs["wall_lamp"], objs["wall_lamp_bulb"]
+lc, bc = report_obj("wall_lamp"), report_obj("wall_lamp_bulb")
+check("wall_lamp tris <= 6000, bulb <= 1000", tri_count(lamp) <= 6000 and tri_count(bulb) <= 1000, "%d / %d" % (tri_count(lamp), tri_count(bulb)))
+for nm, ob, c_ in (("wall_lamp", lamp, lc), ("wall_lamp_bulb", bulb, bc)):
     check(nm + " origin (0,0,0), nothing behind Y=0", tuple(round(v, 6) for v in ob.location) == (0, 0, 0) and c_[:, 1].max() <= 1e-6,
           "max y %.6f" % c_[:, 1].max())
-check("lamp materials", [m_.name for m_ in lamp.data.materials] == ["cellar_rust"] and [m_.name for m_ in bulb.data.materials] == ["cellar_bulb"]
-      and [m_.name for m_ in cable.data.materials] == ["cellar_rubber", "cellar_rust"])
-plate = lc[(lc[:, 1] > -0.024) & (np.abs(lc[:, 0]) < 0.0605) & (np.abs(lc[:, 2]) < 0.0605)]
-check("backplate about 0.12 m, back face on Y=0", abs((plate[:, 0].max() - plate[:, 0].min()) - 0.12) < 0.002 and abs((plate[:, 2].max() - plate[:, 2].min()) - 0.12) < 0.002
-      and abs(plate[:, 1].max()) < 1e-6, "x %.4f z %.4f" % (plate[:, 0].max() - plate[:, 0].min(), plate[:, 2].max() - plate[:, 2].min()))
-AY, HZ = -0.07, -0.028
-cage = lc[(lc[:, 2] < HZ - 0.0585)]
-cage_d = 2 * np.hypot(cage[:, 0], cage[:, 1] - AY).max()
-cage_l = cage[:, 2].max() - cage[:, 2].min()
-check("wire cage about 0.10 m diameter and 0.15 m long", 0.095 <= cage_d <= 0.115 and 0.14 <= cage_l <= 0.16, "diameter %.4f length %.4f" % (cage_d, cage_l))
-rb = np.hypot(bc[:, 0], bc[:, 1] - AY)
-zrel = (HZ - 0.056 - bc[:, 2]) / 0.148
-allowed = (0.018 + 0.032 * np.cos(np.clip(zrel, 0, 1) * np.pi / 2) ** 0.8) - 0.0044 - 0.002
-inside = np.where(zrel > 0.0, rb < allowed, True)
-check("bulb sits inside the cage ribs", bool(inside.all()), "bulb max radius %.4f m, smallest gap to the ribs %.4f m" % (
-    rb.max(), (allowed - rb)[zrel > 0].min()))
+check("lamp materials", [m_.name for m_ in lamp.data.materials] == ["cellar_rust"] and [m_.name for m_ in bulb.data.materials] == ["cellar_bulb"])
+PT_, BR_, H0_, CL_, WR_ = 0.018, 0.065, 0.036, 0.13, 0.0022
+plate = lc[lc[:, 1] > -PT_ - 0.0005]
+check("one small wall plate 8-9 cm, back face on Y=0", 0.08 <= plate[:, 0].max() - plate[:, 0].min() <= 0.09
+      and 0.08 <= plate[:, 2].max() - plate[:, 2].min() <= 0.09 and abs(plate[:, 1].max()) < 1e-6,
+      "x %.4f z %.4f" % (plate[:, 0].max() - plate[:, 0].min(), plate[:, 2].max() - plate[:, 2].min()))
+stem = lc[(lc[:, 1] < -PT_ - 0.0115) & (lc[:, 1] > -PT_ - BR_ + 0.003)]      # past the boss at the plate
+base_foot = lc[(lc[:, 1] > -PT_ - BR_ - 0.0015) & (lc[:, 1] < -PT_ - BR_ + 0.0015) & (np.hypot(lc[:, 0], lc[:, 2]) > 0.035)]
+check("short bracket 5-8 cm from the plate to the cage's base, a stem under 2.5 cm across, nothing hangs below the plate",
+      0.05 <= BR_ <= 0.08 and len(stem) > 0 and np.hypot(stem[:, 0], stem[:, 2]).max() <= 0.0125 and len(base_foot) > 10
+      and lc[:, 2].min() >= -0.0605,
+      "stem radius %.4f, %d base foot verts, lamp z %.4f..%.4f" % (np.hypot(stem[:, 0], stem[:, 2]).max(), len(base_foot), lc[:, 2].min(), lc[:, 2].max()))
+cage = lc[lc[:, 1] < -(PT_ + BR_ + H0_ + 0.006)]
+cage_d = 2 * np.hypot(cage[:, 0], cage[:, 2]).max()
+cage_l = cage[:, 1].max() - cage[:, 1].min()
+check("wire cage about 0.10 m across and 0.12-0.14 m long, its axis straight out of the plate centre (|x|, |z| of its centre < 5 mm)",
+      0.095 <= cage_d <= 0.115 and 0.115 <= cage_l <= 0.145 and abs(cage[:, 0].mean()) < 0.005 and abs(cage[:, 2].mean()) < 0.005,
+      "diameter %.4f length %.4f centre x %.4f z %.4f" % (cage_d, cage_l, cage[:, 0].mean(), cage[:, 2].mean()))
+rb = np.hypot(bc[:, 0], bc[:, 2])
+trel = (-bc[:, 1] - PT_ - BR_ - H0_) / CL_
+allowed = (0.018 + 0.032 * np.cos(np.clip(trel, 0, 1) * np.pi / 2) ** 0.8) - 2 * WR_ - 0.002
+inside = np.where(trel > 0.0, rb < allowed, rb < 0.0205)
+check("bulb sits inside the cage ribs and passes the flange hole, on the cage axis", bool(inside.all()) and bc[:, 1].min() > -(PT_ + BR_ + H0_ + CL_),
+      "bulb max radius %.4f m, smallest gap to the ribs %.4f m, tip y %.4f" % (rb.max(), (allowed - rb)[trel > 0].min(), bc[:, 1].min()))
 check("bulb glass about 0.07 m wide", 0.06 <= 2 * rb.max() <= 0.075, "%.4f" % (2 * rb.max()))
-cable_only = cc[(cc[:, 0] > -0.0059) & (cc[:, 0] < 0.0059)]
-tube_mask = np.zeros(len(cable.data.vertices), bool)
-cable.data.calc_loop_triangles()
-for t in cable.data.loop_triangles:
-    if t.material_index == 0:
-        tube_mask[list(t.vertices)] = True
-tv = cc[tube_mask]
-check("cable runs from the backplate top (z 0.06) for exactly 1.00 m", abs(tv[:, 2].min() - plate[:, 2].max()) < 1e-4 and abs((tv[:, 2].max() - tv[:, 2].min()) - 1.0) < 1e-4,
-      "z %.5f .. %.5f, length %.5f, plate top %.5f" % (tv[:, 2].min(), tv[:, 2].max(), tv[:, 2].max() - tv[:, 2].min(), plate[:, 2].max()))
-check("cable 9 mm thick, straight along Z, flush on the wall (back within 1 mm, front within 1 cm of Y=0)",
-      abs((tv[:, 0].max() - tv[:, 0].min()) - 0.009) < 1e-4 and abs((tv[:, 1].max() - tv[:, 1].min()) - 0.009) < 1e-4
-      and abs(tv[:, 0].mean()) < 1e-4 and tv[:, 1].max() >= -0.001 and tv[:, 1].min() >= -0.010,
-      "x %.5f, y %.5f .. %.5f" % (tv[:, 0].max() - tv[:, 0].min(), tv[:, 1].min(), tv[:, 1].max()))
-below = lc[lc[:, 2] < -0.062]
-print("wall_lamp bounds x [%.4f, %.4f] y [%.4f, %.4f] z [%.4f, %.4f]; cable foot at x %.4f y %.4f..%.4f z %.4f (plate top z %.4f, plate back y 0)" % (
-    lc[:, 0].min(), lc[:, 0].max(), lc[:, 1].min(), lc[:, 1].max(), lc[:, 2].min(), lc[:, 2].max(),
-    tv[:, 0].mean(), tv[:, 1].min(), tv[:, 1].max(), tv[:, 2].min(), plate[:, 2].max()))
-check("holder and cage sit on a short bracket: their nearest point to the plate's front (y -0.022) is at most 5 cm out, and the cage clears the plate",
-      below[:, 1].max() >= -0.022 - 0.05 and below[:, 1].max() < 0.0 and lc[(lc[:, 2] < HZ - 0.0585)][:, 2].max() < plate[:, 2].min(),
-      "gap plate front -> cage/holder %.4f m, cage top z %.4f, plate bottom z %.4f" % (
-          -0.022 - below[:, 1].max(), lc[(lc[:, 2] < HZ - 0.0585)][:, 2].max(), plate[:, 2].min()))
-stap = cc[~tube_mask]
-sz_ = np.unique(np.round(stap[:, 2], 2))
-check("cable carries two staples (rust material)", len(stap) > 0 and (stap[:, 2].max() - stap[:, 2].min()) > 0.3, "staple verts z %s" % sz_.tolist())
-check("lamp parts face outward (signed volume > 0)", signed_volume(lamp) > 0 and signed_volume(bulb) > 0 and signed_volume(cable, 0) > 0,
-      "%.6f / %.6f / %.6f m3" % (signed_volume(lamp), signed_volume(bulb), signed_volume(cable, 0)))
+print("wall_lamp bounds x [%.4f, %.4f] y [%.4f, %.4f] z [%.4f, %.4f]; bulb centre (%.4f, %.4f, %.4f)" % (
+    lc[:, 0].min(), lc[:, 0].max(), lc[:, 1].min(), lc[:, 1].max(), lc[:, 2].min(), lc[:, 2].max(), *((bc.min(0) + bc.max(0)) / 2)))
+check("lamp parts face outward (signed volume > 0)", signed_volume(lamp) > 0 and signed_volume(bulb) > 0,
+      "%.6f / %.6f m3" % (signed_volume(lamp), signed_volume(bulb)))
 
 # ---------------- materials json + textures
 mj = json.load(open(os.path.join(ART_DIR, "materials.json")))
@@ -576,5 +664,15 @@ for kind in ("albedo", "normal"):
           "wrap %.5f, adjacent %.5f" % (wrap, adj))
 rep = json.load(open(os.path.join(ART_DIR, "build_report.json")))
 print("tally strokes drawn: %s" % rep["wall_tally"].get("strokes"))
+# the bundle ships the tally albedo at 1024 px; from 2-3 m the GPU samples its mip 1-2 (512-256 px). Box-filtered
+# mips without coverage preservation must still pass the 0.5 alpha test over most of the strokes.
+_ti = bpy.data.images.load(os.path.join(UNITY_DIR, "cellar_tally_albedo.png"))
+_ta = np.array(_ti.pixels[:], np.float32).reshape(_ti.size[1], _ti.size[0], 4)[..., 3]
+_cov = []
+while _ta.shape[0] >= 256:
+    _cov.append(float((_ta >= 0.5).mean()))
+    _ta = _ta.reshape(_ta.shape[0] // 2, 2, _ta.shape[1] // 2, 2).mean((1, 3))
+check("tally strokes survive the mip chain: alpha-test coverage at 256 px >= 60% of full size", _cov[-1] >= 0.6 * _cov[0],
+      "coverage 2048/1024/512/256 px: %s" % ", ".join("%.3f" % c for c in _cov))
 print("FAILS: %d" % fails)
 sys.exit(1 if fails else 0)

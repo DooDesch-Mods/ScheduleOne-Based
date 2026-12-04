@@ -15,6 +15,27 @@ internal static class MotelFalseWallSkirting
     private static readonly string[] Boards = { "MapExpansions.Panel.false-wall-skirting", "MapExpansions.Panel.false-wall-east-skirting" };
     // Faces that sit on the false wall and should be lit like the side walls next to them.
     private static readonly string[] Lit = { "MapExpansions.Panel.false-wall", "MapExpansions.Panel.false-wall-east" };
+    // The breakthrough between the annex and the room, with its casing on both faces, and its faces seen from the stair.
+    private static readonly Bounds Breakthrough = new(new Vector3(-69.14f, 1.6f, 81.18f), new Vector3(2.2f, 2.4f, 1.4f));
+    private static readonly HashSet<string> StairFacing = new()
+    {
+        "MapExpansions.Panel.gap-threshold", "MapExpansions.Panel.gap-jamb-west-south", "MapExpansions.Panel.gap-jamb-west-north",
+        "MapExpansions.Panel.gap-jamb-west-casing-head"
+    };
+    private static readonly Dictionary<string, Material> Mattes = new();
+
+    private static Material Matte(Material source)
+    {
+        if (Mattes.TryGetValue(source.name, out var done) && done != null) return done;
+        var m = new Material(source) { name = source.name + "_matte" };
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", Mathf.Min(m.GetFloat("_Smoothness"), .12f));
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", Mathf.Min(m.GetFloat("_Glossiness"), .12f));
+        if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0f);
+        m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        m.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        Mattes[source.name] = m;
+        return m;
+    }
     private const float ScanInterval = 3f;
     private static readonly List<Renderer> Done = new();
     private static Material? _board;
@@ -61,6 +82,19 @@ internal static class MotelFalseWallSkirting
             Anchor(r);
             lit++;
         }
+        // Seen from the dark stair at a grazing angle, the varnished trim of the sill and of the jamb round the stair's
+        // opening mirrored the sky: a blue-grey band under the doorway and blue-black lines up its sides. Those faces get a
+        // matte copy of their wood.
+        int matte = 0;
+        foreach (var r in UnityEngine.Object.FindObjectsOfType<MeshRenderer>())
+        {
+            if (r == null || !StairFacing.Contains(r.name) || !Breakthrough.Contains(r.bounds.center)) continue;
+            var m = r.sharedMaterial;
+            if (m == null || m.name.EndsWith("_matte", StringComparison.Ordinal)) continue;
+            r.sharedMaterial = Matte(m);
+            matte++;
+        }
+        if (matte > 0) Mod.Log("Motel annex: " + matte + " trim face(s) round the stair's opening made matte.");
         Mod.Log("Motel annex: false wall's skirting matched to the side wall's board ('" + _board!.name + "', top at " + _top.ToString("0.000")
             + ", " + boards.Count + " board(s), light from '" + _anchor!.name + "' for " + (boards.Count + lit) + " face(s)).");
     }

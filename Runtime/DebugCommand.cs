@@ -14,7 +14,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
 {
     public override string CommandWord => "baseddiag";
     public override string CommandDescription => "Based construction state and isolated runtime diagnostics.";
-    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback]";
+    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback]";
 
     // The site a command works on; "site=<id>" anywhere in the arguments picks it, without one it is the first site.
     private static SiteDefinition _site = null!;
@@ -279,7 +279,21 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "gridedges":
                     // gridedges <property code> = every outer grid edge against the walls and floor ends there
-                    BuildChecks.GridEdges(args.Count > 1 ? args[1] : _site.PropertyName.ToLowerInvariant());
+                    // gridedges <code> <grid filter> <gap cm> <inside cm> = only those grids, walls with relief, holes not judged
+                    if (args.Count > 4) BuildChecks.GridEdges(args[1], args[2], F(args[3]) / 100f, F(args[4]) / 100f);
+                    else BuildChecks.GridEdges(args.Count > 1 ? args[1] : _site.PropertyName.ToLowerInvariant());
+                    break;
+                case "ghostat" when args.Count > 4:
+                    // ghostat <grid> <x> <y> <rotation> = the held item's footprint from tile x,y, judged like the game's ghost
+                    GridProbe.At(args[1], int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), F(args[4]));
+                    break;
+                case "gridtiles" when args.Count > 1:
+                    // gridtiles <grid> = the grid's tiles row by row and its world rectangle
+                    GridProbe.Tiles(args[1]);
+                    break;
+                case "gridshow" when args.Count > 1:
+                    // gridshow <grid> | gridshow off = a coloured quad on every tile
+                    GridProbe.Show(args[1]);
                     break;
                 case "zfight":
                     // zfight <path filter> [x y z radius] = faces of two parts in one plane
@@ -306,6 +320,25 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     if (args.Count < 5) throw new ArgumentException("baseddiag mats <x0> <z0> <x1> <z1> [pathRegex]");
                     float M(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
                     BuildChecks.Materials(M(1), M(2), M(3), M(4), args.Count > 5 ? string.Join(" ", args.Skip(5)) : "");
+                    break;
+                case "cellarlight":
+                    // cellarlight <x> <y> <z> = the cellar's share of the ambient light for a camera at that point
+                    if (args.Count < 4) throw new ArgumentException("baseddiag cellarlight <x> <y> <z>");
+                    float Cl(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    var clAt = new Vector3(Cl(1), Cl(2), Cl(3));
+                    Mod.Log("baseddiag cellarlight " + clAt.ToString("F2") + " share " + Content.MotelRoom.MotelCellarLights.ShareAt(clAt).ToString("0.000"));
+                    break;
+                case "falsecolour":
+                    // falsecolour <x0> <y0> <z0> <x1> <y1> <z1> = every renderer touching the box in its own flat colour, logged
+                    if (args.Count < 7) throw new ArgumentException("baseddiag falsecolour <x0> <y0> <z0> <x1> <y1> <z1>");
+                    float Fc(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    BuildChecks.FalseColour(Fc(1), Fc(2), Fc(3), Fc(4), Fc(5), Fc(6));
+                    break;
+                case "lightinfo":
+                    // lightinfo <x0> <y0> <z0> <x1> <y1> <z1> = probe usage, anchor, material and world-probe light of every renderer touching the box
+                    if (args.Count < 7) throw new ArgumentException("baseddiag lightinfo <x0> <y0> <z0> <x1> <y1> <z1>");
+                    float Li(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    BuildChecks.LightInfo(Li(1), Li(2), Li(3), Li(4), Li(5), Li(6));
                     break;
                 default:
                     throw new ArgumentException(ExampleUsage);

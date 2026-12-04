@@ -270,7 +270,11 @@ public static class MotelAnnex
         unit.Cuts.Add(railing);
         unit.Cuts.Add(gap);
         // The unit draws nothing as deep as the cellar's arch; only the slot reaches its walls.
-        if (cellar) unit.Cuts.Add(InTemplate(MotelCellar.SlotCutLining));
+        if (cellar)
+        {
+            unit.Cuts.Add(InTemplate(MotelCellar.SlotCutLining));
+            unit.Cuts.Add(InTemplate(MotelCellar.AnnexAirCut));
+        }
         state.Copies.Add(unit);
 
         var end = Shifted("annex-end", Motel + "Motel_Side_Left", UnitShift);
@@ -396,8 +400,16 @@ public static class MotelAnnex
         {
             wall.Openings.Add(MotelCellar.SlotCut);
             wall.Openings.Add(MotelCellar.ArchCut);
+            // The rock bed at the motel's old corner is a child of the end cap. Cut at the breakthrough, its big triangles
+            // are drawn again outside the opening and reach down through the dug ground: a dark band across the annex's
+            // cellar, seen from the stair. The cellar's air goes in the same pass.
+            wall.Openings.Add(MotelCellar.AnnexAirCut);
         }
         state.Rules.Add(wall);
+        // The motel's merged building mesh reaches into the slot as well: its underside at ground level hung over the stair
+        // like a floating slab at head height. It is cut out of the slot like the end cap.
+        if (slot)
+            state.Rules.Add(new ObjectRule { Id = "slot-block", Name = "Motel block", Parent = "Motel", Side = WorldSide.Main, Effect = ObjectEffect.Cut, Area = MotelCellar.SlotCut });
         // The crack in the room's wallpaper at the foot of the bed lies in the opening; it moves onto the wall west of it.
         state.Moves.Add(new ObjectMoveDefinition
         {

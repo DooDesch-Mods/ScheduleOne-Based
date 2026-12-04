@@ -23,7 +23,7 @@ from s1 import Game  # noqa: E402
 SITE = "site=motelroom"
 CELLAR = "donna.motel-cellar"
 VANCE = "baseddiag %s secret vance" % SITE
-SPOT = (-72.55, -2.4, 85.95)
+SPOT = (-72.55, -2.4, 85.86)
 
 
 class Run:
@@ -31,6 +31,7 @@ class Run:
         self.g = Game(slot)
         self.shots = shots
         self.failed = 0
+        self.german = None  # set by choose(): whether the game showed the German choice labels
 
     def check(self, name, ok, detail=""):
         print("%s %s%s" % ("PASS" if ok else "FAIL", name, "" if ok else " | " + str(detail)[-400:].replace("\n", " ")), flush=True)
@@ -117,13 +118,20 @@ class Run:
                                                                              (re.findall(r"talking=\w+, open ui=\[[^\]]*\]", self.vance()) or ["no ui line"])[-1]), flush=True)
         return False, last
 
+    # The test slot may run the game in German; Based then shows its German texts (UI/Text.cs).
+    GERMAN = {"Who are you?": "Wer bist du?", "What do you want?": "Was willst du?", "And if I pay?": "Und wenn ich zahle?",
+              "Donna got her rent.": "Donna hat ihre Miete."}
+
     def choose(self, label, timeout=12):
+        labels = {label, self.GERMAN.get(label, label)}
         end = time.time() + timeout
         while time.time() < end:
             found = self.choices()
             # The game numbers its choices ("[1] Who are you?").
-            match = next((f for f in found if re.sub(r"^\[\d+\]\s*", "", f) == label), None)
+            match = next((f for f in found if re.sub(r"^\[\d+\]\s*", "", f) in labels), None)
             if match is not None:
+                if self.GERMAN.get(label, label) != label:
+                    self.german = re.sub(r"^\[\d+\]\s*", "", match) == self.GERMAN[label]
                 self.g.call("ui_click", {"query": match}, timeout_ms=8000)
                 time.sleep(1.0)
                 return True, found
@@ -199,6 +207,8 @@ def main():
     run.check("corner cursed looks", m is not None and m.group(3) == m.group(4), text)
     run.check("newest polaroid shows the room", m is not None and m.group(5) == "ok", text)
     run.check("dug cellar walls with the tally", re.search(r"cellar liner: built, (\d+)/\1 panels, tally ok", text) is not None, text)
+    facing = re.findall(r"Motel cellar liner: tally faces [^\r\n]*", run.since((run.mark()[0], 0)))
+    run.check("the tally faces the room (Unity culls its back)", bool(facing) and "towards the room" in facing[-1], facing[-1] if facing else "no facing line")
     model = re.search(r"vance model: on: (\d+) meshes \(([^)]*)\)[^\r\n]*clips ([^\r\n]*?), skeleton residual ([\d.]+) m", text)
     run.check("Vance wears his own model", model is not None and "vance_body" in model.group(2), text)
     run.check("his clips loaded", model is not None and "kneel_scratch" in model.group(3) and "stand_up" in model.group(3), text)
@@ -217,16 +227,19 @@ def main():
     ok, text = run.wait_vance(r"standing=False", 10)
     run.check("kneels while nobody is near", ok, text)
     # His posture takes the camera for the player's eye: the kneeling shot stays beyond his four metres.
-    run.shot("vance-kneel", (-70.0, -1.2, 82.2), (-72.55, -1.9, 85.95))
-    run.check("cellar ambient turned down with the camera inside", "Motel cellar: ambient light at 12% while the camera is in the cellar" in run.since((run.g.log_path(), 0)), "no ambient line")
+    run.shot("vance-kneel", (-70.0, -1.2, 82.2), (-72.55, -1.9, 85.86))
+    run.check("cellar ambient turned down with the camera inside", "Motel cellar: ambient light at the cellar's 12%" in run.since((run.g.log_path(), 0)), "no ambient line")
     mark = run.mark()
     run.tp(-71.6, -1.4, 84.2)
     ok, text = run.wait_vance(r"standing=True", 10)
     run.check("stands when the player is near", ok, text)
     run.check("his stand-up clip plays", bool(run.wait_line(mark, r"Mr\. Vance's model: StandUp", 5)), run.since(mark)[-300:])
+    timed = run.wait_line(mark, r"Vance bone cracks: \d+ timed for StandUp at [^\r\n]*", 5)
+    played = run.wait_line(mark, r"Vance bone cracks: (\d+) played during StandUp", 8)
+    run.check("his bones crack while he stands up", bool(played) and int(re.search(r"(\d+) played", played).group(1)) >= 2, [timed, played])
     time.sleep(1.5)
     # He turns his head, then his body towards the camera; the shot waits for both.
-    run.shot("vance-stand-face", (-72.3, -0.9, 84.9), (-72.55, -1.0, 85.95), settle=150)
+    run.shot("vance-stand-face", (-72.3, -0.9, 84.9), (-72.55, -1.0, 85.86), settle=150)
     run.shot("vance-stand-player")
 
     # Story: talked, paid (as the paid permit sets it), told.
@@ -262,7 +275,9 @@ def main():
     run.check("kneels facing the wall again after the talk", ok, re.findall(r"standing=\w+, off wall \d+ deg", text)[-1:] or text)
     turned = re.search(r"Mr\. Vance turns back to the wall from \d+ deg \([^)]*\)", run.since(mark))
     run.check("turns back to the wall", bool(turned), run.since(mark)[-300:])
-    run.shot("vance-kneel-after-talk", (-70.0, -1.2, 82.2), (-72.55, -1.9, 85.95))
+    down = re.search(r"Vance bone cracks: (\d+) played during KneelDown", run.since(mark))
+    run.check("his bones crack while he kneels down", bool(down) and int(down.group(1)) >= 2, down.group(0) if down else run.since(mark)[-300:])
+    run.shot("vance-kneel-after-talk", (-70.0, -1.2, 82.2), (-72.55, -1.9, 85.86))
 
     mark = run.mark()
     run.lines("baseddiag advance", r"one sleep cycle requested|Sleep skipped|Exception", 60000)
@@ -285,10 +300,8 @@ def main():
     gone = run.wait_line(mark, r"Cellar scare: apparition gone after ([\d.]+) s", 6)
     held = float(re.search(r"([\d.]+) s", gone).group(1)) if gone else 0.0
     run.check("he stays in view 1.0 to 1.2 s", 1.0 <= held <= 1.25, gone or run.since(mark)[-300:])
-    sting = re.search(r"Cellar scare: sting written to ([^\r\n]+\.wav) \(([\d.]+) s\)", run.since((run.g.log_path(), 0)))
-    run.check("the new sting is built", sting is not None and float(sting.group(2)) > 1.0, "no sting line")
-    if sting and run.shots:
-        shutil.copyfile(sting.group(1), os.path.join(run.shots, "cellar-screech.wav"))
+    sting = re.search(r"Cellar scare: sound cellar_scare played \(([\d.]+) s\)", run.since(mark))
+    run.check("the chosen scare sound plays", sting is not None and 1.0 <= float(sting.group(1)) <= 1.2, sting.group(0) if sting else "no sound line")
     run.tp(-70.6, -1.4, 77.0)
     mark = run.mark()
     run.tp(-73.45, -1.4, 79.0)
@@ -298,16 +311,16 @@ def main():
     # Review shots of the corner and a held apparition.
     run.tp(-70.6, -1.4, 77.0)
     run.shot("corner-overview", (-69.0, -0.9, 82.4), (-71.6, -2.0, 85.8))
-    run.shot("corner-tv-shelf", (-70.4, -1.4, 84.6), (-70.4, -1.6, 86.4))
+    run.shot("corner-tv-shelf", (-70.4, -1.4, 84.6), (-70.4, -1.6, 86.31))
     run.shot("corner-mattress-polaroids", (-71.6, -1.2, 84.6), (-73.88, -1.5, 84.8))
     run.shot("corner-rats", (-71.4, -1.7, 84.9), (-71.4, -2.4, 85.75))
-    run.shot("corner-wall", (-72.0, -1.0, 83.4), (-72.4, -1.2, 86.4))
+    run.shot("corner-wall", (-72.0, -1.0, 83.4), (-72.4, -1.2, 86.31))
     run.shot("cellar-room-west", (-68.8, -1.0, 83.6), (-73.88, -1.5, 83.6))
     run.shot("cellar-annex-south", (-70.8, -1.0, 80.2), (-70.8, -1.7, 75.95))
-    run.shot("vance-close", (-72.55, -1.1, 85.1), (-72.55, -1.7, 85.95))
+    run.shot("vance-close", (-72.55, -1.1, 85.1), (-72.55, -1.7, 85.86))
     # Close-ups: the polaroids in the corner's own light, and his head lamp.
     run.shot("polaroids-close", (-72.7, -1.3, 84.75), (-73.88, -1.45, 84.8))
-    run.shot("headlamp-close", (-71.8, -1.25, 86.05), (-72.55, -1.3, 86.05))
+    run.shot("headlamp-close", (-71.8, -1.25, 85.96), (-72.55, -1.3, 85.96))
     run.check("head lamp glass dimmed", re.search(r"Mr\. Vance's model: head lamp glass glow [^\r\n]* dimmed to 30%", run.since((run.g.log_path(), 0))) is not None, "no glass line")
     run.tp(-73.0, -1.4, 80.0)
     s1 = os.path.join(ROOT, "Workspace", "tools", "bridge", "s1.py")
@@ -316,6 +329,13 @@ def main():
     run.lines("baseddiag %s secret scare now 8" % SITE, r"Cellar scare played|Exception")
     time.sleep(.8)
     run.shot("scare-held")
+    # The wares carry the names of the language the talk ran in (German labels in choose() mean a German game).
+    registered = re.findall(r"Mr\. Vance's wares registered: [^\r\n]*", run.since((run.g.log_path(), 0)))
+    names = sorted(re.findall(r"based_\w+ '([^']*)'", registered[-1])) if registered else []
+    expected = sorted(["Wandschweiß", "Löffelstaub", "Kellerkonfekt"] if run.german else ["Wall Sweat", "Spoon Dust", "Cave Candy"])
+    run.check("wares named in the game's language (%s)" % ("German" if run.german else "English"), names == expected,
+              registered[-1] if registered else "no registration line")
+    print("info ware names: " + ", ".join(names), flush=True)
     print("motel-vance: %d failed" % run.failed, flush=True)
     return 1 if run.failed else 0
 

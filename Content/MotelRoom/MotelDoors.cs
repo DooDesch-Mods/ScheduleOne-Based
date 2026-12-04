@@ -4,11 +4,13 @@ using UnityEngine;
 
 namespace Based.Content.MotelRoom;
 
-// The annex's door: a copy of the room's own door, one unit (5.72 m) further south in the copied unit's front.
+// The annex's door: a copy of the room's own door, one unit (5.72 m) further south in the copied unit's front. It stands
+// in the finished annex and in each of the cellar's stages, which are finished annexes as well.
 internal static class MotelDoors
 {
     internal static readonly CopiedDoor Annex = new("Motel annex door", "BASED-DOOR5:", MotelDefinition.ExpansionId,
-        "@Properties/MotelRoom/MotelRoom/Classical Wooden door", null, true, MotelAnnex.CompleteState)
+        "@Properties/MotelRoom/MotelRoom/Classical Wooden door", null, true,
+        MotelAnnex.CompleteState, MotelCellar.DigState, MotelCellar.ShellState, MotelCellar.State)
     { Offset = new Vector3(0f, 0f, -5.72f) };
 
     private static bool _subscribed;

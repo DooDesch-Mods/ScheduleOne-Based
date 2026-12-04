@@ -51,7 +51,7 @@ ROUTE_SHOTS = [
     ("r12-stair-lamp", (-72.6, -.3, 81.15), (-73.88, .4, 81.15)),
     ("r13-stairwell-from-cellar", (-73.0, -.75, 78.6), (-73.45, -1.0, 81.0)),
     ("r14-passage-from-annex", (-69.0, -.75, 78.6), (-69.0, -1.4, 81.2)),
-    ("r15-annex-cellar-lamp", (-70.8, -.9, 77.2), (-68.2, -.55, 78.2)),
+    ("r15-annex-cellar-lamp", (-70.8, -.9, 77.2), (-68.3, -.55, 78.2)),
     ("r16-passage-from-room", (-69.6, -.75, 83.8), (-69.0, -1.4, 81.66)),
     ("r17-room-lamp", (-70.4, -.9, 82.4), (-73.86, -.8, 83.6)),
     ("r18-corner-overview", (-69.0, -.9, 82.4), (-71.6, -2.0, 85.8)),
@@ -59,6 +59,10 @@ ROUTE_SHOTS = [
     ("r20-passage-header", (-69.0, -1.5, 80.4), (-69.0, -.1, 81.2)),
     ("r21-stair-south-wall", (-72.4, -.3, 81.3), (-73.3, .1, 80.72)),
     ("r22-stair-opening-from-annex-cellar", (-72.0, -.9, 79.2), (-73.3, -.2, 80.72)),
+    # Down into the room under the annex: from the lower flight's head and from the upper flight through the header.
+    ("r23-annex-cellar-from-lower-flight", (-72.6, -1.0, 80.2), (-68.4, -2.2, 77.5)),
+    ("r24-annex-cellar-from-upper-flight", (-71.5, .9, 81.2), (-71.0, -2.4, 78.0)),
+    ("r25-annex-cellar-from-landing", (-73.4, -.1, 81.1), (-70.0, -2.4, 77.6)),
     # Close-ups: where the triangle lay, a stair wall, the stair's top opening, both faces of the passage, the cellar's
     # ceiling, and the ceiling over the annex frame upstairs.
     ("c01-triangle-spot", (-72.9, -.1, 81.3), (-73.4, .1, 80.72)),
@@ -73,6 +77,9 @@ ROUTE_SHOTS = [
 ]
 # Cellar shots get a 2.2x brightened copy under _bright.
 CELLAR_SHOTS = ("r09", "r1", "r2", "c01", "c02", "c03", "c04", "c05", "c06")
+
+
+CELLAR_FLOOR = -2.4
 
 
 class Run:
@@ -199,7 +206,10 @@ def main():
     # The lower flight's opening under the annex's slab is framed in timber.
     frame = run.s1("find", "MapExpansions.Panel.timber-", "--kind", "renderer", "--active-only", "--rect", -75, 80, -72, 81.7, "-n", 10)
     looks = {o.get("name", "").replace("MapExpansions.Panel.", ""): o.get("material", "") for o in frame.get("objects", [])}
-    run.check("lower flight's opening framed in timber", len(looks) == 2 and all("cellar_timber" in m for m in looks.values()), looks or frame)
+    # Header and post on the landing's side, corner post and side beam on the annex cellar's side.
+    run.check("lower flight's opening framed in timber",
+              {"timber-lower-head", "timber-lower-post", "timber-lower-corner", "timber-lower-side"} <= set(looks) and all("cellar_timber" in m for m in looks.values()),
+              looks or frame)
 
     # Headroom through the passage: from the cellar's floor to the first collider overhead, at the frame's front, middle
     # and back.
@@ -223,10 +233,64 @@ def main():
     log = run.since(start) + run.since((run.g.log_path(), 0))
     lamps = re.search(r"Motel cellar lights built: (\d+) lamps, (\d+) as wall lamps", log)
     run.check("five wall lamps", lamps is not None and lamps.group(1) == lamps.group(2) == "5", lamps.group(0) if lamps else "no lamp line")
-    cables = set(re.findall(r"Motel cellar lamp (\w+): cable stretched", log))
-    run.check("each room lamp's cable reaches the ceiling", cables == {"annex", "room", "stair"}, cables)
-    bare = set(re.findall(r"Motel cellar lamp ([\w-]+): mounted without its cable", log))
-    run.check("passage lamps on both sides without cables", bare == {"passage-room", "passage-annex"}, bare)
+    # The cage sits on a short bracket at the wall: no cable or rod, and the whole lamp at most 30 cm tall.
+    mounted = set(re.findall(r"Motel cellar lamp ([\w-]+): cage on its bracket, no cable", log))
+    sizes = {i: float(h) for i, h in re.findall(r"Motel cellar lamp ([\w-]+) on the wall at [^\r\n]*?, \([\d.-]+, ([\d.]+), [\d.-]+\) m, bulb", log)}
+    tallest = max(sizes.values(), default=0)
+    run.check("each wall lamp sits on a bracket without a rod", mounted == {"annex", "room", "stair", "passage-room", "passage-annex"} and 0 < tallest <= .3,
+              "bracket %s, heights %s" % (sorted(mounted), {k: round(v, 2) for k, v in sorted(sizes.items())}))
+    # Nothing may hang in the air a player walks through: the passage's core and the shaft over the stair's treads
+    # (in half-metre steps along the upper flight, from 25 cm over the higher tread up to under the stair top's door head).
+    air = [("passage", (-69.3, -2.2, 80.45), (-68.7, -.45, 81.9))]
+    top_x, top_y, low_x, low_y = -69.893, .5, -73.01, -1.7
+    tread = lambda x: low_y + (x - low_x) * (top_y - low_y) / (top_x - low_x)
+    x = top_x
+    while x - .5 >= low_x:
+        air.append(("stair x %.1f" % x, (x - .5, tread(x) + .25, 80.85), (x, 2.2, 81.48)))
+        x -= .5
+    air.append(("landing", (-73.8, -1.45, 80.85), (-73.1, .3, 81.48)))
+    # The room under the annex, 0.3 m off its walls, from a hand over its floor to just under the slab; a strut of the
+    # copied unit hung there at the lawn's height.
+    air.append(("annex cellar", (-73.5, -1.9, 76.4), (-68.6, .40, 80.35)))
+    intruders = {}
+    for name, lo, hi in air:
+        out = run.console("baseddiag %s tris %.2f %.2f %.2f %.2f %.2f %.2f" % ((SITE,) + lo + hi), r"renderers draw inside|Exception", wait_ms=20000)
+        text = out if isinstance(out, str) else json.dumps(out)
+        for path, what in re.findall(r"baseddiag tris: FAIL ([^\[\r\n]+?) \[\w+\]: ([^\r\n\"]+)", text):
+            path = path.strip()
+            # Wall lamps sit on their wall (their size has its own check); the lower flight's timber side frames the
+            # opening under the annex's slab.
+            if path.startswith("Based_MotelCellarLights/") or (name == "annex cellar" and ".Panel.timber-" in path):
+                print("info allowed in the air: %s | %s: %s" % (path, name, what.strip()), flush=True)
+                continue
+            intruders.setdefault(path, []).append("%s: %s" % (name, what.strip()))
+    for path, where in intruders.items():
+        print("info in the air: %s | %s" % (path, "; ".join(where)), flush=True)
+    run.check("nothing hangs in the passage, over the stair or in the annex cellar", not intruders, sorted(intruders))
+
+    # The annex's door opens: it is bound in the cellar's states as well, and its leaf swings.
+    run.console("baseddiag door motel open", r"baseddiag: motel annex door|Exception|usage")
+    time.sleep(2.0)
+    out = run.console("baseddiag door motel state", r"baseddiag: motel annex door|Exception|usage")
+    text = out if isinstance(out, str) else json.dumps(out)
+    angle = re.findall(r"motel annex door open; leaf at [^;]+, angle (-?\d+)", text)
+    run.check("annex door bound in the cellar state", "Motel annex door bound" in run.since((run.g.log_path(), 0)), "no bound line")
+    run.check("annex door opens", bool(angle) and abs(int(angle[-1])) >= 45, text[-300:])
+    run.console("baseddiag door motel close", r"baseddiag: motel annex door|Exception|usage")
+
+    # Placing furniture in the cellar is checked by motel-cellar-build.py.
+    run.s1("cam", "release")
+
+    # The cellar's ambient fades in with the camera's height over the stair: none in the annex (standing or crouching),
+    # all of it at the cellar's eye height, no step bigger than a third on the way.
+    shares = []
+    for y in [2.2 - .2 * i for i in range(16)] + [-1.3]:
+        out = run.console("baseddiag %s cellarlight -72.0 %.2f 81.17" % (SITE, y), r"cellarlight|Exception")
+        m = re.findall(r"cellarlight \([^)]*\) share ([\d.]+)", out if isinstance(out, str) else json.dumps(out))
+        shares.append(float(m[-1]) if m else None)
+    ok = None not in shares and shares[0] == 0 and shares[1] == 0 and shares[-1] == 1 \
+        and all(b >= a for a, b in zip(shares, shares[1:])) and max(b - a for a, b in zip(shares, shares[1:])) <= .34
+    run.check("cellar light fades in over the stair without a jump", ok, shares)
     dug = re.findall(r"Motel cellar: (\d+) concrete faces dressed as dug earth, (\d+) of them as trodden floor", log)
     run.check("cellar concrete dressed as dug earth", bool(dug) and int(dug[-1][0]) >= 25 and int(dug[-1][1]) >= 3, dug[-1:] or "no dug-earth line")
     fillets = re.findall(r"Motel cellar liner: (\d+)/(\d+) corner fillets", log)
@@ -234,13 +298,18 @@ def main():
     ceiling_tiles = "no loaded material 'ceiling'" not in log
     run.check("back room ceiling material found", ceiling_tiles, "MapExpansions found no material 'ceiling'")
     run.check("back room ceiling tiles matte", "Motel back room: ceiling tiles made matte" in log, "no matte line")
-    owned = re.findall(r"Motel cellar: (\d+) renderers switched from the world's light probes to the cellar's ambient \((\d+) in the cellar\)", log)
-    run.check("cellar renderers take the cellar's ambient", bool(owned) and int(owned[0][0]) >= 20, owned[:2] or "no ambient line")
+    owned = re.findall(r"Motel cellar: (\d+) renderers switched from the world's light probes to the cellar's ambient \((\d+) in the cellar, ([a-z ]+)\)", log)
+    # The full switch is the largest line; a check run before this one in the same game leaves later small sweeps first.
+    full = max(owned, key=lambda o: int(o[0])) if owned else None
+    run.check("cellar renderers take the cellar's ambient", full is not None and int(full[0]) >= 20 and full[2] == "fixed underground light",
+              owned[:3] or "no ambient line")
     sharp = re.findall(r"Motel cellar: (\S+) textures filtered anisotropically \((\d+) maps, quality setting (\w+)\)", log)
     run.check("cellar textures filtered anisotropically", any(n.startswith("cellar_earth") for n, _, _ in sharp), sharp[:4] or "no filter line")
     print("info anisotropic quality setting: %s" % (sharp[0][2] if sharp else "unknown"), flush=True)
     if sharp and sharp[0][2] == "Disable":
         run.check("anisotropic filtering on while in the cellar", "anisotropic filtering on for the cellar's textures" in log, "no filtering line")
+    run.check("camera dithers in the cellar", "camera dithering on while the camera is inside" in log or "player camera dithers already" in log,
+              "no dithering line")
     skirting = re.search(r"Motel annex: false wall's skirting matched to the side wall's board \('([^']+)', top at ([\d.]+), (\d) board", log)
     run.check("false wall skirting matches the side wall's", skirting is not None and skirting.group(3) == "2", skirting.group(0) if skirting else "no skirting line")
     foot = re.search(r"Motel annex: near the west wall's foot: [^\r\n]*", log)
@@ -252,8 +321,8 @@ def main():
         # proud of the annex's face and spread over the room's face; the frame stands on the cellar floor, its rocks sunk a few cm into it.
         run.check("arch frame sits in the arch", -70.0 <= x0 <= -69.55 and -68.45 <= x1 <= -68.15 and 80.45 <= z0 <= 80.72 and 81.55 <= z1 <= 82.3
                   and abs(y0 + 2.4) < .08 and y1 <= .25, frame.group(0))
-    tv = re.findall(r"TV hiss playing \([^)]*volume ([\d.]+)\)", log)
-    run.check("TV hiss at the lower volume", bool(tv) and abs(float(tv[-1]) - .09) < .005, tv[-1:] or "no TV line")
+    tv = re.findall(r"TV hiss playing \([^)]*volume ([\d.]+), (\w+) from", log)
+    run.check("TV hiss quiet and fading with distance", bool(tv) and float(tv[-1][0]) <= .04 and tv[-1][1] == "logarithmic", tv[-1:] or "no TV line")
 
     # What hangs under the room's ceiling in front of the annex frame, where a white dot showed (listed, not judged).
     near = run.s1("find", "--kind", "both", "--active-only", "--rect", -70.6, 80.6, -67.9, 82.2, "-n", 200)

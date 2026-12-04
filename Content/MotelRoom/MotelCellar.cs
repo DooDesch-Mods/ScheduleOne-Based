@@ -25,7 +25,14 @@ internal static class MotelCellar
     internal const float SlabBottom = .42f, SlabTop = .50f;
     // The cellar's faces stand 1 cm inside the rooms' faces, so they never share a plane with the units' meshes.
     private const float InnerWest = MotelAnnex.West + .01f, InnerEast = -68.2f;
-    internal const float AnnexSouth = 75.95f, RoomSouth = 81.66f, RoomNorth = 86.4f;
+    // Both rooms are 5.5 x 4.5 m between the faces of their dug walls, eleven by nine half-metre tiles. The room under the
+    // motel room keeps its dug shell's width; its north wall stands 9 cm inside the shell as modelled (ShellModelNorth),
+    // the shell is pressed to that depth and Mr. Vance's corner moves with its wall (NorthShift).
+    internal const float RoomSouth = 81.66f, RoomNorth = 86.31f, ShellModelNorth = 86.4f;
+    internal const float NorthShift = RoomNorth - ShellModelNorth;
+    // The dig under the annex reaches its south wall's line; the room under the annex stands 20 cm inside it and 10 cm
+    // inside the east wall. Its south and east walls are that much thicker.
+    internal const float AnnexDug = 75.95f, AnnexSouth = 76.15f, AnnexEast = -68.30f;
     private const float WallThickness = .3f, HoleCell = .25f;
 
     // The false wall's wallpaper face, its back and the slot behind it.
@@ -60,6 +67,9 @@ internal static class MotelCellar
     // The copied unit's lining and carpet end at the false wall's face, not 5 cm before it, so no strip of the unit's brick
     // shows in the north-west corner and the carpet runs under the false wall's skirting.
     internal static Bounds SlotCutLining => BoundsOf(InnerWest - .03f, -3f, FalseFace + .005f, MotelAnnex.GapWest, SlotTop, SlotNorth);
+    // The room under the annex, from below its floor up to the slab's underside: the copied unit's meshes that reach down to
+    // the lawn's height hung there in the cellar's air.
+    internal static Bounds AnnexAirCut => BoundsOf(InnerWest, -3f, AnnexDug, InnerEast, SlabBottom - .005f, FalseFace);
     internal static Bounds ArchCut => BoundsOf(ArchWest, -3f, 80.65f, ArchEast, ArchTop, RoomSouth + .1f);
 
     // Where the lawn was over the cellar: in its footprint between 0.9 m under the lawn and the ceiling, which no tread of
@@ -87,7 +97,7 @@ internal static class MotelCellar
         state.Rules.Add(new ObjectRule
         {
             Id = "cellar-holes", Name = "", Side = WorldSide.Main, Effect = ObjectEffect.CutHoles,
-            Area = BoundsOf(InnerWest - WallThickness + HoleCell, -1f, AnnexSouth - WallThickness + HoleCell,
+            Area = BoundsOf(InnerWest - WallThickness + HoleCell, -1f, AnnexDug - WallThickness + HoleCell,
                 InnerEast + WallThickness - HoleCell, 1f, RoomNorth + WallThickness - HoleCell)
         });
         // The room's floor collider reaches south into the slot; blocks stand in for it around the slot.
@@ -106,19 +116,83 @@ internal static class MotelCellar
         Stairs(geometry);
         Footing(geometry);
         Slot(geometry);
+        state.PropertyExtensions.Add(Buildable(annex: false));
+        state.PropertyExtensions.Add(Buildable(annex: true));
+    }
+
+    public const string ExtensionId = "motel-cellar", AnnexExtensionId = "motel-cellar-annex";
+
+    // Each room of the finished cellar takes furniture on a grid of its own on the cellar's floor, turned like the room's
+    // grid 0: grid x runs south from the room's north edge, grid y east from its west edge, half a metre a tile, 9 rows of 11.
+    // The edges lie on the faces of the dug walls at the height of a bed: in the room under the motel room on the shell
+    // (11 cm inside the west line, 7 cm inside the east line, 5 cm inside the north wall, 10 cm in front of the partition),
+    // in the room under the annex 4 cm in front of the concrete, where the liners' relief stands, and 1 cm off the footing's
+    // flat face in the north. Tiles are left out only where something stands: Mr. Vance, his buckets, mattress, TV and
+    // shelf, the spoons on the floor, the lower flight and the hired hand's place.
+    internal const int GridRows = 9, GridColumns = 11;
+    internal const float RoomGridWest = -73.77f, RoomGridNorth = 86.26f, AnnexGridWest = -73.84f, AnnexGridNorth = FalseFace - .01f;
+
+    // Footprints (world x0, z0, x1, z1) of what stands on the floor; a tile they cover by more than 5 cm both ways is left out.
+    private static readonly (string what, float x0, float z0, float x1, float z1)[] RoomStands =
+    {
+        ("mattress", -73.85f, 83.90f, -72.95f, 85.75f),
+        ("buckets", -73.78f, 85.97f + NorthShift, -73.07f, 86.33f + NorthShift),
+        ("Mr. Vance", -72.80f, 85.45f + NorthShift, -72.30f, 86.30f + NorthShift),
+        ("TV", -71.50f, 85.94f + NorthShift, -71.00f, 86.39f + NorthShift),
+        ("jar shelf", -70.70f, 86.10f + NorthShift, -69.30f, RoomNorth),
+        ("spoons and foil", -72.98f, 83.42f, -72.42f, 83.78f),
+    };
+    private static readonly (string what, float x0, float z0, float x1, float z1)[] AnnexStands =
+    {
+        ("lower flight", InnerWest, 79.92f, LandingEast, FalseFace),
+        ("hired hand", -70.85f, 76.35f, -70.35f, 76.85f),
+    };
+
+    internal static bool GridTile(bool annex, int x, int y)
+    {
+        if (x < 0 || x >= GridRows || y < 0 || y >= GridColumns) return false;
+        float west = (annex ? AnnexGridWest : RoomGridWest) + y * GridTileSize, north = (annex ? AnnexGridNorth : RoomGridNorth) - x * GridTileSize;
+        foreach (var s in annex ? AnnexStands : RoomStands)
+        {
+            float overX = Mathf.Min(west + GridTileSize, s.x1) - Mathf.Max(west, s.x0);
+            float overZ = Mathf.Min(north, s.z1) - Mathf.Max(north - GridTileSize, s.z0);
+            if (overX > .05f && overZ > .05f) return false;
+        }
+        return true;
+    }
+
+    private const float GridTileSize = .5f;
+
+    private static PropertyExtensionDefinition Buildable(bool annex)
+    {
+        float west = annex ? AnnexGridWest : RoomGridWest, north = annex ? AnnexGridNorth : RoomGridNorth;
+        var extension = new PropertyExtensionDefinition
+        {
+            Id = annex ? AnnexExtensionId : ExtensionId, PropertyCode = "motelroom", GridIndex = 0,
+            // 2 cm over the concrete: the dug floor's surface stands 1.5 to 2.6 cm higher, and furniture stands on it.
+            GridOrigin = new Vector3(west + GridTileSize / 2f, CellarFloor + .02f, north - GridTileSize / 2f)
+        };
+        for (int x = 0; x < GridRows; x++)
+            for (int y = 0; y < GridColumns; y++)
+                if (GridTile(annex, x, y)) extension.Tiles.Add(new GridCoordinate(x, y));
+        extension.Bounds.Add(annex
+            ? BoundsOf(InnerWest, CellarFloor - .3f, AnnexSouth, InnerEast, SlabBottom, FalseFace)
+            : BoundsOf(InnerWest, CellarFloor - .3f, RoomSouth, InnerEast, SlabBottom, RoomNorth));
+        return extension;
     }
 
     private static void Shell(CopyDefinition geometry)
     {
         float outWest = InnerWest - WallThickness, outEast = InnerEast + WallThickness;
-        float outSouth = AnnexSouth - WallThickness, outNorth = RoomNorth + WallThickness;
+        float outSouth = AnnexDug - WallThickness, outNorth = RoomNorth + WallThickness;
         Solid(geometry, "cellar-floor", Concrete, outWest, CellarFloor - .2f, outSouth, outEast, CellarFloor, outNorth);
         Solid(geometry, "cellar-wall-west", Concrete, outWest, CellarFloor, outSouth, InnerWest, SlabBottom, outNorth);
         Solid(geometry, "cellar-wall-east", Concrete, InnerEast, CellarFloor, outSouth, outEast, SlabBottom, outNorth);
         Solid(geometry, "cellar-wall-south", Concrete, InnerWest, CellarFloor, outSouth, InnerEast, SlabBottom, AnnexSouth);
+        Solid(geometry, "cellar-wall-east-annex", Concrete, AnnexEast, CellarFloor, AnnexSouth, InnerEast, SlabBottom, FalseFace);
         Solid(geometry, "cellar-wall-north", Concrete, InnerWest, CellarFloor, RoomNorth, InnerEast, SlabBottom, outNorth);
         // The annex's slab runs on over the lower flight's head, up to the slot's south face.
-        Face(geometry, "cellar-ceiling-annex", Concrete, InnerWest - .005f, SlabBottom, AnnexSouth, InnerEast + .005f, SlabTop, SlotSouth - .01f);
+        Face(geometry, "cellar-ceiling-annex", Concrete, InnerWest - .005f, SlabBottom, AnnexDug,InnerEast + .005f, SlabTop, SlotSouth - .01f);
         Face(geometry, "cellar-ceiling-room", Concrete, InnerWest - .005f, SlabBottom, RoomSouth, InnerEast + .005f, SlabTop, RoomNorth);
     }
 
@@ -131,6 +205,10 @@ internal static class MotelCellar
             float east = MotelAnnex.GapWest - (k - 1) * Tread, west = east - Tread;
             Solid(geometry, "stair-upper-" + k, Concrete, west, CellarFloor, SlotSouth, east, MotelAnnex.Floor - k * upper, SlotNorth);
         }
+        // The top riser, from the top tread up to the threshold, is the arch's head block; it wore the walls' earth and read
+        // as a strip of gravel between the stair and the sill. A face 5 mm in front of it carries the treads' floor.
+        Face(geometry, "stair-riser-top", Concrete, MotelAnnex.GapWest - .005f, MotelAnnex.Floor - upper, SlotSouth, MotelAnnex.GapWest,
+            MotelAnnex.Floor - .005f, SlotNorth);
         Solid(geometry, "stair-landing", Concrete, InnerWest, CellarFloor, FalseFace, LandingEast, LandingY, SlotNorth);
         float lower = (LandingY - CellarFloor) / LowerRisers;
         for (int j = 1; j < LowerRisers; j++)
@@ -145,8 +223,15 @@ internal static class MotelCellar
         // navigation keeps clear of the wall anyway.
         // Header and post run up into the slab, so no slit stays open over their back edges.
         const float headBottom = SlabBottom - .08f;
-        Face(geometry, "timber-lower-head", Concrete, InnerWest, headBottom, FalseFace - .1f, LandingEast, SlabTop - .02f, SlotSouth + .02f);
+        // The header's end sits 2 cm in the west wall, so no end face shows in the corner.
+        Face(geometry, "timber-lower-head", Concrete, InnerWest - .02f, headBottom, FalseFace - .1f, LandingEast, SlabTop - .02f, SlotSouth + .02f);
         Face(geometry, "timber-lower-post", Concrete, LandingEast, LandingY, SlotSouth, LandingEast + .14f, SlabTop - .02f, SlotSouth + .06f);
+        // Seen from the room under the annex, the lower flight's open east side was a bare slot in the corner with a hard
+        // edge where the north wall ends. A post on that edge and a beam under the slab along the flight frame it like the
+        // passage's timbers. The post stands on the cellar's floor beside the top tread, outside the flight.
+        float foot = FalseFace - (LowerRisers - 1) * Tread;
+        Solid(geometry, "timber-lower-corner", Concrete, LandingEast, CellarFloor, FalseFace - .14f, LandingEast + .14f, SlabTop - .02f, FalseFace);
+        Face(geometry, "timber-lower-side", Concrete, LandingEast, headBottom, foot, LandingEast + .14f, SlabTop - .02f, FalseFace - .14f);
     }
 
     // The footing under the double wall, between the two rooms: beside the upper flight, and with the arch under the
@@ -203,11 +288,14 @@ internal static class MotelCellar
         Face(geometry, "gap-jamb-west-north", Trim, gapWest, floor, SlotNorth - lap, casing, head, MotelAnnex.RoomWall);
         Face(geometry, "gap-jamb-west-casing-head", Trim, gapWest, DoorTop, FalseFace, casing, head, MotelAnnex.RoomWall);
         Face(geometry, "gap-jamb-west-head", Wallpaper, gapWest, head, FalseFace, face, MotelAnnex.GapTop, MotelAnnex.RoomWall);
+        // Seen from the stair, the wallpaper over the casing's head showed as a flat olive strip; the slot's side of it is
+        // dug earth like the rest of the shaft.
+        Face(geometry, "slot-head-lining", Concrete, gapWest - .01f, head - .02f, SlotSouth, gapWest, SlotTop, SlotNorth);
         Face(geometry, "gap-trim-annex-west", Trim, gapWest - .06f, MotelAnnex.Floor, FalseFace - .02f, gapWest, MotelAnnex.GapTop, FalseFace);
     }
 
     internal const float InnerWestFace = InnerWest;
-    internal const float OuterSouth = AnnexSouth - WallThickness, OuterWest = InnerWest - WallThickness, OuterEast = InnerEast + WallThickness;
+    internal const float OuterSouth = AnnexDug - WallThickness, OuterWest = InnerWest - WallThickness, OuterEast = InnerEast + WallThickness;
     // The carve's north edge: Unity widens an obstacle by the agent's radius (0.3 m), which brings it to the false wall's
     // face and leaves the stair in the slot behind it alone.
     private const float CarveNorth = SlotSouth - .33f;

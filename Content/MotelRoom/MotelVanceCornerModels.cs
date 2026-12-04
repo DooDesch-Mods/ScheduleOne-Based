@@ -11,7 +11,7 @@ internal static partial class MotelVanceCorner
 {
     private const string Group = "corner";
     // The dug walls (MotelCellarLiner) stand up to 7.5 cm in front of the cellar's west and north faces.
-    private const float WestWallFront = -73.80f, NorthWallFront = 86.32f;
+    private const float WestWallFront = -73.80f, NorthWallFront = 86.32f + MotelCellar.NorthShift;
     private static int _models;
     private static bool _photoLogged;
 
@@ -63,8 +63,8 @@ internal static partial class MotelVanceCorner
 
     private static bool ModelBuckets(Transform root)
     {
-        var open = Model("bucket_open", root, new Vector3(-73.6f, Floor, 86.15f), Quaternion.Euler(0f, 20f, 0f));
-        var lid = Model("bucket_lid", root, new Vector3(-73.25f, Floor, 86.15f), Quaternion.Euler(0f, -35f, 0f));
+        var open = Model("bucket_open", root, new Vector3(-73.6f, Floor, 86.15f + MotelCellar.NorthShift), Quaternion.Euler(0f, 20f, 0f));
+        var lid = Model("bucket_lid", root, new Vector3(-73.25f, Floor, 86.15f + MotelCellar.NorthShift), Quaternion.Euler(0f, -35f, 0f));
         if (open == null || lid == null)
         {
             if (open != null) Object.Destroy(open);
@@ -77,7 +77,7 @@ internal static partial class MotelVanceCorner
         for (int i = 0; i < xs.Length; i++)
             for (int f = 0; f < flyCount[i]; f++)
             {
-                var centre = new Vector3(xs[i], Floor + .47f + Rf(-.03f, .05f), 86.15f);
+                var centre = new Vector3(xs[i], Floor + .47f + Rf(-.03f, .05f), 86.15f + MotelCellar.NorthShift);
                 var fly = Model("fly", root, centre, Quaternion.Euler(0f, Rf(0f, 360f), 0f), shadow: false);
                 if (fly == null)
                 {
@@ -91,8 +91,8 @@ internal static partial class MotelVanceCorner
 
     private static bool ModelShelf(Transform root)
     {
-        if (Model("shelf", root, new Vector3(-70f, Floor, 86.25f), Quaternion.identity) == null) return false;
-        BoxCollider(root, "ShelfCollider", new Vector3(-70f, -1.675f, 86.25f), new Vector3(1.4f, 1.45f, .3f));
+        if (Model("shelf", root, new Vector3(-70f, Floor, 86.25f + MotelCellar.NorthShift), Quaternion.identity) == null) return false;
+        BoxCollider(root, "ShelfCollider", new Vector3(-70f, -1.675f, 86.25f + MotelCellar.NorthShift), new Vector3(1.4f, 1.45f, .3f));
 
         float[] tops = { -1.985f, -1.535f, -1.085f };
         int year = 1995;
@@ -100,7 +100,7 @@ internal static partial class MotelVanceCorner
         for (int b = 0; b < tops.Length; b++)
             for (int j = 0; j < 10; j++, year++)
             {
-                var at = new Vector3(-70.6f + j * .133f + Rf(-.004f, .004f), tops[b], 86.17f + Rf(-.012f, .012f));
+                var at = new Vector3(-70.6f + j * .133f + Rf(-.004f, .004f), tops[b], 86.17f + MotelCellar.NorthShift + Rf(-.012f, .012f));
                 var jar = Model("jar", root, at, Quaternion.Euler(0f, Rf(-8f, 8f), 0f), shadow: false);
                 if (jar == null) return true;
                 ModelPart(jar, "jar", "jar_lid");
@@ -183,8 +183,8 @@ internal static partial class MotelVanceCorner
         // every way, none in line with the next.
         (float X, float Z, float Yaw, float Size)[] rats =
         {
-            (-71.86f, 85.62f, 35f, .62f), (-71.72f, 85.71f, 160f, .7f), (-71.41f, 85.48f, 250f, .84f), (-71.18f, 85.69f, 95f, .66f),
-            (-70.97f, 85.36f, 300f, .92f), (-70.71f, 85.58f, 20f, .76f), (-71.55f, 85.25f, 205f, .58f)
+            (-71.86f, 85.62f + MotelCellar.NorthShift, 35f, .62f), (-71.72f, 85.71f + MotelCellar.NorthShift, 160f, .7f), (-71.41f, 85.48f + MotelCellar.NorthShift, 250f, .84f), (-71.18f, 85.69f + MotelCellar.NorthShift, 95f, .66f),
+            (-70.97f, 85.36f + MotelCellar.NorthShift, 300f, .92f), (-70.71f, 85.58f + MotelCellar.NorthShift, 20f, .76f), (-71.55f, 85.25f + MotelCellar.NorthShift, 205f, .58f)
         };
         for (int i = 0; i < rats.Length; i++)
         {

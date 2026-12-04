@@ -18,8 +18,9 @@ internal static class MotelCellarLiner
     private const float Gap = .015f;
     private const float Floor = MotelCellar.CellarFloor, Ceiling = .42f;
     private const float West = MotelAnnex.West + .01f, East = -68.2f;
-    private const float AnnexSouth = 75.95f, AnnexNorth = MotelCellar.FalseFace, RoomSouth = 81.66f, RoomNorth = 86.4f;
-    // The lower flight lies against the annex room's west wall north of this.
+    private const float AnnexSouth = MotelCellar.AnnexSouth, AnnexNorth = MotelCellar.FalseFace, AnnexEast = MotelCellar.AnnexEast;
+    private const float RoomSouth = MotelCellar.RoomSouth, RoomNorth = MotelCellar.RoomNorth;
+    // Where the west wall's model ends (the lower flight lies against the annex room's west wall north of this).
     private const float StairSouth = 79.9f;
 
     // Start and End: how far the panel reaches past its face's ends into the neighbouring walls, so two panels meeting in a
@@ -39,11 +40,14 @@ internal static class MotelCellarLiner
         // The partition's face west of the arch; the arch itself stays concrete.
         new("wall_g", new Vector3(West, Floor, RoomSouth), Vector3.right, Vector3.up, Vector3.forward),
         // Room under the annex.
-        // South, east and west walls; the west wall ends where the lower flight comes down, the north wall is the footing.
-        new("wall_b", new Vector3(East, Floor, AnnexSouth), Vector3.left, Vector3.up, Vector3.forward, Overlap, Overlap, true),
-        new("wall_e", new Vector3(East, Floor, AnnexNorth), Vector3.back, Vector3.up, Vector3.left, Overlap, Overlap, true),
-        new("wall_f", new Vector3(West, Floor, AnnexSouth), Vector3.forward, Vector3.up, Vector3.right, Overlap, 0f, true),
-        new("floor_b", new Vector3(West, Floor, AnnexSouth), Vector3.right, Vector3.forward, Vector3.up),
+        // South, east and west walls; the north wall is the footing.
+        new("wall_b", new Vector3(AnnexEast, Floor, AnnexSouth), Vector3.left, Vector3.up, Vector3.forward, Overlap, Overlap, true),
+        new("wall_e", new Vector3(AnnexEast, Floor, AnnexNorth), Vector3.back, Vector3.up, Vector3.left, Overlap, Overlap, true),
+        // The west wall and the floor keep their length from the dig's south line; their first 17 cm lie in the south wall.
+        // The west wall's model ends where the lower flight comes down; it is stretched on to the footing, so the bare
+        // concrete above the flight and behind the timber frame is dug wall too. The flight stands in front of the rest.
+        new("wall_f", new Vector3(West, Floor, MotelCellar.AnnexDug), Vector3.forward, Vector3.up, Vector3.right, Overlap, AnnexNorth + .02f - StairSouth, true),
+        new("floor_b", new Vector3(West, Floor, MotelCellar.AnnexDug), Vector3.right, Vector3.forward, Vector3.up),
     };
 
     private const string Shell = "room_a";
@@ -132,15 +136,19 @@ internal static class MotelCellarLiner
             Mod.Log("Motel cellar: " + name + " textures filtered anisotropically (" + count + " maps, quality setting " + QualitySettings.anisotropicFiltering + ").");
     }
 
+    private static Transform? _arch;
+
+    /// <summary>True for the passage's timber frame (one mesh with its earth reveals) and the faces dressed as timber.</summary>
+    internal static bool IsTimber(Renderer r) =>
+        (_timber != null && r.sharedMaterial == _timber) || (_arch != null && r.transform.IsChildOf(_arch));
+
     /// <summary>The dressed faces and the liner's own renderers take the cellar's ambient, not the world's light probes. Returns how many changed.</summary>
     internal static int OwnAmbient()
     {
         int changed = 0;
         void Own(Renderer? r)
         {
-            if (r == null || r.lightProbeUsage == UnityEngine.Rendering.LightProbeUsage.Off) return;
-            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            changed++;
+            if (r != null && MotelCellarLights.Own(r)) changed++;
         }
         foreach (var (face, _) in Dug) Own(face);
         if (_root == null) return changed;
@@ -191,6 +199,13 @@ internal static class MotelCellarLiner
             if (floor) floors++;
             var look = id.StartsWith("timber-", StringComparison.Ordinal) && _timber != null ? _timber : floor ? _floor : _earth;
             r.sharedMaterial = look;
+            if (look == _timber)
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // A face the cellar's sweep already gave the walls' ambient as concrete takes the timber's instead.
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+                MotelCellarLights.Own(r);
+            }
             Dug.Add((r, look));
         }
         if (Dug.Count == 0) Mod.Warn("Motel cellar: no concrete faces found to dress as dug earth; next search in 5 s.");
@@ -226,7 +241,9 @@ internal static class MotelCellarLiner
             filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
             colliders++;
         }
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        // Timber casts no lamp shadow: seen from below, its shadow on the recessed earth behind it read as a black hole.
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        _arch = go.transform;
         _placed++;
         Mod.Log("Motel cellar liner: arch frame at " + foot.ToString("F2") + ", bounds " + bounds.min.ToString("F2") + " to " + bounds.max.ToString("F2")
             + ", " + colliders + " collider(s).");
@@ -342,6 +359,14 @@ internal static class MotelCellarLiner
         }
         go.transform.rotation = Quaternion.Euler(0f, bestYaw, 0f) * go.transform.rotation;
         go.transform.position = RoomOrigin;
+        // The room's north wall stands inside the shell as modelled: a holder at the partition presses it to the room's
+        // depth, partition, walls and roots alike.
+        float depth = (RoomNorth - RoomSouth) / (MotelCellar.ShellModelNorth - RoomSouth);
+        var holder = new GameObject(Shell + "-fit");
+        holder.transform.SetParent(root, false);
+        holder.transform.SetPositionAndRotation(RoomOrigin, Quaternion.identity);
+        go.transform.SetParent(holder.transform, true);
+        holder.transform.localScale = new Vector3(1f, 1f, depth);
         Quiet(go);
         int colliders = 0;
         foreach (var filter in go.GetComponentsInChildren<MeshFilter>(true))
@@ -354,7 +379,7 @@ internal static class MotelCellarLiner
         if (roots != null) Quiet(roots);
         else Mod.Warn("Motel cellar liner: the room shell has no hanging roots.");
         _placed++;
-        Mod.Log("Motel cellar liner: room shell turned " + bestYaw + "°, marker off by " + best.ToString("0.000") + " m, " + colliders + " collider(s), roots " + (roots != null) + ".");
+        Mod.Log("Motel cellar liner: room shell turned " + bestYaw + "°, marker off by " + best.ToString("0.000") + " m, depth x" + depth.ToString("0.0000") + ", " + colliders + " collider(s), roots " + (roots != null) + ".");
         return go.transform;
     }
 
@@ -383,6 +408,7 @@ internal static class MotelCellarLiner
         _tally = "n/a";
         Dug.Clear();
         _earth = _floor = _timber = null;
+        _arch = null;
         _nextDugScan = 0f;
         _dugWarned = false;
     }
@@ -405,10 +431,37 @@ internal static class MotelCellarLiner
             return;
         }
         Quiet(tally);
-        // The scratched patch is modelled on the wall's surface; 4 mm out into the room (the north wall faces south) it no
-        // longer shares a plane with the dug shell and does not flicker.
-        tally.transform.position += Vector3.back * .004f;
+        // The scratched patch is modelled 3 mm in front of the dug shell, following its relief, so it sits as exported.
         _tally = "ok";
+        LogTallyFacing(tally);
+    }
+
+    // Unity culls back faces: a patch whose faces point into the wall is invisible although it sits in front of it.
+    private static void LogTallyFacing(GameObject tally)
+    {
+        var filter = tally.GetComponentInChildren<MeshFilter>();
+        var mesh = filter != null ? filter.sharedMesh : null;
+        if (mesh == null || !mesh.isReadable)
+        {
+            Mod.Warn("Motel cellar liner: tally facing not checked, its mesh is " + (mesh == null ? "missing" : "not readable") + ".");
+            return;
+        }
+        var v = mesh.vertices;
+        var t = mesh.triangles;
+        var toWorld = filter!.transform.localToWorldMatrix;
+        var sum = Vector3.zero;
+        for (int i = 0; i + 2 < t.Length; i += 3)
+        {
+            var a = toWorld.MultiplyPoint3x4(v[t[i]]);
+            sum += Vector3.Cross(toWorld.MultiplyPoint3x4(v[t[i + 1]]) - a, toWorld.MultiplyPoint3x4(v[t[i + 2]]) - a);
+        }
+        var facing = sum.normalized;
+        var room = (RoomOrigin + RoomFar) * .5f - toWorld.MultiplyPoint3x4(mesh.bounds.center);
+        room.y = 0f;
+        float dot = Vector3.Dot(facing, room.normalized);
+        string line = "Motel cellar liner: tally faces " + facing.ToString("0.00") + ", " + (dot > 0f ? "towards the room" : "into the wall") + " (" + dot.ToString("0.00") + ").";
+        if (dot > 0f) Mod.Log(line);
+        else Mod.Warn(line);
     }
 
     private static Transform? Place(Transform root, Panel panel)
@@ -502,8 +555,8 @@ internal static class MotelCellarLiner
     private static readonly (string Name, Vector3 At, Vector3 Into)[] Corners =
     {
         ("south-west", new Vector3(West, Floor - Under, AnnexSouth), new Vector3(1f, 0f, 1f)),
-        ("south-east", new Vector3(East, Floor - Under, AnnexSouth), new Vector3(-1f, 0f, 1f)),
-        ("north-east", new Vector3(East, Floor - Under, AnnexNorth), new Vector3(-1f, 0f, -1f)),
+        ("south-east", new Vector3(AnnexEast, Floor - Under, AnnexSouth), new Vector3(-1f, 0f, 1f)),
+        ("north-east", new Vector3(AnnexEast, Floor - Under, AnnexNorth), new Vector3(-1f, 0f, -1f)),
     };
 
     private static void PlaceCorners(Transform root)

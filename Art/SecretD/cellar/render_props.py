@@ -22,7 +22,7 @@ ONLY = argv[1] if len(argv) > 1 else None
 WARM = (1.0, 0.70, 0.38)
 COOL = (0.55, 0.68, 1.0)
 CELLAR_NAMES = ("room_a", "room_a_roots", "room_a_marker_ne", "wall_tally", "wall_b", "wall_e", "wall_f", "floor_b",
-                "arch_frame", "cellar_corner", "wall_lamp", "wall_lamp_bulb", "wall_lamp_cable")
+                "arch_frame", "cellar_corner", "wall_lamp", "wall_lamp_bulb")
 ROOM_DX, ROOM_DY = 4.88, 0.96      # arch frame -> room_a frame offset
 
 
@@ -276,15 +276,15 @@ def main():
         conc = mats["cellar_concrete_dirty"]
         wall = make_quad("ctx_wall", -0.7, 0.7, -0.6, 1.5, 0.0, conc, lambda x, z: (x, z))
         # make_quad faces -Y? vertices run +x then +z at constant y: normal = x cross z = -y, faces the room
-        vis("wall_lamp", "wall_lamp_bulb", "wall_lamp_cable")
+        vis("wall_lamp", "wall_lamp_bulb")
         return [wall]
 
-    shots.append(dict(name="wall_lamp_front", cam=(0.0, -1.0, -0.02), target=(0.0, 0.0, -0.03), lens=70, key=(-0.35, -0.5, 0.35),
+    shots.append(dict(name="wall_lamp_front", cam=(0.0, -1.1, 0.10), target=(0.0, 0.0, 0.11), lens=60, key=(-0.35, -0.5, 0.35),
                       power=9, setup=lamp_ctx, fill=(0.4, -0.6, -0.2), fill_power=2.5))
-    shots.append(dict(name="wall_lamp_34", cam=(0.62, -0.62, 0.18), target=(0.0, -0.05, -0.07), lens=70, key=(-0.4, -0.45, 0.4),
+    shots.append(dict(name="wall_lamp_34", cam=(0.66, -0.70, 0.30), target=(0.0, -0.07, 0.10), lens=60, key=(-0.4, -0.45, 0.4),
                       power=9, setup=lamp_ctx, fill=(0.5, -0.4, -0.3), fill_power=2.5))
-    # side view along the wall: plate, bracket, cage and the cable's foot on the wall plane
-    shots.append(dict(name="wall_lamp_side", cam=(0.75, -0.16, 0.02), target=(0.0, -0.05, 0.02), lens=40, key=(0.3, -0.5, 0.4),
+    # side view along the wall: plate, base and cage straight out of it, the cable stub up to its junction box
+    shots.append(dict(name="wall_lamp_side", cam=(0.85, -0.16, 0.10), target=(0.0, -0.08, 0.11), lens=45, key=(0.3, -0.5, 0.4),
                       power=9, setup=lamp_ctx, fill=(0.5, -0.2, -0.3), fill_power=2.5))
 
     # ---- concrete next to earth, 2 x 2 m each
@@ -295,6 +295,65 @@ def main():
 
     shots.append(dict(name="concrete_vs_earth", cam=(0.0, -4.8, 1.0), target=(0.0, 0.0, 1.0), lens=35, key=(0.0, -2.2, 1.7),
                       power=420, setup=swatch_ctx, fill=(0.0, -3.5, 0.5), fill_power=40))
+
+    # ---- cellar_floor: 3 x 3 m of floor at its 1.5 m repeat, seen from standing height
+    def floor_swatch_ctx():
+        return [floor_quad("ctx_floor_swatch", -1.5, 1.5, -1.5, 1.5, mats["cellar_floor"], z=0.0)]
+
+    shots.append(dict(name="cellar_floor_swatch", cam=(0.0, -1.9, 1.6), target=(0.0, 0.2, 0.0), lens=28, key=(-0.6, -0.4, 1.9),
+                      power=160, setup=floor_swatch_ctx, fill=(0.8, -1.2, 0.8), fill_power=20))
+
+    # ---- wall_tally on room_a's north wall (room_a frame): from Vance's corner, and grazing along the wall
+    def tally_ctx():
+        vis("room_a", "room_a_roots", "wall_tally")
+        return []
+
+    shots.append(dict(name="tally_from_vance", cam=(0.62, 4.02, 1.62), target=(1.55, 4.72, 1.15), lens=22, key=(0.75, 3.85, 1.95),
+                      power=45, setup=tally_ctx, fill=(1.9, 3.7, 0.9), fill_power=6))
+    shots.append(dict(name="tally_grazing", cam=(3.15, 4.43, 1.30), target=(1.30, 4.74, 1.20), lens=32, key=(2.9, 4.05, 1.9),
+                      power=45, setup=tally_ctx, fill=(2.2, 3.9, 0.6), fill_power=5))
+
+    # ---- floor_b laid flat (relief up): the whole panel, and a low view across one puddle
+    def floor_puddle_ctx():
+        vis("floor_b")
+        objs["floor_b"].rotation_euler = (math.radians(-90), 0, 0)
+        return []
+
+    def puddle_centres():
+        me = objs["floor_b"].data
+        parent = list(range(len(me.vertices)))
+
+        def find(a):
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+        for poly in me.polygons:
+            r0 = find(poly.vertices[0])
+            for v in poly.vertices[1:]:
+                parent[find(v)] = r0
+        groups = {}
+        for i in range(len(me.vertices)):
+            groups.setdefault(find(i), []).append(i)
+        parts = sorted(groups.values(), key=len)[:-1]
+        # floor_b local (x, -R, z) -> laid flat (x, z, R)
+        return [Vector((sum(me.vertices[i].co.x for i in g) / len(g), sum(me.vertices[i].co.z for i in g) / len(g),
+                        -sum(me.vertices[i].co.y for i in g) / len(g))) for g in parts]
+
+    def puddle_graze_setup():
+        floor_puddle_ctx()
+        c = puddle_centres()[0]
+        cam.location = (c.x - 1.1, c.y - 0.9, 0.55)
+        look_at(cam, c)
+        key.location = (c.x - 0.5, c.y - 0.2, 1.4)
+        fill.location = (c.x + 0.8, c.y - 0.6, 0.5)
+        log("puddle centres: %s" % ", ".join("(%.2f, %.2f, %.4f)" % tuple(v) for v in puddle_centres()))
+        return []
+
+    shots.append(dict(name="floor_puddles", cam=(2.84, -1.3, 2.6), target=(2.84, 2.1, 0.0), lens=22, key=(2.2, 1.4, 2.4),
+                      power=320, setup=floor_puddle_ctx, fill=(4.5, 0.2, 1.2), fill_power=30))
+    shots.append(dict(name="floor_puddle_graze", cam=None, target=None, lens=30, key=None, power=60, setup=puddle_graze_setup,
+                      fill=None, fill_power=8))
 
     for shot in shots:
         if ONLY and shot["name"] not in ONLY.split(","):
@@ -324,6 +383,10 @@ def main():
                 pc = tl + (tr - tl) * fx + (bl - tl) * fy
                 d = (mw.to_3x3() @ pc).normalized()
                 hit, loc, nrm, fi, ob, _ = scene.ray_cast(dg, mw.translation, d)
+                if not hit:
+                    o_ = mw.translation
+                    cross = ["z %.3f at (%.3f, %.3f)" % (zz, *(o_ + d * ((zz - o_.z) / d.z)).xy) for zz in (0.02, 0.0, -0.03)] if abs(d.z) > 1e-6 else []
+                    log("DIAG %s pixel (%s) misses everything; the ray crosses %s" % (shot["name"], pix, "; ".join(cross)))
                 log("DIAG %s pixel (%s) -> %s face %s at (%.3f, %.3f, %.3f) normal (%.2f, %.2f, %.2f)" % (
                     shot["name"], pix, ob.name if hit else None, fi, *(loc if hit else (0, 0, 0)), *(nrm if hit else (0, 0, 0))))
             for o in ctx:

@@ -34,14 +34,15 @@ internal static class MotelVanceWares
         _registered = true;
         foreach (var ware in Wares)
         {
-            try { Outcome[ware.Id] = Build(ware.Id, ware.Source, ware.Name, ware.Description, ware.Look); }
+            // Name and description are set once per item; the language is fixed for the whole game session.
+            try { Outcome[ware.Id] = Build(ware.Id, ware.Source, Based.UI.Text.T(ware.Name), Based.UI.Text.T(ware.Description), ware.Look); }
             catch (Exception error)
             {
                 Outcome[ware.Id] = "failed";
                 Mod.Error("Mr. Vance's ware " + ware.Id + " (clone of " + ware.Source + ") could not be registered: " + error);
             }
         }
-        Mod.Log("Mr. Vance's wares registered: " + string.Join(", ", Wares.Select(w => w.Id + " " + Outcome[w.Id])) + ".");
+        Mod.Log("Mr. Vance's wares registered: " + string.Join(", ", Wares.Select(w => w.Id + " '" + Based.UI.Text.T(w.Name) + "' " + Outcome[w.Id])) + ".");
     }
 
     private static string Build(string id, string source, string name, string description, CursedLook look)

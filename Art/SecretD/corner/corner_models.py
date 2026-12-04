@@ -91,19 +91,13 @@ def model_mattress():
         for k in range(m):
             k2 = (k + 1) % m
             add_face(bm, [r0[k], r1[k], r1[k2], r0[k2]], None, 0, True)
-    # springs poking out of the torn corner
-    for (sx, sy, lean, turns, hgt) in [(tx - 0.03, ty + 0.02, (0.012, -0.010), 3.0, 0.062),
-                                        (tx + 0.035, ty - 0.02, (-0.014, 0.008), 2.5, 0.052)]:
-        z0 = ztop(sx, sy) - 0.035
-        steps = int(turns * 6)
-        pts = []
-        for s in range(steps + 1):
-            t = s / steps
-            ang = t * turns * 2 * math.pi
-            R = 0.016 * (1 - 0.15 * t)
-            pts.append((sx + lean[0] * t + R * math.cos(ang), sy + lean[1] * t + R * math.sin(ang), z0 + hgt * t + 0.026 * t + 0.02))
-        tube(bm, pts, 0.0024, 3, mat=1, caps=(False, True), smooth=True)
-
+    # one broken spring wire end in the torn foam: a short stub that bends over flat, never a coil (from above a
+    # coil reads as handwriting)
+    sx, sy = tx + 0.01, ty - 0.005
+    zf = ztop(sx, sy)
+    pts = [(sx, sy, zf - 0.03), (sx + 0.004, sy + 0.002, zf + 0.004), (sx + 0.010, sy + 0.006, zf + 0.012),
+           (sx + 0.024, sy + 0.010, zf + 0.014), (sx + 0.034, sy + 0.009, zf + 0.009)]
+    tube(bm, pts, 0.0022, 4, mat=1, caps=(False, True), smooth=True)
     def uvf(f, co):
         n = f.normal
         if n.z > 0.5:

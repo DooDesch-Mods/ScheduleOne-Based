@@ -120,6 +120,18 @@ def tex_mattress():
     foam = mix(col(150, 118, 50), col(222, 190, 100), fbm(n, 5, 4, 64))
     pits = smoothstep(0.55, 0.7, noise(n, 3, 3, 65))
     foam = mix(foam, col(70, 48, 22), pits * 0.7)
+    # irregular rust and grime stains around the tear and one on the far end: lobed blots with a darker tide edge,
+    # broken up by noise so none forms a line or a loop
+    blot = np.zeros((n, n), np.float32)
+    bn = fbm(n, 18, 4, 66)
+    for (bx, by, rx, ry, k) in [(0.20, -0.66, 0.11, 0.08, 1.0), (0.31, -0.55, 0.06, 0.05, 0.8), (0.12, -0.80, 0.07, 0.05, 0.7),
+                                (-0.24, 0.78, 0.09, 0.07, 0.6)]:
+        bd = np.sqrt(((X - bx) / rx) ** 2 + ((Y - by) / ry) ** 2) + (bn - 0.5) * 1.1
+        blot = np.maximum(blot, k * (1 - smoothstep(0.55, 1.0, bd)))
+    blot = blot * inside * (1 - cav)
+    tide = np.clip(blot * (1 - blot) * 4.0, 0, 1) * smoothstep(0.05, 0.3, blot)
+    base = mix(base, col(98, 56, 26) * (0.8 + 0.4 * bn[..., None]), blot * 0.55)
+    base = mix(base, col(58, 36, 18), tide * 0.45)
     base = mix(base, foam, cav)
     base = mix(base, col(30, 22, 14), cav * smoothstep(0.35, 0.0, td) * 0.6)
     # height: weave, stripes, stitches, tuft dimples, mould fuzz, tear

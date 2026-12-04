@@ -154,6 +154,8 @@ internal static class MotelVanceModel
         Detach();
         Clips.Clear();
         ClipBones.Clear();
+        _cracks = null;
+        MotelVanceCracks.Reset();
         _state = "not attached";
     }
 
@@ -196,7 +198,16 @@ internal static class MotelVanceModel
             _mode = Clips.ContainsKey("stand_up") ? Mode.KneelDown : Mode.Kneel;
         }
         Mod.Log("Mr. Vance's model: " + _mode + ".");
+        if ((_mode == Mode.StandUp || _mode == Mode.KneelDown) && Clips.TryGetValue("stand_up", out var clip))
+        {
+            _cracks ??= MotelVanceCracks.Moments(clip.Bones, clip.Rotations, clip.Frames, clip.Fps);
+            // Kneeling down runs the stand-up clip backwards, its cracks too.
+            var moments = _mode == Mode.StandUp ? _cracks : _cracks.Select(m => clip.Length - m).OrderBy(m => m).ToArray();
+            MotelVanceCracks.Begin(_mode.ToString(), moments, _hips ?? _container!);
+        }
     }
+
+    private static float[]? _cracks;
 
     /// <summary>True while one of his own clips moves him instead of the animator.</summary>
     internal static bool Posing => Active && _mode != Mode.Standing;
@@ -217,9 +228,12 @@ internal static class MotelVanceModel
                 {
                     headSet |= Pose("stand_up", t, loop: false);
                     LeadWithHead(Mathf.Clamp01(t / HeadLead));
+                    MotelVanceCracks.Tick(t);
                 }
                 else
                 {
+                    MotelVanceCracks.Tick(float.MaxValue);
+                    MotelVanceCracks.End();
                     Pose("stand_up", float.MaxValue, loop: false);
                     _mode = Mode.Standing;
                     _clipStart = Time.time;
@@ -228,9 +242,15 @@ internal static class MotelVanceModel
                 }
                 break;
             case Mode.KneelDown:
-                if (Clips.TryGetValue("stand_up", out var down) && t < down.Length) headSet |= Pose("stand_up", down.Length - t, loop: false);
+                if (Clips.TryGetValue("stand_up", out var down) && t < down.Length)
+                {
+                    headSet |= Pose("stand_up", down.Length - t, loop: false);
+                    MotelVanceCracks.Tick(t);
+                }
                 else
                 {
+                    MotelVanceCracks.Tick(float.MaxValue);
+                    MotelVanceCracks.End();
                     _mode = Mode.Kneel;
                     _clipStart = Time.time;
                     headSet |= Pose("kneel_scratch", 0f, loop: true);

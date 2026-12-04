@@ -21,8 +21,8 @@ internal static class MotelVance
     internal const string Id = "based_motel_vance";
     internal const string DeadDrop = "d66b3fd6-7b7f-4e98-b000-6d5a197f7437";
 
-    internal static readonly Vector3 Spot = new(-72.55f, MotelCellar.CellarFloor, 85.95f);
-    private static readonly Vector3 Wall = new(-72.55f, -1.6f, 86.6f);
+    internal static readonly Vector3 Spot = new(-72.55f, MotelCellar.CellarFloor, 85.95f + MotelCellar.NorthShift);
+    private static readonly Vector3 Wall = new(-72.55f, -1.6f, 86.6f + MotelCellar.NorthShift);
     private static readonly Vector3 SpawnAt = new(-67.4f, 0f, 73.4f);
     private const float StandDistance = 4f, HeadFirst = .7f, ScanInterval = 1f, DriftCheck = 3f, DriftLimit = 1.2f;
     private const string Container = "based_motel_vance";
@@ -57,7 +57,9 @@ internal static class MotelVance
     private static float _nextScan, _nextDrift, _standSince;
     private static int _lastLine = -1, _missedWarps, _dialogueStep = -1;
     private static Light? _lamp;
-    private static float _lampBase = 1.3f, _nextFlicker;
+    // Weak: the wall is a hand's breadth from his face, and a stronger spot made that patch the brightest spot in the room
+    // after the TV, seen from across the cellar.
+    private static float _lampBase = .18f, _nextFlicker;
     private static readonly List<(Transform Fly, float Phase, float Radius, float Height)> Flies = new();
     private static readonly HashSet<string> Warned = new();
 
@@ -214,7 +216,7 @@ internal static class MotelVance
                 talk.onHovered.AddListener((UnityEngine.Events.UnityAction)(() =>
                 {
                     if (prompt._interactionState == Il2CppScheduleOne.Interaction.InteractableObject.EInteractableState.Default)
-                        prompt.SetMessage("Talk to Mr. Vance");
+                        prompt.SetMessage(Text.T("Talk to Mr. Vance"));
                 }));
             }
         }
@@ -427,11 +429,12 @@ internal static class MotelVance
     {
         _lamp = lamp.AddComponent<Light>();
         _lamp.type = LightType.Spot;
-        _lamp.color = new Color(1f, .85f, .45f);
-        _lamp.range = 9f;
-        _lamp.spotAngle = 100f;
-        // A wide soft core: the patch on the wall 30 cm in front of him stays a dim pool, not a clipped yellow disc.
-        _lamp.innerSpotAngle = 40f;
+        _lamp.color = new Color(1f, .9f, .72f);
+        _lamp.range = 2.5f;
+        _lamp.spotAngle = 110f;
+        // No hard core: the light fades from the middle to the cone's edge, so the patch on the wall 30 cm in front of him
+        // is a soft dim pool without a rim.
+        _lamp.innerSpotAngle = 1f;
         _lamp.intensity = _lampBase;
         // No shadows: the wall sits just past the shadow's near plane, and the depth steps drew dark rings round the patch.
         // The spot points at the wall in front of him, so there is nothing for it to shade.

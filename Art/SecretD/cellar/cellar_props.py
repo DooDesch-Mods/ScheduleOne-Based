@@ -396,7 +396,7 @@ def timber_tile(seed=7712, n=1024):
     mid = np.array([94, 76, 60], np.float32) / 255.0
     col = dark + (mid - dark) * np.clip(t, 0, 1)[..., None]
     damp = smoothstep(0.1, 1.2, pn(100, 500, 1.4))
-    col = col * (1.0 - 0.50 * damp[..., None])
+    col = col * (1.0 - 0.28 * damp[..., None])
     col = col * np.array([0.92, 1.0, 0.96], np.float32) ** damp[..., None]
     # pale mildew freckles
     freck = smoothstep(1.7, 2.6, pn(4, 26, 0.8)) * (0.35 + 0.65 * smoothstep(0.2, 1.0, pn(60, 300, 1.2)))
@@ -417,7 +417,7 @@ def timber_tile(seed=7712, n=1024):
     col = col * (1.0 - 0.80 * crack[..., None]) + np.array([12, 8, 6], np.float32) / 255.0 * 0.0
     H = H - 0.0030 * crack
     alb = col
-    scale = (62.0 / 255.0) / float(lum(alb).mean())
+    scale = (76.0 / 255.0) / float(lum(alb).mean())
     alb = np.clip(alb * scale, 0.09, 1.0)
     nrm = B.to_normal(H.astype(np.float32), px, 1.5)
     return to_u8(alb), nrm
@@ -481,6 +481,7 @@ def bulb_tile(n=512):
 # arch_frame
 # ----------------------------------------------------------------------------------------------
 TIMBER_UV = 1.0
+TIMBER_UV_V = 2.4      # along the grain: one run of the texture covers a whole post
 
 
 def u_path(w, h, rc, ds):
@@ -582,7 +583,7 @@ def hewn_beam(m, rng, p0, axis, length, w, h, side_hint, mat=1, lean=(0.0, 0.0),
             elif i == nrow - 1:
                 zz = length + tilt1[0] * p[0] + tilt1[1] * p[1] + rng.uniform(-0.005, 0.005)
             P[i, k] = np.asarray(p0, float) + e1 * (p[0] + off[0]) + e2 * (p[1] + off[1]) + e3 * zz
-            UV[i, k] = (uo[0] + perim[k] / TIMBER_UV, uo[1] + z / TIMBER_UV)
+            UV[i, k] = (uo[0] + perim[k] / TIMBER_UV, uo[1] * 0.1 + z / TIMBER_UV_V)
     m.grid(P, UV, mat, flip=True, smooth=False)
     for end in (0, nrow - 1):
         rw = P[end, :nr]
@@ -650,6 +651,83 @@ ANNEX_Z_TOP, ROOM_Z_TOP = 2.74, 2.60       # cellar ceilings at 2.82 (y 0.42 wor
 ROOM_DX, ROOM_DY = 4.88, 0.96               # arch frame -> room_a frame: (x + 4.88, y - 0.96, z)
 
 
+def arap_uv(Q, UV0, tile, iters=60):
+    """As-rigid-as-possible UVs for a grid sheet: every triangle's UV shape is pulled toward its own 3D shape at one
+    repeat per `tile` metres (local step: best rotation per triangle; global step: one fixed cotangent-weighted
+    least-squares solve). Same triangles as MeshBuilder.grid. The result is turned and moved back onto UV0, so the
+    texture keeps its orientation and placement; seams stay where the grid's edges are."""
+    na, nb = Q.shape[:2]
+    n = na * nb
+    P = np.asarray(Q, float).reshape(-1, 3)
+    U0 = np.asarray(UV0, float).reshape(-1, 2)
+    idx = np.arange(n).reshape(na, nb)
+    a, b, c, d = idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(), idx[1:, 1:].ravel(), idx[:-1, 1:].ravel()
+    T = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+    p0, p1, p2 = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    e1, e2 = p1 - p0, p2 - p0
+    l1 = np.linalg.norm(e1, axis=1)
+    cr = np.linalg.norm(np.cross(e1, e2), axis=1)
+    ok = (l1 > 1e-7) & (cr > 1e-10)
+    T, e2, l1, cr, e1 = T[ok], e2[ok], l1[ok], cr[ok], e1[ok]
+    X = np.zeros((len(T), 3, 2))
+    X[:, 1, 0] = l1
+    X[:, 2, 0] = (e1 * e2).sum(1) / l1
+    X[:, 2, 1] = cr / l1
+    X /= tile
+    edges = [(0, 1, 2), (1, 2, 0), (2, 0, 1)]     # (i, j, opposite k)
+    W = np.zeros((len(T), 3))
+    for e_, (i, j, k) in enumerate(edges):
+        u_, v_ = X[:, i] - X[:, k], X[:, j] - X[:, k]
+        cot = (u_ * v_).sum(1) / np.maximum(np.abs(u_[:, 0] * v_[:, 1] - u_[:, 1] * v_[:, 0]), 1e-12)
+        W[:, e_] = np.clip(0.5 * cot, 1e-3, 5.0)
+    Lm = np.zeros((n, n))
+    for e_, (i, j, _k) in enumerate(edges):
+        vi, vj, w = T[:, i], T[:, j], W[:, e_]
+        np.add.at(Lm, (vi, vi), w)
+        np.add.at(Lm, (vj, vj), w)
+        np.add.at(Lm, (vi, vj), -w)
+        np.add.at(Lm, (vj, vi), -w)
+    lam = 1e-7 * float(np.mean(np.diag(Lm)))
+    Lm[np.diag_indices(n)] += lam
+    Linv = np.linalg.inv(Lm)
+    U = U0.copy()
+    for _ in range(iters):
+        S = np.zeros((len(T), 2, 2))
+        for e_, (i, j, _k) in enumerate(edges):
+            du = U[T[:, j]] - U[T[:, i]]
+            dx = X[:, j] - X[:, i]
+            S += W[:, e_, None, None] * du[:, :, None] * dx[:, None, :]
+        Uu, _sv, Vt = np.linalg.svd(S)
+        flip = np.linalg.det(Uu @ Vt) < 0
+        Uu[flip, :, 1] *= -1
+        R = Uu @ Vt
+        rhs = lam * U0
+        for e_, (i, j, _k) in enumerate(edges):
+            r = W[:, e_, None] * np.einsum("tab,tb->ta", R, X[:, j] - X[:, i])
+            np.add.at(rhs, T[:, j], r)
+            np.add.at(rhs, T[:, i], -r)
+        U = Linv @ rhs
+    def band(Uk):
+        D = np.stack([Uk[T[:, 1]] - Uk[T[:, 0]], Uk[T[:, 2]] - Uk[T[:, 0]]], 2)        # (t, 2, 2) uv edge columns
+        E = np.stack([X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]], 2) * tile                # metres in the triangle's plane
+        det = np.linalg.det(D)
+        okk = np.abs(det) > 1e-14
+        J = np.einsum("tij,tjk->tik", E[okk], np.linalg.inv(D[okk]))
+        sv = np.linalg.svd(J, compute_uv=False)
+        ar = (cr[okk]) / 2
+        good = (sv[:, 0] <= tile * 1.15) & (sv[:, 1] >= tile * 0.85) & (det[okk] * np.sign(np.median(det[okk])) > 0)
+        return float(ar[good].sum() / ar.sum()), int((det[okk] * np.sign(np.median(det[okk])) <= 0).sum())
+    log("arap_uv %dx%d: share within 15%% %.3f (flipped %d) -> %.3f (flipped %d)" % ((na, nb) + band(U0) + band(U)))
+    mu, mu0 = U.mean(0), U0.mean(0)
+    Hm = (U - mu).T @ (U0 - mu0)
+    Wm, _s, Zt = np.linalg.svd(Hm)
+    Rot = Wm @ Zt
+    if np.linalg.det(Rot) < 0:
+        Wm[:, 1] *= -1
+        Rot = Wm @ Zt
+    return ((U - mu) @ Rot + mu0).reshape(na, nb, 2)
+
+
 def build_arch_frame(room_surface):
     """room_surface(x, z) -> arch-frame y of room_a's south wall surface at (x, z), or None inside the hole.
     Returns (mesh, info). Material 0 = cellar_earth, 1 = cellar_timber."""
@@ -685,30 +763,123 @@ def build_arch_frame(room_surface):
     LUV = np.zeros((ns, nq + 1, 2))
     for i in range(ns):
         y0, y1 = -0.005, rim[i] + 0.01
+        # past the room face the flared row ends where room_a's shell stands at its own x (the east reveal runs beside
+        # the south-east cove, which curves back toward the room there)
+        q_end = np.array([[pts[i, 0], y1, pts[i, 1]]])
+        d_end = 0.007 + 0.019 * np.clip(0.5 + 0.5 * (0.7 * f_lin(q_end)[0] + 0.3 * f_lin2(q_end)[0]), 0, 1) - 0.07
+        ys_ = room_surface(pts[i, 0] + nin[i, 0] * d_end, max(pts[i, 1] + nin[i, 1] * d_end, 0.05))
+        if ys_ is not None:
+            y1 = min(y1, max(ARCH_D + 0.03, ys_ - 0.008))
         for j in range(nq + 1):
             y = y0 + (y1 - y0) * j / nq
             pr = np.array([[pts[i, 0], y, pts[i, 1]]])
             d = 0.007 + 0.019 * np.clip(0.5 + 0.5 * (0.7 * f_lin(pr)[0] + 0.3 * f_lin2(pr)[0]), 0, 1)
             # past the room face the clay flares out behind room_a's dug rim, so no slit opens between the two
             d -= 0.07 * smoothstep(ARCH_D + 0.005, ARCH_D + 0.05, y)
-            L[i, j] =(pts[i, 0] + nin[i, 0] * d, y, pts[i, 1] + nin[i, 1] * d)
+            L[i, j] = (pts[i, 0] + nin[i, 0] * d, y, pts[i, 1] + nin[i, 1] * d)
     # UVs at world scale on the lining itself: u = arc length along each row through the wall (the flare behind the room
     # rim included), v = arc length along the opening's edge, one repeat per 1.5 m both ways
     du = np.concatenate([np.zeros((ns, 1)), np.cumsum(np.linalg.norm(np.diff(L, axis=1), axis=-1), axis=1)], 1)
     dv = np.concatenate([np.zeros((1, nq + 1)), np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=-1), axis=0)], 0)
     LUV[..., 0] = (du + L[:, :1, 1]) / EARTH_TILE_U
     LUV[..., 1] = dv / EARTH_TILE_V
-    # springs remove what the arc-length start leaves where the rows bend (corners, the flare behind the rim)
-    LUV = B.relax_uv(L, LUV[..., ::-1], EARTH_TILE_U, iters=2500, arc_init=False)[..., ::-1]
+    # an as-rigid-as-possible solve removes what the arc-length start leaves where the rows bend (corners, the flare)
+    LUV = arap_uv(L, LUV, EARTH_TILE_U)
     m.grid(L, LUV, 0)
     ok = m.orient_open(t_lin, lambda c: np.stack([-c[:, 0], np.zeros(len(c)), 1.2 - c[:, 2]], 1))
     info["lining_tris"] = len(m.tris) - t_lin
     info["lining_facing"] = ok
 
+    # ---- timber first (its own random stream), so the clay collars and the rocks can keep off it
+    trng = np.random.default_rng(60115)
+    t_tim = len(m.tris)
+    timber = []       # (first tri, end tri) of every post, header and pole
+    posts = {}        # (face, side) -> (first tri, end tri)
+    y_room_front = float(np.median(rim[(pts[:, 1] > 0.3) & (pts[:, 1] < 2.0)])) + 0.015
+    # the sets stand 4-5 cm inside each face
+    sets = {"annex": 0.045 + POST_D / 2, "room": min(y_room_front, ARCH_D + 0.12) - 0.045 - POST_D / 2}
+    info["post_set_y"] = {k: round(v, 4) for k, v in sets.items()}
+    for face, yc in sets.items():
+        for xs in (-1, 1):
+            cx = xs * POST_X + trng.uniform(0.0, 0.004) * xs
+            ph = HEADER_Z0 + 0.03
+            tb0 = len(m.tris)
+            hewn_beam(m, trng, (cx, yc + trng.uniform(-0.008, 0.008), -0.03), (0, 0, 1), ph, POST_W * trng.uniform(0.95, 1.05),
+                      POST_D * trng.uniform(0.92, 1.08), (1, 0, 0),
+                      lean=(xs * trng.uniform(0.004, 0.016), trng.uniform(-0.018, 0.018)), bow=(xs * trng.uniform(0.0, 0.008), trng.uniform(-0.012, 0.012)),
+                      tilt1=(trng.uniform(-0.25, 0.25), trng.uniform(-0.2, 0.2)))
+            timber.append((tb0, len(m.tris)))
+            posts[(face, xs)] = (tb0, len(m.tris))
+        z_c = HEADER_Z0 + HEADER_H / 2 + trng.uniform(0.0, 0.006)
+        tb0 = len(m.tris)
+        hewn_beam(m, trng, (-HEADER_L / 2 + trng.uniform(-0.05, 0.0), yc + trng.uniform(-0.010, 0.010), z_c), (1, 0, 0),
+                  HEADER_L + trng.uniform(-0.04, 0.04), HEADER_D, HEADER_H, (0, 1, 0),
+                  lean=(trng.uniform(-0.012, 0.012), trng.uniform(0.0, 0.010)), bow=(trng.uniform(-0.008, 0.008), 0.006),
+                  tilt0=(trng.uniform(-0.6, 0.6), trng.uniform(-0.4, 0.4)), tilt1=(trng.uniform(-0.6, 0.6), trng.uniform(-0.4, 0.4)))
+        timber.append((tb0, len(m.tris)))
+    n_posts = len(m.tris) - t_tim
+    # side lagging: spaced poles along the passage between the two sets, their ends buried in the posts (the poles
+    # stand in the posts' line, so no end shows in front of a post or past it into room_a)
+    t_lag = len(m.tris)
+    y_lag0, y_lag1 = sets["annex"] - 0.025, sets["room"] + 0.025
+    for xs in (-1, 1):
+        z = trng.uniform(0.10, 0.16)
+        while z < 2.08:
+            r = trng.uniform(0.024, 0.032)
+            cx = xs * (hw - 0.033)
+            ys_ = np.linspace(y_lag0, y_lag1, 9)
+            sag = trng.uniform(-0.012, 0.012)
+            P = np.stack([np.full(9, cx) + xs * trng.uniform(-0.004, 0.003, 9) * 0.5,
+                          ys_, z + sag * np.sin(np.linspace(0, math.pi, 9)) + trng.uniform(-0.004, 0.004, 9)], 1)
+            tb0 = len(m.tris)
+            pole(m, trng, P, r, r * trng.uniform(0.8, 0.95))
+            timber.append((tb0, len(m.tris)))
+            z += trng.uniform(0.19, 0.27)
+    # soffit lagging: poles along the passage under the packed earth ceiling, from header to header
+    x = -0.47 + trng.uniform(0.0, 0.03)
+    while x < 0.48:
+        r = trng.uniform(0.021, 0.027)
+        ys_ = np.linspace(sets["annex"] - 0.035, sets["room"] + 0.035, 9)
+        P = np.stack([x + trng.uniform(-0.006, 0.006, 9), ys_, np.full(9, H - r - 0.006) + trng.uniform(-0.003, 0.002, 9)
+                      - trng.uniform(0.0, 0.008) * np.sin(np.linspace(0, math.pi, 9))], 1)
+        tb0 = len(m.tris)
+        pole(m, trng, P, r, r * trng.uniform(0.85, 0.97))
+        timber.append((tb0, len(m.tris)))
+        x += trng.uniform(0.12, 0.16)
+    info["timber_tris"] = n_posts
+    info["lagging_tris"] = len(m.tris) - t_lag
+
+    # timber occupancy for the collars: posts in 2 cm height slices (they lean and bow), headers and poles as boxes
+    Vt = np.asarray(m.v, float)
+    tim_boxes = []     # (lo, hi) world boxes, 4 mm proud
+    for (a_, b_) in timber:
+        vi = np.unique(np.asarray(m.tris[a_:b_], int).ravel())
+        Q = Vt[vi]
+        if (Q[:, 2].max() - Q[:, 2].min()) > 1.0:
+            for z0_ in np.arange(-0.04, 2.30, 0.02):
+                sel = (Q[:, 2] >= z0_ - 0.02) & (Q[:, 2] <= z0_ + 0.04)
+                if sel.any():
+                    tim_boxes.append((Q[sel].min(0) - 0.004, Q[sel].max(0) + 0.004))
+        else:
+            tim_boxes.append((Q.min(0) - 0.004, Q.max(0) + 0.004))
+    tim_lo = np.array([b_[0] for b_ in tim_boxes])
+    tim_hi = np.array([b_[1] for b_ in tim_boxes])
+
+    def in_timber(q):
+        q = np.atleast_2d(q)
+        return bool(np.any(np.all((q[:, None, :] >= tim_lo[None]) & (q[:, None, :] <= tim_hi[None]), axis=2)))
+
     # ---- collars: a broken clay rim around the opening on both faces
     rocks = []        # (first tri, end tri, centre, half extents) of every clod and stone, checked against the timber below
 
     def rock(centre, radii, mat, uvfn, **kw):
+        if 0.38 < abs(centre[0]) < 0.86 and centre[2] < 2.45:
+            # beside a post or a header end: a lump there bulges over the post's edge or pokes out at its foot
+            return
+        if centre[1] > ARCH_D - 0.05 and centre[0] > 0.56:
+            # room face, east: room_a's south-east cove stands right beside the post there; a clod in that gap reads
+            # as a jumble at the post's foot
+            return
         t0, v0 = len(m.tris), len(m.v)
         lump(m, rng, centre, radii, mat, uvfn, **kw)
         ext = np.asarray(radii, float) * (1.0 + kw.get("rough", 0.22)) * 1.1
@@ -763,9 +934,12 @@ def build_arch_frame(room_surface):
             info["collar_room_cut_by_shell"] = int(reach_hit.sum())
         proud = 0.075 + 0.025 * np.clip(1.5 * f_p(np.stack([pts[:, 0], np.full(ns, 2 * sign), pts[:, 1]], 1)), -1, 1)
         proud *= 0.55 + 0.45 * smoothstep(-0.03, 0.35, pts[:, 1])
+        # along the jambs the clay stays low (2-4 cm), so it does not bulge over the posts' outer edges; full height
+        # only over the header
+        proud *= 0.45 + 0.55 * smoothstep(1.95, 2.25, pts[:, 1])
         if face == "room":
             # where the shell turns away the collar runs out low, so its crest casts no dark band onto the cove
-            proud = np.where(np.convolve(reach_hit.astype(float), np.ones(5) / 5, "same") > 0, proud * 0.45, proud)
+            proud = np.where(np.convolve(reach_hit.astype(float), np.ones(5) / 5, "same") > 0, proud * 0.25, proud)
         # ragged inner edge: the clay rolls 3..10 cm into the opening, over the edges of the timber set
         f_in = noise3(rng, 8, 0.12, 0.6)
         roll = 0.065 + 0.035 * np.clip(1.6 * f_in(np.stack([pts[:, 0], np.full(ns, 3 * sign), pts[:, 1]], 1)), -1, 1)
@@ -785,8 +959,72 @@ def build_arch_frame(room_surface):
             y = room_surface(x, max(z, 0.05))
             return rim[i] if y is None else min(y, ROOM_Y_MAX)
 
+        # the clay's inner edge tucks 9 cm into the wall; where a post or header stands there, the tuck gets
+        # shallower (down to 4.5 cm) and otherwise the edge steps out over the wall until it clears the timber, so
+        # the clay packs against the timber's outer side instead of cutting through it
+        # over the soffit the clay laps at most 3 cm down over the header's top, so the header still reads
+        top = nout[:, 1] > 0.7
+        roll = np.where(top, np.minimum(roll, 0.03), roll)
+        e_in = -roll.copy()             # inner edge offset along nout (negative: into the opening)
+        depth = np.full(ns, 0.09)
+        n_step = 0
+
+        def edge_clear(i, e, dp):
+            fy = 0.0 if face == "annex" else rim[i]
+            q = pts[i] + nout[i] * e
+            ys_ = np.linspace(fy + sign * 0.01, fy - sign * dp, 6)
+            return not in_timber(np.stack([np.full(6, q[0]), ys_, np.full(6, q[1])], 1))
+        if face == "room":
+            # on the side reveals the tuck reaches back to the room post's face, so its back edge is one straight line
+            # beside the post however far room_a's rim stands back
+            for i in range(ns):
+                if abs(nout[i, 0]) < 0.7:
+                    continue
+                a_, b_ = posts[("room", 1 if pts[i, 0] > 0 else -1)]
+                vi = np.unique(np.asarray(m.tris[a_:b_], int).ravel())
+                Q = Vt[vi]
+                near = np.abs(Q[:, 2] - pts[i, 1]) < 0.04
+                y_back = (Q[near, 1].max() if near.any() else Q[:, 1].max()) + 0.009
+                depth[i] = float(np.clip(rim[i] - y_back, 0.015, 0.12))
+        def post_inner_e(i):
+            """Edge offset at the inner face line of this face's post beside point i (side reveals only)."""
+            a_, b_ = posts[(face, 1 if pts[i, 0] > 0 else -1)]
+            vi = np.unique(np.asarray(m.tris[a_:b_], int).ravel())
+            Q = Vt[vi]
+            near = np.abs(Q[:, 2] - pts[i, 1]) < 0.04
+            return float(np.abs(Q[near, 0] if near.any() else Q[:, 0]).min()) - 0.004 - abs(pts[i, 0])
+
+        side_pt = np.abs(nout[:, 0]) > 0.7
+        if face == "annex":
+            # the annex clay never wraps round the post's inner face into the passage: wherever the clay edge would
+            # stand in front of a post it starts its search at the post's inner face, so it ends on the outer side
+            for i in range(ns):
+                if side_pt[i] and pts[i, 1] < HEADER_Z0 + 0.05 and e_in[i] > post_inner_e(i) - 0.03:
+                    e_in[i] = max(e_in[i], post_inner_e(i))
+        for i in range(ns):
+            if edge_clear(i, e_in[i], depth[i]):
+                continue
+            n_step += 1
+            # annex: never shallower than the post's front (4.5 cm), or the clay would lie on the post's face; room: the
+            # collar must cover room_a's rim, so there it may lap in front of the post's room face
+            for dp in np.arange(0.084, 0.0449 if (face == "annex" and not top[i]) else 0.0149, -0.006):
+                if edge_clear(i, e_in[i], dp):
+                    depth[i] = dp
+                    break
+            else:
+                e_from = max(e_in[i], post_inner_e(i)) if side_pt[i] else e_in[i]
+                for e in np.arange(e_from + 0.003, 0.09, 0.003):
+                    if edge_clear(i, e, 0.09):
+                        e_in[i] = e
+                        break
+        # smooth the stepped edge along the opening so it does not zigzag (never back into the timber: max filter)
+        e_s = np.convolve(np.pad(e_in, 4, mode="edge"), np.ones(9) / 9, "valid")
+        e_in = np.maximum(e_in, e_s)
+        info["collar_%s_edge_moved_off_timber" % face] = n_step
+        o0 = np.maximum(0.015, e_in + 0.012)
+        width = np.where((e_in > -roll + 1e-9) & ~reach_hit, np.maximum(width, o0 + 0.05), np.maximum(width, o0 + 0.01))
         # rows: (offset along the outward normal, profile) ; t >= 0 runs over the wall
-        inner = [(1.0, "in"), (1.0, "face"), (0.45, "lip")]       # fraction of the roll into the opening
+        inner = [(1.0, "in"), (1.0, "face"), (0.45, "lip")]
         nt = 10
         outer = [(0.015 + (w_t ** 1.25) * 1.0, "out", w_t) for w_t in np.linspace(0.0, 1.0, nt)]
         nrows = len(inner) + len(outer)
@@ -795,9 +1033,12 @@ def build_arch_frame(room_surface):
             face_y = 0.0 if face == "annex" else rim[i]
             rr = 0
             for frac_in, kind in inner:
-                xz = pts[i] - nout[i] * roll[i] * frac_in
+                if kind == "lip":
+                    xz = pts[i] + nout[i] * (e_in[i] + 0.55 * (o0[i] - e_in[i]))
+                else:
+                    xz = pts[i] + nout[i] * e_in[i]
                 if kind == "in":
-                    y = face_y - sign * 0.09
+                    y = face_y - sign * depth[i]
                 elif kind == "face":
                     y = face_y + sign * 0.01
                 else:
@@ -805,14 +1046,17 @@ def build_arch_frame(room_surface):
                 P[i, rr] = (xz[0], y, xz[1])
                 rr += 1
             for off, kind, t in outer:
-                d_out = 0.015 + (width[i] - 0.015) * (t ** 1.15)
+                d_out = o0[i] + (width[i] - o0[i]) * (t ** 1.15)
                 xz = pts[i] + nout[i] * d_out
                 bump = 0.011 * f_b(np.array([[xz[0], sign, xz[1]]]))[0] * math.sin(math.pi * min(1.0, t * 1.1))
                 hgt = proud[i] * (1.0 - smoothstep(0.05, 1.0, t)) ** 1.3 + bump - 0.007 * smoothstep(0.75, 1.0, t)
                 if t >= 0.999:
                     hgt = -0.008
+                if face == "room" and reach_hit[i] and t >= 0.85:
+                    hgt = min(hgt, -0.006 - 0.10 * (t - 0.85))
                 P[i, rr] = (xz[0], surf(xz[0], xz[1], i) + sign * hgt, xz[1])
                 rr += 1
+        info["collar_%s_verts_in_timber" % face] = int(sum(in_timber(P[i, r_]) for i in range(ns) for r_ in range(nrows)))
         # UVs: unroll each row strip onto the wall plane around the crest row
         UV = np.zeros((ns, nrows, 2))
         crest = len(inner)
@@ -820,15 +1064,18 @@ def build_arch_frame(room_surface):
             seg = np.linalg.norm(np.diff(P[i], axis=0), axis=1)
             arc = np.concatenate([[0.0], np.cumsum(seg)])
             arc = arc - arc[crest]
-            base = pts[i] + nout[i] * 0.015
+            base = pts[i] + nout[i] * o0[i]      # the first outer row (the crest) stands o0 out over the wall
             q = base[None, :] + nout[i][None, :] * arc[:, None]
             UV[i, :, 0] = q[:, 0] / EARTH_TILE_U + (0.37 if face == "room" else 0.0)
             UV[i, :, 1] = q[:, 1] / EARTH_TILE_V
         # the unroll is exact across the rim; along it the rows bend in and out with room_a's rim and the proud
-        # crest, so springs even out the stretch along the opening's edge too
-        UV = B.relax_uv(P, UV, EARTH_TILE_U, iters=2500, arc_init=False)
+        # crest. A strip folded round the U-shaped opening cannot lie flat in one piece, so the collar gets three UV
+        # islands, each solved as rigidly as possible: the reveal strip (rows 0-1), the step up to the crest's front
+        # lip (rows 1-2) and the crest with its outer band (rows 2-end). The seams run along the reveal's corner and
+        # the lip, both creases in the clay.
         t_c = len(m.tris)
-        m.grid(P, UV, 0)
+        for r0, r1 in ((0, 1), (1, 2), (2, nrows - 1)):
+            m.grid(P[:, r0:r1 + 1], arap_uv(P[:, r0:r1 + 1], UV[:, r0:r1 + 1], EARTH_TILE_U), 0)
         frac = m.orient_open(t_c, lambda c: np.tile(np.array([0.0, sign, 0.0]), (len(c), 1)))
         info["collar_%s_tris" % face] = len(m.tris) - t_c
         info["collar_%s_width" % face] = [float(width.min()), float(width.max())]
@@ -890,69 +1137,12 @@ def build_arch_frame(room_surface):
     collar("annex")
     collar("room")
 
-    # ---- timber: one post set on each face, lagging poles along the reveals and under the soffit
-    t_tim = len(m.tris)
-    timber = []       # (first tri, end tri) of every post and header
-    y_room_front = float(np.median(rim[(pts[:, 1] > 0.3) & (pts[:, 1] < 2.0)])) + 0.015
-    # the sets stand 4-5 cm inside each face, so the rolled clay edge laps over them
-    sets = {"annex": 0.045 + POST_D / 2, "room": min(y_room_front, ARCH_D + 0.12) - 0.045 - POST_D / 2}
-    info["post_set_y"] = {k: round(v, 4) for k, v in sets.items()}
-    for face, yc in sets.items():
-        for xs in (-1, 1):
-            cx = xs * POST_X + rng.uniform(0.0, 0.004) * xs
-            ph = HEADER_Z0 + 0.03
-            tb0 = len(m.tris)
-            hewn_beam(m, rng, (cx, yc + rng.uniform(-0.008, 0.008), -0.03), (0, 0, 1), ph, POST_W * rng.uniform(0.95, 1.05),
-                      POST_D * rng.uniform(0.92, 1.08), (1, 0, 0),
-                      lean=(xs * rng.uniform(0.004, 0.016), rng.uniform(-0.018, 0.018)), bow=(xs * rng.uniform(0.0, 0.008), rng.uniform(-0.012, 0.012)),
-                      tilt1=(rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.2)))
-            timber.append((tb0, len(m.tris)))
-        z_c = HEADER_Z0 + HEADER_H / 2 + rng.uniform(0.0, 0.006)
-        tb0 = len(m.tris)
-        hewn_beam(m, rng, (-HEADER_L / 2 + rng.uniform(-0.05, 0.0), yc + rng.uniform(-0.010, 0.010), z_c), (1, 0, 0),
-                  HEADER_L + rng.uniform(-0.04, 0.04), HEADER_D, HEADER_H, (0, 1, 0),
-                  lean=(rng.uniform(-0.012, 0.012), rng.uniform(0.0, 0.010)), bow=(rng.uniform(-0.008, 0.008), 0.006),
-                  tilt0=(rng.uniform(-0.6, 0.6), rng.uniform(-0.4, 0.4)), tilt1=(rng.uniform(-0.6, 0.6), rng.uniform(-0.4, 0.4)))
-        timber.append((tb0, len(m.tris)))
-    n_posts = len(m.tris) - t_tim
-    # side lagging: spaced poles along the passage, earth shows between them
-    t_lag = len(m.tris)
-    for xs in (-1, 1):
-        z = rng.uniform(0.10, 0.16)
-        while z < 2.08:
-            r = rng.uniform(0.024, 0.032)
-            cx = xs * (hw - 0.033)
-            # the rim where this reveal meets room_a at this height
-            y_end = float(rim[np.argmin(np.abs(pts[:, 1] - z) + 10 * (pts[:, 0] * xs < 0.55))])
-            ys_ = np.linspace(-0.01, y_end - 0.01, 9)
-            sag = rng.uniform(-0.012, 0.012)
-            P = np.stack([np.full(9, cx) + xs * rng.uniform(-0.004, 0.003, 9) * 0.5,
-                          ys_, z + sag * np.sin(np.linspace(0, math.pi, 9)) + rng.uniform(-0.004, 0.004, 9)], 1)
-            tb0 = len(m.tris)
-            pole(m, rng, P, r, r * rng.uniform(0.8, 0.95))
-            timber.append((tb0, len(m.tris)))
-            z += rng.uniform(0.19, 0.27)
-    # soffit lagging: poles along the passage under the packed earth ceiling
-    x = -0.47 + rng.uniform(0.0, 0.03)
-    while x < 0.48:
-        r = rng.uniform(0.021, 0.027)
-        y_end = float(rim[np.argmin(np.abs(pts[:, 0] - x) + 10 * (pts[:, 1] < 2.2))])
-        ys_ = np.linspace(-0.01, y_end - 0.01, 9)
-        P = np.stack([x + rng.uniform(-0.006, 0.006, 9), ys_, np.full(9, H - r - 0.006) + rng.uniform(-0.003, 0.002, 9)
-                      - rng.uniform(0.0, 0.008) * np.sin(np.linspace(0, math.pi, 9))], 1)
-        tb0 = len(m.tris)
-        pole(m, rng, P, r, r * rng.uniform(0.85, 0.97))
-        timber.append((tb0, len(m.tris)))
-        x += rng.uniform(0.12, 0.16)
-    info["timber_tris"] = n_posts
-    info["lagging_tris"] = len(m.tris) - t_lag
-
     # ---- no clod or stone may cut into a timber piece: drop every rock whose box meets a post, header or pole box
     V = np.asarray(m.v, float)
     boxes = []
     for (a_, b_) in timber:
         vi = np.unique(np.asarray(m.tris[a_:b_], int).ravel())
-        boxes.append((V[vi].min(0) - 0.004, V[vi].max(0) + 0.004))
+        boxes.append((V[vi].min(0) - 0.012, V[vi].max(0) + 0.012))
     drop = np.zeros(len(m.tris), bool)
     n_drop = 0
     n_moved = 0
@@ -963,7 +1153,7 @@ def build_arch_frame(room_surface):
         if not meets(c_, e_):
             continue
         # slide it out over the wall face, at most 8 cm; drop it when it still meets timber there
-        for step in np.arange(0.01, 0.081, 0.01):
+        for step in np.arange(0.01, 0.121, 0.01):
             if not meets(c_ + push * step, e_):
                 for vk in range(va, vb):
                     m.v[vk] = (np.asarray(m.v[vk]) + push * step).tolist()
@@ -1060,19 +1250,19 @@ def root_tile(seed=5150, n=512):
     fis = smoothstep(1.0, 2.1, pn(5, 120, 1.1, (0.07, 1.0)))
     fine = pn(1.5, 8, 0.6, (0.25, 1.0))
     knot = smoothstep(1.6, 2.6, pn(14, 60, 1.0))
-    dark = np.array([70, 52, 38], np.float32) / 255.0
-    mid = np.array([132, 104, 76], np.float32) / 255.0
-    light = np.array([176, 148, 114], np.float32) / 255.0
+    dark = np.array([58, 50, 42], np.float32) / 255.0
+    mid = np.array([100, 87, 72], np.float32) / 255.0
+    light = np.array([134, 118, 98], np.float32) / 255.0
     t = np.clip(0.48 + 0.20 * fib + 0.07 * fine, 0, 1)
     col = dark + (mid - dark) * t[..., None]
     col = col + (light - col) * (smoothstep(0.75, 1.0, t) * 0.7)[..., None]
     col = col * (1.0 - 0.40 * fis[..., None])
     col = col * (1.0 - 0.35 * knot[..., None])
-    dirt = smoothstep(0.9, 2.0, pn(20, 200, 1.3)) * 0.55
-    col = col + (np.array([104, 88, 70], np.float32) / 255.0 - col) * dirt[..., None]
+    dirt = smoothstep(0.6, 1.8, pn(20, 200, 1.3)) * 0.7
+    col = col + (np.array([92, 80, 66], np.float32) / 255.0 - col) * dirt[..., None]
     H = 0.0005 * fib + 0.00015 * fine - 0.0012 * fis + 0.0004 * knot
     alb = np.clip(col, 0.04, 1.0)
-    scale = (96.0 / 255.0) / float(lum(alb).mean())     # light earthy bark, reads against the dark ceiling
+    scale = (86.0 / 255.0) / float(lum(alb).mean())     # earthy bark, close to the clay it grows out of
     alb = np.clip(alb * scale, 0.05, 1.0)
     nrm = B.to_normal(H.astype(np.float32), ROOT_UV_TILE / n, 1.6)
     return to_u8(alb), nrm
@@ -1095,18 +1285,29 @@ def orient_check(me, want_fn, label):
 # ----------------------------------------------------------------------------------------------
 # wall_lamp, wall_lamp_bulb, wall_lamp_cable
 # ----------------------------------------------------------------------------------------------
-PLATE = 0.12
-PLATE_T = 0.022
-CABLE_LEN = 1.00
+PLATE = 0.085      # one small cast wall plate
+PLATE_T = 0.018
+BRACKET = 0.065    # the cage's base sits on a short round bracket this far in front of the plate
 CABLE_R = 0.0045
 CABLE_Y = -0.005   # cable axis: its back touches the wall plane, its front stands 9.5 mm out
-ARM_Y = -0.07      # y of the lamp-holder axis: the holder sits on a short bracket, 2.5 cm off the plate's front
-HOLDER_Z = -0.028  # the holder, cage and bulb hang this far below the plate centre, so the cage clears the plate
-CAGE_TOP = -0.056
-CAGE_LEN = 0.15
+STUB_LEN = 0.22    # the cable runs this far up the wall from the plate's top edge into a junction box
+JBOX = (0.068, 0.034, 0.072)   # junction box width (x), depth (y, back on the wall), height (z)
+# bulkhead cage light: the cast base, the cage and the bulb stick straight out of the plate along -Y (out of the wall)
+BASE_H = 0.034     # cast base depth in front of the plate
+CAGE_H0 = 0.036    # cage flange, measured out from the plate's front face
+CAGE_LEN = 0.13
+WIRE_R = 0.0022
+
+
+def cage_rib_r(t):
+    """Cage rib radius at t = 0 (flange) .. 1 (end ring): a dome that closes onto a small end ring."""
+    return 0.018 + 0.032 * math.cos(t * math.pi / 2) ** 0.8
 
 
 def build_wall_lamp():
+    """Caged wall light: a small cast plate screwed to the wall, a short round bracket straight out of it, the cast base
+    and the wire cage on the bracket's end. Frame: back face on the wall plane y = 0, out of the wall toward -Y, plate
+    centred on the origin. No cable: the feed runs inside the wall."""
     rng = np.random.default_rng(88123)
     m = Mesh()
     f_dent = noise3(rng, 8, 0.015, 0.07)
@@ -1121,107 +1322,131 @@ def build_wall_lamp():
     rounded_box(m, (0, cy, 0), (PLATE, PLATE_T, PLATE), 0.006, 9, 0, uv_t, off(),
                 dent=lambda p: (0.0022 * np.clip(0.5 + 0.5 * f_dent(p) * 1.4, 0, 1) + 0.0015 * np.clip(f_big(p), 0, 1))
                 * smoothstep(0.0, 0.012, np.minimum(PLATE / 2 - np.abs(p[:, 0]), PLATE / 2 - np.abs(p[:, 2]))))
-    # four hex-head screws
+    # four hex-head screws in the plate's corners
     for sx in (-1, 1):
         for sz in (-1, 1):
-            lathe(m, (sx * 0.044, -PLATE_T, sz * 0.044), (0, -1, 0),
+            lathe(m, (sx * 0.031, -PLATE_T, sz * 0.031), (0, -1, 0),
                   [(0.0, 0.0045), (0.0035, 0.0045), (0.0058, 0.0035), (0.0058, 0.0), (0.0, 0.0)], 6, 0, uv_t, off(),
                   twist=rng.uniform(0, 1))
-    # cable gland on the top edge
-    lathe(m, (0, -0.0116, PLATE / 2 - 0.004), (0, 0, 1),
-          [(0.0, 0.016), (0.0075, 0.016), (0.0115, 0.012), (0.0115, 0.0), (0.0, 0.0)], 14, 0, uv_t, off())
-    # short bracket: a boss on the plate, a flat strap straight out into the holder's back and a brace under it
-    lathe(m, (0, -PLATE_T + 0.001, -0.014), (0, -1, 0),
-          [(0.0, 0.006), (0.012, 0.006), (0.019, 0.003), (0.019, 0.0), (0.0, 0.0)], 14, 0, uv_t, off())
-    strap_y0, strap_y1 = -PLATE_T + 0.002, ARM_Y + 0.020
-    rounded_box(m, (0.0, (strap_y0 + strap_y1) / 2, -0.014), (0.030, strap_y0 - strap_y1, 0.008), 0.0025, 3, 0, uv_t, off())
-    brace = np.stack([np.zeros(6), np.linspace(-PLATE_T + 0.002, ARM_Y + 0.022, 6), np.linspace(-0.050, -0.060, 6)], 1)
-    tube(m, brace, 0.0045, 6, 0, uv_t, off(), cap_start=True, cap_end=True)
-    k_holder = len(m.v)
-    # lamp holder housing (vertical, ceramic-and-steel socket)
-    housing = [(0.0, 0.020), (0.012, 0.020), (0.022, 0.016), (0.026, 0.010), (0.026, -0.030), (0.0235, -0.036),
-               (0.0235, -0.046), (0.020, -0.048), (0.020, -0.050), (0.0, -0.050)]
-    lathe(m, (0, ARM_Y, 0.0), (0, 0, 1), housing, 18, 0, uv_t, off(),
-          radius_jitter=lambda ph, hh: 0.025 * math.sin(3 * ph + hh * 40))
-    # cage flange: a washer with a rim, bulb passes through the hole
-    flange = [(0.0205, CAGE_TOP + 0.007), (0.052, CAGE_TOP + 0.007), (0.052, CAGE_TOP - 0.002), (0.0205, CAGE_TOP - 0.002),
-              (0.0205, CAGE_TOP + 0.007)]
-    lathe(m, (0, ARM_Y, 0.0), (0, 0, 1), flange, 20, 0, uv_t, off(), radius_jitter=lambda ph, hh: 0.012 * math.sin(2 * ph))
-    # wire cage: eight ribs bulging out and converging on a bottom ring, plus a mid ring and a bottom ring
+    ax = (0, -1, 0)
+    # bracket: a boss on the plate and a round stem out to the base, its ends sunk 1 mm into plate and base
+    lathe(m, (0, -PLATE_T, 0), ax, [(0.0, BRACKET + 0.002), (0.0105, BRACKET + 0.002), (0.0105, 0.012), (0.0135, 0.008),
+                                     (0.019, 0.004), (0.019, -0.001), (0.0, -0.001)], 14, 0, uv_t, off())
+    y_front = -PLATE_T - BRACKET
+    # cast base: a stepped round body on the plate's front, its foot sunk 1 mm into the plate
+    base = [(0.0, BASE_H), (0.024, BASE_H), (0.029, BASE_H - 0.002), (0.031, BASE_H - 0.006), (0.031, 0.016),
+            (0.036, 0.013), (0.041, 0.008), (0.043, 0.003), (0.043, -0.001), (0.0, -0.001)]
+    lathe(m, (0, y_front, 0), ax, base, 22, 0, uv_t, off(), radius_jitter=lambda ph, hh: 0.02 * math.sin(3 * ph + hh * 60))
+    # cage flange: a washer with a rim on the base's front, the bulb passes through its hole
+    h0 = CAGE_H0 - 0.004
+    flange = [(0.0205, h0 + 0.008), (0.052, h0 + 0.008), (0.052, h0), (0.0205, h0), (0.0205, h0 + 0.008)]
+    lathe(m, (0, y_front, 0), ax, flange, 22, 0, uv_t, off(), radius_jitter=lambda ph, hh: 0.012 * math.sin(2 * ph))
+    # two clamp screws through the flange rim
+    for a in (0.3, math.pi + 0.3):
+        lathe(m, (0.047 * math.cos(a), y_front - h0 - 0.008, 0.047 * math.sin(a)), ax,
+              [(0.0, 0.004), (0.003, 0.004), (0.0045, 0.0025), (0.0045, 0.0), (0.0, 0.0)], 6, 0, uv_t, off())
+
+    # wire cage: eight ribs from the flange out to a small end ring, a mid ring, a ring at the flange, an end cap
+    def at(r, ph, h):
+        return np.array([r * math.cos(ph), y_front - h, r * math.sin(ph)])
+
     nrib = 8
-    wire_r = 0.0022
-
-    def rib_r(t):
-        return 0.018 + 0.032 * math.cos(t * math.pi / 2) ** 0.8
-
-    zb = CAGE_TOP - CAGE_LEN + 0.002
+    h_end = CAGE_H0 + CAGE_LEN
     bent = rng.integers(0, nrib)
     for k in range(nrib):
-        ph = 2 * math.pi * k / nrib + rng.normal(0, 0.03)
+        ph = 2 * math.pi * k / nrib + 0.2 + rng.normal(0, 0.03)
         pts = []
         for i in range(13):
             t = i / 12
-            r = rib_r(t) - wire_r + (0.0 if k != bent else 0.0)
-            dz = 0.0
+            r = cage_rib_r(t) - WIRE_R
             if k == bent:
                 r += 0.006 * math.sin(math.pi * t) ** 2     # one rib is sprung outward
             r += rng.normal(0, 0.0007)
-            z = CAGE_TOP - (CAGE_TOP - zb) * t
-            pts.append((r * math.cos(ph), ARM_Y + r * math.sin(ph), z))
-        tube(m, np.array(pts), wire_r, 5, 0, uv_t, off(), cap_start=True, cap_end=True)
+            pts.append(at(r, ph, CAGE_H0 + CAGE_LEN * t))
+        t0 = len(m.tris)
+        tube(m, np.array(pts), WIRE_R, 5, 0, uv_t, off(), cap_start=True, cap_end=True)
+        m.orient_closed(t0)
 
-    def ring_wire(zc, r, rw, nseg=26):
-        pts = []
-        # torus built as a closed tube with analytic frames
-        P = np.zeros((nseg + 1, 6, 3))
-        UV = np.zeros((nseg + 1, 6, 2))
+    def ring_wire(h, r, rw, nseg=26):
+        P = np.zeros((nseg + 1, 7, 3))
+        UV = np.zeros((nseg + 1, 7, 2))
         for i in range(nseg + 1):
             a = 2 * math.pi * i / nseg
-            rad = np.array([math.cos(a), math.sin(a), 0.0])
-            ctr = np.array([0.0, ARM_Y, zc]) + r * rad
-            for j in range(6):
+            rad = np.array([math.cos(a), 0.0, math.sin(a)])
+            ctr = np.array([0.0, y_front - h, 0.0]) + r * rad
+            for j in range(7):
                 th = 2 * math.pi * j / 6
-                P[i, j] = ctr + rw * (math.cos(th) * rad + math.sin(th) * np.array([0, 0, 1.0]))
+                P[i, j] = ctr + rw * (math.cos(th) * rad + math.sin(th) * np.array([0, -1.0, 0]))
                 UV[i, j] = (j / 6 * 0.03 / uv_t, i / nseg * 2 * math.pi * r / uv_t)
-        # t_a = tangential (CCW), t_b = (-sin th rad + cos th z): normal outward = t_a x t_b flipped for ring orientation
-        m.grid(P, UV, 0, flip=False)
+        t0 = len(m.tris)
+        m.grid(P, UV, 0)
+        m.orient_closed(t0)
 
-    for t in (0.40,):
-        ring_wire(CAGE_TOP - (CAGE_TOP - zb) * t, rib_r(t) - 0.0005, wire_r * 1.1)
-    ring_wire(zb + 0.003, 0.018, wire_r * 1.15, 18)
-    ring_wire(CAGE_TOP - 0.004, 0.0495, wire_r * 1.1)
-    # bottom cap plate of the cage (dished)
-    lathe(m, (0, ARM_Y, zb), (0, 0, 1), [(0.0, 0.002), (0.017, 0.002), (0.019, 0.0), (0.0, -0.0)], 14, 0, uv_t, off())
-    for k in range(k_holder, len(m.v)):
-        m.v[k][2] += HOLDER_Z
-    me = m.to_mesh("wall_lamp", weld=True)
-    return me
+    ring_wire(CAGE_H0 + 0.004, cage_rib_r(0.03) - 0.0005, WIRE_R * 1.1)
+    ring_wire(CAGE_H0 + CAGE_LEN * 0.45, cage_rib_r(0.45) - 0.0005, WIRE_R * 1.1)
+    ring_wire(h_end - 0.003, 0.018, WIRE_R * 1.15, 18)
+    # dished end cap of the cage
+    lathe(m, (0, y_front, 0), ax, [(0.0, h_end + 0.002), (0.017, h_end + 0.002), (0.019, h_end), (0.0, h_end)], 14, 0, uv_t,
+          off())
+    return m.to_mesh("wall_lamp", weld=True)
 
 
 def build_bulb():
+    """Pear bulb on the cage axis, its cap in the base's socket."""
     m = Mesh()
     z0 = -0.050
     prof = [(0.0, z0), (0.0125, z0), (0.0140, -0.058), (0.0145, -0.066), (0.0190, -0.076), (0.027, -0.088),
             (0.0325, -0.101), (0.0340, -0.114), (0.0320, -0.127), (0.0255, -0.141), (0.0160, -0.153), (0.0070, -0.162),
             (0.0, -0.1645)]
-    lathe(m, (0, ARM_Y, HOLDER_Z), (0, 0, 1), prof, 28, 0, 0.3, (0, 0))
+    # the profile runs along -h from its cap at z0: shift so the cap sits 2 mm inside the base's front face
+    shift = BASE_H - 0.002
+    prof = [(r, (z0 - h) + shift) for (r, h) in prof]
+    prof = prof[::-1]     # exterior on the left: from the far tip (largest h) down to the cap
+    t0 = len(m.tris)
+    lathe(m, (0, -PLATE_T - BRACKET, 0), (0, -1, 0), prof, 28, 0, 0.3, (0, 0))
+    m.orient_closed(t0)
     return m.to_mesh("wall_lamp_bulb", weld=True)
 
 
 def build_cable():
-    """1 cm black rubber cable on the wall from the backplate's top (z = PLATE/2) up exactly 1.00 m, plus two staples."""
+    """1 cm black rubber cable on the wall from the backplate's top (z = PLATE/2) straight up STUB_LEN into a small
+    junction box, one staple on the way. Material 0 cellar_rubber (cable), 1 cellar_rust (staple, box)."""
+    rng = np.random.default_rng(4411)
     m = Mesh()
     z0 = PLATE / 2
+    z_box = z0 + STUB_LEN
     cy = CABLE_Y
-    zs = np.linspace(z0, z0 + CABLE_LEN, 9)
-    pts = np.stack([np.zeros(9), np.full(9, cy), zs], 1)
+    zs = np.linspace(z0, z_box + 0.006, 7)
+    pts = np.stack([np.zeros(7), np.full(7, cy), zs], 1)
+    t0 = len(m.tris)
     tube(m, pts, CABLE_R, 8, 0, 0.5, (0.0, 0.0), cap_start=True, cap_end=True)
-    # staples: a bridge in front of the cable and two legs to the wall
-    for zc in (z0 + 0.30, z0 + 0.72):
-        rb = 0.0012
-        for sx in (-1, 1):
-            tube(m, np.array([[sx * 0.0078, -0.0112 + k * 0.0098 / 3, zc] for k in range(4)]), 0.0014, 5, 1, 0.5,
-                 (0.2, 0.3), cap_start=True, cap_end=True)
-        bridge = np.array([[-0.0078 + k * 0.0156 / 4, -0.0112, zc] for k in range(5)])
-        tube(m, bridge, 0.0016, 5, 1, 0.5, (0.2, 0.3), cap_start=True, cap_end=True)
+    m.orient_closed(t0)
+    # staple: a bridge in front of the cable and two legs to the wall
+    zc = z0 + 0.115
+    for sx in (-1, 1):
+        t0 = len(m.tris)
+        tube(m, np.array([[sx * 0.0078, -0.0112 + k * 0.0098 / 3, zc] for k in range(4)]), 0.0014, 5, 1, 0.5,
+             (0.2, 0.3), cap_start=True, cap_end=True)
+        m.orient_closed(t0)
+    t0 = len(m.tris)
+    tube(m, np.array([[-0.0078 + k * 0.0156 / 4, -0.0112, zc] for k in range(5)]), 0.0016, 5, 1, 0.5, (0.2, 0.3),
+         cap_start=True, cap_end=True)
+    m.orient_closed(t0)
+    # junction box: a dented cast box, back on the wall, the cable enters its bottom through a short gland
+    bw, bd, bh = JBOX
+    rq = bw / math.sqrt(2)
+    v0 = len(m.v)
+    lathe(m, (0.0, -bw / 2, z_box), (0, 0, 1),
+          [(0.0, bh), (rq - 0.006, bh), (rq, bh - 0.004), (rq, 0.004), (rq - 0.006, 0.0), (0.0, 0.0)], 4, 1, 0.5, (0.4, 0.1),
+          twist=math.pi / 4)
+    for k in range(v0, len(m.v)):       # squash the square prism to the box depth, back face on the wall
+        x_, y_, z_ = m.v[k]
+        m.v[k] = [x_ * (1.0 + 0.02 * math.sin(z_ * 90.0)), -bd / 2 + (y_ + bw / 2) * (bd / bw), z_]
+    lathe(m, (0.0, -0.0086, z_box - 0.008), (0, 0, 1),
+          [(0.0, 0.0085), (0.0072, 0.0085), (0.0072, 0.002), (0.0085, 0.001), (0.0085, 0.0), (0.0, 0.0)], 10, 1, 0.5,
+          (0.6, 0.2))
+    # two lid screws in opposite front corners
+    for sx, sz in ((-1, 1), (1, -1)):
+        lathe(m, (sx * (bw / 2 - 0.010), -bd, z_box + bh / 2 + sz * (bh / 2 - 0.010)), (0, -1, 0),
+              [(0.0, 0.0022), (0.0026, 0.0022), (0.0036, 0.0012), (0.0036, 0.0), (0.0, 0.0)], 6, 1, 0.5, (0.3, 0.7))
     return m.to_mesh("wall_lamp_cable", weld=True)
