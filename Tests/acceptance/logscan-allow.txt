@@ -40,6 +40,9 @@ Avatar object with ID femaleunderwear is already applied
 # them after (a run can pass grid-edges while this line still says "2 failed").
 ^\[INFO\] \[Based\] \[Based\] baseddiag gridedges \S+ done: \d+ grids, \d+ failed$
 
+# motelroom-secret-reveal.json sends a find before the cellar waits to be found; the host refuses it on purpose.
+Hidden build donna\.motelroom/donna\.motel-cellar found by the host refused: not-ready\.
+
 # Profile main (mods as on D:) loads hash, whose argument provider asks for CutsceneManager.get_Cutscenes, which this game
 # version lacks: a warning of that mod, not of Based.
 ^\[WARNING\] \[hash\] an argument provider failed: Method not found: .*CutsceneManager\.get_Cutscenes
@@ -47,3 +50,14 @@ Avatar object with ID femaleunderwear is already applied
 # Profile main loads RVRepairVan; its dashboard easter egg finds no ground under its book and keeps the stored height.
 # A warning of that mod, not of Based.
 ^\[WARNING\] \[RVRepairVan\] \[Eggs\] nothing under the book's spot on the dashboard
+
+# A test that moves the annex back to a stage before its breakthrough takes the annex's cut of the room's interior
+# away while the back room's cut of the same interior lies on top, so the opening stays; MapExpansions says so.
+^\[WARNING\] \[MapExpansions\] state cut: 'based_motel_annex' undoes its cut of 'Interior' under 'based_motel_backroom's cut; the opening stays until that state changes$
+
+# Vanilla SentryInstance (ScheduleOne.Law) warns when the closest police station has no officer left to post; the
+# day changes of the cellar run hit it. Not caused by Based.
+^\[WARNING\] \[Unity\] Failed to pull officer from station$
+
+# The test slots carry the Personnel test pack SpawnPlaceProbe, which leaves out a spawn position on purpose.
+^\[WARNING\] \[Personnel\] \[spawn\] pack 'SpawnPlaceProbe' NPC 'spawnplace_lone_probe': no spawn\.position

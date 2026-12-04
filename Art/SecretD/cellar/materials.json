@@ -1,0 +1,84 @@
+{
+  "cellar_earth": {
+    "smoothness": 0.12,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_floor": {
+    "smoothness": 0.07,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_tally": {
+    "smoothness": 0.08,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ],
+    "cutout": 0.5
+  },
+  "cellar_timber": {
+    "smoothness": 0.1,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_rust": {
+    "smoothness": 0.25,
+    "metallic": 0.35,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_rubber": {
+    "smoothness": 0.3,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_bulb": {
+    "smoothness": 0.85,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_concrete_dirty": {
+    "smoothness": 0.1,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cellar_root": {
+    "smoothness": 0.15,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  }
+}

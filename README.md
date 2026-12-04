@@ -137,6 +137,8 @@ Join the DooDesch Mods Discord: update pings, polls on what comes next, and play
 
 Built by DooDesch on [S1API](https://github.com/ifBars/S1API) by ifBars.
 
+Sounds from Freesound, CC0: [horror hit](https://freesound.org/people/Maximum993/sounds/376204/) by Maximum993, [knuckles cracking](https://freesound.org/people/Reitanna/sounds/217656/) by Reitanna.
+
 ## License
 
 DooDesch API License, see [LICENSE.md](LICENSE.md). Forks, changes and pull requests are welcome. Publishing or reuploading the mod or a changed copy needs written permission.

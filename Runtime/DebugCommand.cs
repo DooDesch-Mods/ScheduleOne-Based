@@ -14,7 +14,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
 {
     public override string CommandWord => "baseddiag";
     public override string CommandDescription => "Based construction state and isolated runtime diagnostics.";
-    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter]";
+    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback]";
 
     // The site a command works on; "site=<id>" anywhere in the arguments picks it, without one it is the first site.
     private static SiteDefinition _site = null!;
@@ -45,6 +45,9 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "curtains":
                     Mod.Log("baseddiag: " + Content.MotelRoom.MotelCurtains.Debug(args));
+                    break;
+                case "pwalk":
+                    Mod.Log("baseddiag: " + DebugWalk.Start(args));
                     break;
                 case "plaque":
                     // plaque x y z lean = moves the live sunroom plaque until the next scene; plaque alone only reports.
@@ -143,6 +146,10 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "hammer":
                     Hammer(args);
+                    break;
+                case "gcprobe":
+                    if (args.Count > 1 && args[1] == "watch") GcProbe.Watch();
+                    else GcProbe.Run(args.Count > 1 && int.TryParse(args[1], out int collections) ? collections : 2);
                     break;
                 case "advance":
                     Mod.DebugAdvance();
@@ -272,7 +279,21 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "gridedges":
                     // gridedges <property code> = every outer grid edge against the walls and floor ends there
-                    BuildChecks.GridEdges(args.Count > 1 ? args[1] : _site.PropertyName.ToLowerInvariant());
+                    // gridedges <code> <grid filter> <gap cm> <inside cm> = only those grids, walls with relief, holes not judged
+                    if (args.Count > 4) BuildChecks.GridEdges(args[1], args[2], F(args[3]) / 100f, F(args[4]) / 100f);
+                    else BuildChecks.GridEdges(args.Count > 1 ? args[1] : _site.PropertyName.ToLowerInvariant());
+                    break;
+                case "ghostat" when args.Count > 4:
+                    // ghostat <grid> <x> <y> <rotation> = the held item's footprint from tile x,y, judged like the game's ghost
+                    GridProbe.At(args[1], int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), int.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), F(args[4]));
+                    break;
+                case "gridtiles" when args.Count > 1:
+                    // gridtiles <grid> = the grid's tiles row by row and its world rectangle
+                    GridProbe.Tiles(args[1]);
+                    break;
+                case "gridshow" when args.Count > 1:
+                    // gridshow <grid> | gridshow off = a coloured quad on every tile
+                    GridProbe.Show(args[1]);
                     break;
                 case "zfight":
                     // zfight <path filter> [x y z radius] = faces of two parts in one plane
@@ -287,11 +308,37 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     float Tri(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
                     BuildChecks.TrianglesIn(new Vector3(Tri(1), Tri(2), Tri(3)), new Vector3(Tri(4), Tri(5), Tri(6)), args.Count > 7 ? string.Join(" ", args.Skip(7)) : "");
                     break;
+                case "secret":
+                    Secret(args);
+                    break;
+                case "cursed":
+                    // cursed <look|all> [fallback] = primitives 2 m ahead with the cursed looks; cursed clear removes them.
+                    Mod.Log("baseddiag: " + CursedShadersDebug.Run(args));
+                    break;
                 case "mats":
                     // mats <x0> <z0> <x1> <z1> [pathRegex] = material, shader and main texture of every renderer in the rectangle
                     if (args.Count < 5) throw new ArgumentException("baseddiag mats <x0> <z0> <x1> <z1> [pathRegex]");
                     float M(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
                     BuildChecks.Materials(M(1), M(2), M(3), M(4), args.Count > 5 ? string.Join(" ", args.Skip(5)) : "");
+                    break;
+                case "cellarlight":
+                    // cellarlight <x> <y> <z> = the cellar's share of the ambient light for a camera at that point
+                    if (args.Count < 4) throw new ArgumentException("baseddiag cellarlight <x> <y> <z>");
+                    float Cl(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    var clAt = new Vector3(Cl(1), Cl(2), Cl(3));
+                    Mod.Log("baseddiag cellarlight " + clAt.ToString("F2") + " share " + Content.MotelRoom.MotelCellarLights.ShareAt(clAt).ToString("0.000"));
+                    break;
+                case "falsecolour":
+                    // falsecolour <x0> <y0> <z0> <x1> <y1> <z1> = every renderer touching the box in its own flat colour, logged
+                    if (args.Count < 7) throw new ArgumentException("baseddiag falsecolour <x0> <y0> <z0> <x1> <y1> <z1>");
+                    float Fc(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    BuildChecks.FalseColour(Fc(1), Fc(2), Fc(3), Fc(4), Fc(5), Fc(6));
+                    break;
+                case "lightinfo":
+                    // lightinfo <x0> <y0> <z0> <x1> <y1> <z1> = probe usage, anchor, material and world-probe light of every renderer touching the box
+                    if (args.Count < 7) throw new ArgumentException("baseddiag lightinfo <x0> <y0> <z0> <x1> <y1> <z1>");
+                    float Li(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    BuildChecks.LightInfo(Li(1), Li(2), Li(3), Li(4), Li(5), Li(6));
                     break;
                 default:
                     throw new ArgumentException(ExampleUsage);
@@ -415,7 +462,10 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             var agent = employee.GetComponentInChildren<UnityEngine.AI.NavMeshAgent>(true);
             // An employee whose NavMesh piece has no way down to the street cannot reach the dock or the stairs.
             var street = new UnityEngine.AI.NavMeshPath();
-            bool found = UnityEngine.AI.NavMesh.CalculatePath(agent.transform.position, property.NPCSpawnPoint.position, filter, street);
+            // At a seam between two NavMesh pieces the transform can stand a few centimetres off both, and a path from
+            // there fails although the agent walks on; the path starts where the agent itself sits on the mesh.
+            var start = agent.isOnNavMesh ? agent.nextPosition : agent.transform.position;
+            bool found = UnityEngine.AI.NavMesh.CalculatePath(start, property.NPCSpawnPoint.position, filter, street);
             bool reaches = found && street.status == UnityEngine.AI.NavMeshPathStatus.PathComplete;
             // A worker that is there to the game but not to the player: hidden avatar, inside a building, or no behaviour.
             var behaviour = employee.Behaviour != null ? employee.Behaviour.activeBehaviour : null;
@@ -984,6 +1034,91 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         Mod.Log("baseddiag: " + running + " stay-in-building events running, " + stuck + " without a usable door.");
     }
 
+    // secret [status] = the hidden builds of the site with their reveal state; secret light on|off|auto forces the motel's
+    // light or leaves it to night, rain and readiness; secret find <upgradeId> finds a build as the look through the vent would;
+    // secret story <upgradeId> <step> sets a build's story step on the host; secret vance and secret wares describe Mr. Vance
+    // and his wares, secret supplier opens his trade at once, secret scare now [seconds] replays the cellar scare without
+    // recording it and secret scare reset lets it fire again for this player.
+    private static void Secret(List<string> args)
+    {
+        string mode = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
+        const string usage = "baseddiag secret [status|light on|off|auto|find <upgradeId>|story <upgradeId> <step>|vance|supplier|wares|scare [now [seconds]|reset]]";
+        switch (mode)
+        {
+            case "status":
+                break;
+            case "light":
+                string light = args.Count > 2 ? args[2].ToLowerInvariant() : throw new ArgumentException(usage);
+                Content.MotelRoom.MotelSecret.Forced = light switch
+                {
+                    "on" => true,
+                    "off" => false,
+                    "auto" => null,
+                    _ => throw new ArgumentException(usage)
+                };
+                Mod.Log("baseddiag: secret light " + light + " set.");
+                break;
+            case "find":
+                string findId = args.Count > 2 ? args[2] : throw new ArgumentException(usage);
+                Secrets.Discover(_site, findId);
+                Mod.Log("baseddiag: secret find for " + findId + " sent.");
+                break;
+            case "story":
+                if (args.Count < 4 || !int.TryParse(args[3], out int step)) throw new ArgumentException(usage);
+                var result = Mod.Engine.SetStory(_site.Base.Id, args[2], step);
+                if (result.Applied) Mod.Changed();
+                Mod.Log("baseddiag: secret story " + args[2] + " = " + step + ": " + result.Reason + ".");
+                break;
+            case "vance":
+                if (args.Count > 3 && args[2].Equals("turn", StringComparison.OrdinalIgnoreCase))
+                {
+                    Mod.Log("baseddiag: " + (float.TryParse(args[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float turn)
+                        ? Content.MotelRoom.MotelVance.DebugTurn(turn) : "vance turn: '" + args[3] + "' is not a number of degrees") + ".");
+                    break;
+                }
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVance.Describe() + ".");
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceCorner.Describe() + ".");
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelCellarLiner.Describe());
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceModel.Describe());
+                Mod.Log("baseddiag: " + Based.Runtime.SecretDAssets.Describe());
+                break;
+            case "supplier":
+                Content.MotelRoom.MotelVance.UnlockSupplier("debug command");
+                break;
+            case "wares":
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceWares.Describe() + ".");
+                break;
+            case "scare":
+                string scare = args.Count > 2 ? args[2].ToLowerInvariant() : "status";
+                if (scare == "now")
+                {
+                    float seconds = args.Count > 3 && float.TryParse(args[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float s) ? s : Content.MotelRoom.MotelJumpscare.ShowSeconds;
+                    Content.MotelRoom.MotelJumpscare.Play(seconds, record: false);
+                }
+                else if (scare == "reset")
+                {
+                    var reset = Mod.Engine.MarkSeen(_site.Base.Id, Content.MotelRoom.MotelDefinition.CellarId, NativeBus.LocalPlayerId, reset: true);
+                    if (reset.Applied) Mod.Changed();
+                    Content.MotelRoom.MotelJumpscare.Rearm();
+                    Mod.Log("baseddiag: secret scare reset for " + NativeBus.LocalPlayerId + ": " + reset.Reason + ".");
+                }
+                else if (scare != "status") throw new ArgumentException(usage);
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelJumpscare.Describe() + ".");
+                break;
+            default:
+                throw new ArgumentException(usage);
+        }
+        foreach (var upgrade in _site.Base.Upgrades.Where(u => u.Hidden))
+        {
+            var state = Mod.Engine.GetUpgrade(_site.Base.Id, upgrade.Id);
+            Mod.Log("baseddiag: secret " + _site.Base.Id + "/" + upgrade.Id + ": ready=" + Mod.Engine.IsRevealReady(_site.Base.Id, upgrade.Id)
+                + ", discovered=" + state.Discovered + ", stage=" + state.Stage + ", noticeCycle=" + state.NoticeCycle + ", story=" + state.StoryStep
+                + ", seenBy=" + state.SeenBy.Count + ", lastSleep=" + state.LastSleepCycle + ".");
+        }
+        if (_site.Base.Id == Content.MotelRoom.MotelDefinition.BaseId) Mod.Log("baseddiag: secret motel " + Content.MotelRoom.MotelSecret.Describe() + ".");
+        Mod.Log("baseddiag: " + Secrets.Describe() + ".");
+    }
+
     // rain on: every night counts as rainy; dry: every night counts as dry; off: the game's weather decides again.
     private static void Rain(List<string> args)
     {
@@ -1268,6 +1403,13 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         upgrade.CompletedCycles = cycles;
         if (stage == UpgradeStage.RightsMissing) upgrade.RightsPaid = 0;
         if (stage < UpgradeStage.Constructing) upgrade.ConstructionPaid = 0;
+        // A player buys a hidden build only after finding it, so a jump past the purchase marks it found; otherwise the
+        // engine's save check corrects it with a warning.
+        if (definition.Hidden && stage != UpgradeStage.RightsMissing && !upgrade.Discovered)
+        {
+            upgrade.Discovered = true;
+            Mod.Log("baseddiag: phase: hidden build " + upgradeId + " marked as found for the jump to " + phase + ".");
+        }
         // A jump starts the build fresh at that night, so no earlier night was lost to rain.
         upgrade.RainDelayed = false;
         upgrade.RainDelayedCycle = 0;

@@ -33,14 +33,24 @@ internal sealed class MotelCrew : ConstructionCrew
     // The order day is the felling day, so the crew is on site from the purchase on.
     protected override bool WorksOn(UpgradeStage stage, string? phase) => stage == UpgradeStage.Constructing;
     // The loading dock is a one-night job the foreman marks out alone.
+    // The cellar has no trees to fell: the foreman and the carpenter work it alone.
     protected override bool OnJob(int index, string? phase) =>
-        index == Foreman || (!Dock && (phase == null ? index != Carpenter : index == Carpenter));
+        index == Foreman || (Cellar ? index == Carpenter : !Dock && (phase == null ? index != Carpenter : index == Carpenter));
 
     private bool BackRoom => Upgrade == MotelDefinition.BackRoomId;
     private bool Dock => Upgrade == MotelDock.UpgradeId;
+    private bool Cellar => Upgrade == MotelDefinition.CellarId;
 
     private (Vector3 At, Vector3 Face) Station(int index, bool secondary, string? phase) =>
-        Dock ? DockStation(secondary) : BackRoom ? BackRoomStation(index, secondary, phase) : AnnexStation(index, secondary, phase);
+        Dock ? DockStation(secondary) : Cellar ? CellarStation(index, secondary)
+        : BackRoom ? BackRoomStation(index, secondary, phase) : AnnexStation(index, secondary, phase);
+
+    // The foreman watches from the annex in front of the breakthrough; the carpenter works at the boarded west jamb.
+    private static (Vector3 At, Vector3 Face) CellarStation(int index, bool secondary) => index == Foreman
+        ? secondary ? (new Vector3(-71.2f, MotelAnnex.Floor, 79.4f), new Vector3(-69.9f, 1.6f, 81.0f))
+            : (new Vector3(-70.6f, MotelAnnex.Floor, 79.2f), new Vector3(-69.9f, 1.6f, 81.0f))
+        : secondary ? (new Vector3(-69.3f, MotelAnnex.Floor, 80.9f), new Vector3(-69.893f, 1.6f, 80.9f))
+            : (new Vector3(-69.3f, MotelAnnex.Floor, 81.4f), new Vector3(-69.893f, 1.6f, 81.4f));
 
     // The foreman paces the pavement between the office and the circle, where the van's rear will stand, facing the circle.
     private static (Vector3 At, Vector3 Face) DockStation(bool secondary) => secondary
@@ -100,7 +110,14 @@ internal sealed class MotelCrew : ConstructionCrew
     protected override bool GrabsBetweenSwings(int index) => index == Carpenter;
 
     protected override string Line(int index, string? phase) => Dock ? "Keep the turning circle clear. The ramp goes in tonight."
-        : BackRoom ? BackRoomLine(index, phase) : AnnexLine(index, phase);
+        : Cellar ? CellarLine(index, phase) : BackRoom ? BackRoomLine(index, phase) : AnnexLine(index, phase);
+
+    private static string CellarLine(int index, string? phase) => index != Foreman ? "Keep the site clear, please." : phase switch
+    {
+        null => "We open that wall tonight. Don't ask what's behind it.",
+        "cellar-dig" => "The hole is dug. Walls and stairs go in tonight.",
+        _ => "Walls and stairs stand. We finish tonight."
+    };
 
     private static string BackRoomLine(int index, string? phase) => index switch
     {

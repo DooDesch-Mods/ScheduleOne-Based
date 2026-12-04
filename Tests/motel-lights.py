@@ -98,12 +98,21 @@ class Lab:
 
     def console(self, command, until, max_wait_ms=10000):
         """Runs a console command and returns the log lines it wrote; raises when the closing line never came."""
+        path = self.g.log_path()
+        start = os.path.getsize(path) if path and os.path.isfile(path) else None
         answer = self.g.run(command, until=until, max_wait_ms=max_wait_ms)
         if not answer.get("ok"):
             raise Fault("console '%s' failed: %s" % (command, answer.get("error")))
         result = answer.get("result") or {}
         if result.get("untilMatched") is False:
             raise Fault("console '%s': no line matching /%s/ within %d ms (is this a Debug build of MapExpansions?)" % (command, until, max_wait_ms))
+        # The bridge caps the lines it returns; the log holds all of them.
+        if start is not None:
+            with open(path, "rb") as f:
+                f.seek(start)
+                tail = f.read().decode("utf-8", "replace").splitlines()
+            if any(re.search(until, l) for l in tail):
+                return tail
         return [str(l.get("text", "")) for l in result.get("lines") or [] if isinstance(l, dict)]
 
     def world(self, command, args):

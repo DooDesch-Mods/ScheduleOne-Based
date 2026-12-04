@@ -13,11 +13,13 @@
   <!-- CI checks out Workspace as a subfolder, and the checks are their own projects. The folder also stays out of the
        None and Content items: a DLL listed there wins over a HintPath, so old game snapshots would become references. -->
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;Tests/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;Tests/**;Unity/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Workspace/**/*.cs" />
     <Compile Remove="Tests/**/*.cs" />
+    <!-- The Unity project that builds the cursed-look shader bundle; its editor script is not mod code. -->
+    <Compile Remove="Unity/**/*.cs" />
   </ItemGroup>
 
   <!-- Must come after the Remove above, or it would drop these generated and linked files again. -->
@@ -116,6 +118,23 @@
     <!-- Birthday cake from Kenney's Food Kit (CC0, Assets/cake/License.txt), converted from its GLB. -->
     <EmbeddedResource Include="Assets/cake/cake-birthday.mesh" LogicalName="Based.Assets.cake.cake-birthday.mesh" />
     <EmbeddedResource Include="Assets/cake/cake-colormap.png" LogicalName="Based.Assets.cake.cake-colormap.png" />
+    <!-- Mr. Vance's ware icons, made from the vanilla icons by Art/SecretD/icons/make_icons.py. -->
+    <EmbeddedResource Include="Assets/wares/*.png">
+      <LogicalName>Based.Assets.wares.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- Prebuilt cursed-look shader bundle (Runtime/CursedShaders.cs). Built by Unity/CursedShaders/build.ps1 in a
+       2022.3 editor, since IL2CPP cannot compile ShaderLab at runtime. Exists-guarded: without it every look
+       runs its script-driven fallback. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)Assets/Bundles/cursedlooks')">
+    <EmbeddedResource Include="Assets/Bundles/cursedlooks" LogicalName="Based.Assets.Bundles.cursedlooks" />
+  </ItemGroup>
+
+  <!-- Secret D models (Mr. Vance, his corner, the dug cellar; Runtime/SecretDAssets.cs), built from Art/SecretD by
+       Unity/CursedShaders/build-secretd.ps1. Exists-guarded: without it the cellar keeps its primitive stand-ins. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)Assets/Bundles/secretdlooks')">
+    <EmbeddedResource Include="Assets/Bundles/secretdlooks" LogicalName="Based.Assets.Bundles.secretdlooks" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT'">
