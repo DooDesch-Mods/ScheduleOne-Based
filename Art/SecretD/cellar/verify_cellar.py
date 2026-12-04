@@ -4,6 +4,7 @@ Prints PASS/FAIL per check; exit code 1 on any failure.
 Run: blender --background --factory-startup --python-exit-code 1 --python verify_cellar.py
 """
 import json
+import math
 import os
 import struct
 import sys
@@ -36,6 +37,76 @@ def png_size(path):
     return w, h, head[25]
 
 
+def tri_data(ob):
+    """Per loop triangle: world vertex positions (n,3,3), UVs (n,3,2), material index (n), vertex indices (n,3)."""
+    me = ob.data
+    me.calc_loop_triangles()
+    co_ = world_coords(ob)
+    tv = np.array([t.vertices[:] for t in me.loop_triangles], int)
+    tl = np.array([t.loops[:] for t in me.loop_triangles], int)
+    tm = np.array([t.material_index for t in me.loop_triangles], int)
+    uv_ = np.zeros(len(me.loops) * 2, np.float32)
+    me.uv_layers.active.data.foreach_get("uv", uv_)
+    uv_ = uv_.reshape(-1, 2).astype(np.float64)
+    return co_[tv], uv_[tl], tm, tv
+
+
+def metres_per_repeat(P, U):
+    """Singular values of the UV -> surface map per triangle: world metres covered by one texture repeat along the
+    most and the least stretched direction. Returns (s_max, s_min, area); degenerate triangles get nan."""
+    E = np.stack([P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]], -1)           # (n,3,2)
+    D = np.stack([U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]], -1)           # (n,2,2)
+    det = D[:, 0, 0] * D[:, 1, 1] - D[:, 0, 1] * D[:, 1, 0]
+    area = np.linalg.norm(np.cross(E[:, :, 0], E[:, :, 1]), axis=1) / 2
+    ok = (np.abs(det) > 1e-12) & (area > 1e-7)
+    Dinv = np.zeros_like(D)
+    Dinv[ok] = np.linalg.inv(D[ok])
+    J = E @ Dinv
+    G = np.transpose(J, (0, 2, 1)) @ J
+    tr, dt = G[:, 0, 0] + G[:, 1, 1], G[:, 0, 0] * G[:, 1, 1] - G[:, 0, 1] * G[:, 1, 0]
+    disc = np.sqrt(np.maximum(tr * tr / 4 - dt, 0))
+    smax, smin = np.sqrt(np.maximum(tr / 2 + disc, 0)), np.sqrt(np.maximum(tr / 2 - disc, 0))
+    smax[~ok], smin[~ok] = np.nan, np.nan
+    return smax, smin, area
+
+
+def density_check(label, P, U, target=1.5, tol=0.15, cover=0.98):
+    """Pass when at least `cover` of the surface area has both stretch directions within tol of target metres."""
+    smax, smin, area = metres_per_repeat(P, U)
+    ok = np.isfinite(smax)
+    good = ok & (smax <= target * (1 + tol)) & (smin >= target * (1 - tol))
+    frac = float(area[good].sum() / max(area[ok].sum(), 1e-12))
+    w = area[ok] / area[ok].sum()
+    def wq(x, q):
+        o = np.argsort(x)
+        return float(x[o][np.searchsorted(np.cumsum(w[o]), q)])
+    det = "area within %.2f..%.2f m: %.1f%%; along the longer axis p1/p50/p99 %.3f/%.3f/%.3f m, shorter %.3f/%.3f/%.3f m" % (
+        target * (1 - tol), target * (1 + tol), 100 * frac, wq(smax[ok], .01), wq(smax[ok], .5), wq(smax[ok], .99),
+        wq(smin[ok], .01), wq(smin[ok], .5), wq(smin[ok], .99))
+    bad = np.flatnonzero(ok & ~good)
+    if len(bad):
+        worst = bad[np.argsort(-area[bad] * np.abs(np.log(smax[bad] * smin[bad] / target ** 2) + np.log(smax[bad] / smin[bad])))[:6]]
+        print("  worst stretched triangles (centre, metres per repeat max/min): %s" % [
+            (np.round(P[k].mean(0), 3).tolist(), round(float(smax[k]), 2), round(float(smin[k]), 2)) for k in worst])
+    check(label, frac >= cover, det)
+
+
+def pieces(tv, n_verts):
+    """Connected pieces of a triangle list: label per triangle."""
+    parent = np.arange(n_verts)
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for a, b, c in tv:
+        ra, rb, rc_ = find(a), find(b), find(c)
+        parent[rb] = ra
+        parent[find(rc_)] = ra
+    return np.array([find(a) for a in tv[:, 0]])
+
+
 def world_coords(ob):
     me = ob.data
     co = np.zeros(len(me.vertices) * 3, np.float32)
@@ -48,7 +119,8 @@ def world_coords(ob):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=os.path.join(UNITY_DIR, "cellar.fbx"), axis_forward="-Z", axis_up="Y")
 objs = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
-expected = set(PANELS) | {"room_a", "room_a_roots", "room_a_marker_ne", "wall_tally"}
+expected = set(PANELS) | {"room_a", "room_a_roots", "room_a_marker_ne", "wall_tally", "arch_frame", "cellar_corner", "wall_lamp",
+                          "wall_lamp_bulb", "wall_lamp_cable"}
 check("object names exact", set(objs) == expected, str(sorted(objs)))
 
 for name, (W, H, lim) in PANELS.items():
@@ -80,6 +152,12 @@ insets = dict(west=co[:, 0].min(), east=(RW - co[:, 0]).min(), south=co[:, 1].mi
 print("room_a min inset per face (m): " + ", ".join("%s %.4f" % kv for kv in insets.items()))
 check("room_a every vertex >= 1.5 cm inside the box", min(insets.values()) >= 0.015, "min %.4f" % min(insets.values()))
 check("room_a materials", [m.name for m in me.materials] == ["cellar_earth", "cellar_floor"])
+_P, _U, _M, _ = tri_data(room)
+_e = _M == 0
+density_check("room_a earth (walls, coves, ceiling): 1.5 m per texture repeat in both directions (98% of the area within 15%)",
+              _P[_e], _U[_e])
+_c = _e & (_P[:, :, 2].mean(1) > 2.2)
+density_check("room_a ceiling and its coves above z 2.2: 1.5 m per repeat both ways (98% of the area within 15%)", _P[_c], _U[_c])
 
 bm = bmesh.new()
 bm.from_mesh(me)
@@ -99,13 +177,25 @@ check("room_a faces point into the room", bad == 0, "%d of %d faces wrong" % (ba
 boundary = [e for e in bm.edges if len(e.link_faces) == 1]
 nonmanifold = [e for e in bm.edges if len(e.link_faces) > 2]
 bv = np.array([v.co[:] for e in boundary for v in e.verts]) if boundary else np.zeros((0, 3))
-in_arch = (bv[:, 0] > 4.20) & (bv[:, 0] < 5.60) & (bv[:, 2] < 2.10) & (bv[:, 1] < 0.7) if len(bv) else np.array([True])
-check("room_a closed except the arch", bool(np.all(in_arch)) and not nonmanifold,
+in_arch = (bv[:, 0] > 4.20) & (bv[:, 0] < 5.60) & (bv[:, 2] < 2.40) & (bv[:, 1] < 0.7) if len(bv) else np.array([True])
+check("room_a closed except the arch (opening 4.28..5.48 x 0..2.30)", bool(np.all(in_arch)) and not nonmanifold,
       "%d boundary edges, all in the arch: %s, non-manifold %d" % (len(boundary), bool(np.all(in_arch)), len(nonmanifold)))
 if len(bv) and not bool(np.all(in_arch)):
     out = np.unique(np.round(bv[~in_arch], 3), axis=0)
     print("boundary verts outside the arch (first 12 of %d): %s" % (len(out), out[:12].tolist()))
 bm.free()
+
+_dg0 = bpy.context.evaluated_depsgraph_get()
+_bvh0 = BVHTree.FromObject(room, _dg0)
+blocked = []
+for xx in np.linspace(4.30, 5.46, 15):
+    for zz in np.linspace(0.06, 2.28, 19):
+        hit = _bvh0.ray_cast(Vector((xx, -0.5, zz)), Vector((0, 1, 0)))
+        if hit[0] is not None and hit[0].y < 1.2:
+            blocked.append((round(xx, 2), round(zz, 2), round(hit[0].y, 3)))
+print("room_a opening rim edge vertices (room frame): y %.3f .. %.3f (the dug rim rolls up to that far into the room)" % (bv[:, 1].min(), bv[:, 1].max()))
+check("room_a opening x 4.28..5.48, z 0.06..2.28 has no shell face within y < 1.2 (grid of 285 rays)", not blocked,
+      "%d blocked, first %s" % (len(blocked), blocked[:4]))
 
 zc = co[(co[:, 2] > 2.0) & (co[:, 0] > 0.9) & (co[:, 0] < RW - 0.9) & (co[:, 1] > 0.9) & (co[:, 1] < RD - 0.9), 2]
 check("ceiling between z 2.45 and 2.80", zc.min() >= 2.449 and zc.max() <= 2.805, "[%.3f, %.3f]" % (zc.min(), zc.max()))
@@ -144,9 +234,32 @@ rc = world_coords(roots)
 roots.data.calc_loop_triangles()
 rt = len(roots.data.loop_triangles)
 check("room_a_roots tris <= 3000", rt <= 3000, str(rt))
+check("room_a_roots material cellar_root (bark)", [m_.name for m_ in roots.data.materials] == ["cellar_root"])
 check("room_a_roots stay 1.5 cm inside the box", rc[:, 2].max() <= RH - 0.015 and rc.min(0)[0] >= 0.015 and rc.min(0)[1] >= 0.015,
       "z max %.4f, ceiling hang min z %.3f (%.2f m below the slab)" % (rc[:, 2].max(), rc[:, 2].min(), RH - rc[:, 2].min()))
-check("roots hang up to 40 cm", RH - 0.0 > 0 and (rc[:, 2].max() - rc[:, 2].min()) <= 0.45 * 1.2)
+room.data.calc_loop_triangles()
+_bvh_roots = BVHTree.FromPolygons([Vector(p_) for p_ in co], [t.vertices[:] for t in room.data.loop_triangles])
+_hang = []
+for p_ in rc:
+    h_ = _bvh_roots.ray_cast(Vector((p_[0], p_[1], RH - 0.001)), Vector((0, 0, -1)))
+    _hang.append(h_[0].z - p_[2] if h_[0] is not None else 9.0)
+_hang = np.array(_hang)
+check("roots hang at most 50 cm below the ceiling above them", _hang.max() <= 0.50, "deepest %.3f m below the ceiling" % _hang.max())
+_RP, _RU, _RM, _RV = tri_data(roots)
+_rl = pieces(_RV, len(roots.data.vertices))
+_main = []
+for lab in np.unique(_rl):
+    pts_ = _RP[_rl == lab].reshape(-1, 3)
+    top = pts_[pts_[:, 2] > pts_[:, 2].max() - 0.04]
+    _main.append((pts_[:, 2].max() - pts_[:, 2].min(), 2 * np.hypot(*(top[:, :2] - top[:, :2].mean(0)).T).mean()))
+_main = np.array(_main)
+_big = _main[_main[:, 0] > 0.15]
+print("root pieces (drop, top diameter): %s" % np.round(_main, 3).tolist())
+check("4 to 6 main roots, 20-50 cm drop, 3-6 cm thick (mean diameter) in their top 4 cm",
+      4 <= len(_big) <= 6 and _big[:, 0].min() >= 0.17 and _big[:, 0].max() <= 0.52 and _big[:, 1].min() >= 0.03 and _big[:, 1].max() <= 0.06,
+      "%d main roots, drop %.3f..%.3f m, top diameter %.3f..%.3f m" % (len(_big), _big[:, 0].min(), _big[:, 0].max(), _big[:, 1].min(), _big[:, 1].max()))
+_thin = _main[_main[:, 0] <= 0.15]
+check("no long thin strands: every side root is shorter than 15 cm", len(_thin) == 0 or _thin[:, 0].max() <= 0.15, "%d side roots" % len(_thin))
 mk = world_coords(objs["room_a_marker_ne"])
 check("marker is a 1 cm cube at (5.68, 4.74, 2.82)", np.allclose(mk.mean(0), [RW, RD, RH], atol=1e-4) and np.allclose(mk.max(0) - mk.min(0), 0.01, atol=1e-4),
       "centre %s size %s" % (mk.mean(0).round(4), (mk.max(0) - mk.min(0)).round(4)))
@@ -173,15 +286,294 @@ gaps = np.array(gaps)
 check("tally in front of the wall, gap 2-18 mm", gaps.min() >= 0.0019 and gaps.max() <= 0.0185,
       "min %.4f mean %.4f max %.4f m" % (gaps.min(), gaps.mean(), gaps.max()))
 
+def tri_count(ob):
+    ob.data.calc_loop_triangles()
+    return len(ob.data.loop_triangles)
+
+
+def signed_volume(ob, mat_index=None):
+    me = ob.data
+    co_ = world_coords(ob)
+    me.calc_loop_triangles()
+    vol = 0.0
+    for t in me.loop_triangles:
+        if mat_index is not None and t.material_index != mat_index:
+            continue
+        a, b, c = (co_[i] for i in t.vertices)
+        vol += float(np.dot(a, np.cross(b, c))) / 6.0
+    return vol
+
+
+def report_obj(name):
+    ob = objs[name]
+    co_ = world_coords(ob)
+    print("%s tris=%d verts=%d bounds min %s max %s size %s origin %s mats %s" % (
+        name, tri_count(ob), len(ob.data.vertices), co_.min(0).round(4).tolist(), co_.max(0).round(4).tolist(),
+        (co_.max(0) - co_.min(0)).round(4).tolist(), [round(v, 6) for v in ob.location], [m_.name for m_ in ob.data.materials]))
+    return co_
+
+
+# ---------------- arch_frame (frame: x east, y north = depth 0 at the annex face .. 0.96 at the room face, z up)
+print("---- arch_frame")
+arch = objs["arch_frame"]
+ac = report_obj("arch_frame")
+check("arch_frame tris <= 26000", tri_count(arch) <= 26000, str(tri_count(arch)))
+check("arch_frame origin (0,0,0), identity transform", tuple(round(v, 6) for v in arch.location) == (0, 0, 0)
+      and all(abs(v - 1) < 1e-6 for v in arch.scale))
+check("arch_frame materials", [m_.name for m_ in arch.data.materials] == ["cellar_earth", "cellar_timber", "cellar_floor"])
+check("arch_frame bounds inside X -1.10..0.80 (annex east wall at 0.80), Z -0.10..2.80 (ceiling 2.82), Y -0.25..1.55",
+      ac[:, 0].min() >= -1.10 and ac[:, 0].max() <= 0.80 and ac[:, 2].min() >= -0.10 and ac[:, 2].max() <= 2.80
+      and ac[:, 1].min() >= -0.25 and ac[:, 1].max() <= 1.55,
+      "x [%.3f, %.3f] y [%.3f, %.3f] z [%.3f, %.3f]" % (ac[:, 0].min(), ac[:, 0].max(), ac[:, 1].min(), ac[:, 1].max(), ac[:, 2].min(), ac[:, 2].max()))
+me_a = arch.data
+me_a.calc_loop_triangles()
+tri_v = np.array([t.vertices[:] for t in me_a.loop_triangles])
+tri_m = np.array([t.material_index for t in me_a.loop_triangles])
+bvh_a = BVHTree.FromPolygons([Vector(p) for p in ac], tri_v.tolist())
+n_t, n_c = int((tri_m == 1).sum()), int((tri_m == 0).sum())
+check("arch_frame has timber and earth faces", n_t > 0 and n_c > 0, "%d timber tris, %d earth tris" % (n_t, n_c))
+uvl = me_a.uv_layers.active
+uv = np.zeros(len(me_a.loops) * 2, np.float32)
+uvl.data.foreach_get("uv", uv)
+uv = uv.reshape(-1, 2)
+tri_l = np.array([t.loops[:] for t in me_a.loop_triangles])
+ua, ub, uc = uv[tri_l[:, 0]], uv[tri_l[:, 1]], uv[tri_l[:, 2]]
+uv_area = np.abs((ub[:, 0] - ua[:, 0]) * (uc[:, 1] - ua[:, 1]) - (uc[:, 0] - ua[:, 0]) * (ub[:, 1] - ua[:, 1])) / 2
+pa, pb, pc = ac[tri_v[:, 0]], ac[tri_v[:, 1]], ac[tri_v[:, 2]]
+geo_area = np.linalg.norm(np.cross(pb - pa, pc - pa), axis=1) / 2
+flat_uv = (uv_area < 1e-9) & (geo_area > 1e-6)
+check("every arch_frame face carries a textured material and a non-degenerate UV (<0.5% of faces with collapsed UVs)",
+      flat_uv.mean() < 0.005, "%d of %d faces with collapsed UVs" % (flat_uv.sum(), len(flat_uv)))
+_AP, _AU, _AM, _AV = tri_data(arch)
+_al = pieces(_AV, len(arch.data.vertices))
+_rock_lab = []
+for lab in np.unique(_al[_AM == 0]):
+    sel_ = _al == lab
+    ext_ = _AP[sel_].reshape(-1, 3)
+    if (ext_.max(0) - ext_.min(0)).max() < 0.25:
+        _rock_lab.append(lab)
+_is_rock = np.isin(_al, _rock_lab)
+_sheet = (_AM == 0) & ~_is_rock
+_rev = _sheet & (np.abs(_AP[:, :, 0].mean(1)) < 0.62) & (_AP[:, :, 1].mean(1) > 0.0) & (_AP[:, :, 1].mean(1) < 0.96)
+density_check("arch_frame reveal and soffit earth inside the wall (y 0..0.96): 1.5 m per repeat both ways (98% within 15%)", _AP[_rev], _AU[_rev])
+density_check("arch_frame earth lining and collars: 1.5 m per repeat both ways (95% of the area within 15%)", _AP[_sheet], _AU[_sheet], cover=0.95)
+_fl = _AM == 2
+density_check("arch_frame passage floor: 1.5 m per repeat (cellar_floor tile)", _AP[_fl], _AU[_fl], tol=0.02, cover=0.999)
+_fp = _AP[_fl].reshape(-1, 3)
+_flat = _fp[_fp[:, 1] <= 0.90]
+_up = np.cross(_AP[_fl][:, 1] - _AP[_fl][:, 0], _AP[_fl][:, 2] - _AP[_fl][:, 0])[:, 2]
+check("passage floor: 1-2 mm above the floor plane, 10 cm past the annex face, 1.5 mm over room_a's floor 10 cm past its edge, facing up",
+      _fl.any() and _flat[:, 2].min() >= 0.001 and _flat[:, 2].max() <= 0.002 and _fp[:, 1].min() <= -0.0999
+      and _fp[:, 1].max() >= 0.976 + 0.0999 and abs(_fp[_fp[:, 1] >= 0.976][:, 2] - 0.0175).max() < 1e-4 and (_up > 0).all()
+      and _fp[:, 0].min() <= -0.5999 and _fp[:, 0].max() >= 0.5999,
+      "x [%.3f, %.3f] y [%.3f, %.3f], z %.4f..%.4f at y <= 0.90, %.4f past the room edge" % (
+          _fp[:, 0].min(), _fp[:, 0].max(), _fp[:, 1].min(), _fp[:, 1].max(), _flat[:, 2].min(), _flat[:, 2].max(),
+          _fp[_fp[:, 1] >= 0.976][:, 2].mean()))
+_tim = _AM == 1
+_bvh_t = BVHTree.FromPolygons([Vector(p) for p in ac], _AV[_tim].tolist())
+_hits = []
+for lab in _rock_lab:
+    sel_ = _al == lab
+    b_ = BVHTree.FromPolygons([Vector(p) for p in ac], _AV[sel_].tolist())
+    if b_.overlap(_bvh_t):
+        _hits.append(np.round(_AP[sel_].reshape(-1, 3).mean(0), 3).tolist())
+check("no collar clod or stone intersects a post, header or lagging pole", not _hits, "%d rocks, %d cut into timber %s" % (len(_rock_lab), len(_hits), _hits[:4]))
+
+# clearance: rays up at the game's three test depths (world z 80.78 / 81.20 / 81.60) and across the opening
+low = 9.0
+for y_ in (0.08, 0.50, 0.90):
+    for x_ in (-0.45, -0.30, -0.15, 0.0, 0.15, 0.30, 0.45):
+        hit = bvh_a.ray_cast(Vector((x_, y_, 0.05)), Vector((0, 0, 1)))
+        low = min(low, hit[0].z if hit[0] is not None else 9.0)
+check("clear height >= 2.17 m: rays up at y 0.08/0.50/0.90, x -0.45..0.45 hit nothing below", low >= 2.17, "lowest hit z %.4f" % low)
+narrow, worst = 9.0, None
+for y_ in np.linspace(0.0, 0.96, 13):
+    for z_ in np.linspace(0.05, 2.15, 12):
+        hw_ = hit_e = bvh_a.ray_cast(Vector((0, y_, z_)), Vector((1, 0, 0)))
+        hit_w = bvh_a.ray_cast(Vector((0, y_, z_)), Vector((-1, 0, 0)))
+        xe = hit_e[0].x if hit_e[0] is not None else 9.0
+        xw = hit_w[0].x if hit_w[0] is not None else -9.0
+        if min(xe, -xw) < narrow:
+            narrow, worst = min(xe, -xw), (round(y_, 2), round(z_, 2), round(xw, 4), round(xe, 4))
+check("clear width >= 0.95 m (|x| >= 0.475 both sides) across y 0..0.96, z 0.05..2.15", narrow >= 0.475,
+      "narrowest half width %.4f at (y, z, west, east) %s" % (narrow, worst))
+_not_floor = np.ones(len(ac), bool)
+_not_floor[np.unique(_AV[_AM == 2])] = False
+_not_floor[np.unique(_AV[_AM != 2])] = True
+inside = (np.abs(ac[:, 0]) < 0.475) & (ac[:, 1] > -0.05) & (ac[:, 1] < 1.0) & (ac[:, 2] < 2.17) & _not_floor
+check("nothing on the walking floor inside the opening apart from the floor itself (no vertex with |x| < 0.475, z < 2.17)", not inside.any(), "%d verts" % inside.sum())
+
+# annex face: the collar covers the opening's edge (wall plane y 0) 0..15 cm past it on all three sides
+miss = []
+for off in (0.0, 0.05, 0.10, 0.15):
+    probes = [(-0.60 - off, z_) for z_ in np.linspace(0.10, 2.25, 10)] + [(0.60 + off, z_) for z_ in np.linspace(0.10, 2.25, 10)] \
+        + [(x_, 2.30 + off) for x_ in np.linspace(-0.55, 0.55, 8)]
+    for (x_, z_) in probes:
+        hit = bvh_a.ray_cast(Vector((x_, -0.6, z_)), Vector((0, 1, 0)), 0.6)
+        if hit[0] is None or hit[0].y > 0.0:
+            miss.append((round(x_, 2), round(z_, 2), off))
+check("annex collar covers the opening edge 0..0.15 m out (rays toward the wall hit the collar in front of y 0)", not miss,
+      "%d uncovered of %d, first %s" % (len(miss), 4 * 28, miss[:4]))
+
+# room face: room_a's hole rim lies behind the collar (room_a frame -> arch frame: x - 4.88, y + 0.96)
+rc_ = world_coords(objs["room_a"]) + np.array([-4.88, 0.96, 0.0])
+room_me = objs["room_a"].data
+bm_r = bmesh.new()
+bm_r.from_mesh(room_me)
+rim_v = sorted({v.index for e in bm_r.edges if len(e.link_faces) == 1 for v in e.verts})
+bm_r.free()
+room_me.calc_loop_triangles()
+bvh_r = BVHTree.FromPolygons([Vector(p) for p in rc_], [t.vertices[:] for t in room_me.loop_triangles])
+uncovered = []
+threshold = [vi for vi in rim_v if rc_[vi][2] < 0.05 and abs(rc_[vi][0]) < 0.60]
+print("room_a rim: %d of %d boundary verts are the floor threshold (walked over, left open)" % (len(threshold), len(rim_v)))
+rim_v = [vi for vi in rim_v if vi not in threshold]
+for vi in rim_v:
+    p = rc_[vi]
+    z_ = max(p[2], 0.06)
+    hit = bvh_a.ray_cast(Vector((p[0], p[1] + 0.8, z_)), Vector((0, -1, 0)), 0.8 + 0.02)
+    if hit[0] is None:
+        uncovered.append((round(p[0], 3), round(p[1], 3), round(p[2], 3)))
+check("room_a hole rim: every rim vertex lies behind the arch_frame (ray from the room hits the frame first)", not uncovered,
+      "%d of %d rim verts uncovered, first %s" % (len(uncovered), len(rim_v), uncovered[:4]))
+gap, n_probe = [], 0
+for off in (0.03, 0.08, 0.12):
+    probes = [(-0.60 - off, z_) for z_ in np.linspace(0.10, 2.25, 10)] + [(0.60 + off, z_) for z_ in np.linspace(0.10, 2.25, 10)] \
+        + [(x_, 2.30 + off) for x_ in np.linspace(-0.55, 0.55, 8)]
+    for (x_, z_) in probes:
+        if x_ > 0.62:
+            # east of x 0.62 room_a's south-east cove turns toward the room, so the shell, not a flat wall, stands
+            # there and the collar ends where the shell leaves the face plane (ROOM_WALL_REACH_SIDE); the rim check
+            # above covers the hole edge on that side
+            continue
+        n_probe += 1
+        o = Vector((x_, 1.86, z_))       # room y 0.90, the depth the collar was fitted from (the east wall bulges nearer)
+        ha = bvh_a.ray_cast(o, Vector((0, -1, 0)), 2.0)
+        hr = bvh_r.ray_cast(o, Vector((0, -1, 0)), 2.0)
+        if ha[0] is None or (hr[0] is not None and ha[0].y < hr[0].y - 0.003):
+            gap.append((round(x_, 2), round(z_, 2), off))
+check("room collar lies over room_a's wall 3..12 cm past the opening edge, west, top and east up to x 0.62 (frame hit in front of the shell)", not gap,
+      "%d of %d probes see the shell first, first %s" % (len(gap), n_probe, gap[:4]))
+
+timber_vol = signed_volume(arch, 1)
+check("timber pieces closed and facing outward (signed volume > 0)", timber_vol > 0, "%.5f m3" % timber_vol)
+flat = sum(1 for p in me_a.polygons if p.material_index == 1 and not p.use_smooth)
+n_tp = sum(1 for p in me_a.polygons if p.material_index == 1)
+print("timber faces flat shaded (axe facets): %d of %d" % (flat, n_tp))
+rep_ = json.load(open(os.path.join(ART_DIR, "build_report.json")))
+print("arch_frame build info: %s" % json.dumps(rep_["arch_frame"].get("grid", {})))
+
+# ---------------- cellar_corner (frame: origin on the corner line at the bottom, room toward -Y, walls along (+-0.707, -0.707))
+print("---- cellar_corner")
+cc_ob = objs["cellar_corner"]
+cco = report_obj("cellar_corner")
+check("cellar_corner tris <= 3000", tri_count(cc_ob) <= 3000, str(tri_count(cc_ob)))
+check("cellar_corner origin (0,0,0), material cellar_earth", tuple(round(v, 6) for v in cc_ob.location) == (0, 0, 0)
+      and [m_.name for m_ in cc_ob.data.materials] == ["cellar_earth"])
+check("cellar_corner 2.90 m tall from z 0", abs(cco[:, 2].min()) < 1e-4 and abs(cco[:, 2].max() - 2.90) < 1e-3,
+      "z %.4f .. %.4f" % (cco[:, 2].min(), cco[:, 2].max()))
+along_a = (cco[:, 0] - cco[:, 1]) / math.sqrt(2)      # distance along wall A (+0.707, -0.707)
+along_b = (-cco[:, 0] - cco[:, 1]) / math.sqrt(2)
+off_a = (-cco[:, 0] - cco[:, 1]) / math.sqrt(2)       # distance off wall A toward the room
+check("cellar_corner reaches 0.25 m along each wall and stays in front of both wall planes (4 mm tolerance)",
+      0.23 <= along_a.max() <= 0.27 and 0.23 <= along_b.max() <= 0.27 and np.all(cco[:, 1] - np.abs(cco[:, 0]) <= 0.0045),
+      "reach A %.3f, B %.3f, max depth along the bisector %.3f" % (along_a.max(), along_b.max(), -cco[:, 1].min()))
+cc_ob.data.calc_loop_triangles()
+bm_c = bmesh.new()
+bm_c.from_mesh(cc_ob.data)
+bm_c.transform(cc_ob.matrix_world)
+bm_c.normal_update()
+bad_c = sum(1 for f in bm_c.faces if f.normal.y > 0.05)
+check("cellar_corner faces point into the room (-Y)", bad_c == 0, "%d of %d faces face the walls" % (bad_c, len(bm_c.faces)))
+bm_c.free()
+
+# ---------------- wall lamp
+print("---- wall_lamp, wall_lamp_bulb, wall_lamp_cable")
+lamp, bulb, cable = objs["wall_lamp"], objs["wall_lamp_bulb"], objs["wall_lamp_cable"]
+lc, bc, cc = report_obj("wall_lamp"), report_obj("wall_lamp_bulb"), report_obj("wall_lamp_cable")
+check("wall_lamp tris <= 6000, bulb <= 1000, cable <= 600", tri_count(lamp) <= 6000 and tri_count(bulb) <= 1000 and tri_count(cable) <= 600,
+      "%d / %d / %d" % (tri_count(lamp), tri_count(bulb), tri_count(cable)))
+for nm, ob, c_ in (("wall_lamp", lamp, lc), ("wall_lamp_bulb", bulb, bc), ("wall_lamp_cable", cable, cc)):
+    check(nm + " origin (0,0,0), nothing behind Y=0", tuple(round(v, 6) for v in ob.location) == (0, 0, 0) and c_[:, 1].max() <= 1e-6,
+          "max y %.6f" % c_[:, 1].max())
+check("lamp materials", [m_.name for m_ in lamp.data.materials] == ["cellar_rust"] and [m_.name for m_ in bulb.data.materials] == ["cellar_bulb"]
+      and [m_.name for m_ in cable.data.materials] == ["cellar_rubber", "cellar_rust"])
+plate = lc[(lc[:, 1] > -0.024) & (np.abs(lc[:, 0]) < 0.0605) & (np.abs(lc[:, 2]) < 0.0605)]
+check("backplate about 0.12 m, back face on Y=0", abs((plate[:, 0].max() - plate[:, 0].min()) - 0.12) < 0.002 and abs((plate[:, 2].max() - plate[:, 2].min()) - 0.12) < 0.002
+      and abs(plate[:, 1].max()) < 1e-6, "x %.4f z %.4f" % (plate[:, 0].max() - plate[:, 0].min(), plate[:, 2].max() - plate[:, 2].min()))
+AY, HZ = -0.07, -0.028
+cage = lc[(lc[:, 2] < HZ - 0.0585)]
+cage_d = 2 * np.hypot(cage[:, 0], cage[:, 1] - AY).max()
+cage_l = cage[:, 2].max() - cage[:, 2].min()
+check("wire cage about 0.10 m diameter and 0.15 m long", 0.095 <= cage_d <= 0.115 and 0.14 <= cage_l <= 0.16, "diameter %.4f length %.4f" % (cage_d, cage_l))
+rb = np.hypot(bc[:, 0], bc[:, 1] - AY)
+zrel = (HZ - 0.056 - bc[:, 2]) / 0.148
+allowed = (0.018 + 0.032 * np.cos(np.clip(zrel, 0, 1) * np.pi / 2) ** 0.8) - 0.0044 - 0.002
+inside = np.where(zrel > 0.0, rb < allowed, True)
+check("bulb sits inside the cage ribs", bool(inside.all()), "bulb max radius %.4f m, smallest gap to the ribs %.4f m" % (
+    rb.max(), (allowed - rb)[zrel > 0].min()))
+check("bulb glass about 0.07 m wide", 0.06 <= 2 * rb.max() <= 0.075, "%.4f" % (2 * rb.max()))
+cable_only = cc[(cc[:, 0] > -0.0059) & (cc[:, 0] < 0.0059)]
+tube_mask = np.zeros(len(cable.data.vertices), bool)
+cable.data.calc_loop_triangles()
+for t in cable.data.loop_triangles:
+    if t.material_index == 0:
+        tube_mask[list(t.vertices)] = True
+tv = cc[tube_mask]
+check("cable runs from the backplate top (z 0.06) for exactly 1.00 m", abs(tv[:, 2].min() - plate[:, 2].max()) < 1e-4 and abs((tv[:, 2].max() - tv[:, 2].min()) - 1.0) < 1e-4,
+      "z %.5f .. %.5f, length %.5f, plate top %.5f" % (tv[:, 2].min(), tv[:, 2].max(), tv[:, 2].max() - tv[:, 2].min(), plate[:, 2].max()))
+check("cable 9 mm thick, straight along Z, flush on the wall (back within 1 mm, front within 1 cm of Y=0)",
+      abs((tv[:, 0].max() - tv[:, 0].min()) - 0.009) < 1e-4 and abs((tv[:, 1].max() - tv[:, 1].min()) - 0.009) < 1e-4
+      and abs(tv[:, 0].mean()) < 1e-4 and tv[:, 1].max() >= -0.001 and tv[:, 1].min() >= -0.010,
+      "x %.5f, y %.5f .. %.5f" % (tv[:, 0].max() - tv[:, 0].min(), tv[:, 1].min(), tv[:, 1].max()))
+below = lc[lc[:, 2] < -0.062]
+print("wall_lamp bounds x [%.4f, %.4f] y [%.4f, %.4f] z [%.4f, %.4f]; cable foot at x %.4f y %.4f..%.4f z %.4f (plate top z %.4f, plate back y 0)" % (
+    lc[:, 0].min(), lc[:, 0].max(), lc[:, 1].min(), lc[:, 1].max(), lc[:, 2].min(), lc[:, 2].max(),
+    tv[:, 0].mean(), tv[:, 1].min(), tv[:, 1].max(), tv[:, 2].min(), plate[:, 2].max()))
+check("holder and cage sit on a short bracket: their nearest point to the plate's front (y -0.022) is at most 5 cm out, and the cage clears the plate",
+      below[:, 1].max() >= -0.022 - 0.05 and below[:, 1].max() < 0.0 and lc[(lc[:, 2] < HZ - 0.0585)][:, 2].max() < plate[:, 2].min(),
+      "gap plate front -> cage/holder %.4f m, cage top z %.4f, plate bottom z %.4f" % (
+          -0.022 - below[:, 1].max(), lc[(lc[:, 2] < HZ - 0.0585)][:, 2].max(), plate[:, 2].min()))
+stap = cc[~tube_mask]
+sz_ = np.unique(np.round(stap[:, 2], 2))
+check("cable carries two staples (rust material)", len(stap) > 0 and (stap[:, 2].max() - stap[:, 2].min()) > 0.3, "staple verts z %s" % sz_.tolist())
+check("lamp parts face outward (signed volume > 0)", signed_volume(lamp) > 0 and signed_volume(bulb) > 0 and signed_volume(cable, 0) > 0,
+      "%.6f / %.6f / %.6f m3" % (signed_volume(lamp), signed_volume(bulb), signed_volume(cable, 0)))
+
+# ---------------- materials json + textures
 mj = json.load(open(os.path.join(ART_DIR, "materials.json")))
-check("materials.json keys", set(mj) == {"cellar_earth", "cellar_floor", "cellar_tally"})
+SIZES = {"cellar_earth": 2048, "cellar_floor": 2048, "cellar_tally": 2048, "cellar_timber": 1024, "cellar_rust": 512, "cellar_rubber": 512,
+         "cellar_bulb": 512, "cellar_concrete_dirty": 1024, "cellar_root": 512}
+check("materials.json keys", set(mj) == set(SIZES), str(sorted(mj)))
 check("tally cutout 0.5", mj["cellar_tally"].get("cutout") == 0.5)
-for m in ("cellar_earth", "cellar_floor", "cellar_tally"):
+uj = json.load(open(os.path.join(UNITY_DIR, "..", "secretd_materials.json")))
+check("secretd_materials.json has every cellar material equal to materials.json", all(uj.get(k) == v for k, v in mj.items()),
+      str([k for k, v in mj.items() if uj.get(k) != v]))
+for m, size in SIZES.items():
     for kind in ("albedo", "normal"):
         w, h, ctype = png_size(os.path.join(UNITY_DIR, "%s_%s.png" % (m, kind)))
         want_alpha = (m == "cellar_tally" and kind == "albedo")
-        check("%s_%s.png 2048 square, %s" % (m, kind, "RGBA" if want_alpha else "RGB"),
-              (w, h) == (2048, 2048) and ctype == (6 if want_alpha else 2), "%dx%d type %d" % (w, h, ctype))
+        check("%s_%s.png %d square, %s" % (m, kind, size, "RGBA" if want_alpha else "RGB"),
+              (w, h) == (size, size) and ctype == (6 if want_alpha else 2), "%dx%d type %d" % (w, h, ctype))
+
+
+def load_rgb(path):
+    img = bpy.data.images.load(path)
+    arr = np.array(img.pixels[:], np.float32).reshape(img.size[1], img.size[0], img.channels)[..., :3]
+    return arr
+
+
+cd_ = load_rgb(os.path.join(UNITY_DIR, "cellar_concrete_dirty_albedo.png"))
+ea_ = load_rgb(os.path.join(UNITY_DIR, "cellar_earth_albedo.png"))
+L = np.array([0.2126, 0.7152, 0.0722])
+print("luminance (linear-stored sRGB pixel values): concrete mean %.4f, earth mean %.4f" % ((cd_ @ L).mean(), (ea_ @ L).mean()))
+check("cellar_concrete_dirty close in value to cellar_earth (mean luminance within 12%)", abs((cd_ @ L).mean() / (ea_ @ L).mean() - 1) < 0.12)
+for kind in ("albedo", "normal"):
+    t_ = load_rgb(os.path.join(UNITY_DIR, "cellar_concrete_dirty_%s.png" % kind))
+    wrap = np.abs(t_[0] - t_[-1]).mean() + np.abs(t_[:, 0] - t_[:, -1]).mean()
+    adj = np.abs(t_[0] - t_[1]).mean() + np.abs(t_[:, 0] - t_[:, 1]).mean()
+    check("cellar_concrete_dirty_%s seamless (edge wrap difference vs neighbouring-row difference)" % kind, wrap <= 1.5 * adj + 1e-4,
+          "wrap %.5f, adjacent %.5f" % (wrap, adj))
 rep = json.load(open(os.path.join(ART_DIR, "build_report.json")))
 print("tally strokes drawn: %s" % rep["wall_tally"].get("strokes"))
 print("FAILS: %d" % fails)

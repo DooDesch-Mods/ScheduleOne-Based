@@ -179,12 +179,18 @@ internal static partial class MotelVanceCorner
 
     private static bool ModelRats(Transform root)
     {
-        const int count = 7;
-        for (int i = 0; i < count; i++)
+        // Dropped where he finished them along the north wall: a loose heap of two near his bed, the rest strewn and turned
+        // every way, none in line with the next.
+        (float X, float Z, float Yaw, float Size)[] rats =
         {
-            float s = .6f + i * .08f;
-            var at = new Vector3(-71.9f + i * (1f / (count - 1)), Floor, 85.75f - .13f * s);
-            if (Model("rat_skeleton", root, at, Quaternion.Euler(0f, Rf(-6f, 6f), 0f), Vector3.one * s, shadow: false) == null) return i > 0;
+            (-71.86f, 85.62f, 35f, .62f), (-71.72f, 85.71f, 160f, .7f), (-71.41f, 85.48f, 250f, .84f), (-71.18f, 85.69f, 95f, .66f),
+            (-70.97f, 85.36f, 300f, .92f), (-70.71f, 85.58f, 20f, .76f), (-71.55f, 85.25f, 205f, .58f)
+        };
+        for (int i = 0; i < rats.Length; i++)
+        {
+            var (x, z, yaw, s) = rats[i];
+            if (Model("rat_skeleton", root, new Vector3(x, Floor, z), Quaternion.Euler(0f, yaw + Rf(-8f, 8f), 0f), Vector3.one * s, shadow: false) == null)
+                return i > 0;
         }
         return true;
     }
@@ -222,11 +228,9 @@ internal static partial class MotelVanceCorner
         var m = new Material(renderer.sharedMaterial) { name = "Based_VancePhoto_" + photo.name };
         m.SetTexture("_BaseMap", photo);
         m.SetColor("_BaseColor", Color.white);
-        // Glossy photo paper reads lighter than the clay around it even in the dim cellar: a faint glow of the photo itself.
-        m.EnableKeyword("_EMISSION");
-        m.SetTexture("_EmissionMap", photo);
-        m.SetColor("_EmissionColor", new Color(.22f, .22f, .22f));
-        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        // The photos give no light of their own: outside the lamp's pool they sink into the dark like the wall.
+        m.DisableKeyword("_EMISSION");
+        m.SetColor("_EmissionColor", Color.black);
         Assets.Add(m);
         renderer.sharedMaterial = m;
         if (!_photoLogged)

@@ -46,6 +46,9 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "curtains":
                     Mod.Log("baseddiag: " + Content.MotelRoom.MotelCurtains.Debug(args));
                     break;
+                case "pwalk":
+                    Mod.Log("baseddiag: " + DebugWalk.Start(args));
+                    break;
                 case "plaque":
                     // plaque x y z lean = moves the live sunroom plaque until the next scene; plaque alone only reports.
                     if (args.Count > 4)
@@ -1034,6 +1037,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 Mod.Log("baseddiag: secret story " + args[2] + " = " + step + ": " + result.Reason + ".");
                 break;
             case "vance":
+                if (args.Count > 3 && args[2].Equals("turn", StringComparison.OrdinalIgnoreCase))
+                {
+                    Mod.Log("baseddiag: " + (float.TryParse(args[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float turn)
+                        ? Content.MotelRoom.MotelVance.DebugTurn(turn) : "vance turn: '" + args[3] + "' is not a number of degrees") + ".");
+                    break;
+                }
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVance.Describe() + ".");
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceCorner.Describe() + ".");
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelCellarLiner.Describe());
@@ -1050,7 +1059,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 string scare = args.Count > 2 ? args[2].ToLowerInvariant() : "status";
                 if (scare == "now")
                 {
-                    float seconds = args.Count > 3 && float.TryParse(args[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float s) ? s : .35f;
+                    float seconds = args.Count > 3 && float.TryParse(args[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float s) ? s : Content.MotelRoom.MotelJumpscare.ShowSeconds;
                     Content.MotelRoom.MotelJumpscare.Play(seconds, record: false);
                 }
                 else if (scare == "reset")

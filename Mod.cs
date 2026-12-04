@@ -182,6 +182,8 @@ public sealed class Mod : MelonMod
             Content.Bungalow.BungalowCake.Reset();
             Content.MotelRoom.MotelDockSign.Reset();
             Content.MotelRoom.MotelCurtains.Reset();
+            Content.MotelRoom.MotelBackRoomCeiling.Reset();
+            Content.MotelRoom.MotelFalseWallSkirting.Reset();
             Content.Bungalow.BungalowDoors.Reset();
             Content.MotelRoom.MotelDoors.Reset();
             Content.StorageUnit.StorageLadder.Reset();
@@ -278,6 +280,9 @@ public sealed class Mod : MelonMod
     {
         Timed("Based.VanceModel", "Mr. Vance's model", Content.MotelRoom.MotelVanceModel.LateTick);
         Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
+#if DEBUG
+        Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
+#endif
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -294,6 +299,8 @@ public sealed class Mod : MelonMod
                 // The curtains are vanilla state on a vanilla property: they follow the save and the other players
                 // whether or not construction sync runs, so they tick before its gates.
                 Timed("Based.Curtains", "motel curtains", Content.MotelRoom.MotelCurtains.Tick);
+                Timed("Based.BackRoomCeiling", "motel back room ceiling", Content.MotelRoom.MotelBackRoomCeiling.Tick);
+                Timed("Based.FalseWallSkirting", "motel false wall skirting", Content.MotelRoom.MotelFalseWallSkirting.Tick);
             }
             if (Failure.Length > 0) return;
             if (!NativeBus.Start()) return;

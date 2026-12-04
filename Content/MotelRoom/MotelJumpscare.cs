@@ -8,19 +8,20 @@ using Object = UnityEngine.Object;
 
 namespace Based.Content.MotelRoom;
 
-// The first time a player reaches the foot of the cellar's lower flight, the bulbs stutter, Mr. Vance stands one metre in
-// front of the player's face for a third of a second, the camera shakes and a screech plays. Once per player and save:
+// The first time a player reaches the foot of the cellar's lower flight, the lamps stutter, Mr. Vance stands right in
+// front of the player's face for a little over a second, the camera shakes and a scream-breath sting plays. Once per player and save:
 // the host records the player in the cellar's SeenBy. It runs on the peer whose player walks down, so in co-op each
 // player gets it once on their own screen.
 internal static class MotelJumpscare
 {
     private static readonly Vector3 Foot = new(-73.45f, MotelCellar.CellarFloor, 79.0f);
-    private const float Reach = 1.0f, Show = .35f, FaceDistance = .45f, FaceDrop = .04f;
+    private const float Reach = 1.0f, Show = 1.1f, FaceDistance = .45f, FaceDrop = .04f;
+    internal const float ShowSeconds = Show;
     private const string BakedPrefix = "Based_VanceBaked_";
 
     private static bool _doneHere;
     private static GameObject? _apparition;
-    private static float _hideAt;
+    private static float _hideAt, _shownAt;
     private static AudioClip? _screech;
     private static AudioSource? _source;
 
@@ -186,7 +187,8 @@ internal static class MotelJumpscare
             light.intensity = 1.6f;
             light.shadows = LightShadows.None;
             _apparition = root;
-            _hideAt = Time.time + seconds;
+            _shownAt = Time.time;
+            _hideAt = _shownAt + seconds;
             Mod.Log("Cellar scare: his face at " + FaceDistance.ToString("0.00") + " m in front of the camera (" + (MotelVanceModel.Active ? "own model" : "vanilla look") + ").");
             return true;
         }
@@ -202,7 +204,8 @@ internal static class MotelJumpscare
         }
         root.transform.SetPositionAndRotation(feet, facing);
         _apparition = root;
-        _hideAt = Time.time + seconds;
+        _shownAt = Time.time;
+        _hideAt = _shownAt + seconds;
         return true;
     }
 
@@ -215,6 +218,7 @@ internal static class MotelJumpscare
                 Object.Destroy(filter.sharedMesh);
         Object.Destroy(_apparition);
         _apparition = null;
+        Mod.Log("Cellar scare: apparition gone after " + (Time.time - _shownAt).ToString("0.00") + " s.");
     }
 
     private static bool Shake()
@@ -228,7 +232,9 @@ internal static class MotelJumpscare
         return true;
     }
 
-    // A rising scrape over a noise burst, built once in code: the game ships no sound that fits.
+    // The sting, built once in code (the game ships no sound that fits): a thump with a sharp hiss on the cut, then a
+    // ragged scream-breath held while he stands there. The breath is noise through two throat formants, fluttering like a
+    // rattle; the scream is three detuned voices that jump up and sag, driven into soft clipping.
     private static bool Screech()
     {
         if (!PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists)
@@ -238,24 +244,12 @@ internal static class MotelJumpscare
         }
         if (_screech == null)
         {
-            const int rate = 44100;
-            int length = (int)(rate * .7f);
-            var data = new float[length];
-            var random = new System.Random(1994);
-            float phase = 0f, low = 0f;
-            for (int i = 0; i < length; i++)
-            {
-                float t = i / (float)rate;
-                float pitch = Mathf.Lerp(160f, 980f, Mathf.Clamp01(t / .45f)) * (1f + .03f * Mathf.Sin(t * 90f));
-                phase += pitch / rate;
-                float saw = 2f * (phase - Mathf.Floor(phase + .5f));
-                float noise = (float)(random.NextDouble() * 2.0 - 1.0);
-                low += (noise - low) * .25f;
-                float envelope = Mathf.Clamp01(t / .015f) * Mathf.Clamp01((.7f - t) / .25f);
-                data[i] = Mathf.Clamp((saw * .55f + low * .6f) * envelope, -1f, 1f);
-            }
-            _screech = AudioClip.Create("Based_CellarScreech", length, 1, rate, false);
+            var data = Sting(SoundRate);
+            _screech = AudioClip.Create("Based_CellarScreech", data.Length, 1, SoundRate, false);
             _screech.SetData(data, 0);
+#if DEBUG
+            DumpWav(data, SoundRate);
+#endif
         }
         if (_source == null)
         {
@@ -270,6 +264,112 @@ internal static class MotelJumpscare
         _source.PlayOneShot(_screech);
         return true;
     }
+
+    private const int SoundRate = 44100;
+    private const float SoundLength = 1.35f;
+
+    internal static float[] Sting(int rate)
+    {
+        int length = (int)(rate * SoundLength);
+        var data = new float[length];
+        var random = new System.Random(1994);
+        var throatLow = new Band(rate, 850f, 4f);
+        var throatHigh = new Band(rate, 2500f, 6f);
+        var hiss = new Band(rate, 6000f, 1.2f);
+        float a = 0f, b = 0f, c = 0f, rattle = 0f, peak = 0f;
+        for (int i = 0; i < length; i++)
+        {
+            float t = i / (float)rate;
+            float noise = (float)(random.NextDouble() * 2.0 - 1.0);
+            rattle += ((float)(random.NextDouble() * 2.0 - 1.0) - rattle) * .02f;
+            // The hit: a falling low thump and a burst of hiss in the first tenth of a second.
+            float thump = Mathf.Sin(2f * Mathf.PI * (48f * t + 1.4f * (1f - Mathf.Exp(-t / .03f)))) * Mathf.Exp(-t / .14f);
+            float cut = hiss.Next(noise) * Mathf.Exp(-t / .05f);
+            // The scream: up to its pitch within a fifth of a second, sagging a little towards the end.
+            float pitch = Mathf.Lerp(420f, 1050f, Smooth(t / .2f)) * (1f - .18f * Smooth((t - .7f) / .6f))
+                * (1f + .025f * Mathf.Sin(2f * Mathf.PI * 7f * t) + .04f * rattle);
+            a += pitch / rate;
+            b += pitch * 1.493f / rate;
+            c += pitch * 2.012f / rate;
+            float voice = Saw(a) + .6f * Saw(b) + .35f * Mathf.Sin(2f * Mathf.PI * c);
+            float voiceEnvelope = Smooth(t / .03f) * (1f - Smooth((t - 1.0f) / .35f));
+            // The breath under it, opening with the scream and rattling at about 28 Hz.
+            float flutter = .55f + .45f * Mathf.Sin(2f * Mathf.PI * 28f * t + 3f * rattle);
+            float breath = (throatLow.Next(noise) + .7f * throatHigh.Next(noise)) * flutter;
+            float breathEnvelope = Smooth(t / .02f) * (.6f + .4f * Mathf.Exp(-t / .25f)) * (1f - Smooth((t - 1.05f) / .3f));
+            float mix = thump * .9f + cut * .8f + voice * .3f * voiceEnvelope + breath * 1.1f * breathEnvelope;
+            data[i] = (float)Math.Tanh(mix * 2.4f);
+            peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+        }
+        if (peak > 0f)
+            for (int i = 0; i < length; i++) data[i] *= .9f / peak;
+        return data;
+    }
+
+    private static float Smooth(float x)
+    {
+        x = Mathf.Clamp01(x);
+        return x * x * (3f - 2f * x);
+    }
+
+    private static float Saw(float phase) => 2f * (phase - Mathf.Floor(phase + .5f));
+
+    // A band-pass biquad (constant peak gain), one sample at a time.
+    private sealed class Band
+    {
+        private readonly float _b0, _b2, _a1, _a2;
+        private float _x1, _x2, _y1, _y2;
+
+        internal Band(int rate, float centre, float q)
+        {
+            float w = 2f * Mathf.PI * centre / rate, alpha = Mathf.Sin(w) / (2f * q), a0 = 1f + alpha;
+            _b0 = alpha / a0;
+            _b2 = -alpha / a0;
+            _a1 = -2f * Mathf.Cos(w) / a0;
+            _a2 = (1f - alpha) / a0;
+        }
+
+        internal float Next(float x)
+        {
+            float y = _b0 * x + _b2 * _x2 - _a1 * _y1 - _a2 * _y2;
+            _x2 = _x1;
+            _x1 = x;
+            _y2 = _y1;
+            _y1 = y;
+            return y;
+        }
+    }
+
+#if DEBUG
+    // The sting as a WAV beside the save data, to listen to outside the game.
+    private static void DumpWav(float[] data, int rate)
+    {
+        string path = System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "Based", "cellar-screech.wav");
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            using var writer = new System.IO.BinaryWriter(System.IO.File.Create(path));
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+            writer.Write(36 + data.Length * 2);
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+            writer.Write(16);
+            writer.Write((short)1);
+            writer.Write((short)1);
+            writer.Write(rate);
+            writer.Write(rate * 2);
+            writer.Write((short)2);
+            writer.Write((short)16);
+            writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+            writer.Write(data.Length * 2);
+            foreach (float sample in data) writer.Write((short)Mathf.Clamp(sample * 32767f, -32768f, 32767f));
+            Mod.Log("Cellar scare: sting written to " + path + " (" + (data.Length / (float)rate).ToString("0.00") + " s).");
+        }
+        catch (Exception error)
+        {
+            Mod.Warn("Cellar scare: the sting could not be written to " + path + ": " + error.Message);
+        }
+    }
+#endif
 
     // Debug: lets the scare fire again on this peer.
     internal static void Rearm() => _doneHere = false;

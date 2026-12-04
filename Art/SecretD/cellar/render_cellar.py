@@ -93,6 +93,9 @@ def main():
              lamp=(3.0, 2.2, 2.0), power=260),
         dict(name="tally_closeup", cam=(1.43, 2.75, 1.25), target=(1.43, 4.7, 1.2), lens=35,
              lamp=(0.9, 3.3, 1.9), power=70),
+        # head-lamp view: light beside the camera, 80 cm from the marks
+        dict(name="tally_headlamp", cam=(1.25, 3.92, 1.45), target=(1.25, 4.72, 1.35), lens=40,
+             lamp=(1.32, 3.95, 1.55), power=6),
     ]
     for shot in shots:
         if ONLY and ONLY != shot["name"]:

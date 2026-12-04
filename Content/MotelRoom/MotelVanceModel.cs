@@ -426,6 +426,7 @@ internal static class MotelVanceModel
         {
             var source = materials[m];
             dressed[m] = (source != null ? SecretDAssets.MaterialFor(source.name) : null) ?? source!;
+            if (source != null && source.name.StartsWith("vance_lamp_glass", StringComparison.Ordinal)) dressed[m] = DimGlass(dressed[m]);
         }
         renderer.sharedMaterials = dressed;
         renderer.updateWhenOffscreen = true;
@@ -434,6 +435,18 @@ internal static class MotelVanceModel
         OurPointers.Add(renderer.Pointer);
         if (skin.name == "vance_lamp") HasLamp = true;
         if (missing.Count > 0) Mod.Warn("Mr. Vance's model: " + skin.name + " uses bones the vanilla skeleton lacks, bound to the hips: " + string.Join(", ", missing.Distinct()) + ".");
+    }
+
+    // The head lamp's glass at full glow is a bright disc in the dark ring of its housing and reads as a floating dot from
+    // across the room; a weak warm glow keeps it a lamp on his head (the spot light does the lighting).
+    private static Material DimGlass(Material glass)
+    {
+        var m = new Material(glass) { name = glass.name + "_dim" };
+        var glow = m.GetColor("_EmissionColor");
+        m.SetColor("_EmissionColor", glow * .3f);
+        m.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        Mod.Log("Mr. Vance's model: head lamp glass glow " + glow + " dimmed to 30%.");
+        return m;
     }
 
     private static void Hide(Transform avatar)

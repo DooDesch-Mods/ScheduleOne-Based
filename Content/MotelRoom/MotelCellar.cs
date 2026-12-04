@@ -22,10 +22,10 @@ internal static class MotelCellar
 
     internal const float CellarFloor = -2.4f;
     // The concrete under the floors of both rooms; the floors' own meshes do not show from below.
-    private const float SlabBottom = .42f, SlabTop = .50f;
+    internal const float SlabBottom = .42f, SlabTop = .50f;
     // The cellar's faces stand 1 cm inside the rooms' faces, so they never share a plane with the units' meshes.
     private const float InnerWest = MotelAnnex.West + .01f, InnerEast = -68.2f;
-    private const float AnnexSouth = 75.95f, RoomSouth = 81.66f, RoomNorth = 86.4f;
+    internal const float AnnexSouth = 75.95f, RoomSouth = 81.66f, RoomNorth = 86.4f;
     private const float WallThickness = .3f, HoleCell = .25f;
 
     // The false wall's wallpaper face, its back and the slot behind it.
@@ -41,16 +41,25 @@ internal static class MotelCellar
     internal const float LandingY = -1.7f;
     private const float LandingEast = MotelAnnex.GapWest - (UpperRisers - 1) * Tread;
 
-    private const float ArchWest = -69.6f, ArchEast = -68.4f, ArchTop = -.4f;
+    // 2.3 m from the cellar's floor: the player's capsule (1.85 m) walks through upright under the timber frame's header.
+    internal const float ArchWest = -69.6f, ArchEast = -68.4f, ArchTop = -.1f;
 
     // Where the hired hand works once Vance's back rent is paid: the room under the annex, away from the stair.
     internal static readonly Vector3 StaffPlace = new(-70.6f, CellarFloor, 76.6f);
 
-    // Things placed in front of the annex's north wall west of the breakthrough would stand inside the false wall.
-    public static readonly IReadOnlyList<Bounds> KeepClear = new[] { BoundsOf(MotelAnnex.West, MotelAnnex.Floor, 80.4f, MotelAnnex.GapWest, MotelAnnex.Ceiling, MotelAnnex.NorthFace) };
+    // Things placed in front of the annex's north wall would stand inside the false wall, which runs on both sides of the
+    // breakthrough.
+    public static readonly IReadOnlyList<Bounds> KeepClear = new[]
+    {
+        BoundsOf(MotelAnnex.West, MotelAnnex.Floor, 80.4f, MotelAnnex.GapWest, MotelAnnex.Ceiling, MotelAnnex.NorthFace),
+        BoundsOf(MotelAnnex.GapEast, MotelAnnex.Floor, 80.4f, MotelAnnex.EastFace, MotelAnnex.Ceiling, MotelAnnex.NorthFace)
+    };
 
     // The slot and the arch, in world coordinates, for the cuts of every mesh standing in them.
     internal static Bounds SlotCut => BoundsOf(InnerWest - .03f, -3f, 80.65f, MotelAnnex.GapWest, SlotTop, SlotNorth);
+    // The copied unit's lining and carpet end at the false wall's face, not 5 cm before it, so no strip of the unit's brick
+    // shows in the north-west corner and the carpet runs under the false wall's skirting.
+    internal static Bounds SlotCutLining => BoundsOf(InnerWest - .03f, -3f, FalseFace + .005f, MotelAnnex.GapWest, SlotTop, SlotNorth);
     internal static Bounds ArchCut => BoundsOf(ArchWest, -3f, 80.65f, ArchEast, ArchTop, RoomSouth + .1f);
 
     // Where the lawn was over the cellar: in its footprint between 0.9 m under the lawn and the ceiling, which no tread of
@@ -129,6 +138,15 @@ internal static class MotelCellar
             float north = FalseFace - (j - 1) * Tread, south = north - Tread;
             Solid(geometry, "stair-lower-" + j, Concrete, InnerWest, CellarFloor, south, LandingEast, LandingY - j * lower, north);
         }
+        // The lower flight leaves the landing through the slot's south side, under the annex's slab. A rough timber header
+        // under the slab and a post on the footing's face frame that opening, so it reads as a way down and not as a dark
+        // patch in the wall. The header spans only the opening and leaves 2.04 m over the landing, more than the NPCs'
+        // 1.9 m navigation height; the post stands beside the upper flight's last tread, inside the strip the
+        // navigation keeps clear of the wall anyway.
+        // Header and post run up into the slab, so no slit stays open over their back edges.
+        const float headBottom = SlabBottom - .08f;
+        Face(geometry, "timber-lower-head", Concrete, InnerWest, headBottom, FalseFace - .1f, LandingEast, SlabTop - .02f, SlotSouth + .02f);
+        Face(geometry, "timber-lower-post", Concrete, LandingEast, LandingY, SlotSouth, LandingEast + .14f, SlabTop - .02f, SlotSouth + .06f);
     }
 
     // The footing under the double wall, between the two rooms: beside the upper flight, and with the arch under the
@@ -136,39 +154,55 @@ internal static class MotelCellar
     private static void Footing(CopyDefinition geometry)
     {
         const float top = MotelAnnex.Floor - .01f;
-        Solid(geometry, "footing-south", Concrete, LandingEast, CellarFloor, FalseFace, MotelAnnex.GapWest, top, SlotSouth);
+        // The footing beside the upper flight reaches into the false wall above the floor; stopping under it left a 1 cm slit
+        // into the void under the annex's floor, seen from the stair.
+        Solid(geometry, "footing-south", Concrete, LandingEast, CellarFloor, FalseFace, MotelAnnex.GapWest, MotelAnnex.Floor + .01f, SlotSouth);
         Solid(geometry, "footing-north", Concrete, InnerWest, CellarFloor, SlotNorth, MotelAnnex.GapWest, top, RoomSouth);
         Solid(geometry, "arch-head", Concrete, MotelAnnex.GapWest, ArchTop, FalseFace, InnerEast, top, RoomSouth);
         Solid(geometry, "arch-west", Concrete, MotelAnnex.GapWest, CellarFloor, FalseFace, ArchWest, ArchTop, RoomSouth);
         Solid(geometry, "arch-east", Concrete, ArchEast, CellarFloor, FalseFace, InnerEast, ArchTop, RoomSouth);
     }
 
-    // The slot above the annex's floor, and the false wall that hides it.
+    // The slot above the annex's floor, and the false wall that hides it. The false wall covers the annex's whole north wall,
+    // east of the breakthrough and over it too, so the breakthrough's frame lies in one plane.
     private static void Slot(CopyDefinition geometry)
     {
-        const float floor = MotelAnnex.Floor, ceiling = MotelAnnex.Ceiling, gapWest = MotelAnnex.GapWest;
-        Face(geometry, "false-wall", Wallpaper, MotelAnnex.West, floor, FalseFace, gapWest, ceiling, FalseFace + .015f);
-        Face(geometry, "false-wall-core", Concrete, MotelAnnex.West, floor, FalseFace + .015f, gapWest, ceiling, SlotSouth);
-        Face(geometry, "false-wall-skirting", Trim, MotelAnnex.West, floor, FalseFace - .012f, gapWest - .06f, floor + .1f, FalseFace);
-        // Above the breakthrough the false wall's end shows between its face and the old wall's.
-        Face(geometry, "false-wall-return", Wallpaper, gapWest, MotelAnnex.GapTop, FalseFace, gapWest + .02f, ceiling, MotelAnnex.NorthFace - .001f);
+        const float floor = MotelAnnex.Floor, ceiling = MotelAnnex.Ceiling, gapWest = MotelAnnex.GapWest, gapEast = MotelAnnex.GapEast;
+        const float west = MotelAnnex.West, east = MotelAnnex.EastFace;
+        // The side walls' skirting stands about 17 cm over the floor; the false wall's meets it at the same height.
+        const float Skirting = .17f;
+        // Like the east part, it reaches 2 cm into the west wall, so no crack opens where the two faces meet.
+        Face(geometry, "false-wall", Wallpaper, west - .02f, floor, FalseFace, gapWest, ceiling, FalseFace + .015f);
+        Face(geometry, "false-wall-core", Concrete, west, floor, FalseFace + .015f, gapWest, ceiling, SlotSouth);
+        Face(geometry, "false-wall-skirting", Trim, west, floor, FalseFace - .012f, gapWest - .06f, floor + Skirting, FalseFace);
+        Face(geometry, "false-wall-head", Wallpaper, gapWest, MotelAnnex.GapTop, FalseFace, gapEast, ceiling, FalseFace + .015f);
+        // East of the breakthrough it reaches 2 cm into the east wall, so the corner shows no seam.
+        Face(geometry, "false-wall-east", Wallpaper, gapEast, floor, FalseFace, east + .02f, ceiling, FalseFace + .015f);
+        Face(geometry, "false-wall-east-skirting", Trim, gapEast + .06f, floor, FalseFace - .012f, east, floor + Skirting, FalseFace);
+        // Between the annex's slab and the false wall's core lies the floor's depth; seen from the stair's landing it opened
+        // onto the void under the annex's floor. West of the footing a strip in the false wall's thickness closes it.
+        Face(geometry, "slot-sill", Concrete, InnerWest - .01f, SlabBottom, FalseFace + .02f, LandingEast, floor + .01f, SlotSouth);
         Face(geometry, "slot-north", Concrete, InnerWest, floor - .01f, SlotNorth, gapWest, SlotTop, SlotNorth + .03f);
         Face(geometry, "slot-ceiling", Concrete, InnerWest, SlotTop, SlotSouth, gapWest, SlotTop + .05f, SlotNorth);
         Face(geometry, "slot-end", Concrete, InnerWest - .02f, SlabBottom, SlotSouth, InnerWest, SlotTop, SlotNorth);
         // The end wall's block west of the breakthrough, without the slot.
         Block(geometry, "false-wall-block", -74f, floor, FalseFace, gapWest, 3.55f, SlotSouth);
+        Block(geometry, "false-wall-east-block", gapEast, floor, FalseFace, -67.79f, 3.55f, MotelAnnex.NorthFace);
         Block(geometry, "slot-north-block", -74f, floor + .05f, SlotNorth, gapWest, 3.55f, MotelAnnex.RoomWall);
         Block(geometry, "slot-roof-block", -74f, SlotTop, SlotSouth, gapWest, 3.55f, SlotNorth);
         Block(geometry, "slot-end-block", -74f, SlabBottom, SlotSouth, InnerWest, SlotTop, SlotNorth);
     }
 
-    // The jamb west of the breakthrough with the slot's opening in it: wallpaper beside and above the opening.
+    // The jamb west of the breakthrough with the slot's opening in it: a wooden casing round the opening, so the wallpaper
+    // never meets the dug stair's earth in a bare cut, and wallpaper above it.
     internal static void Jamb(CopyDefinition geometry)
     {
-        const float floor = MotelAnnex.Floor + .006f, gapWest = MotelAnnex.GapWest, face = gapWest + .02f;
-        Face(geometry, "gap-jamb-west-south", Wallpaper, gapWest, floor, FalseFace, face, DoorTop, SlotSouth);
-        Face(geometry, "gap-jamb-west-north", Wallpaper, gapWest, floor, SlotNorth, face, DoorTop, MotelAnnex.RoomWall);
-        Face(geometry, "gap-jamb-west-head", Wallpaper, gapWest, DoorTop, FalseFace, face, MotelAnnex.GapTop, MotelAnnex.RoomWall);
+        const float floor = MotelAnnex.Floor + .006f, gapWest = MotelAnnex.GapWest, face = gapWest + .02f, casing = face + .02f;
+        const float lap = .03f, head = DoorTop + .08f;
+        Face(geometry, "gap-jamb-west-south", Trim, gapWest, floor, FalseFace, casing, head, SlotSouth + lap);
+        Face(geometry, "gap-jamb-west-north", Trim, gapWest, floor, SlotNorth - lap, casing, head, MotelAnnex.RoomWall);
+        Face(geometry, "gap-jamb-west-casing-head", Trim, gapWest, DoorTop, FalseFace, casing, head, MotelAnnex.RoomWall);
+        Face(geometry, "gap-jamb-west-head", Wallpaper, gapWest, head, FalseFace, face, MotelAnnex.GapTop, MotelAnnex.RoomWall);
         Face(geometry, "gap-trim-annex-west", Trim, gapWest - .06f, MotelAnnex.Floor, FalseFace - .02f, gapWest, MotelAnnex.GapTop, FalseFace);
     }
 

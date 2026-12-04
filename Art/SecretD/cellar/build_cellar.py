@@ -19,6 +19,7 @@ import zlib
 import bpy
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ART_DIR = r"F:\Projects\Mods\Schedule1\_wt-Based-secretd\Art\SecretD\cellar"
 UNITY_DIR = r"F:\Projects\Mods\Schedule1\_wt-Based-secretd\Unity\CursedShaders\Assets\SecretD\cellar"
 GROUP = "cellar"
@@ -41,10 +42,10 @@ PANELS = {
 TEXTURE_SEEDS = {"cellar_earth": 424242, "cellar_floor": 171717}
 
 # Swatch regions reserved in the earth albedo for stone and root geometry (tile uv).
-STONE_SWATCHES = [  # (u, v, tone)
-    (0.20, 0.62, 0.55),   # mid grey
-    (0.55, 0.80, 0.80),   # pale limestone
-    (0.83, 0.58, 0.30),   # dark brown-grey
+STONE_SWATCHES = [  # (u, v, tone); tones stay close to the earth so no stone reads as a pale disc
+    (0.20, 0.62, 0.42),   # mid grey
+    (0.55, 0.80, 0.50),   # weathered limestone
+    (0.83, 0.58, 0.26),   # dark brown-grey
 ]
 STONE_SWATCH_R = 0.042    # metres
 ROOT_UV = dict(u0=0.408, u1=0.427, v0=0.312, v1=0.338)   # rectangle that holds root fibre albedo
@@ -156,9 +157,11 @@ def to_normal(Hm, px, strength, px_v=None):
     return (np.clip(n, 0, 1) * 255.0 + 0.5).astype(np.uint8)
 
 
-def pebble(PM, PT, H, L, rng, cx, cy, r_px, tone, hgt, aspect=1.0, th=0.0):
+def pebble(PM, PT, H, L, rng, cx, cy, r_px, tone, hgt, aspect=1.0, th=0.0, soft=False):
+    """soft: the stone's colour fades into the earth over its outer 40 %, crusted with clay (used for the stone
+    swatches that the wall stones map onto, so their rim blends into the wall)."""
     n = H.shape[0]
-    R = int(r_px * max(1.0, aspect) * 1.4) + 3
+    R = int(r_px * max(1.0, aspect) * (1.9 if soft else 1.4)) + 3
     x0, y0 = int(cx), int(cy)
     xr, yr = np.arange(x0 - R, x0 + R + 1), np.arange(y0 - R, y0 + R + 1)
     ix, iy = xr % n, yr % n
@@ -174,6 +177,9 @@ def pebble(PM, PT, H, L, rng, cx, cy, r_px, tone, hgt, aspect=1.0, th=0.0):
     dome = np.sqrt(np.clip(1.0 - rho * rho, 0, None))
     sl = np.ix_(iy, ix)
     H[sl] = H[sl] + mask * (L[sl] + hgt * dome - H[sl])
+    if soft:
+        crust = 0.5 + 0.5 * np.sin(u * 0.9 + p1) * np.sin(w * 1.1 + p2)
+        mask = smooth(1.35, 0.55, rho) * (0.78 + 0.22 * crust)
     PM[sl] = np.maximum(PM[sl], mask)
     PT[sl] = np.where(mask > 0.5, tone, PT[sl])
 
@@ -249,7 +255,7 @@ def grade(tone, target):
     return np.clip(tone * (target / m), 0.11, 1.0)
 
 
-TILE_V = 3.0   # the earth texture covers 1.5 m horizontally and 3.0 m vertically, so a wall needs no repeat and no mirror
+TILE_V = 1.5   # the earth texture covers 1.5 x 1.5 m (square texels), the same repeat the game gives the concrete faces
 
 
 def vdown(a):
@@ -260,7 +266,7 @@ def vdown(a):
 
 def earth_tile(seed):
     rng = np.random.default_rng(seed)
-    nw, nh = TEX, TEX * 2
+    nw, nh = TEX, TEX
     shp = (nh, nw)
     P = lambda m: m / PX
     t0 = time.time()
@@ -269,7 +275,7 @@ def earth_tile(seed):
     A = np.full(shp, 0.5, np.float32)
 
     # slanted, uneven rows of crescent scoops: 7-8 cm wide, 1-2 cm deep (world-square texels, squashed at the end)
-    rows = 48
+    rows = 24
     for j in range(rows):
         psi = 0.22 + rng.normal(0.0, 0.10)
         slope = math.tan(psi)
@@ -285,11 +291,11 @@ def earth_tile(seed):
             b = P(0.038) * rng.uniform(0.8, 1.2)
             stamp(H, A, L, x % nw, y % nh, a, b, psi + rng.normal(0, 0.28), bsign * rng.uniform(0.15, 0.4),
                   0.0145 * rng.uniform(0.7, 1.3), 0.0055 * rng.uniform(0.5, 1.2), rng.uniform(0, 1))
-    for _ in range(460):
+    for _ in range(230):
         a = P(0.05) * rng.uniform(0.8, 1.2)
         stamp(H, A, L, rng.uniform(0, nw), rng.uniform(0, nh), a, a * rng.uniform(0.6, 0.75), 0.22 + rng.normal(0, 0.5),
               rng.choice([-1, 1]) * rng.uniform(0.1, 0.4), 0.010 * rng.uniform(0.7, 1.3), 0.004, rng.uniform(0, 1))
-    for _ in range(280):
+    for _ in range(140):
         a = P(0.026) * rng.uniform(0.8, 1.3)
         stamp(H, A, L, rng.uniform(0, nw), rng.uniform(0, nh), a, a * rng.uniform(0.6, 0.8), rng.uniform(-1, 1.5),
               rng.choice([-1, 1]) * 0.25, 0.006 * rng.uniform(0.7, 1.2), 0.0025, rng.uniform(0, 1))
@@ -299,11 +305,11 @@ def earth_tile(seed):
 
     PM = np.zeros(shp, np.float32)
     PT = np.zeros(shp, np.float32)
-    for _ in range(60):
+    for _ in range(30):
         pebble(PM, PT, H, L, rng, rng.uniform(0, nw), rng.uniform(0, nh), P(rng.uniform(0.006, 0.016)),
                rng.uniform(0.15, 0.85), rng.uniform(0.0015, 0.003), aspect=rng.uniform(1.0, 1.5), th=rng.uniform(0, 3.14))
     for (u, v, tone) in STONE_SWATCHES:
-        pebble(PM, PT, H, L, rng, u * nw, (1 - v) * nh, P(STONE_SWATCH_R), tone, 0.0035)
+        pebble(PM, PT, H, L, rng, u * nw, (1 - v) * nh, P(STONE_SWATCH_R), tone, 0.0035, soft=True)
 
     # root swatch in texture rows (before the vertical squash), fibres run along u
     ru0, ru1 = int(ROOT_UV["u0"] * nw) - 6, int(ROOT_UV["u1"] * nw) + 6
@@ -332,29 +338,28 @@ def earth_tile(seed):
     Hb = blur(H, 16.0)
     cav = H - Hb
     tone = tone * np.clip(1.0 + cav * 60.0, 0.55, 1.32)[..., None]
-    s1 = pnoise(shp, rng, 12, 220, 1.1, aniso=(1.0, 9.0))
+    s1 = pnoise(shp, rng, 12, 220, 1.1, aniso=(1.0, 3.5))
     tone = lerp(tone, rgb(150, 130, 102), (smooth(1.1, 2.3, s1) * 0.35)[..., None])
-    s2 = pnoise(shp, rng, 6, 80, 1.0, aniso=(1.0, 14.0))
+    s2 = pnoise(shp, rng, 6, 80, 1.0, aniso=(1.0, 4.0))
     tone = lerp(tone, rgb(60, 50, 40), (smooth(1.4, 2.4, s2) * 0.28)[..., None])
     # damp band in the lowest 40 cm of the 3 m texture, irregular upper edge
     hm = (nh - (np.arange(nh, dtype=np.float32)[:, None] + 0.5)) * PX     # metres above the foot
     nE = pnoise(shp, rng, 80, 400, 1.2)
     nD = pnoise(shp, rng, 60, 420, 1.3)
-    D0 = smooth(0.42, 0.06, hm + 0.06 * nE)
+    D0 = smooth(0.42, 0.06, hm + 0.06 * nE) * 0.0     # no damp band: the tile repeats every 1.5 m up the wall
     D = (D0 * (0.7 + 0.3 * smooth(-1.0, 0.6, nD)))[..., None]
     damp_col = rgb(58, 48, 38) * np.clip(1.0 + cav[..., None] * 40.0, 0.7, 1.3)
     tone = lerp(tone, damp_col, np.clip(D * 0.85, 0, 0.88))
-    grey = lerp(rgb(84, 82, 80), rgb(150, 146, 138), PT[..., None]) * (0.92 + 0.16 * nA2[..., None])
+    grey = lerp(rgb(72, 66, 60), rgb(128, 120, 108), PT[..., None]) * (0.92 + 0.16 * nA2[..., None])
     grey = grey * np.clip(1.0 + cav[..., None] * 40.0, 0.7, 1.25)
     tone = lerp(tone, grey, PM[..., None] * 0.97)
     rootc = lerp(rgb(56, 40, 28), rgb(120, 92, 66), np.clip(0.5 + 0.35 * strand, 0, 1)[..., None]) * (0.55 + 0.65 * cyl[..., None])
     tone = lerp(tone, rootc, root_mask[..., None])
     tone = tone * (1.0 + 0.015 * rng.standard_normal((nh, nw, 1)).astype(np.float32))
-    tone = vdown(tone)
-    Hd = vdown(H)
+    Hd = H
     tone = grade(tone, TARGET_MEAN_WALL)
     albedo = (tone * 255.0 + 0.5).astype(np.uint8)
-    normal = to_normal(Hd, PX, 1.8, px_v=2 * PX)
+    normal = to_normal(Hd, PX, 1.8, px_v=PX)
     log("earth tile done %.1fs, mean sRGB %.1f" % (time.time() - t0, albedo.mean()))
     return albedo, normal
 
@@ -511,21 +516,29 @@ def tally_tex(seed):
         L2 = vx * vx + vz * vz + 1e-12
         t = np.clip(((px_ - x0) * vx + (pz_ - z0) * vz) / L2, 0, 1)
         d = np.sqrt((px_ - (x0 + t * vx)) ** 2 + (pz_ - (z0 + t * vz)) ** 2)
-        soft = 0.0011
+        soft = 0.0007
         c = np.clip((width * 0.5 + soft - d) / soft, 0, 1)
         sl = (slice(ra, rb + 1), slice(ca, cb + 1))
         cov[sl] = np.maximum(cov[sl], c)
         inten[sl] = np.maximum(inten[sl], np.where(c > 0.3, iv, 0.0))
 
-    def wobbly(p0, p1, width, iv, amp):
-        steps = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 0.012))
+    def wobbly(p0, p1, width, iv, amp, step=0.012, taper=True):
+        """A scratch: a wandering line that bows a little, starts thin, digs in and runs out thin; depth flickers."""
+        L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        steps = max(3, int(L / step))
+        nx_, nz_ = (-(p1[1] - p0[1]) / (L + 1e-9), (p1[0] - p0[0]) / (L + 1e-9))
+        bow = rng.normal(0, 0.06) * L
+        walk = 0.0
         pts = []
         for s in range(steps + 1):
             t = s / steps
-            pts.append((p0[0] + (p1[0] - p0[0]) * t + (rng.normal(0, amp) if 0 < s < steps else 0),
-                        p0[1] + (p1[1] - p0[1]) * t + (rng.normal(0, amp) if 0 < s < steps else 0)))
-        for a_, b_ in zip(pts[:-1], pts[1:]):
-            seg(a_[0], a_[1], b_[0], b_[1], width, iv)
+            walk = 0.6 * walk + (rng.normal(0, amp) if 0 < s < steps else 0.0)
+            off = bow * math.sin(math.pi * t) + walk
+            pts.append((p0[0] + (p1[0] - p0[0]) * t + nx_ * off, p0[1] + (p1[1] - p0[1]) * t + nz_ * off))
+        for k, (a_, b_) in enumerate(zip(pts[:-1], pts[1:])):
+            t = (k + 0.5) / steps
+            w_k = width * ((0.45 + 0.55 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.6) if taper else 1.0) * rng.uniform(0.8, 1.15)
+            seg(a_[0], a_[1], b_[0], b_[1], w_k, iv * rng.uniform(0.75, 1.0))
 
     # ---- LANDLORD: letters of different size, own baseline and tilt, gone over several times
     word = "LANDLORD"
@@ -541,10 +554,10 @@ def tally_tex(seed):
         oz = base_z + rng.normal(0, 0.028)
         tilt = rng.normal(0, 0.11)
         ct, st = math.cos(tilt), math.sin(tilt)
-        passes = int(rng.integers(5, 9))
+        passes = int(rng.integers(2, 4))
         for _pass in range(passes):
-            jit = rng.uniform(0.007, 0.013)
-            width = rng.uniform(0.006, 0.012)
+            jit = rng.uniform(0.004, 0.009)
+            width = rng.uniform(0.0022, 0.0036)
             iv_pass = rng.uniform(0.55, 1.0)
             for poly in LETTERS[ch]:
                 pts = []
@@ -553,7 +566,11 @@ def tally_tex(seed):
                     pts.append((x + lx * ct - lz * st + rng.normal(0, jit), oz + lx * st + lz * ct + rng.normal(0, jit)))
                 # strokes start and overshoot like a hand scraping with a spoon handle
                 for (a_, b_) in zip(pts[:-1], pts[1:]):
-                    wobbly(a_, b_, width, iv_pass, 0.003)
+                    # overshoot past the corner like a hand dragging a spoon handle
+                    ext = rng.uniform(0.0, 0.012)
+                    dx_, dz_ = b_[0] - a_[0], b_[1] - a_[1]
+                    ll = math.hypot(dx_, dz_) + 1e-9
+                    wobbly(a_, (b_[0] + dx_ / ll * ext, b_[1] + dz_ / ll * ext), width, iv_pass, 0.0018, step=0.008)
         word_boxes.append((x - 0.04, oz - 0.05, x + lw + 0.04, oz + lh + 0.06))
         x += lw + gap * scale
 
@@ -577,14 +594,19 @@ def tally_tex(seed):
         h = rng.uniform(0.035, 0.046)
         lean = rng.normal(0, 0.07)
         iv = 0.25 + 0.75 * rng.random() ** 1.3
-        w = rng.uniform(0.0042, 0.0055)
+        w = rng.uniform(0.0018, 0.0030)
         sp = rng.uniform(0.0100, 0.0115)
         for k in range(4):
             xk = gx + k * sp + rng.normal(0, 0.0005)
             hk = h * rng.uniform(0.94, 1.05)
-            seg(xk, gz, xk + lean * hk, gz + hk, w, iv)
+            z_s = gz + rng.uniform(-0.003, 0.004)
+            wobbly((xk, z_s), (xk + (lean + rng.normal(0, 0.05)) * hk, z_s + hk), w * rng.uniform(0.8, 1.25), iv, 0.0006, step=0.006)
             total_strokes += 1
-        seg(gx - 0.006, gz + 0.2 * h, gx + 3 * sp + 0.006, gz + 0.82 * h, w, iv)
+        wobbly((gx - 0.006 + rng.normal(0, 0.002), gz + rng.uniform(0.1, 0.3) * h), (gx + 3 * sp + 0.006 + rng.normal(0, 0.002), gz + rng.uniform(0.7, 0.9) * h), w, iv, 0.0008, step=0.006)
+        if rng.random() < 0.12:
+            # a crossed-out group: one or two hard scrapes through it
+            for _x in range(int(rng.integers(1, 3))):
+                wobbly((gx - 0.012, gz + rng.uniform(0.3, 0.7) * h), (gx + 3 * sp + 0.014, gz + rng.uniform(0.3, 0.7) * h), w * 1.3, min(1.0, iv + 0.2), 0.0012, step=0.006)
         total_strokes += 1
 
     depth = 0.0018 + 0.0030 * inten
@@ -740,8 +762,9 @@ def build_extras_wall(mb, xs, zs, R, W, H, rng, u_off):
         r = np.minimum(base_r(x, z) + bump, max_r)
         y = -r + 0.0
         su, sv, _ = sw
-        u = su + (pts[:, 0] * 0.75) * (STONE_SWATCH_R / TILE) * 1.0
-        v = sv + (pts[:, 1] * 0.75) * (STONE_SWATCH_R / TILE_V)
+        # the rim ring maps past the swatch's soft edge onto plain earth, so the stone blends into the wall
+        u = su + (pts[:, 0] * 1.25) * (STONE_SWATCH_R / TILE) * 1.0
+        v = sv + (pts[:, 1] * 1.25) * (STONE_SWATCH_R / TILE_V)
         base = mb.add(np.stack([x, y, z], 1), np.stack([u, v], 1))
         for a_i in range(segs):
             b_i = (a_i + 1) % segs
@@ -999,7 +1022,7 @@ ROOM_R_VERT, ROOM_R_FLOOR, ROOM_R_CEIL = 0.30, 0.25, 0.30
 ROOM_SEED = 4417
 ROOM_TRI_LIMIT = 30000
 ROOTS_TRI_LIMIT = 3000
-ARCH = dict(x0=4.28, x1=5.48, zmax=2.00)
+ARCH = dict(x0=4.28, x1=5.48, zmax=2.30)
 # keep-out boxes (x0, x1, y0, y1, z0, z1): wall bulge <= 3 cm, floor relief <= 6 mm inside them
 KEEPOUTS = {
     "mattress": (0.03, 0.93, 2.24, 4.09, 0.0, 1.0),
@@ -1165,6 +1188,43 @@ def displace_room(P, nf, F):
     return p - n * D[:, None], n, D
 
 
+def relax_uv(Q, UV0, tile, iters=400, arc_init=True):
+    """Grid UVs whose edge lengths match the displaced surface at one repeat per tile metres in every direction.
+    Q (na, nb, 3) surface points, UV0 (na, nb, 2) planar start. Springs along both grid axes and both diagonals,
+    Jacobi steps; the mean UV stays where the planar start put it."""
+    # start from arc length along each grid line, measured out from the middle row and column (exact along the
+    # grid lines, so the springs only have to remove the shear)
+    na, nb = Q.shape[:2]
+    da = np.concatenate([np.zeros((1, nb)), np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=-1), axis=0)], 0)
+    db = np.concatenate([np.zeros((na, 1)), np.cumsum(np.linalg.norm(np.diff(Q, axis=1), axis=-1), axis=1)], 1)
+    UV = np.zeros((na, nb, 2))
+    if not arc_init:
+        UV = UV0.astype(np.float64).copy()
+    else:
+        UV[..., 0] = (da - da[na // 2][None, :]) / tile * np.sign(UV0[-1, 0, 0] - UV0[0, 0, 0] + 1e-12) + UV0[na // 2, nb // 2, 0]
+        UV[..., 1] = (db - db[:, nb // 2][:, None]) / tile * np.sign(UV0[0, -1, 1] - UV0[0, 0, 1] + 1e-12) + UV0[na // 2, nb // 2, 1]
+    pairs = [((slice(None, -1), slice(None)), (slice(1, None), slice(None))),
+             ((slice(None), slice(None, -1)), (slice(None), slice(1, None))),
+             ((slice(None, -1), slice(None, -1)), (slice(1, None), slice(1, None))),
+             ((slice(None, -1), slice(1, None)), (slice(1, None), slice(None, -1)))]
+    targets = [np.linalg.norm(Q[b_] - Q[a_], axis=-1) / tile for a_, b_ in pairs]
+    mean0 = UV.mean((0, 1))
+    for _ in range(iters):
+        acc = np.zeros_like(UV)
+        cnt = np.zeros(UV.shape[:2])
+        for (a_, b_), L in zip(pairs, targets):
+            d = UV[b_] - UV[a_]
+            cur = np.linalg.norm(d, axis=-1) + 1e-12
+            corr = ((cur - L) / cur)[..., None] * d * 0.5
+            acc[a_] += corr
+            acc[b_] -= corr
+            cnt[a_] += 1
+            cnt[b_] += 1
+        UV += 0.9 * acc / np.maximum(cnt, 1)[..., None]
+    UV += mean0 - UV.mean((0, 1))
+    return UV
+
+
 def build_room(mat, s):
     """One closed shell from six grids that share their edge coordinates, welded after the displacement."""
     m = ROOM_MARGIN
@@ -1194,8 +1254,9 @@ def build_room(mat, s):
         nf = np.tile(np.array(nfv, float), (len(P), 1))
         pos, nrm, D = displace_room(P, nf, F)
         u, v = uvf(A.reshape(-1), B.reshape(-1), 0)
-        base = mb.add(pos, np.stack([u, v], 1))
         na, nb = len(fa), len(fb)
+        uv = relax_uv(pos.reshape(na, nb, 3), np.stack([u, v], 1).reshape(na, nb, 2), TILE).reshape(-1, 2)
+        base = mb.add(pos, uv)
         idx = np.arange(na * nb).reshape(na, nb) + base
         # inward-facing winding: compare the grid axes against the inward normal
         ea = np.zeros(3); eb = np.zeros(3)
@@ -1227,52 +1288,72 @@ def build_room(mat, s):
 
 
 def build_room_roots(room_ob, mat, rng):
+    """Hanging roots: twisted, tapering, a flare where each leaves the ceiling, two or three thin side rootlets.
+    Bark UVs (cellar_root): u around the root, v along it, 0.35 m per repeat."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
+    import cellar_props as props
     dg = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(room_ob, dg)
-    mb = MeshBuilder()
-    sides = 6
+    m = props.Mesh()
     placed = []
     tries = 0
-    while len(placed) < 9 and tries < 200:
+    while len(placed) < 6 and tries < 300:
         tries += 1
         x, y = rng.uniform(0.7, ROOM_W - 0.7), rng.uniform(0.7, ROOM_D - 0.7)
-        if any(math.hypot(x - q[0], y - q[1]) < 0.6 for q in placed):
+        if any(math.hypot(x - q[0], y - q[1]) < 0.8 for q in placed):
             continue
         placed.append((x, y))
+
+    def strand(p0, d0, length, r0, r_tip, nseg, sides, wander, gravity, twist, flare):
+        pts = [np.asarray(p0, float)]
+        d = np.asarray(d0, float) / np.linalg.norm(d0)
+        for _ in range(nseg):
+            d = d + rng.normal(0, wander, 3) * np.array([1, 1, 0.3]) + np.array([0, 0, -gravity])
+            d /= np.linalg.norm(d)
+            pts.append(pts[-1] + d * length / nseg)
+        pts = np.array(pts)
+        t = np.linspace(0, 1, nseg + 1)
+        radii = r_tip + (r0 - r_tip) * (1 - t) ** 0.85
+        radii = radii * (1 + flare * np.exp(-t / 0.10))
+        lumps = rng.uniform(-0.10, 0.10, (nseg + 1, sides))
+        ph = rng.uniform(0, 6.28)
+
+        def jit(i, j):   # flattened, twisting section with bark knobs
+            a = 2 * math.pi * j / sides
+            return 0.26 * math.cos(2 * (a - twist * t[i]) + ph) + lumps[i, j]
+        t0 = len(m.tris)
+        props.tube(m, pts, radii, sides, mat=0, uv_tile=props.ROOT_UV_TILE, uv_off=tuple(rng.uniform(0, 1, 2)),
+                   cap_start=False, cap_end=True, jitter=jit)
+        m.orient_closed(t0)
+        return pts, radii
+
+    n_rootlets = 0
     for (x, y) in placed:
         hit = bvh.ray_cast(Vector((x, y, 1.0)), Vector((0, 0, 1)))
         if hit[0] is None:
             raise RuntimeError("root ray missed ceiling at %.2f %.2f" % (x, y))
         z0 = hit[0].z
-        length = rng.uniform(0.25, 0.40)
-        nseg = 14
-        r0 = rng.uniform(0.014, 0.026)
-        ang = rng.uniform(0, 6.28)
-        sway = rng.uniform(0.05, 0.12)
-        base = len(mb.verts)
-        for i in range(nseg + 1):
-            t = i / nseg
-            cx = x + sway * (t ** 1.6) * math.cos(ang)
-            cy = y + sway * (t ** 1.6) * math.sin(ang)
-            cz = z0 - 0.002 - length * t
-            rr = r0 * (1.0 - 0.8 * t) if i < nseg else 0.001
-            for k in range(sides):
-                a = 2 * math.pi * k / sides
-                mb.verts.append((cx + rr * math.cos(a), cy + rr * math.sin(a), cz))
-                mb.uvs.append((ROOT_UV["u0"] + (ROOT_UV["u1"] - ROOT_UV["u0"]) * t,
-                               ROOT_UV["v0"] + (ROOT_UV["v1"] - ROOT_UV["v0"]) * (k / sides)))
-        for i in range(nseg):
-            for k in range(sides):
-                k2 = (k + 1) % sides
-                a0, a1 = base + i * sides + k, base + i * sides + k2
-                b0, b1 = base + (i + 1) * sides + k, base + (i + 1) * sides + k2
-                mb.tri(a0, b0, b1)
-                mb.tri(a0, b1, a1)
-    me = mesh_from_builder("room_a_roots", mb)
+        # a thick root stub broken off where the dig cut it: 3-6 cm across at the ceiling, 20-50 cm long, a blunt end
+        length = rng.uniform(0.20, 0.50)
+        d0 = (rng.normal(0, 0.30), rng.normal(0, 0.30), -1.0)
+        r0 = rng.uniform(0.015, 0.024)
+        pts, radii = strand((x, y, min(z0 + 0.02, ROOM_H - 0.02)), d0, length, r0, r0 * rng.uniform(0.28, 0.38), 10, 8,
+                            0.10, 0.10, rng.uniform(3.0, 6.0), 0.20)
+        for _ in range(int(rng.integers(0, 3))):
+            # a short, stubby side root, never a thin strand
+            k = int(rng.integers(3, 7))
+            out = np.array([rng.normal(), rng.normal(), 0.0])
+            out /= np.linalg.norm(out) + 1e-9
+            start = pts[k] + out * radii[k] * 0.5
+            rb = max(0.007, radii[k] * 0.45)
+            strand(start, out + np.array([0, 0, -rng.uniform(0.4, 1.0)]), rng.uniform(0.05, 0.10), rb, rb * 0.5, 4, 6,
+                   0.15, 0.10, rng.uniform(1.0, 3.0), 0.0)
+            n_rootlets += 1
+    me = m.to_mesh("room_a_roots", weld=False)
     ob = bpy.data.objects.new("room_a_roots", me)
     ob.data.materials.append(mat)
+    log("room_a_roots: %d roots, %d rootlets, %d tris" % (len(placed), n_rootlets, len(me.polygons)))
     return ob
 
 
@@ -1355,10 +1436,31 @@ def main():
     write_png(pn, t_normal)
     paths["cellar_tally"] = (pa, pn)
 
+    import cellar_props as props
+    props.init(sys.modules[__name__])
+    prop_tex = {"cellar_timber": props.timber_tile(), "cellar_rust": props.rust_tile(), "cellar_rubber": props.rubber_tile(),
+                "cellar_bulb": props.bulb_tile(), "cellar_root": props.root_tile()}
+    conc_a, conc_n, conc_stats = props.concrete_tile()
+    prop_tex["cellar_concrete_dirty"] = (conc_a, conc_n)
+    log("cellar_concrete_dirty: %s" % conc_stats)
+    for mat_name, (albedo, normal) in prop_tex.items():
+        pa = os.path.join(UNITY_DIR, "%s_albedo.png" % mat_name)
+        pn = os.path.join(UNITY_DIR, "%s_normal.png" % mat_name)
+        write_png(pa, albedo)
+        write_png(pn, normal)
+        paths[mat_name] = (pa, pn)
+        log("%s: %dx%d albedo mean %.1f" % (mat_name, albedo.shape[1], albedo.shape[0], albedo.mean()))
+
     materials_json = {
         "cellar_earth": {"smoothness": 0.12, "metallic": 0.0, "emission": [0, 0, 0]},
         "cellar_floor": {"smoothness": 0.18, "metallic": 0.0, "emission": [0, 0, 0]},
         "cellar_tally": {"smoothness": 0.08, "metallic": 0.0, "emission": [0, 0, 0], "cutout": 0.5},
+        "cellar_timber": {"smoothness": 0.1, "metallic": 0.0, "emission": [0, 0, 0]},
+        "cellar_rust": {"smoothness": 0.25, "metallic": 0.35, "emission": [0, 0, 0]},
+        "cellar_rubber": {"smoothness": 0.3, "metallic": 0.0, "emission": [0, 0, 0]},
+        "cellar_bulb": {"smoothness": 0.85, "metallic": 0.0, "emission": [0, 0, 0]},
+        "cellar_concrete_dirty": {"smoothness": 0.1, "metallic": 0.0, "emission": [0, 0, 0]},
+        "cellar_root": {"smoothness": 0.15, "metallic": 0.0, "emission": [0, 0, 0]},
     }
     with open(os.path.join(ART_DIR, "materials.json"), "w") as f:
         json.dump(materials_json, f, indent=2)
@@ -1405,7 +1507,8 @@ def main():
     coll.objects.link(room_ob)
     bpy.context.view_layer.update()
     log("room_a spacing %.4f tris %d" % (s, len(room_me.polygons)))
-    roots_ob = build_room_roots(room_ob, mats["wall"], np.random.default_rng(ROOM_SEED + 7))
+    root_mat = make_material("cellar_root", *paths["cellar_root"], materials_json["cellar_root"]["smoothness"])
+    roots_ob = build_room_roots(room_ob, root_mat, np.random.default_rng(ROOM_SEED + 7))
     coll.objects.link(roots_ob)
     coll.objects.link(build_marker(mats["wall"]))
     tally_mat = make_material("cellar_tally", *paths["cellar_tally"], materials_json["cellar_tally"]["smoothness"],
@@ -1413,6 +1516,43 @@ def main():
     tally_ob = build_tally(room_ob, tally_mat, origin_y=3.6)
     coll.objects.link(tally_ob)
     stats["wall_tally"] = dict(strokes=tally_strokes, rect=TALLY_RECT, offset=TALLY_OFFSET)
+
+    # ---- props: arch frame, wall lamp, bulb, cable, and the concrete material that has no mesh
+    pm = {name: make_material(name, *paths[name], materials_json[name]["smoothness"]) for name in prop_tex if name != "cellar_root"}
+    pm["cellar_rust"].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = materials_json["cellar_rust"]["metallic"]
+    pm["cellar_concrete_dirty"].use_fake_user = True
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    room_bvh = BVHTree.FromObject(room_ob, bpy.context.evaluated_depsgraph_get())
+
+    def room_surface(x, z):
+        """Arch-frame y of room_a's south wall at arch-frame (x, z); None where the ray passes through the hole."""
+        hit = room_bvh.ray_cast(Vector((x + props.ROOM_DX, 0.9, z)), Vector((0.0, -1.0, 0.0)), 1.0)
+        return None if hit[0] is None else hit[0].y + props.ROOM_DY
+
+    arch_me, arch_info = props.build_arch_frame(room_surface)
+    arch_me.materials.append(mats["wall"])
+    arch_me.materials.append(pm["cellar_timber"])
+    arch_me.materials.append(mats["floor"])
+    arch_ob = bpy.data.objects.new("arch_frame", arch_me)
+    log("arch_frame: %s" % json.dumps(arch_info))
+    corner_me, corner_info = props.build_cellar_corner()
+    corner_me.materials.append(mats["wall"])
+    coll.objects.link(bpy.data.objects.new("cellar_corner", corner_me))
+    stats["cellar_corner"] = corner_info
+    log("cellar_corner: %s" % json.dumps(corner_info))
+    lamp_me = props.build_wall_lamp()
+    lamp_me.materials.append(pm["cellar_rust"])
+    bulb_me = props.build_bulb()
+    bulb_me.materials.append(pm["cellar_bulb"])
+    cable_me = props.build_cable()
+    cable_me.materials.append(pm["cellar_rubber"])
+    cable_me.materials.append(pm["cellar_rust"])
+    for ob in (arch_ob, bpy.data.objects.new("wall_lamp", lamp_me), bpy.data.objects.new("wall_lamp_bulb", bulb_me),
+               bpy.data.objects.new("wall_lamp_cable", cable_me)):
+        coll.objects.link(ob)
+    stats["arch_frame"] = arch_info
+    bpy.context.view_layer.update()
 
     blend_path = os.path.join(ART_DIR, "cellar.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_path, relative_remap=True)
@@ -1463,13 +1603,14 @@ def main():
             origin=list(ob.location), grid=stats[name])
         log("%s tris=%d Y[%.4f, %.4f] border_ok=%s away_faces=%d" % (
             name, report[name]["tris"], report[name]["minY"], report[name]["maxY"], eps_ok, back_facing))
-    for nm in ("room_a", "room_a_roots", "room_a_marker_ne", "wall_tally"):
+    for nm in ("room_a", "room_a_roots", "room_a_marker_ne", "wall_tally", "arch_frame", "cellar_corner", "wall_lamp",
+               "wall_lamp_bulb", "wall_lamp_cable"):
         me = bpy.data.objects[nm].data
         co = np.zeros(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", co)
         co = co.reshape(-1, 3)
         entry = dict(tris=len(me.polygons), verts=len(me.vertices), bbox_min=co.min(0).tolist(), bbox_max=co.max(0).tolist(),
-                     origin=list(bpy.data.objects[nm].location), material=me.materials[0].name if me.materials else None)
+                     origin=list(bpy.data.objects[nm].location), material=[m_.name for m_ in me.materials])
         if nm == "room_a":
             insets = dict(west=float(co[:, 0].min()), east=float((ROOM_W - co[:, 0]).min()), south=float(co[:, 1].min()),
                           north=float((ROOM_D - co[:, 1]).min()), floor=float(co[:, 2].min()),
@@ -1478,6 +1619,8 @@ def main():
             entry["ceiling_z_range"] = [float(co[:, 2].max()), float(co[:, 2][co[:, 2] > 2.0].min())]
         if nm == "wall_tally":
             entry["strokes"] = tally_strokes
+        if nm in ("arch_frame", "cellar_corner"):
+            entry["grid"] = stats[nm]
         report[nm] = entry
         log("%s tris=%d %s" % (nm, entry["tris"], entry.get("min_inset_per_face", "")))
     with open(os.path.join(ART_DIR, "build_report.json"), "w") as f:

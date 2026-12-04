@@ -15,7 +15,7 @@ internal static partial class MotelVanceCorner
     private const string Name = "Based_MotelVanceCorner";
     private const float CheckInterval = 1f;
     private const float Floor = -2.4f;
-    private const float TvStaticStep = .05f;
+    private const float TvStaticStep = .05f, TvVolume = .09f;
     private const float AnimateRange = 20f;
 
     private sealed class Fly
@@ -281,10 +281,10 @@ internal static partial class MotelVanceCorner
         source.minDistance = .5f;
         source.maxDistance = 6f;
         source.rolloffMode = AudioRolloffMode.Linear;
-        source.volume = .18f;
+        source.volume = TvVolume;
         source.playOnAwake = true;
         source.Play();
-        Mod.Log("Motel Vance corner: TV hiss playing (" + hiss.length.ToString("0.0") + " s loop).");
+        Mod.Log("Motel Vance corner: TV hiss playing (" + hiss.length.ToString("0.0") + " s loop, volume " + TvVolume.ToString("0.00") + ").");
     }
 
     private static void BuildShelf(Transform root)

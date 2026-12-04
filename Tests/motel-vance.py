@@ -250,6 +250,20 @@ def main():
     line = run.wait_line(mark, r"Story of [^\r\n]*donna\.motel-cellar moved to step 3[^\r\n]*", 15)
     run.check("telling him moves the story to step 3", bool(line), run.since(mark)[-300:])
 
+    # The talk turns his whole body to the player; once the player walks off he kneels and faces the wall again.
+    m = re.search(r"off wall (\d+) deg", run.vance())
+    print("info after the talks his body points %s deg off the wall" % (m.group(1) if m else "?"), flush=True)
+    # A talk started from the console does not turn him like a player's talk does; turn him by hand while he stands.
+    mark = run.mark()
+    if not m or int(m.group(1)) < 15:
+        print("info %s" % run.lines(VANCE + " turn 120", r"Mr\. Vance turned[^\r\n]*|not there|not a number|Exception").strip()[-120:], flush=True)
+    run.tp(-70.6, -1.4, 77.0)
+    ok, text = run.wait_vance(r"standing=False, off wall (?:[0-9]|1[0-4]) deg", 12)
+    run.check("kneels facing the wall again after the talk", ok, re.findall(r"standing=\w+, off wall \d+ deg", text)[-1:] or text)
+    turned = re.search(r"Mr\. Vance turns back to the wall from \d+ deg \([^)]*\)", run.since(mark))
+    run.check("turns back to the wall", bool(turned), run.since(mark)[-300:])
+    run.shot("vance-kneel-after-talk", (-70.0, -1.2, 82.2), (-72.55, -1.9, 85.95))
+
     mark = run.mark()
     run.lines("baseddiag advance", r"one sleep cycle requested|Sleep skipped|Exception", 60000)
     line = run.wait_line(mark, r"Mr\. Vance's trade opened[^\r\n]*he texted[^\r\n]*", 30)
@@ -268,6 +282,13 @@ def main():
     run.check("scare shows his own face close up", face is not None and float(face.group(1)) < .6, run.since(mark)[-300:])
     recorded = run.wait_line(mark, r"One-time event of [^\r\n]*recorded for [^\r\n]*", 10)
     run.check("host records the scare", bool(recorded), run.since(mark)[-300:])
+    gone = run.wait_line(mark, r"Cellar scare: apparition gone after ([\d.]+) s", 6)
+    held = float(re.search(r"([\d.]+) s", gone).group(1)) if gone else 0.0
+    run.check("he stays in view 1.0 to 1.2 s", 1.0 <= held <= 1.25, gone or run.since(mark)[-300:])
+    sting = re.search(r"Cellar scare: sting written to ([^\r\n]+\.wav) \(([\d.]+) s\)", run.since((run.g.log_path(), 0)))
+    run.check("the new sting is built", sting is not None and float(sting.group(2)) > 1.0, "no sting line")
+    if sting and run.shots:
+        shutil.copyfile(sting.group(1), os.path.join(run.shots, "cellar-screech.wav"))
     run.tp(-70.6, -1.4, 77.0)
     mark = run.mark()
     run.tp(-73.45, -1.4, 79.0)
@@ -284,6 +305,10 @@ def main():
     run.shot("cellar-room-west", (-68.8, -1.0, 83.6), (-73.88, -1.5, 83.6))
     run.shot("cellar-annex-south", (-70.8, -1.0, 80.2), (-70.8, -1.7, 75.95))
     run.shot("vance-close", (-72.55, -1.1, 85.1), (-72.55, -1.7, 85.95))
+    # Close-ups: the polaroids in the corner's own light, and his head lamp.
+    run.shot("polaroids-close", (-72.7, -1.3, 84.75), (-73.88, -1.45, 84.8))
+    run.shot("headlamp-close", (-71.8, -1.25, 86.05), (-72.55, -1.3, 86.05))
+    run.check("head lamp glass dimmed", re.search(r"Mr\. Vance's model: head lamp glass glow [^\r\n]* dimmed to 30%", run.since((run.g.log_path(), 0))) is not None, "no glass line")
     run.tp(-73.0, -1.4, 80.0)
     s1 = os.path.join(ROOT, "Workspace", "tools", "bridge", "s1.py")
     p = subprocess.run([sys.executable, s1, "--slot", run.g.slot, "where"], capture_output=True, text=True, encoding="utf-8", errors="replace")

@@ -57,7 +57,7 @@ internal static class MotelVance
     private static float _nextScan, _nextDrift, _standSince;
     private static int _lastLine = -1, _missedWarps, _dialogueStep = -1;
     private static Light? _lamp;
-    private static float _lampBase = 4f, _nextFlicker;
+    private static float _lampBase = 1.3f, _nextFlicker;
     private static readonly List<(Transform Fly, float Phase, float Radius, float Height)> Flies = new();
     private static readonly HashSet<string> Warned = new();
 
@@ -242,7 +242,12 @@ internal static class MotelVance
             if (Time.unscaledTime < _nextDrift || _npc.Dialogue.IsDialogueInProgress) return;
             _nextDrift = Time.unscaledTime + DriftCheck;
             float drift = Vector3.Distance(_npc.Position, Spot);
-            if (drift <= DriftLimit) { _missedWarps = 0; return; }
+            if (drift <= DriftLimit)
+            {
+                _missedWarps = 0;
+                FaceWall("check");
+                return;
+            }
             Mod.Log("Mr. Vance drifted " + drift.ToString("F1") + " m from his corner; put back.");
         }
         HoldStill();
@@ -254,6 +259,42 @@ internal static class MotelVance
         if (off > DriftLimit && ++_missedWarps == 3)
             Mod.Warn("Mr. Vance's warp to his corner lands " + off.ToString("F1") + " m off at " + _npc.Position + " three times in a row; the cellar's walking map is out of his reach.");
         Mod.Log("Mr. Vance placed in the cellar at " + Spot + (off > DriftLimit ? ", landed " + off.ToString("F1") + " m off" : "") + ".");
+    }
+
+    // The game turns his whole body to whoever talks to him, and the look controller only undoes its own turn on top of
+    // that; he turns back to the wall when he kneels again and whenever the host finds him turned away.
+    private static void FaceWall(string why)
+    {
+        if (_npc?.gameObject == null) return;
+        float off = WallOff();
+        if (off < 15f) return;
+        if (_npc.Dialogue.IsDialogueInProgress)
+        {
+            Mod.Log("Mr. Vance stays turned " + off.ToString("F0") + " deg from the wall while he talks (" + why + ").");
+            return;
+        }
+        _npc.Movement.FacePoint(Wall);
+        Mod.Log("Mr. Vance turns back to the wall from " + off.ToString("F0") + " deg (" + why + ").");
+    }
+
+#if DEBUG
+    // Debug: turns his body about the vertical axis, the way a talk turns him to the player.
+    internal static string DebugTurn(float degrees)
+    {
+        if (_npc?.gameObject == null) return "Mr. Vance is not there";
+        _npc.gameObject.transform.Rotate(0f, degrees, 0f, Space.World);
+        return "Mr. Vance turned " + degrees.ToString("0") + " deg, now " + WallOff().ToString("F0") + " deg off the wall";
+    }
+#endif
+
+    // How far his body (the NPC's root, without the look controller's turn on top) points away from the wall, in degrees.
+    private static float WallOff()
+    {
+        if (_npc?.gameObject == null) return 0f;
+        var forward = _npc.gameObject.transform.forward;
+        var toWall = Wall - _npc.Position;
+        toWall.y = 0f;
+        return Vector3.Angle(new Vector3(forward.x, 0f, forward.z), toWall);
     }
 
     // The NPC template brings schedule actions; an active walk sends him up to the street and back every few seconds.
@@ -319,6 +360,7 @@ internal static class MotelVance
             _standSince = Time.time;
             // His own model kneels and stands with its clips and hands over to the animator once he is up.
             MotelVanceModel.SetStanding(stand, eye);
+            if (!stand) FaceWall("kneel");
             if (!MotelVanceModel.Active)
             {
                 if (avatar.Animation != null) avatar.Animation.SetCrouched(!stand);
@@ -387,10 +429,13 @@ internal static class MotelVance
         _lamp.type = LightType.Spot;
         _lamp.color = new Color(1f, .85f, .45f);
         _lamp.range = 9f;
-        _lamp.spotAngle = 70f;
-        _lamp.innerSpotAngle = 30f;
+        _lamp.spotAngle = 100f;
+        // A wide soft core: the patch on the wall 30 cm in front of him stays a dim pool, not a clipped yellow disc.
+        _lamp.innerSpotAngle = 40f;
         _lamp.intensity = _lampBase;
-        _lamp.shadows = LightShadows.Soft;
+        // No shadows: the wall sits just past the shadow's near plane, and the depth steps drew dark rings round the patch.
+        // The spot points at the wall in front of him, so there is nothing for it to shade.
+        _lamp.shadows = LightShadows.None;
         Mod.Log("Mr. Vance's head lamp built on " + head.name + (MotelVanceModel.HasLamp ? " (the model's lamp)" : " (primitive lamp)") + ".");
     }
 
@@ -538,6 +583,7 @@ internal static class MotelVance
         if (_npc == null) return "Mr. Vance: not attached" + (_attachFailed ? " (attach failed)" : "");
         var state = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId);
         return "Mr. Vance: at " + _npc.Position + ", shown=" + _shown + ", placed=" + _placed + ", standing=" + _standing
+            + ", off wall " + WallOff().ToString("F0") + " deg"
             + ", story=" + state.StoryStep + ", supplier=" + _npc.Supplier.IsSupplier + ", contact unlocked=" + _npc.Relationship.IsUnlocked
             + ", deliveries=" + _npc.Supplier.DeliveriesEnabled + ", lamp=" + (_lamp != null) + ", flies=" + Flies.Count
             + ", talking=" + _npc.Dialogue.IsDialogueInProgress + ", open ui=[" + OpenUi() + "]";

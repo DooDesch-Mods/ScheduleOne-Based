@@ -40,6 +40,7 @@ public static class MotelAnnex
     // Inner faces of the copied unit. North is the outer face of the old end cap, which stays as the annex's north wall.
     internal const float West = -73.89f;
     private const float East = -67.893f, South = 75.94f, North = 80.69f;
+    internal const float EastFace = East;
     // The annex's north wall as the player sees it: the copied unit's own wallpaper, a quarter metre in front of the old
     // end cap's face.
     internal const float NorthFace = 80.94f;
@@ -269,7 +270,7 @@ public static class MotelAnnex
         unit.Cuts.Add(railing);
         unit.Cuts.Add(gap);
         // The unit draws nothing as deep as the cellar's arch; only the slot reaches its walls.
-        if (cellar) unit.Cuts.Add(InTemplate(MotelCellar.SlotCut));
+        if (cellar) unit.Cuts.Add(InTemplate(MotelCellar.SlotCutLining));
         state.Copies.Add(unit);
 
         var end = Shifted("annex-end", Motel + "Motel_Side_Left", UnitShift);
@@ -307,7 +308,7 @@ public static class MotelAnnex
         // The room's wallpaper lining leaves only z 84.624..86.086 of its window open, while the wall's opening runs to
         // 86.299, so a strip of paper hangs in front of the window's north end. The copy's lining is cut to the opening.
         interior.Cuts.Add(BoundsOf(-67.96f, 1.63f, 84.639f, -67.85f, 2.718f, 86.299f));
-        if (cellar) interior.Cuts.Add(InTemplate(MotelCellar.SlotCut));
+        if (cellar) interior.Cuts.Add(InTemplate(MotelCellar.SlotCutLining));
         state.Copies.Add(interior);
         // The sashes come with the unit's copy (Window.L and Window.R). The curtains hang outside the Interior object and
         // keep their scripts, so they open and close like the room's.
@@ -417,9 +418,11 @@ public static class MotelAnnex
         });
         // The blocks fill the whole wall from the annex's face to the room's, so nothing walks into the wall's core.
         // With the cellar, the slot runs through the wall west of the opening; MotelCellar puts blocks around it.
+        // With the cellar the annex's face of the wall is the false wall's, over the whole width (see MotelCellar.Slot).
+        float annexFace = slot ? MotelCellar.FalseFace : NorthFace;
         if (!slot) Block(geometry, "end-wall-west", -74f, Floor + .05f, NorthFace, GapWest, 3.55f, RoomWall);
-        Block(geometry, "end-wall-east", GapEast, Floor + .05f, NorthFace, -67.79f, 3.55f, RoomWall);
-        Block(geometry, "end-wall-lintel", GapWest, GapTop, NorthFace, GapEast, 3.55f, RoomWall);
+        Block(geometry, "end-wall-east", GapEast, Floor + .05f, annexFace, -67.79f, 3.55f, RoomWall);
+        Block(geometry, "end-wall-lintel", GapWest, GapTop, annexFace, GapEast, 3.55f, RoomWall);
 
         // The threshold spans the full opening and the jambs stand on it, so their feet meet it without a seam.
         const float sill = Floor + .006f;
@@ -427,20 +430,17 @@ public static class MotelAnnex
         {
             if (slot) MotelCellar.Jamb(geometry);
             else Face(geometry, "gap-jamb-west", Wallpaper, GapWest, sill, NorthFace, GapWest + .02f, GapTop, RoomWall);
-            Face(geometry, "gap-jamb-east", Wallpaper, GapEast - .02f, sill, NorthFace, GapEast, GapTop, RoomWall);
-            Face(geometry, "gap-head", Wallpaper, GapWest + .02f, GapTop - .02f, NorthFace, GapEast - .02f, GapTop, RoomWall);
-            Face(geometry, "gap-threshold", Trim, GapWest, Floor - .005f, NorthFace - .01f, GapEast, sill, RoomWall + .01f);
+            Face(geometry, "gap-jamb-east", Wallpaper, GapEast - .02f, sill, annexFace, GapEast, GapTop, RoomWall);
+            Face(geometry, "gap-head", Wallpaper, GapWest + .02f, GapTop - .02f, annexFace, GapEast - .02f, GapTop, RoomWall);
+            Face(geometry, "gap-threshold", Trim, GapWest, Floor - .005f, annexFace - .01f, GapEast, sill, RoomWall + .01f);
             // The trim stands 2 cm off each face; its head runs over the two sides, so no two strips overlap.
-            foreach ((string face, float from, float to) in new[] { ("annex", NorthFace - .02f, NorthFace), ("room", RoomWall, RoomWall + .02f) })
+            foreach ((string face, float from, float to) in new[] { ("annex", annexFace - .02f, annexFace), ("room", RoomWall, RoomWall + .02f) })
             {
                 // The cellar's jamb brings its own west trim on the false wall's face.
                 if (!slot || face != "annex")
                     Face(geometry, "gap-trim-" + face + "-west", Trim, GapWest - .06f, Floor, from, GapWest, GapTop, to);
                 Face(geometry, "gap-trim-" + face + "-east", Trim, GapEast, Floor, from, GapEast + .06f, GapTop, to);
-                // With the cellar the annex's head starts east of the false wall's return: west of it lie the return and the
-                // slot's ceiling.
-                float headWest = slot && face == "annex" ? GapWest + .02f : GapWest - .06f;
-                Face(geometry, "gap-trim-" + face + "-head", Trim, headWest, GapTop, from, GapEast + .06f, GapTop + .06f, to);
+                Face(geometry, "gap-trim-" + face + "-head", Trim, GapWest - .06f, GapTop, from, GapEast + .06f, GapTop + .06f, to);
             }
             return;
         }
@@ -492,10 +492,10 @@ public static class MotelAnnex
 
         var extension = new PropertyExtensionDefinition { Id = ExtensionId, PropertyCode = "motelroom", GridIndex = GridIndex, GridOrigin = GridOrigin };
         // Grid x runs south from the north wall, grid y east from the west wall, half a metre a tile. With the cellar the
-        // row along the north wall west of the breakthrough lies in the false wall.
+        // row along the north wall lies in the false wall on both sides of the breakthrough.
         for (int x = TileXMin; x <= TileXMax; x++)
             for (int y = TileYMin; y <= TileYMax; y++)
-                if (!cellar || x > 0 || y > CellarRowEnd)
+                if (!cellar || x > 0 || (y > CellarRowEnd && y < CellarRowEast))
                     extension.Tiles.Add(new GridCoordinate(x, y));
         extension.Bounds.Add(BoundsOf(West, Floor - .3f, South, East, Ceiling, NorthFace));
         const float bottom = Floor + .05f, top = Ceiling - .05f;
@@ -608,7 +608,7 @@ public static class MotelAnnex
         state.Rules.Add(new ObjectRule { Id = id, Name = name, Parent = parent, Side = WorldSide.Main, Effect = ObjectEffect.Cut, Area = area });
 
     // The last grid column (west to east) that lies west of the breakthrough: half a metre a tile from the west wall.
-    private const int CellarRowEnd = 7;
+    private const int CellarRowEnd = 7, CellarRowEast = 11;
 
     // A world box in the coordinates of the room's templates that the annex's copies are moved from.
     private static Bounds InTemplate(Bounds world) => new(world.center - UnitShift, world.size);

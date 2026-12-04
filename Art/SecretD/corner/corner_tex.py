@@ -395,6 +395,21 @@ def tex_bone():
     reg_tex("corner_bone", base, normal_from_height(fbm(n, 5, 4, 64), 2.0), smoothness=0.3)
 
 
+def tex_hide():
+    """Dried rat skin: leathery grey-brown with matted fur tufts and dark torn creases (u across the flank, v along it)."""
+    n = 512
+    leather = fbm(n, 18, 5, 71)
+    base = mix(col(92, 70, 52), col(138, 112, 86), smoothstep(0.25, 0.9, leather))
+    fur_mask = smoothstep(0.45, 0.7, fbm(n, 40, 4, 72))
+    strands = noise(n, 0.8, 9.0, 73)                       # long thin streaks: the fur lies along the body
+    fur = mix(col(70, 64, 58), col(150, 140, 126), smoothstep(0.3, 0.9, strands))
+    base = mix(base, fur, fur_mask * 0.85)
+    crease = smoothstep(0.80, 0.95, fbm(n, 6, 3, 74))
+    base = mix(base, col(36, 26, 20), crease * 0.8)
+    height = 0.5 * leather + 0.8 * fur_mask * strands - 0.9 * crease
+    reg_tex("corner_hide", base, normal_from_height(height, 3.0), smoothness=0.15)
+
+
 # ------------------------------------------------------------------ polaroid, screen
 def tex_polaroid():
     n = 512
@@ -551,7 +566,7 @@ def tex_fly():
 
 
 def build_all_textures():
-    for f in (tex_mattress, tex_bucket, tex_sludge, tex_wood, tex_glass, tex_rust, tex_labels, tex_tooth, tex_bone,
+    for f in (tex_mattress, tex_bucket, tex_sludge, tex_wood, tex_glass, tex_rust, tex_labels, tex_tooth, tex_bone, tex_hide,
               tex_polaroid, tex_photo, tex_screen, tex_tv_plastic, tex_tv_dark, tex_steel, tex_steel_burnt, tex_foil,
               tex_fly):
         log("paint", f.__name__)

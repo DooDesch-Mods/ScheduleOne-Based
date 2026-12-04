@@ -216,6 +216,11 @@ def model_bucket_lid():
 
 
 # =============================================================== 4 shelf
+POST_T = 0.035                  # side post thickness
+POST_CX = 0.70 - POST_T / 2     # outer faces at +-0.70 (1.40 m wide), inner faces at +-0.665
+POST_INNER = POST_CX - POST_T / 2
+
+
 def model_shelf():
     rng = np.random.default_rng(12)
     bm = bmesh.new()
@@ -236,21 +241,24 @@ def model_shelf():
                     v.co.y += rng.uniform(-0.0025, 0.0025)
     n0 = set(bm.verts)
     post_faces_start = len(bm.faces)
-    for sx, ztop in ((-1, 1.45), (1, 1.43)):
-        grid_box(bm, (0.05, 0.26, ztop), (sx * 0.675, 0.0, ztop / 2), (1, 2, 8), mat=0)
-    for v in added(bm, n0):
+    # side posts stand plumb: inner faces at x = +-POST_INNER over their whole height (the jars stand out to +-0.637)
+    # two side boards of one profile, mirrored: the same sawn top and the same rough outer face on both sides
+    for sx in (-1, 1):
+        grid_box(bm, (POST_T, 0.26, 1.45), (sx * POST_CX, 0.0, 1.45 / 2), (1, 2, 8), mat=0)
+    cut, rough = {}, {}
+    for v in sorted(added(bm, n0), key=lambda v_: (round(v_.co.x, 5), round(v_.co.y, 5), round(v_.co.z, 5))):
+        key = (round(abs(v.co.x), 4), round(v.co.y, 4), round(v.co.z, 4))
         if v.co.z > 1.42:
-            if v.co.x > 0:
-                v.co.z -= rng.uniform(0.0, 0.01) + (0.015 if v.co.y > 0 else 0)
-            v.co.x += rng.uniform(-0.004, 0.004)
-        if v.co.z < 1.43 and 0.02 < v.co.z:
-            v.co.x += rng.uniform(-0.0012, 0.0012)
+            # uneven sawn tops: height only, never sideways
+            v.co.z -= cut.setdefault(key, rng.uniform(0.0, 0.008) + (0.012 if v.co.y > 0 else 0.0))
+        if abs(v.co.x) > POST_CX and 0.02 < v.co.z < 1.40:
+            v.co.x += np.sign(v.co.x) * rough.setdefault(key, rng.uniform(0.0, 0.0012))    # rough outer face only
     bm.faces.ensure_lookup_table()
     # nails
     for (sx, z) in [(-1, 0.40), (-1, 0.85), (-1, 1.30), (1, 0.40), (1, 0.85), (1, 1.30), (-1, 0.20), (1, 1.1)]:
         n1 = set(bm.verts)
         lathe(bm, [(0.0036, 0.0), (0.0036, 0.0016), (0.0, 0.0022)], 5, 1)
-        ox, oy = sx * 0.675 + rng.uniform(-0.01, 0.01), -0.13
+        ox, oy = sx * POST_CX + rng.uniform(-0.006, 0.006), -0.13
         for v in added(bm, n1):
             # nail axis toward -y: (x,y,z) -> (x, -z, y)
             v.co = Vector((ox + v.co.x, oy - v.co.z, z + v.co.y))
@@ -262,7 +270,8 @@ def model_shelf():
             for v in added(bm, n1):
                 v.co = Vector((ox + v.co.x, oy + v.co.y, top + v.co.z))
     # one bent nail sticking out of the right post
-    tube(bm, [(0.675, -0.13, 0.60), (0.675, -0.15, 0.605), (0.68, -0.165, 0.62), (0.69, -0.172, 0.645)], 0.0017, 4, mat=1)
+    tube(bm, [(POST_CX, -0.13, 0.60), (POST_CX, -0.15, 0.605), (POST_CX + 0.005, -0.165, 0.62), (POST_CX + 0.012, -0.172, 0.645)],
+         0.0017, 4, mat=1)
     bm.normal_update()
     # wood uv: boards have grain along x, posts along z
     sc = 1 / 1.5
@@ -401,9 +410,61 @@ def model_tooth_incisor():
 
 
 # =============================================================== 8 rat skeleton
+def _rat_hide(bm, xs, Z0):
+    """Dried skin with fur remnants (material 1) shrunk over the upper flank: one patch over the ribs and hips, one over
+    the neck. Each is an oval with a smoothly torn outline (no stair steps), a thin closed slab so it reads from any side."""
+    rng = np.random.default_rng(88)
+    patches = [  # (centre y, centre across 0..1 from the spine to the belly, half length, half width, crest height)
+        (0.026, 0.42, 0.040, 0.020, 0.0125),
+        (0.086, 0.35, 0.017, 0.012, 0.0105),
+    ]
+    for pi, (yc, uc, ry, ru, crest) in enumerate(patches):
+        nseg, nring = 22, 5
+        ph = rng.uniform(0, 6.28, 4)
+        outline = [1.0 + 0.16 * math.sin(3 * (2 * math.pi * k / nseg) + ph[0]) + 0.09 * math.sin(5 * (2 * math.pi * k / nseg) + ph[1])
+                   + rng.uniform(-0.05, 0.05) for k in range(nseg)]
+        top, bot = {}, {}
+
+        def place(rho, k):
+            a = 2 * math.pi * k / nseg
+            y = yc + ry * rho * outline[k] * math.cos(a)
+            u = uc + ru * rho * outline[k] * math.sin(a) / 0.04
+            x = xs(y) - 0.010 + 0.040 * u
+            bulge = math.sin(math.pi * min(max(u, 0.0), 1.0)) ** 0.7
+            z = Z0 + 0.0045 + (crest - 0.0045) * bulge + 0.0007 * math.sin(7 * a + ph[2]) * rho
+            return (x, y, z), (0.5 * pi + 0.25 + 0.2 * rho * math.cos(a), 0.5 + 0.2 * rho * math.sin(a))
+
+        ctr_p, ctr_uv = place(0.0, 0)
+        ct, cb = vert(bm, ctr_p), vert(bm, (ctr_p[0], ctr_p[1], ctr_p[2] - 0.0016))
+        uvs = {}
+        for r_i in range(1, nring + 1):
+            for k in range(nseg):
+                p, uv = place(r_i / nring, k)
+                top[r_i, k] = vert(bm, p)
+                bot[r_i, k] = vert(bm, (p[0], p[1], p[2] - 0.0016))
+                uvs[r_i, k] = uv
+        for k in range(nseg):
+            k2 = (k + 1) % nseg
+            add_face(bm, [ct, top[1, k], top[1, k2]], [ctr_uv, uvs[1, k], uvs[1, k2]], 1, True)
+            add_face(bm, [cb, bot[1, k2], bot[1, k]], [ctr_uv, uvs[1, k2], uvs[1, k]], 1, True)
+            for r_i in range(1, nring):
+                q = [(r_i, k), (r_i + 1, k), (r_i + 1, k2), (r_i, k2)]
+                add_face(bm, [top[c] for c in q], [uvs[c] for c in q], 1, True)
+                add_face(bm, [bot[c] for c in reversed(q)], [uvs[c] for c in reversed(q)], 1, True)
+            e = [(nring, k), (nring, k2)]
+            add_face(bm, [top[e[0]], bot[e[0]], bot[e[1]], top[e[1]]], [uvs[e[0]], uvs[e[0]], uvs[e[1]], uvs[e[1]]], 1, True)
+
+
 def model_rat():
     bm = bmesh.new()
     Z0 = 0.0095
+    K_BONE, K_SKULL = 2.1, 1.3
+
+    def tb(bm_, pts, radii, sides=4, mat=0, caps=(True, True), k=K_BONE):
+        def sc(r):
+            return (r[0] * k, r[1] * k) if isinstance(r, tuple) else r * k
+        radii = [sc(r) for r in radii] if isinstance(radii, list) else sc(radii)
+        return tube(bm_, pts, radii, max(sides, 4), mat, caps=caps)
 
     def xs(y):  # dorsal line of the spine, curled head
         return -0.010 + 2.0 * max(0.0, y - 0.045) ** 2
@@ -413,19 +474,19 @@ def model_rat():
              (0.1140, 0.0058, 0.0050, 0.0012), (0.1195, 0.0040, 0.0042, 0.0020), (0.1245, 0.0030, 0.0034, 0.0020),
              (0.1285, 0.0019, 0.0026, 0.0016), (0.1305, 0.0009, 0.0016, 0.0013)]
     xc0 = xs(0.1) + 0.001
-    tube(bm, [(xc0 + dx, y, Z0 + 0.0) for (y, hw, hh, dx) in skull], [(hw, hh) for (y, hw, hh, dx) in skull], 6, 0,
-         caps=(True, True))
+    tb(bm, [(xc0 + dx, y, Z0 + 0.0) for (y, hw, hh, dx) in skull], [(hw, hh) for (y, hw, hh, dx) in skull], 8, 0,
+         caps=(True, True), k=K_SKULL)
     # cheek arches
     for sz in (-1, 1):
-        tube(bm, [(xc0 + 0.0030, 0.1130, Z0 + sz * 0.0055), (xc0 + 0.0042, 0.1100, Z0 + sz * 0.0079),
+        tb(bm, [(xc0 + 0.0030, 0.1130, Z0 + sz * 0.0055), (xc0 + 0.0042, 0.1100, Z0 + sz * 0.0079),
                   (xc0 + 0.0050, 0.1060, Z0 + sz * 0.0076)], 0.0007, 3, 0, caps=(False, False))
     # upper incisors
     for sz in (-1, 1):
-        tube(bm, [(xc0 + 0.0013, 0.1290, Z0 + sz * 0.0006), (xc0 + 0.0030, 0.1325, Z0 + sz * 0.0006),
+        tb(bm, [(xc0 + 0.0013, 0.1290, Z0 + sz * 0.0006), (xc0 + 0.0030, 0.1325, Z0 + sz * 0.0006),
                   (xc0 + 0.0046, 0.1328, Z0 + sz * 0.0006)], [0.0007, 0.0006, 0.0002], 3, 0, caps=(False, False))
     # mandible: slim bar below the skull (ventral = +x), two rami
     for sz in (-1, 1):
-        tube(bm, [(xc0 + 0.0078, 0.1015, Z0 + sz * 0.0040), (xc0 + 0.0083, 0.1090, Z0 + sz * 0.0034),
+        tb(bm, [(xc0 + 0.0078, 0.1015, Z0 + sz * 0.0040), (xc0 + 0.0083, 0.1090, Z0 + sz * 0.0034),
                   (xc0 + 0.0072, 0.1180, Z0 + sz * 0.0016), (xc0 + 0.0060, 0.1280, Z0 + sz * 0.0006)],
              [0.0009, 0.0010, 0.0008, 0.0005], 3, 0, caps=(False, False))
     # spine (26 vertebrae: 7 cervical, 13 thoracic, 6 lumbar) as barrels
@@ -439,18 +500,18 @@ def model_rat():
             rad.append(rr)
     pts.append((xs(ys[26]), ys[26], Z0))
     rad.append(0.0011)
-    tube(bm, pts, rad, 5, 0, caps=(True, True))
+    tb(bm, pts, rad, 5, 0, caps=(True, True))
     # sacrum + pelvis
     for sz in (-1, 1):
-        tube(bm, [(xs(0.0) + 0.0005, -0.003, Z0 + sz * 0.0030), (xs(0.0) + 0.0035, -0.010, Z0 + sz * 0.0070),
+        tb(bm, [(xs(0.0) + 0.0005, -0.003, Z0 + sz * 0.0030), (xs(0.0) + 0.0035, -0.010, Z0 + sz * 0.0070),
                   (xs(0.0) + 0.0105, -0.012, Z0 + sz * 0.0072)], 0.0013, 3, 0, caps=(False, True))
-        tube(bm, [(xs(0.0) + 0.0105, -0.012, Z0 + sz * 0.0072), (xs(0.0) + 0.0140, -0.003, Z0 + sz * 0.0064),
+        tb(bm, [(xs(0.0) + 0.0105, -0.012, Z0 + sz * 0.0072), (xs(0.0) + 0.0140, -0.003, Z0 + sz * 0.0064),
                   (xs(0.0) + 0.0150, 0.004, Z0 + sz * 0.0052)], 0.0010, 3, 0, caps=(False, False))
     # tail
     tpts, trad = [], []
     for i in range(28):
         t0 = i / 28
-        for (f, big) in [(0.0, 0.55), (0.5, 1.0)]:
+        for (f, big) in [(0.0, 0.80), (0.5, 1.0)]:
             t = t0 + f / 28
             yy = -0.0125 - 0.118 * t
             xx = xs(-0.0125) + 0.010 * math.sin(t * 5.0) + 0.010 * t
@@ -459,38 +520,38 @@ def model_rat():
             trad.append(0.0017 * (1 - 0.78 * t) * big)
     tpts.append((xs(-0.0125) + 0.010 * math.sin(5.0) + 0.010, -0.1305, 0.0045))
     trad.append(0.0002)
-    tube(bm, tpts, trad, 3, 0, caps=(False, True))
+    tb(bm, tpts, trad, 4, 0, caps=(False, True), k=1.6)
     # ribs (13 pairs) and sternum
     stern = []
-    for k in range(13):
+    for k in range(0, 13, 2):
         vi = 7 + k
         y0 = ys[vi]
         a = 0.0085 + 0.0072 * math.sin(math.pi * (k + 0.7) / 14.4)
         b = 0.62 * a
         x0 = xs(y0)
-        for sz, segs, rr in ((1, 6, 0.0009), (-1, 4, 0.0009)):
+        for sz, segs, rr in ((1, 6, 0.0011), (-1, 4, 0.0011)):
             pr = []
             for s in range(segs + 1):
                 t = s / segs
                 phi = math.pi * t
                 pr.append((x0 + a * (1 - math.cos(phi)), y0 - 0.007 * t - 0.001 * math.sin(phi),
                            Z0 + sz * b * math.sin(phi) * (1.0 if sz > 0 else 0.85)))
-            tube(bm, pr, rr, 3, 0, caps=(False, False))
-        if k < 8:
+            tb(bm, pr, rr, 3, 0, caps=(False, False))
+        if k < 9:
             stern.append((x0 + 2 * a, y0 - 0.007, Z0))
-    tube(bm, stern, 0.0011, 4, 0, caps=(True, True))
+    tb(bm, stern, 0.0011, 4, 0, caps=(True, True))
     # limbs: [shoulder/hip, elbow/knee, wrist/ankle, toes...] on near (+z) and far (-z) side
     def limb(pts, zoff, rr=0.0011):
         for a, b in zip(pts[:-1], pts[1:]):
             mid = ((a[0] + b[0]) / 2 + 0.0008, (a[1] + b[1]) / 2, zoff + (a[2] + b[2]) / 2)
-            tube(bm, [(a[0], a[1], zoff + a[2]), mid, (b[0], b[1], zoff + b[2])], rr, 3, 0, caps=(False, False))
+            tb(bm, [(a[0], a[1], zoff + a[2]), mid, (b[0], b[1], zoff + b[2])], rr, 3, 0, caps=(False, False))
     for sz, ph in ((1, 0.0), (-1, 0.004)):
         zc = Z0 + sz * 0.0082
         # forelimb
         limb([(xs(0.066) + 0.004, 0.066 + ph, 0), (xs(0.066) + 0.011, 0.050 + ph, 0.0004 * sz),
               (xs(0.066) + 0.018, 0.060 + ph, 0.0008 * sz)], zc)
         for ty, tx_ in ((0.070, 0.022), (0.073, 0.0205), (0.0705, 0.019)):
-            tube(bm, [(xs(0.066) + 0.018, 0.060 + ph, zc), (xs(0.066) + tx_, ty + ph, zc)], 0.0006, 3, 0, caps=(False, False))
+            tb(bm, [(xs(0.066) + 0.018, 0.060 + ph, zc), (xs(0.066) + tx_, ty + ph, zc)], 0.0006, 3, 0, caps=(False, False))
         # scapula
         scx, scy = xs(0.075) + 0.001, 0.075
         v0 = vert(bm, (scx, scy, zc - sz * 0.001))
@@ -502,10 +563,11 @@ def model_rat():
         limb([(xs(-0.008) + 0.003, -0.008 + ph, 0), (xs(-0.008) + 0.016, 0.014 + ph, 0.0008 * sz),
               (xs(-0.008) + 0.009, -0.022 + ph, 0.0012 * sz)], zc)
         for tx_, ty in ((0.0130, 0.000), (0.0145, -0.006), (0.0130, -0.012), (0.0105, -0.016)):
-            tube(bm, [(xs(-0.008) + 0.009, -0.022 + ph, zc + 0.0012 * sz), (xs(-0.008) + tx_, ty + ph, zc + 0.0012 * sz)],
+            tb(bm, [(xs(-0.008) + 0.009, -0.022 + ph, zc + 0.0012 * sz), (xs(-0.008) + tx_, ty + ph, zc + 0.0012 * sz)],
                  0.0006, 3, 0, caps=(False, False))
     uv_apply(bm, box_uv(1 / 0.3, offs=((0.5, 0.5),) * 3))
-    return [("rat_skeleton", bm, ["corner_bone"])]
+    _rat_hide(bm, xs, Z0)
+    return [("rat_skeleton", bm, ["corner_bone", "corner_hide"])]
 
 
 # =============================================================== 9 polaroid

@@ -226,6 +226,7 @@ try:
     shots["closeup_bucket_open"] = closeup("bucket_open", 20, 38, 1.05)
     shots["closeup_bucket_lid"] = closeup("bucket_lid", 20, 30, 1.05)
     shots["closeup_shelf"] = closeup("shelf", 18, 24, 1.0)
+    shots["closeup_shelf_back34"] = lambda: render(f"{OUT}/closeup_shelf_back34.png", GROUPS["shelf"], -24, 20, 1.0, 50, (0, 0, 0))
     shots["closeup_tooth_molar"] = closeup("tooth_molar", 25, 30, 1.1)
     shots["closeup_tooth_incisor"] = closeup("tooth_incisor", 25, 30, 1.1)
     shots["closeup_rat_skeleton"] = closeup("rat_skeleton", 0, 62, 1.0)
@@ -294,6 +295,35 @@ try:
         place("jar", (-0.65, -0.85, 0))
 
     shots["closeup_jar"] = jar_shot
+
+    # the rat as the player sees it: 2.5 m away, standing eye height
+    shots["rat_skeleton_2m5"] = lambda: render(f"{OUT}/rat_skeleton_2m5.png", GROUPS["rat_skeleton"], 20, 38, lens=50,
+                                               dist_override=2.5)
+
+    # shelf with its 30 jars where the game puts them (x -0.6 .. +0.6 at 0.133 m, 8 cm toward the room side)
+    def shelf_jars_shot():
+        import random
+        rnd = random.Random(5)
+        names = ["jar", "jar_lid", "jar_label"]
+        place("shelf", (0, 0, 0))
+        copies = []
+        for b, top in enumerate((0.415, 0.865, 1.315)):
+            for j in range(10):
+                x = -0.6 + j * 0.133 + rnd.uniform(-0.004, 0.004)
+                for n in names:
+                    o2 = ob[n].copy()
+                    o2.data = ob[n].data
+                    sc.collection.objects.link(o2)
+                    o2.location = (x, 0.08 + rnd.uniform(-0.012, 0.012), top)
+                    o2.rotation_euler = (0, 0, 0)
+                    o2.hide_render = False
+                    copies.append(o2)
+        render(f"{OUT}/closeup_shelf_jars.png", ["shelf"], 0, 12, 1.0, 50)
+        for o in copies:
+            bpy.data.objects.remove(o)
+        place("shelf", (-0.85, 0.75, 0))
+
+    shots["closeup_shelf_jars"] = shelf_jars_shot
 
     for name, fn in shots.items():
         if only and name not in only:

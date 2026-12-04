@@ -22,7 +22,12 @@ internal static class MotelCellarLiner
     // The lower flight lies against the annex room's west wall north of this.
     private const float StairSouth = 79.9f;
 
-    private sealed record Panel(string Name, Vector3 Origin, Vector3 Width, Vector3 Up, Vector3 Inward);
+    // Start and End: how far the panel reaches past its face's ends into the neighbouring walls, so two panels meeting in a
+    // corner cross there instead of leaving the shell's corner showing between their reliefs. Tall walls reach 4 cm under the
+    // floor panel and 3 cm into the ceiling slab, so no dark band opens along their foot.
+    private sealed record Panel(string Name, Vector3 Origin, Vector3 Width, Vector3 Up, Vector3 Inward, float Start = 0f, float End = 0f, bool Tall = false);
+
+    private const float Overlap = .06f, Under = .04f, Over = .03f;
 
     private static readonly Panel[] Panels =
     {
@@ -34,9 +39,10 @@ internal static class MotelCellarLiner
         // The partition's face west of the arch; the arch itself stays concrete.
         new("wall_g", new Vector3(West, Floor, RoomSouth), Vector3.right, Vector3.up, Vector3.forward),
         // Room under the annex.
-        new("wall_b", new Vector3(East, Floor, AnnexSouth), Vector3.left, Vector3.up, Vector3.forward),
-        new("wall_e", new Vector3(East, Floor, AnnexNorth), Vector3.back, Vector3.up, Vector3.left),
-        new("wall_f", new Vector3(West, Floor, AnnexSouth), Vector3.forward, Vector3.up, Vector3.right),
+        // South, east and west walls; the west wall ends where the lower flight comes down, the north wall is the footing.
+        new("wall_b", new Vector3(East, Floor, AnnexSouth), Vector3.left, Vector3.up, Vector3.forward, Overlap, Overlap, true),
+        new("wall_e", new Vector3(East, Floor, AnnexNorth), Vector3.back, Vector3.up, Vector3.left, Overlap, Overlap, true),
+        new("wall_f", new Vector3(West, Floor, AnnexSouth), Vector3.forward, Vector3.up, Vector3.right, Overlap, 0f, true),
         new("floor_b", new Vector3(West, Floor, AnnexSouth), Vector3.right, Vector3.forward, Vector3.up),
     };
 
@@ -68,8 +74,171 @@ internal static class MotelCellarLiner
             _shown = show;
             Mod.Log("Motel cellar liner " + (show ? "shown" : "hidden") + ".");
         }
-        if (show) Ensure();
+        if (show)
+        {
+            Ensure();
+            DugFaces();
+        }
         if (_root != null && _root.activeSelf != show) _root.SetActive(show);
+    }
+
+    // The cellar's concrete faces (stair, landing, footing, arch, slot, slabs, the walls the liner leaves bare) wear the
+    // dug cellar's own earth and trodden floor, so the stair and the passage read as dug like the rooms: the steps and the
+    // floor get the floor, everything else the earth. MapExpansions maps its faces one texture repeat per metre of world
+    // position; the bundle's textures repeat every 1.5 m on the dug walls, so the copies here repeat at that size too.
+    // MapExpansions builds these faces and builds them again when a state is applied anew: a destroyed face starts a new
+    // search, and a face that got its grey back gets the earth again.
+    private const string CleanConcrete = "concrete_grey2";
+    private const float DugTile = 1.5f;
+    private static readonly string[] CellarFaces = { "cellar-", "stair-", "footing-", "arch-", "slot-", "false-wall-core", "timber-" };
+    private static readonly Bounds CellarZone = new(new Vector3(-71.05f, .2f, 81.2f), new Vector3(6.7f, 6.0f, 11.4f));
+    private static readonly List<(Renderer Face, Material Look)> Dug = new();
+    private static Material? _earth, _floor, _timber;
+    private static float _nextDugScan;
+    private static bool _dugWarned;
+
+    private static Material? WorldTiled(string name, float tile = DugTile)
+    {
+        var shared = SecretDAssets.MaterialFor(name);
+        if (shared == null) return null;
+        var m = new Material(shared) { name = shared.name + "_world" };
+        m.SetTextureScale("_BaseMap", Vector2.one / tile);
+        // Matte, without the sky's reflection: the trodden floor glinted blue-white on the stair's treads.
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", Mathf.Min(m.GetFloat("_Smoothness"), .12f));
+        if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0f);
+        m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        Sharpen(m, name);
+        m.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        return m;
+    }
+
+    // Seen at a grazing angle, along the stair's walls and the slabs' undersides, the textures blurred into streaks; the
+    // anisotropic filter keeps their grain. It only acts where the game's quality setting allows per-texture filtering.
+    private static readonly HashSet<string> Sharpened = new();
+
+    private static void Sharpen(Material m, string name)
+    {
+        int count = 0;
+        foreach (var property in new[] { "_BaseMap", "_BumpMap", "_OcclusionMap", "_MetallicGlossMap" })
+        {
+            if (!m.HasProperty(property)) continue;
+            var texture = m.GetTexture(property);
+            if (texture == null) continue;
+            texture.anisoLevel = 8;
+            if (texture.filterMode == FilterMode.Bilinear) texture.filterMode = FilterMode.Trilinear;
+            count++;
+        }
+        if (Sharpened.Add(name))
+            Mod.Log("Motel cellar: " + name + " textures filtered anisotropically (" + count + " maps, quality setting " + QualitySettings.anisotropicFiltering + ").");
+    }
+
+    /// <summary>The dressed faces and the liner's own renderers take the cellar's ambient, not the world's light probes. Returns how many changed.</summary>
+    internal static int OwnAmbient()
+    {
+        int changed = 0;
+        void Own(Renderer? r)
+        {
+            if (r == null || r.lightProbeUsage == UnityEngine.Rendering.LightProbeUsage.Off) return;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            changed++;
+        }
+        foreach (var (face, _) in Dug) Own(face);
+        if (_root == null) return changed;
+        foreach (var r in _root.GetComponentsInChildren<Renderer>(true))
+        {
+            Own(r);
+            foreach (var m in r.sharedMaterials)
+                if (m != null && !Sharpened.Contains(m.name)) Sharpen(m, m.name);
+        }
+        return changed;
+    }
+
+    private static void DugFaces()
+    {
+        if (_earth == null || _floor == null)
+        {
+            _earth ??= WorldTiled("cellar_earth");
+            _floor ??= WorldTiled("cellar_floor");
+            if (_earth == null || _floor == null)
+            {
+                if (!_dugWarned) Mod.Warn("Motel cellar: no cellar earth or floor material; the stair and slabs stay clean grey.");
+                _dugWarned = true;
+                return;
+            }
+            // The timber's grain repeats every metre, as on the arch's frame.
+            _timber ??= WorldTiled("cellar_timber", 1f);
+            if (_timber == null) Mod.Warn("Motel cellar: no cellar timber material; the lower flight's frame gets the earth.");
+        }
+        bool lost = Dug.Count == 0;
+        foreach (var (face, look) in Dug)
+        {
+            if (face == null) { lost = true; continue; }
+            if (face.sharedMaterial != look) face.sharedMaterial = look;
+        }
+        if (!lost || Time.unscaledTime < _nextDugScan) return;
+        _nextDugScan = Time.unscaledTime + 5f;
+        Dug.Clear();
+        int floors = 0;
+        foreach (var r in Object.FindObjectsOfType<MeshRenderer>())
+        {
+            if (r == null || !r.name.StartsWith("MapExpansions.Panel.", StringComparison.Ordinal)) continue;
+            string id = r.name.Substring("MapExpansions.Panel.".Length);
+            if (!CellarFaces.Any(p => id.StartsWith(p, StringComparison.Ordinal))) continue;
+            var m = r.sharedMaterial;
+            if (m == null || (m != _earth && m != _floor && m != _timber && !m.name.StartsWith(CleanConcrete, StringComparison.Ordinal))) continue;
+            if (!CellarZone.Contains(r.bounds.center)) continue;
+            bool floor = id.StartsWith("stair-", StringComparison.Ordinal) || id == "cellar-floor";
+            if (floor) floors++;
+            var look = id.StartsWith("timber-", StringComparison.Ordinal) && _timber != null ? _timber : floor ? _floor : _earth;
+            r.sharedMaterial = look;
+            Dug.Add((r, look));
+        }
+        if (Dug.Count == 0) Mod.Warn("Motel cellar: no concrete faces found to dress as dug earth; next search in 5 s.");
+        else Mod.Log("Motel cellar: " + Dug.Count + " concrete faces dressed as dug earth, " + floors + " of them as trodden floor ("
+            + string.Join(", ", Dug.Take(6).Select(s => s.Face.name.Replace("MapExpansions.Panel.", ""))) + (Dug.Count > 6 ? ", ..." : "") + ").");
+    }
+
+    // The arch between the rooms gets a dug, timber-propped frame instead of a plain concrete box. It is modelled to the
+    // arch's opening (as deep as the double wall), its front to the annex's room and its origin on the floor in the middle
+    // of that front; it gets colliders, so nobody walks into its posts.
+    private static void PlaceArchFrame(Transform root)
+    {
+        var foot = new Vector3((MotelCellar.ArchWest + MotelCellar.ArchEast) * .5f, Floor, MotelCellar.FalseFace);
+        var go = SecretDAssets.Spawn(Group, "arch_frame", root, foot, Quaternion.LookRotation(Vector3.back));
+        if (go == null)
+        {
+            Mod.Warn("Motel cellar liner: no arch frame model; the arch keeps its concrete faces.");
+            return;
+        }
+        var bounds = RendererBounds(go);
+        // Its depth belongs north of the front, inside the double wall.
+        if (bounds.center.z < foot.z)
+        {
+            go.transform.RotateAround(foot, Vector3.up, 180f);
+            Mod.Warn("Motel cellar liner: the arch frame came in facing the other way; turned round.");
+            bounds = RendererBounds(go);
+        }
+        int colliders = 0;
+        foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+        foreach (var filter in go.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null) continue;
+            filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            colliders++;
+        }
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        _placed++;
+        Mod.Log("Motel cellar liner: arch frame at " + foot.ToString("F2") + ", bounds " + bounds.min.ToString("F2") + " to " + bounds.max.ToString("F2")
+            + ", " + colliders + " collider(s).");
+    }
+
+    private static Bounds RendererBounds(GameObject go)
+    {
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+        var b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        return b;
     }
 
     /// <summary>Builds the panels once per scene; the corner calls it before it hangs anything on a wall.</summary>
@@ -95,7 +264,15 @@ internal static class MotelCellarLiner
             Mod.Error("Motel cellar liner: the room shell failed; the room gets panels: " + error);
         }
         bool shell = tallyBase != null;
-        _expected = shell ? 1 : 0;
+        _expected = shell ? 2 : 1;
+        try
+        {
+            PlaceArchFrame(root.transform);
+        }
+        catch (Exception error)
+        {
+            Mod.Error("Motel cellar liner: the arch frame failed; the arch keeps its concrete faces: " + error);
+        }
         foreach (var panel in Panels)
         {
             if (shell && ShellReplaces.Contains(panel.Name)) continue;
@@ -109,6 +286,14 @@ internal static class MotelCellarLiner
             {
                 Mod.Error("Motel cellar liner: panel " + panel.Name + " failed: " + error);
             }
+        }
+        try
+        {
+            PlaceCorners(root.transform);
+        }
+        catch (Exception error)
+        {
+            Mod.Error("Motel cellar liner: the corner fillets failed; the corners stay as the panels meet: " + error);
         }
         if (_placed == 0)
         {
@@ -196,6 +381,10 @@ internal static class MotelCellarLiner
         _next = 0f;
         _placed = _expected = 0;
         _tally = "n/a";
+        Dug.Clear();
+        _earth = _floor = _timber = null;
+        _nextDugScan = 0f;
+        _dugWarned = false;
     }
 
     internal static string Describe() => "cellar liner: " + (_root != null ? "built, " + _placed + "/" + _expected + " panels" : _tried ? "not built" : "not tried")
@@ -289,9 +478,51 @@ internal static class MotelCellarLiner
         go.transform.rotation = turn * go.transform.rotation;
         go.transform.position = panel.Origin + panel.Inward * Gap - turn * corner;
         _placed++;
+        string fit = "";
+        if (panel.Start > 0f || panel.End > 0f || panel.Tall)
+        {
+            // Stretched along its face from its start corner: a holder whose axes are the face's width, up and inward.
+            float length = size[width], height = size[up];
+            float under = panel.Tall ? Under : 0f, over = panel.Tall ? Over : 0f;
+            var holder = new GameObject(panel.Name + "-fit");
+            holder.transform.SetParent(root, false);
+            holder.transform.SetPositionAndRotation(panel.Origin + panel.Inward * Gap, Quaternion.LookRotation(panel.Inward, panel.Up));
+            go.transform.SetParent(holder.transform, true);
+            holder.transform.localScale = new Vector3((length + panel.Start + panel.End) / length, (height + under + over) / height, 1f);
+            holder.transform.position -= panel.Width * panel.Start + panel.Up * under;
+            fit = ", reaches " + panel.Start.ToString("0.00") + "/" + panel.End.ToString("0.00") + " m past its ends" + (panel.Tall ? " and under the floor" : "");
+        }
         Mod.Log("Motel cellar liner: " + panel.Name + " " + size[width].ToString("0.00") + " x " + size[up].ToString("0.00") + " m, relief "
-                + size[thin].ToString("0.000") + " m, at " + panel.Origin + ".");
+                + size[thin].ToString("0.000") + " m, at " + panel.Origin + fit + ".");
         return go.transform;
+    }
+
+    // Where three dug walls of the room under the annex meet, a fillet of earth rounds the corner (the bundle's
+    // cellar_corner, when it has one). The fourth corner holds the lower flight.
+    private static readonly (string Name, Vector3 At, Vector3 Into)[] Corners =
+    {
+        ("south-west", new Vector3(West, Floor - Under, AnnexSouth), new Vector3(1f, 0f, 1f)),
+        ("south-east", new Vector3(East, Floor - Under, AnnexSouth), new Vector3(-1f, 0f, 1f)),
+        ("north-east", new Vector3(East, Floor - Under, AnnexNorth), new Vector3(-1f, 0f, -1f)),
+    };
+
+    private static void PlaceCorners(Transform root)
+    {
+        if (SecretDAssets.Find(Group, "cellar_corner") == null)
+        {
+            Mod.Log("Motel cellar liner: the bundle has no corner fillet; the annex cellar's corners stay as the panels meet.");
+            return;
+        }
+        int placed = 0;
+        foreach (var (name, at, into) in Corners)
+        {
+            var go = SecretDAssets.Spawn(Group, "cellar_corner", root, at, Quaternion.LookRotation(into.normalized, Vector3.up));
+            if (go == null) continue;
+            go.name = "cellar_corner-" + name;
+            Quiet(go);
+            placed++;
+        }
+        Mod.Log("Motel cellar liner: " + placed + "/" + Corners.Length + " corner fillets.");
     }
 
     private static Vector3 Axis(int i) => i == 0 ? Vector3.right : i == 1 ? Vector3.up : Vector3.forward;

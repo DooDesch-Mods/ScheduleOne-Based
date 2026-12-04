@@ -14,7 +14,7 @@ EXPECT = ["mattress", "bucket_open", "bucket_sludge", "bucket_lid", "shelf", "ja
           "tooth_incisor", "rat_skeleton", "polaroid", "polaroid_photo", "crt_tv", "crt_screen", "spoon", "spoon_bent",
           "foil", "fly"]
 BUDGET = {"mattress": 3000, "bucket_open": 800, "bucket_sludge": 800, "bucket_lid": 800, "shelf": 1500, "jar": 300,
-          "jar_lid": 100, "jar_label": 50, "tooth_molar": 150, "tooth_incisor": 150, "rat_skeleton": 2500,
+          "jar_lid": 100, "jar_label": 50, "tooth_molar": 150, "tooth_incisor": 150, "rat_skeleton": 4000,
           "crt_tv": 2500, "spoon": 300, "spoon_bent": 300, "foil": 600, "fly": 60}
 fails = 0
 try:
@@ -52,6 +52,35 @@ try:
     for z, ps in sorted(tops.items()):
         pts_ = [wc(shobj, sh.vertices[i].co) for p in ps for i in p.vertices]
         print(f"shelf top z={z} x=[{min(q.x for q in pts_):.3f},{max(q.x for q in pts_):.3f}] y=[{min(q.y for q in pts_):.3f},{max(q.y for q in pts_):.3f}]")
+    # side posts plumb, inner clear width covers the jars (x -0.6 .. +0.6 plus 3.7 cm radius and jitter) with margin
+    post_v = [wc(shobj, v.co) for v in sh.vertices]
+    for sgn, label in ((-1, "left"), (1, "right")):
+        pv = [q for q in post_v if sgn * q.x > 0.655 and 0.02 < q.z < 1.40]
+        inner = min(sgn * q.x for q in pv)
+        lo_ = [sgn * q.x for q in pv if q.z < 0.3]
+        hi_ = [sgn * q.x for q in pv if q.z > 1.1]
+        drift = abs(min(hi_) - min(lo_))
+        ok = inner >= 0.655 and drift <= 0.002
+        fails += 0 if ok else 1
+        print(f"{'PASS' if ok else 'FAIL'} shelf {label} post inner face |x| >= 0.655 and plumb: inner {inner:.4f}, bottom-to-top drift {drift:.4f} m")
+    # both side boards: same profile (thickness, depth, height, sawn top), mirrored
+    prof = {}
+    for sgn in (-1, 1):
+        pv = [q for q in post_v if sgn * q.x > 0.655 and -0.125 < q.y < 0.14]
+        xs_ = [sgn * q.x for q in pv]
+        top = sorted(round(q.z, 3) for q in pv if q.z > 1.40)
+        prof[sgn] = (max(xs_) - min(xs_), max(q.y for q in pv) - min(q.y for q in pv), max(q.z for q in pv), top)
+    same = all(abs(prof[-1][k] - prof[1][k]) <= 0.0015 for k in range(3)) and len(prof[-1][3]) == len(prof[1][3]) \
+        and max(abs(a - b) for a, b in zip(prof[-1][3], prof[1][3])) <= 0.0015
+    fails += 0 if same else 1
+    print(f"{'PASS' if same else 'FAIL'} shelf has a side board on both sides with one profile: left (thick {prof[-1][0]:.4f}, deep {prof[-1][1]:.4f}, "
+          f"top {prof[-1][2]:.4f}), right (thick {prof[1][0]:.4f}, deep {prof[1][1]:.4f}, top {prof[1][2]:.4f})")
+    rat = obs["rat_skeleton"]
+    rp = [wc(rat, v.co) for v in rat.data.vertices]
+    rsize = [max(q[i] for q in rp) - min(q[i] for q in rp) for i in range(3)]
+    ok = [m.name for m in rat.data.materials] == ["corner_bone", "corner_hide"] and 0.24 <= max(rsize) <= 0.28
+    fails += 0 if ok else 1
+    print(f"{'PASS' if ok else 'FAIL'} rat_skeleton materials bone+hide, length {max(rsize):.3f} m (0.26 incl. tail)")
     lab = obs["jar_label"].data
     uvs = [d.uv[:] for d in lab.uv_layers.active.data]
     print("jar_label uv u", min(u for u, v in uvs), max(u for u, v in uvs), "v", min(v for u, v in uvs), max(v for u, v in uvs))
