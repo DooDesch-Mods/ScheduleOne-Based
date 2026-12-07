@@ -217,26 +217,40 @@ internal static class StuckProbe
         var floor = e.transform.position;
         var chest = floor + Vector3.up * 1.1f;
         Vector3? stand = null, fallback = null;
-        // Rings of standpoints from near to far: next to a wall or a stair the nearest ring has no room for a player.
-        for (int i = 0; i < 32 && stand == null; i++)
+        string why = "";
+        int tried = 0, fitted = 0;
+        // Rings of standpoints from near to far, 16 angles each: next to a wall or an AC unit the nearest ring has no room
+        // for a player or no clear line to the employee. The first standpoint whose look ray reaches the employee wins.
+        var rings = new[] { 1.6f, 1.2f, 2.2f, 3f };
+        for (int i = 0; i < rings.Length * 16 && stand == null; i++)
         {
-            float a = (i % 8) * 45f * Mathf.Deg2Rad, ring = new[] { 1.6f, 1.2f, 2.2f, 3f }[i / 8];
+            float a = (i % 16) * 22.5f * Mathf.Deg2Rad, ring = rings[i / 16];
             var feet = new Vector3(floor.x + Mathf.Sin(a) * ring, floor.y, floor.z + Mathf.Cos(a) * ring);
+            tried++;
             if (!Physics.Raycast(feet + Vector3.up * .6f, Vector3.down, out var ground, 1.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
             feet.y = ground.point.y;
             bool blocked = false;
             foreach (var c in Physics.OverlapCapsule(feet + Vector3.up * .4f, feet + Vector3.up * 1.6f, .3f, ~0, QueryTriggerInteraction.Ignore))
                 if (c != null && c.GetComponentInParent<Il2CppScheduleOne.PlayerScripts.Player>() == null && c.GetComponentInParent<Il2CppScheduleOne.NPCs.NPC>() == null) { blocked = true; break; }
             if (blocked) continue;
+            fitted++;
             fallback ??= feet;
             var eye = feet + Vector3.up * 1.6f;
             if (Physics.Raycast(eye, (chest - eye).normalized, out var hit, 6f, canvas.ObjectSelectionLayerMask, QueryTriggerInteraction.Collide)
-                && hit.collider.GetComponentInParent<Employee>()?.Pointer == e.Pointer) stand = feet;
+                && hit.collider.GetComponentInParent<Employee>()?.Pointer == e.Pointer)
+            {
+                stand = feet;
+                why = "clear line of sight at ring " + F(ring) + " m, angle " + (int)(a * Mathf.Rad2Deg) + " deg, candidate " + tried;
+            }
         }
         var at = stand ?? fallback;
-        if (at == null) { Mod.Warn("baseddiag stuck aim: no standpoint 1.2 to 3 m around " + e.FirstName + " where a player fits."); yield break; }
+        if (at == null) { Mod.Warn("baseddiag stuck aim: no standpoint 1.2 to 3 m around " + e.FirstName + " where a player fits (" + tried + " tried)."); yield break; }
+        if (stand == null) why = "no clear line of sight from " + fitted + " of " + tried + " standpoints, first one that fits";
+        Mod.Log("baseddiag stuck aim: " + e.FirstName + " standpoint " + V(at.Value) + " picked: " + why + ".");
         mover.Teleport(at.Value, false);
         yield return new WaitForSeconds(.4f);
+        // The employee may have moved during the teleport delay, so the look aims at where it stands now.
+        chest = e.transform.position + Vector3.up * 1.1f;
         var eyeAt = at.Value + Vector3.up * 1.6f;
         camera.OverrideTransform(eyeAt, Quaternion.LookRotation(chest - eyeAt), 0f, false);
         yield return new WaitForSeconds(.6f);
@@ -256,11 +270,19 @@ internal static class StuckProbe
             + (interactable != null ? Path(interactable.transform) : "none") + ".");
 
         string error = "none";
-        if (hoversEmployee && interactable == null)
+        // With no standpoint that sees the employee, the look ray cannot hover it; the reach is then checked the way
+        // Open does, by opening the clipboard on the employee directly.
+        bool direct = !hoversEmployee && stand == null;
+        if (direct) Mod.Log("baseddiag stuck aim: " + e.FirstName + " not hoverable from any standpoint, opening the clipboard on it directly.");
+        if ((hoversEmployee && interactable == null) || direct)
         {
             var selection = new Il2CppSystem.Collections.Generic.List<IConfigurable>();
-            foreach (var c in canvas.SelectedConfigurables) if (c != null) selection.Add(c);
-            if (!canvas.SelectedConfigurables.Contains(hovered!)) selection.Add(hovered!);
+            if (direct) { var one = e.TryCast<IConfigurable>(); if (one != null) selection.Add(one); }
+            else
+            {
+                foreach (var c in canvas.SelectedConfigurables) if (c != null) selection.Add(c);
+                if (!canvas.SelectedConfigurables.Contains(hovered!)) selection.Add(hovered!);
+            }
             var equippable = UnityEngine.Object.FindObjectOfType<ManagementClipboard_Equippable>();
             try { clipboard.Open(selection, equippable); }
             catch (Exception ex) { error = ex.GetType().Name + ": " + ex.Message; }
