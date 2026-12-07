@@ -1,0 +1,175 @@
+RB = Builder()
+set_builder(RB)
+ROBE = [  # z, half width, front y, back y   (shawl collar on top, loose skirt below)
+    (1.640, 0.088, -0.098, 0.098), (1.600, 0.104, -0.108, 0.108), (1.545, 0.138, -0.108, 0.108),
+    (1.505, 0.168, -0.112, 0.124), (1.44, 0.176, -0.122, 0.128), (1.34, 0.158, -0.128, 0.120),
+    (1.20, 0.150, -0.126, 0.120), (1.05, 0.165, -0.126, 0.134), (0.90, 0.188, -0.137, 0.162),
+    (0.72, 0.208, -0.133, 0.153), (0.58, 0.214, -0.132, 0.146),
+]
+rz = [1.640, 1.600, 1.55, 1.505, 1.44, 1.38, 1.30, 1.20, 1.10, 1.00, 0.90, 0.80, 0.70, 0.64, 0.60]
+N_R = 28
+r_thetas = [2 * math.pi * j / N_R for j in range(N_R)]
+rc, ra, rb = [], [], []
+for z in rz:
+    hw, fy, by = interp_table(ROBE, z)
+    rc.append(Vector((0, (fy + by) / 2, z)))
+    ra.append(hw)
+    rb.append((by - fy) / 2)
+robe_grid = tube(RB, "robe", rc, ra, rb, Y, thetas=r_thetas, cap0=None, cap1=None, tag="robe", n_exp=2.3)
+front_j = min(range(N_R), key=lambda j: abs(math.sin(r_thetas[j]) + 1))
+back_j = (front_j + N_R // 2) % N_R
+for i, z in enumerate(rz):
+    for j, th in enumerate(r_thetas):
+        vi = robe_grid[i][j]
+        p = RB.v[vi]
+        cy = rc[i].y
+        r = Vector((p.x, p.y - cy, 0))
+        if r.length < 1e-6:
+            continue
+        dj = min(abs(j - front_j), N_R - abs(j - front_j))
+        fold = (0.007 + 0.020 * smoothstep(1.3, 0.5, z)) * (math.sin(6 * th + 1.1 * math.sin(z * 4.0)) * 0.6 + math.sin(10 * th + z * 6) * 0.4)
+        fold += 0.007 * (rng.random() - 0.5) * smoothstep(1.3, 0.5, z)
+        # rolled lapels along the front edges and a fat shawl collar
+        fold += 0.020 * math.exp(-(dj / 2.0) ** 2) * smoothstep(1.62, 1.55, z) * smoothstep(0.95, 1.25, z) if z < 1.62 else 0.0
+        fold += 0.018 * smoothstep(1.52, 1.60, z)
+        RB.v[vi] = p + r.normalized() * fold
+        if i == len(rz) - 1:
+            RB.v[vi] = RB.v[vi] + Vector((0, 0, -0.045 * rng.random() * (1 if rng.random() < 0.65 else 0.2)))   # torn hem
+DROP = set()
+for fi in range((len(rz) - 1) * N_R):
+    i, j = divmod(fi, N_R)
+    dj = j - front_j
+    if rz[i] < 1.60:
+        if rz[i] < 0.95 and dj in (-2, -1, 0, 1):
+            DROP.add(fi)           # wide split below the belt
+        elif dj in (-1, 0):
+            DROP.add(fi)
+    if rz[i] < 0.85 and j == back_j:
+        DROP.add(fi)               # back vent
+    if i == len(rz) - 2 and rng.random() < 0.18:
+        DROP.add(fi)               # bites out of the hem
+RB.psize["robe"] = RB.psize.get("robe", (1.2, 1.2))
+# sleeves to mid forearm, heavy and bell shaped, torn at the cuffs
+for side, sx in (("L", 1), ("R", -1)):
+    xs = [0.105, 0.14, 0.19, 0.24, 0.29, 0.335, 0.38, 0.43, 0.48, 0.52]
+    cs, a, b = [], [], []
+    for k, x in enumerate(xs):
+        c = arm_center(x)
+        t = k / (len(xs) - 1)
+        cs.append(Vector((sx * x, c.y, c.z - 0.006 - 0.014 * t)))
+        a.append(0.072 - 0.016 * t)
+        b.append(0.066 - 0.014 * t)
+    n0 = len(RB.f)
+    tube(RB, "sleeve" + side, cs, a, b, Z, thetas=[2 * math.pi * j / 14 for j in range(14)], cap0=None, cap1=None,
+         tag="sleeve" + side, n_exp=2.2)
+    for j in range(14):
+        if rng.random() < 0.2:
+            DROP.add(n0 + (len(xs) - 2) * 14 + j)
+for vi, t in enumerate(RB.tag):
+    if isinstance(t, str) and t.startswith("sleeve"):
+        p = RB.v[vi]
+        RB.v[vi] = p + Vector((0, 0.004 * math.sin(vi * 1.7), 0.004 * math.cos(vi * 2.3)))
+# belt: a band round the waist, open at the front, two loose ends hanging
+zb = 1.03
+hwb, fyb, byb = interp_table(ROBE, zb)
+cyb = (fyb + byb) / 2
+th_front = r_thetas[front_j]
+b_steps = 26
+b_thetas = [th_front + 0.30 + (2 * math.pi - 0.60) * k / (b_steps - 1) for k in range(b_steps)]
+loops = []
+for dz_, off in ((-0.022, 0.016), (0.022, 0.016), (0.022, 0.006), (-0.022, 0.006)):
+    row = []
+    for th in b_thetas:
+        c_, s_ = superellipse(th, 2.3)
+        row.append(RB.vert(Vector(((hwb + off) * c_, cyb + (byb - fyb) / 2 * 1.0 * s_ + (off * (1 if s_ > 0 else -1)), zb + dz_ + 0.01 * math.sin(th * 3))), tag="belt"))
+    loops.append(row)
+for li in range(4):
+    l0, l1 = loops[li], loops[(li + 1) % 4]
+    for k in range(b_steps - 1):
+        ids = [l0[k], l0[k + 1], l1[k + 1], l1[k]]
+        fc_ = sum((RB.v[i] for i in ids), Vector()) / 4
+        nrm = (RB.v[ids[1]] - RB.v[ids[0]]).cross(RB.v[ids[3]] - RB.v[ids[0]])
+        out_ = Vector((fc_.x, fc_.y - cyb, 0))
+        want = [out_, Vector((0, 0, 1)), -out_, Vector((0, 0, -1))][li]
+        if nrm.dot(want) < 0:
+            ids.reverse()
+        RB.face(ids, [(k / b_steps, li / 4), ((k + 1) / b_steps, li / 4), ((k + 1) / b_steps, (li + 1) / 4), (k / b_steps, (li + 1) / 4)], "belt", smooth=False)
+RB.psize["belt"] = (1.2, 0.1)
+# loose belt ends
+for sgn, x0, length in ((1, 0.045, 0.52), (-1, -0.060, 0.40)):
+    K = 9
+    L_, R_ = [], []
+    for k in range(K + 1):
+        t = k / K
+        z = zb - 0.02 - length * t
+        x = x0 + sgn * 0.02 * math.sin(t * 4 + sgn) + sgn * 0.02 * t
+        y = fyb - 0.014 - 0.006 * math.sin(t * 5)
+        w = 0.026 * (1 - 0.15 * t)
+        L_.append(RB.vert(Vector((x - w, y, z)), tag="beltend"))
+        R_.append(RB.vert(Vector((x + w, y, z)), tag="beltend"))
+    for k in range(K):
+        ids = [L_[k], R_[k], R_[k + 1], L_[k + 1]]
+        nrm = (RB.v[ids[1]] - RB.v[ids[0]]).cross(RB.v[ids[3]] - RB.v[ids[0]])
+        if nrm.y > 0:
+            ids.reverse()
+        RB.face(ids, [(0, k / K), (1, k / K), (1, (k + 1) / K), (0, (k + 1) / K)], "beltend", smooth=False)
+RB.psize["beltend"] = (0.06, 0.5)
+# drop faces
+nf, nu, np_, ns = [], [], [], []
+for fi, ids in enumerate(RB.f):
+    if fi in DROP:
+        continue
+    nf.append(ids); nu.append(RB.uv[fi]); np_.append(RB.part[fi]); ns.append(RB.smooth[fi])
+RB.f, RB.uv, RB.part, RB.smooth = nf, nu, np_, ns
+
+# ---------------------------------------------------------------------------------------------
+# HAIR: balding scalp, a few long greasy strands stuck to the skull
+# ---------------------------------------------------------------------------------------------
+HB = Builder()
+set_builder(HB)
+NSTR = 54
+for s in range(NSTR):
+    fam = rng.random()
+    if fam < 0.55:      # sides and back: long, down past the ear
+        th0 = math.radians(rng.choice([-1, 1]) * rng.uniform(72, 178))
+        z0 = rng.uniform(1.74, 1.87)
+        length = rng.uniform(0.15, 0.26)
+    elif fam < 0.85:    # a few combed over the crown from the back
+        th0 = math.radians(rng.choice([-1, 1]) * rng.uniform(120, 178))
+        z0 = rng.uniform(1.86, 1.885)
+        length = rng.uniform(0.25, 0.34)
+    else:               # thin wisps at the temples
+        th0 = math.radians(rng.choice([-1, 1]) * rng.uniform(62, 85))
+        z0 = rng.uniform(1.76, 1.82)
+        length = rng.uniform(0.10, 0.16)
+    K = 10
+    lw = rng.uniform(0.007, 0.013)
+    drift = rng.uniform(-0.3, 0.3)
+    left, right = [], []
+    for k in range(K + 1):
+        t = k / K
+        z = z0 - length * t
+        th = th0 + drift * t + 0.07 * math.sin(t * 6 + s)
+        w = lw * (1 - 0.75 * t ** 1.6)
+        zc = max(z, 1.625)
+        a_, cy_, d_ = head_dims(zc)
+        dth = w / max(a_, 0.05)
+        pl = head_point(th - dth, zc, 0.0055, sculpt=False)
+        pr = head_point(th + dth, zc, 0.0055, sculpt=False)
+        if z < 1.625:
+            sink = 1.0 + 0.5 * (1.625 - z)
+            pl = Vector((pl.x * sink, (pl.y - cy_) * sink + cy_, z))
+            pr = Vector((pr.x * sink, (pr.y - cy_) * sink + cy_, z))
+        left.append(HB.vert(pl, tag="hair"))
+        right.append(HB.vert(pr, tag="hair"))
+    for k in range(K):
+        ids = [left[k], right[k], right[k + 1], left[k + 1]]
+        nrm = (HB.v[ids[1]] - HB.v[ids[0]]).cross(HB.v[ids[3]] - HB.v[ids[0]])
+        fc_ = sum((HB.v[i] for i in ids), Vector()) / 4
+        out = Vector((fc_.x, fc_.y - head_dims(max(fc_.z, 1.625))[1], 0))
+        if nrm.dot(out) < 0:
+            ids.reverse()
+        HB.face(ids, [(0, k / K), (1, k / K), (1, (k + 1) / K), (0, (k + 1) / K)] if ids[0] == left[k] else
+                [(1, k / K), (0, k / K), (0, (k + 1) / K), (1, (k + 1) / K)], "hairstrand")
+HB.psize["hairstrand"] = (0.02, 0.1)
+

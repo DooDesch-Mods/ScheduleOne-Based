@@ -78,6 +78,10 @@ public sealed class Mod : MelonMod
     private static SiteDefinition? _planRequest;
     private static float _planRequestedAt, _nextBind, _nextRequest, _nextProgress, _nextHoldCheck, _loadedAt = -1;
     private static bool _main, _snapshotReceived, _worldDirty = true, _initialized, _waitingNetwork, _saveWarningShown;
+
+    /// <summary>False until Based started (it stays off for a missing or outdated required mod, or when its start
+    /// failed); patches then leave the game alone.</summary>
+    internal static bool Initialized => _initialized;
     // A loaded save holds started construction while required mods are missing; the player hears it once the game is loaded.
     private static string _pausedNotice = "";
     // When the loading screen was last seen closed; -1 while it is open.
@@ -121,6 +125,7 @@ public sealed class Mod : MelonMod
         foreach (var site in Sites) site.RegisterWorld();
 #if DEBUG
         DockProbe.Register();
+        if (Environment.GetEnvironmentVariable("BASED_GCPROBE") == "1") GcProbe.Watch();
 #endif
         Payments.Initialize(Engine, Changed);
         Payments.ValidatePurchase = ValidatePurchase;
@@ -128,10 +133,12 @@ public sealed class Mod : MelonMod
         NativeBus.HostReceived += ReceiveHost;
         NativeBus.ClientReceived += ReceiveClient;
         Tips.Listen();
+        Secrets.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
         foreach (var site in Sites) site.Crew?.Initialize(Log, Warn);
+        Content.MotelRoom.MotelVance.Initialize();
         _initialized = true;
         LoggerInstance.Msg("Based initialized; " + Sites.Count + " site(s) registered with MapExpansions.");
     }
@@ -164,12 +171,23 @@ public sealed class Mod : MelonMod
             ProjectFolder.Reset();
             PlanCopies.Reset();
             Tips.Reset();
+            Secrets.Reset();
+            StoryQuests.Reset();
+            Content.MotelRoom.MotelSecret.Reset();
+            Content.MotelRoom.MotelCellarLights.Reset();
+            Content.MotelRoom.MotelCellarTrash.Reset();
+            Content.MotelRoom.MotelVance.Reset();
+            Content.MotelRoom.MotelVanceCorner.Reset();
+            Content.MotelRoom.MotelCellarLiner.Reset();
+            Content.MotelRoom.MotelJumpscare.Reset();
             Content.StorageUnit.StorageVfx.Reset();
             Content.Bungalow.BungalowVfx.Reset();
             Content.Bungalow.BungalowPlaque.Reset();
             Content.Bungalow.BungalowCake.Reset();
             Content.MotelRoom.MotelDockSign.Reset();
             Content.MotelRoom.MotelCurtains.Reset();
+            Content.MotelRoom.MotelBackRoomCeiling.Reset();
+            Content.MotelRoom.MotelFalseWallSkirting.Reset();
             Content.Bungalow.BungalowDoors.Reset();
             Content.MotelRoom.MotelDoors.Reset();
             Content.StorageUnit.StorageLadder.Reset();
@@ -210,6 +228,8 @@ public sealed class Mod : MelonMod
     {
         try { ProjectFolder.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering the project folder failed: " + error); }
+        try { Content.MotelRoom.MotelVanceWares.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's wares failed: " + error); }
     }
 
     // The save state of the last save must not carry over into the next one, with or without the required mods.
@@ -252,6 +272,23 @@ public sealed class Mod : MelonMod
 #endif
     }
 
+    // Mr. Vance's own clips go on his bones after the animator ran.
+    public override void OnLateUpdate()
+    {
+        if (MissingMods.Any || !_initialized || !_main) return;
+        LateFrame();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void LateFrame()
+    {
+        Timed("Based.VanceModel", "Mr. Vance's model", Content.MotelRoom.MotelVanceModel.LateTick);
+        Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
+#if DEBUG
+        Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
+#endif
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Frame()
     {
@@ -265,8 +302,9 @@ public sealed class Mod : MelonMod
                 TickFolder();
                 // The curtains are vanilla state on a vanilla property: they follow the save and the other players
                 // whether or not construction sync runs, so they tick before its gates.
-                try { Content.MotelRoom.MotelCurtains.Tick(); }
-                catch (Exception error) { Contain("motel curtains", error); }
+                Timed("Based.Curtains", "motel curtains", Content.MotelRoom.MotelCurtains.Tick);
+                Timed("Based.BackRoomCeiling", "motel back room ceiling", Content.MotelRoom.MotelBackRoomCeiling.Tick);
+                Timed("Based.FalseWallSkirting", "motel false wall skirting", Content.MotelRoom.MotelFalseWallSkirting.Tick);
             }
             if (Failure.Length > 0) return;
             if (!NativeBus.Start()) return;
@@ -278,8 +316,9 @@ public sealed class Mod : MelonMod
             if (_waitingNetwork) { Log("Game network session connected; construction sync resumed."); _waitingNetwork = false; }
             if (NativeBus.IsHost && BasedSave.SaveIdKnown) Payments.SetSession(BasedSave.SaveId);
             Payments.Tick();
-            try { Tips.Tick(); }
-            catch (Exception error) { Contain("tips", error); }
+            Timed("Based.Tips", "tips", Tips.Tick);
+            Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
+            Timed("Based.StoryQuests", "story pages", () => StoryQuests.Tick(Sites));
             TickClientSync();
             if (_worldDirty) ApplyWorld();
             if (Failure.Length > 0) return;
@@ -297,22 +336,36 @@ public sealed class Mod : MelonMod
                 try { RayMenu.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
             }
-            foreach (var site in Sites) TickCrew(site);
-            TickStorageEffects();
-            TickHold();
-            TickJournal();
-            try { Content.Bungalow.BungalowDoors.Tick(); }
-            catch (Exception error) { Contain("bungalow doors", error); }
-            try { Content.MotelRoom.MotelDoors.Tick(); }
-            catch (Exception error) { Contain("motel doors", error); }
-            try { Content.Bungalow.BungalowPlaque.Tick(); }
-            catch (Exception error) { Contain("sunroom plaque", error); }
-            try { Content.Bungalow.BungalowCake.Tick(); }
-            catch (Exception error) { Contain("birthday cake", error); }
-            try { Content.MotelRoom.MotelDockSign.Tick(); }
-            catch (Exception error) { Contain("motel dock sign", error); }
+            Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
+            Timed("Based.StorageEffects", "storage site effects", TickStorageEffects);
+            Timed("Based.Hold", "blocking items", TickHold);
+            Timed("Based.Journal", "journal", TickJournal);
+            Timed("Based.BungalowDoors", "bungalow doors", Content.Bungalow.BungalowDoors.Tick);
+            Timed("Based.MotelDoors", "motel doors", Content.MotelRoom.MotelDoors.Tick);
+            Timed("Based.BungalowPlaque", "sunroom plaque", Content.Bungalow.BungalowPlaque.Tick);
+            Timed("Based.BungalowCake", "birthday cake", Content.Bungalow.BungalowCake.Tick);
+            Timed("Based.MotelDockSign", "motel dock sign", Content.MotelRoom.MotelDockSign.Tick);
+            Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
+            Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
+            Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);
+            Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
+            Timed("Based.CellarLiner", "the dug cellar walls", Content.MotelRoom.MotelCellarLiner.Tick);
+            Timed("Based.VanceCorner", "Mr. Vance's corner", Content.MotelRoom.MotelVanceCorner.Tick);
+            Timed("Based.CellarScare", "cellar scare", Content.MotelRoom.MotelJumpscare.Tick);
         }
         catch (Exception error) { Contain("runtime update", error); }
+    }
+
+    // One per-frame tick: a failure is contained to it, and a Debug build with Snitch shows its time as its own section.
+    private static void Timed(string section, string what, Action tick)
+    {
+#if SNITCH
+        using (Profiler.Sample(section))
+#endif
+        {
+            try { tick(); }
+            catch (Exception error) { Contain(what, error); }
+        }
     }
 
     private static void TickStorageEffects()
@@ -577,6 +630,13 @@ public sealed class Mod : MelonMod
         var site = Sites.FirstOrDefault(s => s.Base.Id == command.BaseId);
         if (site == null) return "unknown-base";
         if (!Owns(site)) return Text.T(site.BuyFirst);
+        // A story's payment is open only while its story waits for it.
+        var story = site.Stories.FirstOrDefault(s => s.Payment?.PermitId == command.UpgradeId);
+        if (story != null && Engine.GetUpgrade(site.Base.Id, story.UpgradeId).StoryStep != story.Payment!.OpenAt)
+        {
+            Log("Payment " + command.UpgradeId + " refused: the story of " + story.UpgradeId + " is not at step " + story.Payment.OpenAt + ".");
+            return Text.T("This payment is not due.");
+        }
         // Only a build with marked walls needs them free; the Sweatshop's dock stands outside the room.
         if (command.Kind != PurchaseKind.Construction) return null;
         var items = BlockingItems(site, command.UpgradeId);
@@ -595,16 +655,23 @@ public sealed class Mod : MelonMod
     internal static string[] BlockingVehicles(SiteDefinition site, string upgradeId)
     {
         var found = new Dictionary<IntPtr, string>();
+        var others = new Dictionary<IntPtr, string>();
         foreach (var area in site.VehicleClearOf(upgradeId))
         {
-            var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity);
+            var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < colliders.Length; i++)
             {
                 var vehicle = colliders[i].GetComponentInParent<Il2CppScheduleOne.Vehicles.LandVehicle>();
-                if (vehicle != null) found[vehicle.Pointer] = vehicle.VehicleName;
+                if (vehicle == null) continue;
+                // Traffic and police cars pass through or stop there; the player cannot move them, so they do not block.
+                if (vehicle.IsPlayerOwned) found[vehicle.Pointer] = vehicle.VehicleName;
+                else others[vehicle.Pointer] = vehicle.VehicleName;
             }
         }
-        return found.Values.Distinct().ToArray();
+        if (others.Count > 0)
+            Log("Vehicle-clear check for " + site.Base.Id + "/" + upgradeId + ": ignored vehicles the player does not own: " + string.Join(", ", others.Values) + ".");
+        // Two cars of the same model stay two entries, with a count.
+        return found.Values.GroupBy(n => n).Select(g => g.Count() > 1 ? g.Key + " (" + g.Count() + ")" : g.Key).ToArray();
     }
 
     private static string VehicleBlockedText(SiteDefinition site, string upgradeId, string[] vehicles) =>
@@ -640,7 +707,11 @@ public sealed class Mod : MelonMod
     }
 
     internal static string ActiveUpgradeId(SiteDefinition site) =>
-        site.ActiveUpgradeId(id => Engine.GetUpgrade(site.Base.Id, id).Stage);
+        site.ActiveUpgradeId(id => Engine.GetUpgrade(site.Base.Id, id).Stage, id => Shown(site, id));
+
+    // False for a hidden build nobody has found yet: no folder, no plan, no journal shows it.
+    internal static bool Shown(SiteDefinition site, string upgradeId) =>
+        site.Shown(upgradeId, id => Engine.GetUpgrade(site.Base.Id, id).Discovered);
 
     internal static string Purchase(SiteDefinition site, string upgradeId, PurchaseKind kind)
     {
@@ -834,7 +905,12 @@ public sealed class Mod : MelonMod
         RequestPlan(site);
     }
 
-    internal static void DebugAdvance() => AdvanceCycle(Engine.ExportState().LastSleepCycle + 1);
+    // Stands in for a sleep: the next construction cycle and the same morning as after a real sleep.
+    internal static void DebugAdvance()
+    {
+        AdvanceCycle(Engine.ExportState().LastSleepCycle + 1);
+        Morning();
+    }
 
     // A jump to another construction state starts over, so one bad state does not need a restart of the game.
     internal static void DebugClearFailure()
@@ -879,6 +955,14 @@ public sealed class Mod : MelonMod
         if (Failure.Length > 0) { Warn("Sleep ended; construction unchanged because of an earlier failure: " + Failure); return; }
         try { AdvanceCycle((long)VariableDatabase.Instance.GetValue<float>("Sleep_Count")); }
         catch (Exception error) { Fail("sleep transition", error); }
+        Morning();
+    }
+
+    // Host, after the night's construction cycle.
+    private static void Morning()
+    {
+        try { Content.MotelRoom.MotelVance.SleepEnded(); }
+        catch (Exception error) { Error("Mr. Vance's trade could not open after the sleep: " + error); }
     }
 
     private static void AdvanceCycle(long cycle)
@@ -895,16 +979,28 @@ public sealed class Mod : MelonMod
         SetHeld("");
         var before = Engine.ExportState();
         var finishedBefore = Finished();
-        DelayForRain(cycle);
+        // The night's weather is read once and serves both the rain delay and the hidden builds.
+        bool rained = NightRain.Take(out string source);
+        var waiting = Secrets.WaitingTonight();
+        DelayForRain(cycle, rained, source);
         var result = Engine.AdvanceSleep(cycle);
         if (!result.Applied) { Log("Sleep skipped: " + result.Reason); return; }
         _worldDirty = true;
         if (!ApplyWorld())
         {
             Engine.RestoreState(before);
+            // The other targets already moved on to the next night; put the world back to the restored plan. A second
+            // failure stays logged and keeps saving off.
+            Warn("Sleep cycle " + cycle + " not applied; the world goes back to the state before the night.");
+            _worldDirty = true;
+            if (ApplyWorld())
+                Warn("World re-applied for the state before sleep cycle " + cycle + "; the failure stays set, so saving and construction sync stay off: " + Failure);
+            else Warn("Re-applying the world for the state before sleep cycle " + cycle + " failed too; saving stays off.");
             return;
         }
+        var texts = Secrets.RecordMissed(cycle, waiting, rained, source);
         Changed();
+        foreach (var text in texts) text();
         Log("Construction sleep cycle " + cycle + " applied; revision " + Engine.Revision + ".");
         // A stage that finished in this sleep leaves the crew's trash behind, once, on the host.
         foreach (var (site, upgradeId) in Finished().Except(finishedBefore))
@@ -916,9 +1012,8 @@ public sealed class Mod : MelonMod
 
     // Rain on a night spent without a roof costs a running build one night, once per build. The delay is recorded
     // before AdvanceSleep, which then leaves that build where it is and moves the others on.
-    private static void DelayForRain(long cycle)
+    private static void DelayForRain(long cycle, bool rained, string source)
     {
-        bool rained = NightRain.Take(out string source);
         foreach (var site in Sites)
         {
             string? upgradeId = Constructing(site);
@@ -1017,9 +1112,11 @@ public sealed class Mod : MelonMod
             return false;
         }
         _worldDirty = false;
-        // A state that failed once and now applied leaves nothing broken behind. Keeping the failure would stop a
-        // joining client's sync for good: it never acknowledges the host's snapshot, and the host drops it.
-        if (Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal))
+        // On a client, a state that failed once and now applied leaves nothing broken behind. Keeping the failure would
+        // stop a joining client's sync for good: it never acknowledges the host's snapshot, and the host drops it. The
+        // host keeps its failure: the game may already have dropped employees above the limit while loading, and the
+        // next save would lose them for good.
+        if (!NativeBus.IsHost && Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal))
         {
             Log("World states applied after an earlier failure; construction sync resumes. Earlier: " + Failure);
             Failure = "";

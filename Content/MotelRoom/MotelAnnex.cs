@@ -36,14 +36,18 @@ public static class MotelAnnex
     private static readonly Vector3 UnitShift = new(0f, 0f, -5.72f);
 
     internal const float Floor = .72f;
-    private const float Ceiling = 3.52f;
+    internal const float Ceiling = 3.52f;
     // Inner faces of the copied unit. North is the outer face of the old end cap, which stays as the annex's north wall.
-    private const float West = -73.89f, East = -67.893f, South = 75.94f, North = 80.69f;
+    internal const float West = -73.89f;
+    private const float East = -67.893f, South = 75.94f, North = 80.69f;
+    internal const float EastFace = East;
     // The annex's north wall as the player sees it: the copied unit's own wallpaper, a quarter metre in front of the old
     // end cap's face.
-    private const float NorthFace = 80.94f;
+    internal const float NorthFace = 80.94f;
     // Outer faces: the unit's west wall and front, and the copied end cap's south face.
     private const float WestOut = -74.23f, EastOut = -67.79f, SouthOut = 74.97f;
+    // The face of the plinth under the west wall, 2 mm behind the brick band's face at x -74.3058.
+    internal const float BandWest = -74.3058f + .002f;
     // The deck in front of the unit runs up to the west wall of Donna's office.
     private const float DeckWest = -68.13f, DeckEast = OfficeWall, DeckTop = .72f;
     // The west face of Donna's office, and the south end of the office in the world's coordinates.
@@ -108,12 +112,15 @@ public static class MotelAnnex
         definition.WorldStates.Add(BuildState(FoundationState, 2));
         definition.WorldStates.Add(BuildState(WallsState, 3));
         definition.WorldStates.Add(BuildState(CompleteState, 4));
+        definition.WorldStates.Add(BuildState(MotelCellar.DigState, 4, MotelCellar.Dig));
+        definition.WorldStates.Add(BuildState(MotelCellar.ShellState, 4, MotelCellar.Walls));
+        definition.WorldStates.Add(BuildState(MotelCellar.State, 4, MotelCellar.Done));
         return definition;
     }
 
     // Stage 0 is the order day, 1 the cleared lawn, 2 the base with the studs, 3 the unit with the breakthrough, 4 the
-    // finished annex.
-    private static WorldStateDefinition BuildState(string id, int stage)
+    // finished annex. A cellar stage above 0 builds the hidden cellar into the finished annex (MotelCellar).
+    private static WorldStateDefinition BuildState(string id, int stage, int cellar = 0)
     {
         var state = new WorldStateDefinition { Id = id };
         MapTrees.Remove(state, "pine-table", TablePine.x, TablePine.y);
@@ -149,17 +156,18 @@ public static class MotelAnnex
         }
         else
         {
-            UnitCopies(state, geometry);
-            Breakthrough(state, geometry, stage);
+            UnitCopies(state, geometry, cellar == MotelCellar.Done);
+            Breakthrough(state, geometry, stage, cellar);
         }
         if (stage >= 2)
         {
-            Navigation(state, stage);
+            Navigation(state, stage, cellar == MotelCellar.Done);
             FrankSpot(state);
         }
+        if (cellar > 0) MotelCellar.Add(state, geometry, cellar);
         if (stage == 4)
         {
-            Finish(state);
+            Finish(state, cellar == MotelCellar.Done);
             WornPath(state);
             // The roof ladder stood against the room's back wall, where the back room goes; it moves south to the
             // annex's west wall, at its own distance from the wall, so its rails reach past the eave as before. The ground
@@ -244,7 +252,7 @@ public static class MotelAnnex
     // copies stand as pictures; their colliders come from the room's own collider sets, without the parts that would
     // stand in Donna's office or close the breakthrough. A concrete plinth fills the drop of the lawn under the copies'
     // west side, which the motel's level ground never shows.
-    private static void UnitCopies(WorldStateDefinition state, CopyDefinition geometry)
+    private static void UnitCopies(WorldStateDefinition state, CopyDefinition geometry, bool cellar)
     {
         // Donna's office stands where the copied deck and eaves would reach, in the room's coordinates. In front of the
         // office the copied railing and its posts go, so the deck and the eaves run up to the office wall. The cut ends at
@@ -261,6 +269,12 @@ public static class MotelAnnex
         unit.Cuts.Add(office);
         unit.Cuts.Add(railing);
         unit.Cuts.Add(gap);
+        // The unit draws nothing as deep as the cellar's arch; only the slot reaches its walls.
+        if (cellar)
+        {
+            unit.Cuts.Add(InTemplate(MotelCellar.SlotCutLining));
+            unit.Cuts.Add(InTemplate(MotelCellar.AnnexAirCut));
+        }
         state.Copies.Add(unit);
 
         var end = Shifted("annex-end", Motel + "Motel_Side_Left", UnitShift);
@@ -298,6 +312,7 @@ public static class MotelAnnex
         // The room's wallpaper lining leaves only z 84.624..86.086 of its window open, while the wall's opening runs to
         // 86.299, so a strip of paper hangs in front of the window's north end. The copy's lining is cut to the opening.
         interior.Cuts.Add(BoundsOf(-67.96f, 1.63f, 84.639f, -67.85f, 2.718f, 86.299f));
+        if (cellar) interior.Cuts.Add(InTemplate(MotelCellar.SlotCutLining));
         state.Copies.Add(interior);
         // The sashes come with the unit's copy (Window.L and Window.R). The curtains hang outside the Interior object and
         // keep their scripts, so they open and close like the room's.
@@ -321,6 +336,8 @@ public static class MotelAnnex
         // The north wall's collider would close the breakthrough; the old end cap's blocks stand there instead.
         var inner = ColliderSet("annex-inner-colliders", Room + "InteriorColliders", UnitShift);
         inner.Exclude.Add("Cube (4)");
+        // The floor's collider reaches into the cellar's slot; MotelCellar's blocks stand in for it.
+        if (cellar) inner.Exclude.Add("Cube");
         state.Copies.Add(inner);
 
         Block(geometry, "deck", DeckWest, .02f, 75.58f, DeckEast, DeckTop, 81.30f);
@@ -338,9 +355,19 @@ public static class MotelAnnex
         // z 74.9033 (south) and x -67.7035 (the end cap's east end), and their foot is at y 0. The plinth stands 2 mm
         // behind those faces and reaches up into the wall, so where the lawn drops below the wall's foot it continues the
         // band downwards in the wall's brick, without a step and without sharing the band's plane.
-        const float bandWest = -74.3058f + .002f, bandSouth = 74.9033f + .002f, bandEast = -67.7035f - .002f;
+        const float bandWest = BandWest, bandSouth = 74.9033f + .002f, bandEast = -67.7035f - .002f;
+        MotelSecret.Grate(geometry, cellar);
         Face(geometry, "plinth-end", Plinth, bandWest, -1f, bandSouth, bandEast, .02f, 75.58f);
-        Face(geometry, "plinth-unit", Plinth, bandWest, -1f, 75.58f, EastOut - .01f, .02f, North - .03f);
+        if (!cellar)
+        {
+            Face(geometry, "plinth-unit", Plinth, bandWest, -1f, 75.58f, EastOut - .01f, .02f, North - .03f);
+            return;
+        }
+        // Over the cellar the plinth is a skin in front of the cellar's walls; as one box it would fill the cellar's air.
+        float wallWest = MotelCellar.OuterWest - .005f, wallEast = MotelCellar.OuterEast + .005f;
+        Face(geometry, "plinth-unit-west", Plinth, bandWest, -1f, 75.58f, wallWest, .02f, North - .03f);
+        Face(geometry, "plinth-unit-east", Plinth, wallEast, -1f, 75.58f, EastOut - .01f, .02f, North - .03f);
+        Face(geometry, "plinth-unit-south", Plinth, wallWest, -1f, 75.58f, wallEast, .02f, MotelCellar.OuterSouth - .005f);
     }
 
     // The end wall opens at the foot of the bed. The old end cap's mesh (Motel_Side_Left) is cut there together with its
@@ -350,8 +377,9 @@ public static class MotelAnnex
     // During the work the opening looks like the Sweatshop's: torn brick at both sides, scraps of the wall's foot, a
     // timber header on two props and rubble. The finished opening has the room's wallpaper in its reveal, a wooden
     // threshold and a trim on both faces.
-    private static void Breakthrough(WorldStateDefinition state, CopyDefinition geometry, int stage)
+    private static void Breakthrough(WorldStateDefinition state, CopyDefinition geometry, int stage, int cellar)
     {
+        bool slot = cellar == MotelCellar.Done;
         var gap = BoundsOf(GapWest, Floor + .005f, 80.2f, GapEast, GapTop, 81.8f);
         var wall = new ObjectRule { Id = "gap-wall", Name = "Motel_Side_Left", Parent = "Motel", Side = WorldSide.Main, Effect = ObjectEffect.Cut, Area = gap };
         wall.Openings.Add(BoundsOf(-76f, -2f, 79.9f, -64f, 7f, 80.66f));
@@ -368,7 +396,20 @@ public static class MotelAnnex
         wall.Openings.Add(BoundsOf(-74.45f, -2f, 79.9f, -74.0f, 7f, 81.4f));
         // The end cap's gravel strip runs on under the copied unit's own gravel at the deck, in the same plane.
         wall.Openings.Add(BoundsOf(-65.85f, -.5f, 79.5f, -64.7f, .05f, 79.95f));
+        if (slot)
+        {
+            wall.Openings.Add(MotelCellar.SlotCut);
+            wall.Openings.Add(MotelCellar.ArchCut);
+            // The rock bed at the motel's old corner is a child of the end cap. Cut at the breakthrough, its big triangles
+            // are drawn again outside the opening and reach down through the dug ground: a dark band across the annex's
+            // cellar, seen from the stair. The cellar's air goes in the same pass.
+            wall.Openings.Add(MotelCellar.AnnexAirCut);
+        }
         state.Rules.Add(wall);
+        // The motel's merged building mesh reaches into the slot as well: its underside at ground level hung over the stair
+        // like a floating slab at head height. It is cut out of the slot like the end cap.
+        if (slot)
+            state.Rules.Add(new ObjectRule { Id = "slot-block", Name = "Motel block", Parent = "Motel", Side = WorldSide.Main, Effect = ObjectEffect.Cut, Area = MotelCellar.SlotCut });
         // The crack in the room's wallpaper at the foot of the bed lies in the opening; it moves onto the wall west of it.
         state.Moves.Add(new ObjectMoveDefinition
         {
@@ -376,7 +417,10 @@ public static class MotelAnnex
         });
         // The graffiti sat on the end cap's plaster face, which the opening above takes out; the same graffiti goes onto
         // the annex's wallpaper, 3 mm in front of it so it does not flicker.
-        state.Copies.Add(Shifted("annex-graffiti", Motel + "Motel_Side_Left/Graffiti (1)", new Vector3(0f, 0f, .2519f)));
+        // With the cellar it goes onto the false wall in front of that wallpaper.
+        state.Copies.Add(Shifted("annex-graffiti", Motel + "Motel_Side_Left/Graffiti (1)", new Vector3(0f, 0f, .2519f - MotelCellar.GraffitiShift(cellar))));
+        // The room's wallpaper in the opening goes in every state, with the cellar too: the same cut in the shell state and
+        // the finished cellar carries over between them, and a save loaded with the cellar finished needs it as well.
         Cut(state, "gap-interior", "Interior", "Motel unit", gap);
         Cut(state, "gap-rust", "Quad", "Rust 1", gap);
         state.Rules.Add(new ObjectRule
@@ -385,22 +429,28 @@ public static class MotelAnnex
             Area = BoundsOf(-71f, .5f, 81.4f, -70f, 3.5f, 81.7f)
         });
         // The blocks fill the whole wall from the annex's face to the room's, so nothing walks into the wall's core.
-        Block(geometry, "end-wall-west", -74f, Floor + .05f, NorthFace, GapWest, 3.55f, RoomWall);
-        Block(geometry, "end-wall-east", GapEast, Floor + .05f, NorthFace, -67.79f, 3.55f, RoomWall);
-        Block(geometry, "end-wall-lintel", GapWest, GapTop, NorthFace, GapEast, 3.55f, RoomWall);
+        // With the cellar, the slot runs through the wall west of the opening; MotelCellar puts blocks around it.
+        // With the cellar the annex's face of the wall is the false wall's, over the whole width (see MotelCellar.Slot).
+        float annexFace = slot ? MotelCellar.FalseFace : NorthFace;
+        if (!slot) Block(geometry, "end-wall-west", -74f, Floor + .05f, NorthFace, GapWest, 3.55f, RoomWall);
+        Block(geometry, "end-wall-east", GapEast, Floor + .05f, annexFace, -67.79f, 3.55f, RoomWall);
+        Block(geometry, "end-wall-lintel", GapWest, GapTop, annexFace, GapEast, 3.55f, RoomWall);
 
         // The threshold spans the full opening and the jambs stand on it, so their feet meet it without a seam.
         const float sill = Floor + .006f;
         if (stage == 4)
         {
-            Face(geometry, "gap-jamb-west", Wallpaper, GapWest, sill, NorthFace, GapWest + .02f, GapTop, RoomWall);
-            Face(geometry, "gap-jamb-east", Wallpaper, GapEast - .02f, sill, NorthFace, GapEast, GapTop, RoomWall);
-            Face(geometry, "gap-head", Wallpaper, GapWest + .02f, GapTop - .02f, NorthFace, GapEast - .02f, GapTop, RoomWall);
-            Face(geometry, "gap-threshold", Trim, GapWest, Floor - .005f, NorthFace - .01f, GapEast, sill, RoomWall + .01f);
+            if (slot) MotelCellar.Jamb(geometry);
+            else Face(geometry, "gap-jamb-west", Wallpaper, GapWest, sill, NorthFace, GapWest + .02f, GapTop, RoomWall);
+            Face(geometry, "gap-jamb-east", Wallpaper, GapEast - .02f, sill, annexFace, GapEast, GapTop, RoomWall);
+            Face(geometry, "gap-head", Wallpaper, GapWest + .02f, GapTop - .02f, annexFace, GapEast - .02f, GapTop, RoomWall);
+            Face(geometry, "gap-threshold", Trim, GapWest, Floor - .005f, annexFace - .01f, GapEast, sill, RoomWall + .01f);
             // The trim stands 2 cm off each face; its head runs over the two sides, so no two strips overlap.
-            foreach ((string face, float from, float to) in new[] { ("annex", NorthFace - .02f, NorthFace), ("room", RoomWall, RoomWall + .02f) })
+            foreach ((string face, float from, float to) in new[] { ("annex", annexFace - .02f, annexFace), ("room", RoomWall, RoomWall + .02f) })
             {
-                Face(geometry, "gap-trim-" + face + "-west", Trim, GapWest - .06f, Floor, from, GapWest, GapTop, to);
+                // The cellar's jamb brings its own west trim on the false wall's face.
+                if (!slot || face != "annex")
+                    Face(geometry, "gap-trim-" + face + "-west", Trim, GapWest - .06f, Floor, from, GapWest, GapTop, to);
                 Face(geometry, "gap-trim-" + face + "-east", Trim, GapEast, Floor, from, GapEast + .06f, GapTop, to);
                 Face(geometry, "gap-trim-" + face + "-head", Trim, GapWest - .06f, GapTop, from, GapEast + .06f, GapTop + .06f, to);
             }
@@ -424,7 +474,7 @@ public static class MotelAnnex
 
     // Night 4: the door with its frame, the switch, the lamps and the walkway light, and the annex joins the room as floor
     // space.
-    private static void Finish(WorldStateDefinition state)
+    private static void Finish(WorldStateDefinition state, bool cellar)
     {
         state.Copies.Add(Shifted("door-trim", Unit + "DoorTrim", UnitShift));
         state.Copies.Add(Shifted("door", Room + "Classical Wooden door", UnitShift));
@@ -453,12 +503,15 @@ public static class MotelAnnex
         state.Copies.Add(walkway);
 
         var extension = new PropertyExtensionDefinition { Id = ExtensionId, PropertyCode = "motelroom", GridIndex = GridIndex, GridOrigin = GridOrigin };
+        // Grid x runs south from the north wall, grid y east from the west wall, half a metre a tile. With the cellar the
+        // row along the north wall lies in the false wall on both sides of the breakthrough.
         for (int x = TileXMin; x <= TileXMax; x++)
             for (int y = TileYMin; y <= TileYMax; y++)
-                extension.Tiles.Add(new GridCoordinate(x, y));
+                if (!cellar || x > 0 || (y > CellarRowEnd && y < CellarRowEast))
+                    extension.Tiles.Add(new GridCoordinate(x, y));
         extension.Bounds.Add(BoundsOf(West, Floor - .3f, South, East, Ceiling, NorthFace));
         const float bottom = Floor + .05f, top = Ceiling - .05f;
-        WallSurfaces.Add(extension, "annex-wall-west", PropertySurfaceFace.Right, West, South + .05f, NorthFace - .05f, bottom, top);
+        WallSurfaces.Add(extension, "annex-wall-west", PropertySurfaceFace.Right, West, South + .05f, (cellar ? MotelCellar.FalseFace : NorthFace) - .05f, bottom, top);
         WallSurfaces.Add(extension, "annex-wall-south", PropertySurfaceFace.Front, South, West + .05f, East - .05f, bottom, top);
         WallSurfaces.Add(extension, "annex-wall-east-south", PropertySurfaceFace.Left, East, South + .05f, DoorSouth - .25f, bottom, top);
         state.PropertyExtensions.Add(extension);
@@ -505,12 +558,24 @@ public static class MotelAnnex
     // under the base and the deck take the world's walking map out of their footprint, which otherwise runs through them.
     // Through the breakthrough the volume ends 0.14 m past the room's wall face: a deeper volume lays a second walking map
     // over the room's own, and the strip between rack and wall it leaves behind is an island a hired employee cannot leave.
-    private static void Navigation(WorldStateDefinition state, int stage)
+    private static void Navigation(WorldStateDefinition state, int stage, bool cellar)
     {
         state.NavigationAgents.AddRange(new[] { "Humanoid", "Ignore Costs", "Employee" });
         var carve = Kit.Boxes("annex-carve");
         carve.Obstacle = true;
-        Block(carve, "base-carve", WestOut, -1.3f, SouthOut, EastOut, .35f, North);
+        if (cellar)
+        {
+            // Over the cellar a block would hang in the cellar's air and stop everyone in it. The base keeps its block only
+            // south of the cellar, and MotelCellar carves the rest without a collider. Each goes into a copy of its own:
+            // MapExpansions fits one obstacle box around all of a copy's colliders, and with the deck's block in the same
+            // copy that box reaches over the stair.
+            var south = Kit.Boxes("annex-carve-south");
+            south.Obstacle = true;
+            Block(south, "base-carve-south", WestOut, -1.3f, SouthOut, EastOut, .35f, MotelCellar.OuterSouth);
+            state.Copies.Add(south);
+            state.Copies.Add(MotelCellar.Carve(Kit.Boxes("cellar-carve")));
+        }
+        else Block(carve, "base-carve", WestOut, -1.3f, SouthOut, EastOut, .35f, North);
         if (stage == 2)
         {
             state.NavigationBounds = BoundsOf(WestOut - .2f, .1f, SouthOut - .2f, -66.3f, 2.5f, North);
@@ -519,7 +584,8 @@ public static class MotelAnnex
         }
         else
         {
-            state.NavigationBounds = BoundsOf(WestOut - .2f, .1f, 74.0f, DeckEast + .07f, 2.5f, RoomWall + .14f);
+            if (cellar) MotelCellar.Navigation(state, WestOut, DeckEast + .07f);
+            else state.NavigationBounds = BoundsOf(WestOut - .2f, .1f, 74.0f, DeckEast + .07f, 2.5f, RoomWall + .14f);
             Block(carve, "deck-carve", DeckWest, -1.3f, 74.76f, DeckEast, .35f, 81.30f);
             state.NavigationProbes.Add(new Vector3(-66.9f, 0f, 73.7f));
             state.NavigationProbes.Add(new Vector3(-67.0f, DeckTop, 76.0f));
@@ -535,6 +601,7 @@ public static class MotelAnnex
         // The room's floor behind the breakthrough; the seam check samples on both sides of its south edge.
         state.NavigationExistingFloor.Add(BoundsOf(GapWest - .3f, Floor - .2f, 81.7f, GapEast + .3f, Floor + .1f, 82.6f));
         state.NavigationProbes.Add(new Vector3(-69.1f, Floor, 82.2f));
+        if (cellar) MotelCellar.Probes(state);
     }
 
     // Frank's night spot, the destination of his location-based action "Bush spot" (22:05 to 00:30), stands at ground level
@@ -551,6 +618,12 @@ public static class MotelAnnex
 
     private static void Cut(WorldStateDefinition state, string id, string name, string? parent, Bounds area) =>
         state.Rules.Add(new ObjectRule { Id = id, Name = name, Parent = parent, Side = WorldSide.Main, Effect = ObjectEffect.Cut, Area = area });
+
+    // The last grid column (west to east) that lies west of the breakthrough: half a metre a tile from the west wall.
+    private const int CellarRowEnd = 7, CellarRowEast = 11;
+
+    // A world box in the coordinates of the room's templates that the annex's copies are moved from.
+    private static Bounds InTemplate(Bounds world) => new(world.center - UnitShift, world.size);
 
     // A visual copy of a part of the room or the motel, moved by shift in the world.
     private static CopyDefinition Shifted(string id, string template, Vector3 shift) => Placed(id, template, PropertyPivot + shift, PropertyYaw);

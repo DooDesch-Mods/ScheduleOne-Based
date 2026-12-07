@@ -27,16 +27,17 @@ internal static class StaffRoom
     internal static void Apply(SiteDefinition site)
     {
         UpgradeStage StageOf(string id) => Mod.StageOf(site, id);
+        int StoryOf(string id) => Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep;
         var property = Singleton<PropertyManager>.Instance?.GetProperty(site.Base.PropertyId);
         if (property == null)
         {
             // Any limit above the game's 1 means a finished room is waiting for its employees.
-            if (site.StaffLimit(1, StageOf) > 1) throw new InvalidOperationException("Property " + site.Base.PropertyId + " is not loaded.");
+            if (site.StaffLimit(1, StageOf, StoryOf) > 1) throw new InvalidOperationException("Property " + site.Base.PropertyId + " is not loaded.");
             Mod.Log("Employee limit of " + site.Base.PropertyId + " not set: the property is not loaded yet.");
             return;
         }
         int vanilla = VanillaLimit(property);
-        int wanted = site.StaffLimit(vanilla, StageOf);
+        int wanted = site.StaffLimit(vanilla, StageOf, StoryOf);
         // Employee.AssignProperty indexes the idle points without a check, so the places come before the limit.
         if (wanted > vanilla) AddPlaces(site, property, wanted);
         if (property.EmployeeCapacity == wanted) return;
@@ -71,7 +72,7 @@ internal static class StaffRoom
 
     // Based's limit for the site's current stages, without what another mod adds on top.
     internal static int BuiltLimit(SiteDefinition site, Property property) =>
-        site.StaffLimit(VanillaLimit(property), id => Mod.StageOf(site, id));
+        site.StaffLimit(VanillaLimit(property), id => Mod.StageOf(site, id), id => Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep);
 
     // Based's limit with every room of the site finished.
     internal static int MaxLimit(SiteDefinition site, Property property) => site.MaxStaffLimit(VanillaLimit(property));

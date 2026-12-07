@@ -13,10 +13,17 @@ namespace Based.Content.MotelRoom;
 internal static class MotelFixerChoice
 {
     private const string SelectLocation = "SELECT_LOCATION";
+    private static bool _offLogged;
 
     private static void Postfix(string dialogueLabel, ref Il2CppSystem.Collections.Generic.List<DialogueChoiceData> existingChoices)
     {
         if (dialogueLabel != SelectLocation) return;
+        if (!Mod.Initialized)
+        {
+            if (!_offLogged) Mod.Log("Hiring: Based is not initialized (see its start-up lines); the motel room is not offered.");
+            _offLogged = true;
+            return;
+        }
         try
         {
             var site = Mod.FindSite(MotelDefinition.BaseId);

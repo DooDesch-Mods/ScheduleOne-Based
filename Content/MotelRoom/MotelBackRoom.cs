@@ -58,6 +58,7 @@ public static class MotelBackRoom
 
     private const string Concrete = "concrete_grey2", Plaster = "Plaster1", Fascia = "Wood1";
     private const string Trim = "wood_mediumbrown", Wallpaper = "wallpaper light yellow", Carpet = "carpet green mat";
+    private const string CeilingTiles = "ceiling";
 
     // The room's back wall as the breakthrough helper sees it: brick with the motel's plaster outside and the room's
     // wallpaper and skirting inside. The stumps are as narrow as the annex's.
@@ -150,8 +151,10 @@ public static class MotelBackRoom
     // between the table and the skip bin.
     private static void SiteTable(WorldStateDefinition state)
     {
-        // East of x -68.9 the lawn lies within 2 cm of level under all four legs.
-        Kit.Table(state, "backroom-kit", new Vector3(-67.6f, 0f, 70.3f), 0f);
+        // Turned along the path, its block spans x -68.90..-67.80, z 68.97..71.23: west of the path's painted edge, which
+        // runs from x -67.63 at z 70.3 to about -67.79 at the table's north end. The terrain under its four legs lies
+        // within 3 cm of level.
+        Kit.Table(state, "backroom-kit", new Vector3(-68.35f, 0f, 70.1f), 90f);
         Kit.Bucket(state, "backroom-kit-bucket", new Vector3(-68.2f, 0f, 71.6f), 35f);
         Kit.JerryCan(state, "backroom-kit-can", new Vector3(-68.3f, 0f, 73.4f), 60f);
     }
@@ -434,9 +437,22 @@ public static class MotelBackRoom
         Face(geometry, "paper-east-north", Wallpaper, East, Floor, GapNorth, RoomWall - off, Ceiling, North - off);
         Face(geometry, "paper-east-head", Wallpaper, East, GapTop, GapSouth, RoomWall - off, Ceiling, GapNorth);
         Face(geometry, "carpet", Carpet, West, Floor, South, East, carpet, North);
-        // The motel room's ceiling is papered too, with the same light yellow paper as its walls. It fits between the
-        // walls' paper, so none of its edges lies in their faces.
-        Face(geometry, "paper-ceiling", Wallpaper, West + off + paper, Ceiling - off - paper, South + off + paper, East, Ceiling - off, North - off - paper);
+        // The ceiling gets the motel room's tiles: the game's "ceiling" texture holds 4 x 4 tiles, so 2.4 m per repeat
+        // gives the room's 60 cm tiles. It fits between the walls' paper, so none of its edges lies in their faces.
+        geometry.Boxes.Add(new BoxDefinition
+        {
+            Id = "paper-ceiling", Kind = BoxKind.Panel, Material = CeilingTiles, TileMetres = 2.4f,
+            Box = BoundsOf(West + off + paper, Ceiling - off - paper, South + off + paper, East, Ceiling - off, North - off - paper)
+        });
+        // A 10 cm skirting along the papered walls, as on the false wall in the annex. The south and north strips run
+        // the room's full width; the west and east strips end at their backs, so no two strips share a face.
+        const float skirt = .012f, skirtTop = carpet + .1f;
+        float inWest = West + off + paper, inSouth = South + off + paper, inNorth = North - off - paper;
+        Face(geometry, "skirting-south", Trim, inWest, carpet, inSouth, East, skirtTop, inSouth + skirt);
+        Face(geometry, "skirting-north", Trim, inWest, carpet, inNorth - skirt, East, skirtTop, inNorth);
+        Face(geometry, "skirting-west", Trim, inWest, carpet, inSouth + skirt, inWest + skirt, skirtTop, inNorth - skirt);
+        Face(geometry, "skirting-east-south", Trim, East - skirt, carpet, inSouth + skirt, East, skirtTop, GapSouth - .06f);
+        Face(geometry, "skirting-east-north", Trim, East - skirt, carpet, GapNorth + .06f, East, skirtTop, inNorth - skirt);
 
         // The room's switch beside its door, copied onto the back room's east wall, 0.6 m north of the breakthrough's trim.
         state.Copies.Add(new CopyDefinition

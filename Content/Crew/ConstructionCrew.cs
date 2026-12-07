@@ -560,7 +560,9 @@ internal abstract class ConstructionCrew : ISiteCrew
                         Npc.Movement.Stop();
                         _walking = false;
                         _pendingSecondary = _workAtSecondary;
-                        Failure(message);
+                        // The reason stays constant, so a worker stuck on one route warns once; the live state of each
+                        // round goes to the info log.
+                        Failure("work anchor path did not arrive within the walk limit", detail: message);
                         _nextAction = Time.time + 8f;
                     }
                     return;
@@ -582,7 +584,7 @@ internal abstract class ConstructionCrew : ISiteCrew
                 _pendingSecondary = _workAtSecondary;
                 _nextAction = Time.time;
                 // A passer-by can nudge a standing worker off its anchor; it walks back at once. A worker that never
-                // gets back raises the non-transient "did not arrive within 15 seconds" warning of the walk.
+                // gets back raises the non-transient "did not arrive within the walk limit" warning of the walk.
                 Failure("worker left its assigned work anchor; activity stopped", transient: true);
             }
             else if (Time.time >= _nextAction)
@@ -956,17 +958,26 @@ internal abstract class ConstructionCrew : ISiteCrew
         private const float FailureGrace = 20f;
         private float _failureSince;
         private bool _failureWarned, _failureTransient;
+        // The last non-transient reason that warned; a transient failure in between does not let it warn again.
+        private string? _warnedReason;
 
-        private void Failure(string reason, bool transient = false)
+        // reason is the dedupe key; detail carries live values, logged with the warning and as info on each repeat.
+        private void Failure(string reason, bool transient = false, string? detail = null)
         {
-            string line = _crew.Tag + ": " + Npc.ID + " phase=" + (_crew._phase ?? "none") + ": " + reason;
+            string line = _crew.Tag + ": " + Npc.ID + " phase=" + (_crew._phase ?? "none") + ": " + reason + (detail != null ? " (" + detail + ")" : "");
+            if (_failure == reason && detail != null) _crew._info(line + "; still failing");
             if (_failure != reason)
             {
                 bool streak = transient && _failure != null && _failureTransient;
                 _failure = reason;
                 _failureTransient = transient;
                 if (transient) _crew._info(line + "; retrying");
-                else _crew._warn(line);
+                else if (_warnedReason == reason) _crew._info(line + "; still failing since the last warning");
+                else
+                {
+                    _warnedReason = reason;
+                    _crew._warn(line);
+                }
                 if (!streak)
                 {
                     _failureSince = Time.time;
@@ -985,6 +996,7 @@ internal abstract class ConstructionCrew : ISiteCrew
             _crew._info(_crew.Tag + ": " + Npc.ID + " recovered from " + _failure + " after " + Mathf.RoundToInt(Time.time - _failureSince) + " s");
             _failure = null;
             _failureWarned = false;
+            _warnedReason = null;
         }
 
         internal void Dispose()

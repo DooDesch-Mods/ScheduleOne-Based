@@ -124,6 +124,7 @@ internal sealed class CopiedDoor
     private float _nextSearch, _nextNpcCheck;
     private bool _queried;
     private string _lastMiss = "";
+    private string? _lastState;
     private bool? _shownOpen;
 
     internal CopiedDoor(string name, string wire, string expansion, string housePath, Vector3? copyRoot, bool swing, params string[] states)
@@ -144,9 +145,13 @@ internal sealed class CopiedDoor
         if (state == null || Array.IndexOf(_states, state) < 0)
         {
             if (_leaf != null || _interaction != null) Mod.Log(Name + " released: its build stage is " + (state ?? "none") + " on this peer.");
+            else if (state != null && state != _lastState)
+                Mod.Log(Name + " not bound: world state '" + state + "' is none of its door states (" + string.Join(", ", _states) + ").");
+            _lastState = state;
             Release();
             return;
         }
+        _lastState = state;
         if (_leaf == null)
         {
             if (_interaction != null) { Mod.Log(Name + " lost its copy; searching again."); Release(); }
