@@ -104,7 +104,8 @@ internal static class BuildChecks
             foreach (var ((sx, sy), offs) in sides)
             {
                 var dir = t.TransformDirection(new Vector3(sx, 0, sy)).normalized;
-                Mod.Log($"baseddiag gridedges grid {gi} side out {F(dir)}: {offs.Count} edges at a wall, off {offs.Min() * 100f:0.0}..{offs.Max() * 100f:0.0} cm, mean {offs.Average() * 100f:0.0} cm");
+                // Worded apart from the per-edge lines ("grid N ... off X cm"), which test runners read as edges off the line.
+                Mod.Log($"baseddiag gridedges side summary of grid {gi}, out {F(dir)}: {offs.Count} edges at a wall, distance {offs.Min() * 100f:0.0}..{offs.Max() * 100f:0.0} cm, mean {offs.Average() * 100f:0.0} cm");
             }
             if (failed > 0) failedGrids++;
             Mod.Log($"baseddiag gridedges grid {gi} '{grid.name}' {(failed == 0 ? "PASS" : "FAIL")}: {edges} outer edges, {walls} at a wall, {shared} shared, {open} open, {failed} off the line" +

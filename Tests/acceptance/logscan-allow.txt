@@ -55,6 +55,11 @@ Hidden build donna\.motelroom/donna\.motel-cellar found by the host refused: not
 # away while the back room's cut of the same interior lies on top, so the opening stays; MapExpansions says so.
 ^\[WARNING\] \[MapExpansions\] state cut: 'based_motel_annex' undoes its cut of 'Interior' under 'based_motel_backroom's cut; the opening stays until that state changes$
 
+# The annex's end cap is one vanilla mesh collider plus a flat deck quad, and MapExpansions cuts only the look. The parts
+# inside the office and railing cuts are the railing 13 cm from the office wall, the eave over the office roof and the
+# gravel at ground level, where no player or NPC can stand.
+^\[WARNING\] \[MapExpansions\] copies: 'based_motel_annex' state '(walls|complete)' copy 'annex-end': 2 colliders reach into the cuts and stay whole$
+
 # Vanilla SentryInstance (ScheduleOne.Law) warns when the closest police station has no officer left to post; the
 # day changes of the cellar run hit it. Not caused by Based.
 ^\[WARNING\] \[Unity\] Failed to pull officer from station$

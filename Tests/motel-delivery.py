@@ -320,9 +320,14 @@ def main():
         found = run.g.call("ui_find", {"query": "Deliver"}).get("result") or {}
         for e in (found.get("elements") or [])[:6]:
             print("      ui: %s" % e, flush=True)
-        clicked = run.g.call("ui_click", {"query": "Deliveries"})
-        print("      ui_click Deliveries: ok=%s %s %s" % (clicked.get("ok"), clicked.get("result"), clicked.get("error") or ""),
-              flush=True)
+        # The phone reopens on the app it last showed; with the Delivery app already open its home icon is not on screen.
+        if any("DeliveryApp/" in str((e or {}).get("path", "")) for e in (found.get("elements") or [])):
+            clicked = {"ok": True}
+            print("      Deliveries app already open", flush=True)
+        else:
+            clicked = run.g.call("ui_click", {"query": "Deliveries"})
+            print("      ui_click Deliveries: ok=%s %s %s" % (clicked.get("ok"), clicked.get("result"), clicked.get("error") or ""),
+                  flush=True)
         time.sleep(2.5)
         # The app opens on its Shops tab; the order and its status stand on the Active Orders tab.
         # The tab's label carries the order count ("Active Orders 1"), so it is matched by its path.
