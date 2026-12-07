@@ -17,7 +17,7 @@ project adheres to Semantic Versioning.
 - A build stage that fails at one property no longer holds back the stages of the others.
 
 ### Changed
-- Needs MapExpansions 1.7.0, S1API 3.2.4 and Personnel 2.8.3 or newer.
+- Needs MapExpansions 1.7.0, S1API 3.2.5, Personnel 2.8.3 and Sideload 1.36.7 or newer.
 
 ## [1.3.4] - 2026-12-02
 

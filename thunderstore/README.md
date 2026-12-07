@@ -122,9 +122,9 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 ## Requirements
 
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
-- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.4 or newer
+- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
 - [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.8.3 or newer
-- [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.36.1 or newer
+- [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.36.7 or newer
 - [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.7.0 or newer
 
 ## Community

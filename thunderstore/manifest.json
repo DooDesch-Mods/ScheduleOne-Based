@@ -5,9 +5,9 @@
   "description": "Expand the Sweatshop: buy the rest of the floor and watch a crew build it over four nights.",
   "dependencies": [
     "LavaGang-MelonLoader-0.7.3",
-    "ifBars-S1API_Forked-3.2.4",
+    "ifBars-S1API_Forked-3.2.5",
     "DooDesch-Personnel-2.8.3",
-    "DooDesch-Sideload-1.36.1",
+    "DooDesch-Sideload-1.36.7",
     "DooDesch-MapExpansions-1.7.0"
   ],
   "contributors": [
