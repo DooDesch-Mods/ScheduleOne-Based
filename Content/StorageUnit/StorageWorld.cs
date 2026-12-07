@@ -45,6 +45,9 @@ public static class StorageWorld
     private const string UnitSheet = "alum sheet med grey", FloorSheet = "metal_mediumgrey_mat";
     // The back of the walkway's unit faces inside the block, and the loft's ceiling under the roof's eave.
     private const float FacesBack = -2.25f, LoftCeiling = 6.0f;
+    // The walking volume ends below the loft ceiling. Up to the unit's top it baked the roof slab as a NavMesh island
+    // that no stair joins, where an employee could end up out of the player's reach (Based#155).
+    private const float NavigationTop = LoftCeiling - .05f;
     // The door through the west wall, over the landing. It takes the place of the third window from the south: the cut
     // has the window's width and head, down to the floor, so no part of the window's recess is left beside it. The
     // leaf is narrower than the window; steel jambs of equal width on both sides centre its opening in the cut.
@@ -654,7 +657,7 @@ public static class StorageWorld
         if (level < 2)
         {
             // The loft is still a closed block; the volume ends at the west wall and holds only the stair and the landing.
-            state.NavigationBounds = BoundsOf(-10.9f, -.5f, 95.4f, UnitWest - .2f, UnitTop, UnitNorth);
+            state.NavigationBounds = BoundsOf(-10.9f, -.5f, 95.4f, UnitWest - .2f, NavigationTop, UnitNorth);
             state.NavigationAgents.AddRange(new[] { "Humanoid", "Ignore Costs", "Employee" });
             state.NavigationExistingFloor.Add(BoundsOf(-10.9f, -.3f, 95.4f, UnitWest - .2f, .2f, UnitNorth));
             state.NavigationProbes.Add(new Vector3(-9.84f, 0f, 98.4f));
@@ -671,7 +674,7 @@ public static class StorageWorld
         // One volume from the ground in front of the stair to the loft. The stair stands outside the west wall. The
         // ground west of the unit and the hall with Unit 1 keep the world's walking map; ground baked a second time
         // would lie on top of the world's and never join it. The ground box ends below the stair's first step (0.25).
-        state.NavigationBounds = BoundsOf(-10.9f, -.5f, south, east, UnitTop, UnitNorth);
+        state.NavigationBounds = BoundsOf(-10.9f, -.5f, south, east, NavigationTop, UnitNorth);
         state.NavigationAgents.AddRange(new[] { "Humanoid", "Ignore Costs", "Employee" });
         state.NavigationExistingFloor.Add(BoundsOf(-10.9f, -.3f, south, -8.75f, .2f, UnitNorth));
         state.NavigationExistingFloor.Add(BoundsOf(-8.75f, -.3f, south, east, 3f, UnitNorth));

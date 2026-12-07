@@ -204,6 +204,7 @@ public sealed class Mod : MelonMod
             ContainedErrors.Clear();
             Outlined.Clear();
             SkippedBuilds.Reset();
+            StaffRescue.Reset();
             _planRequest = null;
             _lastWorld = _lastAck = Failure = HeldBy = "";
             _snapshotReceived = _saveWarningShown = false;
@@ -337,6 +338,7 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
+            Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
             Timed("Based.StorageEffects", "storage site effects", TickStorageEffects);
             Timed("Based.Hold", "blocking items", TickHold);
             Timed("Based.Journal", "journal", TickJournal);

@@ -121,7 +121,9 @@ public static class MingWorld
             // the first doorway probe lies on it and the bake joins the two meshes with a seam. A volume over the old
             // room bakes a second floor there that nothing connects to the stairs, and employees who load upstairs
             // stand on it and cannot leave.
-            Id = id, NavigationBounds = BoundsOf(-60.4f, -1f, 134.5f, -53.5f, 3.5f, 145.5f)
+            // The volume ends below the wing's ceiling boards. Reaching up to the roof baked its top as a NavMesh island
+            // that no stair joins, and an employee bound to it waited up there out of the player's reach (Based#155).
+            Id = id, NavigationBounds = BoundsOf(-60.4f, -1f, 134.5f, -53.5f, CeilingY - .05f, 145.5f)
         };
         state.NavigationAgents.AddRange(new[] { "Humanoid", "Ignore Costs", "Employee" });
         // The old bay east of the cut wall is part of the vanilla room and keeps the vanilla NavMesh. The bake leaves it
