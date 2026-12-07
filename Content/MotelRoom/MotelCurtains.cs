@@ -220,7 +220,8 @@ internal static class MotelCurtains
         if (!property.IsSpawned)
         {
             // The property saves the state, but it has nobody to send it to yet; a joining client gets it from the host.
-            property.HasChanged = true;
+            // 0.4.7 saves only properties flagged as changed; 0.4.8 writes every saveable on every save and has no flag.
+            if (!DooDesch.Compat.GameCompat.Is048) DooDesch.Compat.GameCompat.Set(property, true, "HasChanged");
             Mod.Log($"Motel curtains: the {slot.Name} curtains {state} before the property spawned; slot {slot.Index} kept for the save, not sent.");
             return;
         }

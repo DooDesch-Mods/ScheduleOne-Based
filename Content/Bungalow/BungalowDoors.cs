@@ -361,7 +361,7 @@ internal sealed class CopiedDoor
         string where = _leaf == null ? "no leaf bound" : _swing
             ? "leaf at " + _leaf.position.ToString("F2") + ", angle " + _angle.ToString("0") + (_npcSide != 0 ? ", held open for an NPC" : "")
             : "leaf at " + _leaf.position.ToString("F2") + ", progress " + _progress.ToString("0.00");
-        string hit = _interaction == null ? "no interaction" : "interaction '" + _interaction.message + "' in " + InteractionRange + " m"
+        string hit = _interaction == null ? "no interaction" : "interaction '" + DooDesch.Compat.GameCompat.Get<string>(_interaction, "_currentMessage", "message") + "' in " + InteractionRange + " m"
             + ", prompt " + _promptOffset.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m from the leaf's middle";
         return (_side != 0 ? "open" : "closed") + "; " + where + "; " + hit + ".";
     }
