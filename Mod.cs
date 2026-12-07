@@ -178,6 +178,7 @@ public sealed class Mod : MelonMod
             ContainedErrors.Clear();
             Outlined.Clear();
             SkippedBuilds.Reset();
+            StaffRescue.Reset();
             _planRequest = null;
             _lastWorld = _lastAck = Failure = HeldBy = "";
             _snapshotReceived = _saveWarningShown = false;
@@ -281,6 +282,8 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
             }
             foreach (var site in Sites) TickCrew(site);
+            try { StaffRescue.Tick(Sites); }
+            catch (Exception error) { Contain("staff check", error); }
             TickStorageEffects();
             TickHold();
             TickJournal();
