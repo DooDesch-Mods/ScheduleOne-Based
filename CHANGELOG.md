@@ -4,6 +4,21 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.4.0] - 2026-12-07
+
+### Added
+- Motel Room: three new expansions, an annex, a back room on the canal side and a loading dock on the turning circle.
+- A hidden cellar under the annex, found on rainy nights, and its tenant Mr. Vance with his own story, trade and wares.
+
+### Fixed
+- Rain no longer falls inside the Sweatshop's new rooms, seen from the old part of the building.
+- Employees stuck on a roof or under the floor at your properties walk back on their own, and the clipboard works on them again.
+- Co-op: construction sync resumes once a failed build stage applies again.
+- A build stage that fails at one property no longer holds back the stages of the others.
+
+### Changed
+- Needs MapExpansions 1.7.0, S1API 3.2.4 and Personnel 2.8.3 or newer.
+
 ## [1.3.4] - 2026-12-02
 
 ### Fixed

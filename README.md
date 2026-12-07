@@ -4,7 +4,7 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases)
 
-![Version](https://img.shields.io/badge/version-1.3.4-blue)
+![Version](https://img.shields.io/badge/version-1.4.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -127,10 +127,10 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 ## Requirements
 
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
-- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.1 or newer
-- [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.4.6 or newer
+- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.4 or newer
+- [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.8.3 or newer
 - [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.36.1 or newer
-- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.6.1 or newer
+- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.7.0 or newer
 
 ## Installation
 
