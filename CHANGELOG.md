@@ -4,6 +4,18 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.0] - 2026-12-07
+
+### Added
+- Ready for game update 0.4.8 (also runs on 0.4.7).
+- Texts follow the game language: German, French, Spanish, Italian, Portuguese, Japanese and Chinese.
+
+### Fixed
+- Based notifications show an icon instead of an empty white square.
+
+### Changed
+- Needs MapExpansions 1.8.0, S1API 3.2.5, Personnel 2.9.2 and Sideload 1.37.0 or newer.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added
