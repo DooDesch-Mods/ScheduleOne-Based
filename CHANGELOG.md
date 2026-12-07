@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.1] - 2026-12-07
+
+### Fixed
+- The dead drop behind the motel office opens again. It did nothing until you had met Mr. Vance.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added
