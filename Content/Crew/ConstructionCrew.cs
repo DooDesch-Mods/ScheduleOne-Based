@@ -958,6 +958,8 @@ internal abstract class ConstructionCrew : ISiteCrew
         private const float FailureGrace = 20f;
         private float _failureSince;
         private bool _failureWarned, _failureTransient;
+        // The last non-transient reason that warned; a transient failure in between does not let it warn again.
+        private string? _warnedReason;
 
         // reason is the dedupe key; detail carries live values, logged with the warning and as info on each repeat.
         private void Failure(string reason, bool transient = false, string? detail = null)
@@ -970,7 +972,12 @@ internal abstract class ConstructionCrew : ISiteCrew
                 _failure = reason;
                 _failureTransient = transient;
                 if (transient) _crew._info(line + "; retrying");
-                else _crew._warn(line);
+                else if (_warnedReason == reason) _crew._info(line + "; still failing since the last warning");
+                else
+                {
+                    _warnedReason = reason;
+                    _crew._warn(line);
+                }
                 if (!streak)
                 {
                     _failureSince = Time.time;
@@ -989,6 +996,7 @@ internal abstract class ConstructionCrew : ISiteCrew
             _crew._info(_crew.Tag + ": " + Npc.ID + " recovered from " + _failure + " after " + Mathf.RoundToInt(Time.time - _failureSince) + " s");
             _failure = null;
             _failureWarned = false;
+            _warnedReason = null;
         }
 
         internal void Dispose()

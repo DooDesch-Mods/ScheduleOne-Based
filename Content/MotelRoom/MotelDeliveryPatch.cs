@@ -21,7 +21,7 @@ internal static class MotelDeliveryPatch
     {
         if (!Mod.Initialized)
         {
-            Report("Deliveries: Based stays off for a missing required mod; the motel room is not added.", false);
+            Report("Deliveries: Based is not initialized (see its start-up lines); the motel room is not added.", false);
             return;
         }
         try

@@ -20,7 +20,7 @@ internal static class MotelFixerChoice
         if (dialogueLabel != SelectLocation) return;
         if (!Mod.Initialized)
         {
-            if (!_offLogged) Mod.Log("Hiring: Based stays off for a missing required mod; the motel room is not offered.");
+            if (!_offLogged) Mod.Log("Hiring: Based is not initialized (see its start-up lines); the motel room is not offered.");
             _offLogged = true;
             return;
         }

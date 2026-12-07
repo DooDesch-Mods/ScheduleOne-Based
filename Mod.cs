@@ -79,7 +79,8 @@ public sealed class Mod : MelonMod
     private static float _planRequestedAt, _nextBind, _nextRequest, _nextProgress, _nextHoldCheck, _loadedAt = -1;
     private static bool _main, _snapshotReceived, _worldDirty = true, _initialized, _waitingNetwork, _saveWarningShown;
 
-    /// <summary>False while Based stays off for a missing or outdated required mod; patches then leave the game alone.</summary>
+    /// <summary>False until Based started (it stays off for a missing or outdated required mod, or when its start
+    /// failed); patches then leave the game alone.</summary>
     internal static bool Initialized => _initialized;
     // A loaded save holds started construction while required mods are missing; the player hears it once the game is loaded.
     private static string _pausedNotice = "";
@@ -992,7 +993,8 @@ public sealed class Mod : MelonMod
             // failure stays logged and keeps saving off.
             Warn("Sleep cycle " + cycle + " not applied; the world goes back to the state before the night.");
             _worldDirty = true;
-            if (ApplyWorld()) Log("World re-applied for the state before sleep cycle " + cycle + ".");
+            if (ApplyWorld())
+                Warn("World re-applied for the state before sleep cycle " + cycle + "; the failure stays set, so saving and construction sync stay off: " + Failure);
             else Warn("Re-applying the world for the state before sleep cycle " + cycle + " failed too; saving stays off.");
             return;
         }

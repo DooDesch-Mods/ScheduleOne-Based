@@ -57,13 +57,14 @@ internal sealed class MotelCrew : ConstructionCrew
         ? (new Vector3(-59.8f, .1f, 80.9f), new Vector3(-59.8f, .7f, 81.9f))
         : (new Vector3(-61.2f, .1f, 80.9f), new Vector3(-61.2f, .7f, 81.9f));
 
-    // The back room's foreman reads the plan at the site table south of the annex, standing at its south side; the
+    // The back room's foreman reads the plan at the site table south of the annex (turned along the path, block
+    // x -68.90..-67.80, z 68.97..71.23): at its south end on the pavement, or at its west side on the lawn; the
     // woodcutters fell the two pines on the slope; the carpenter stakes the slope, works at the posts under the
     // platform, then inside at the breakthrough.
     private static (Vector3 At, Vector3 Face) BackRoomStation(int index, bool secondary, string? phase) => index switch
     {
-        Foreman => secondary ? (new Vector3(-69.0f, .05f, 69.35f), new Vector3(-69.0f, .6f, 70.3f))
-            : (new Vector3(-68.3f, .01f, 69.35f), new Vector3(-68.3f, .6f, 70.3f)),
+        Foreman => secondary ? (new Vector3(-69.35f, .06f, 70.0f), new Vector3(-68.65f, .6f, 70.0f))
+            : (new Vector3(-68.35f, .1f, 68.55f), new Vector3(-68.35f, .6f, 69.3f)),
         LumberjackA => secondary ? (new Vector3(-79.27f, -2.84f, 82.80f), new Vector3(-79.27f, -1.94f, 83.40f))
             : (new Vector3(-78.67f, -2.63f, 83.40f), new Vector3(-79.27f, -1.73f, 83.40f)),
         LumberjackB => secondary ? (new Vector3(-77.46f, -2.31f, 87.22f), new Vector3(-77.46f, -1.41f, 87.82f))
