@@ -1,5 +1,7 @@
 using Il2CppScheduleOne.DevUtilities;
+using Based.Runtime;
 using Il2CppScheduleOne.UI;
+using Il2CppScheduleOne.UI.Phone;
 using Il2CppTMPro;
 using UnityEngine;
 
@@ -20,9 +22,27 @@ internal static class Notices
             Mod.Warn("Notification not shown, the notification manager is not ready: " + title);
             return false;
         }
+        icon ??= DefaultIcon();
         notifications.SendNotification(title, subtitle, icon, seconds, sound);
         Fit(notifications, title, subtitle);
         return true;
+    }
+
+    private static bool _iconWarned;
+
+    // Callers without a sprite get Based's construction icon, else the journal app icon the game uses for quest notices;
+    // no icon at all shows a white square and is reported once.
+    private static Sprite? DefaultIcon()
+    {
+        var icon = ConstructionQuest.Icon;
+        if (icon != null) return icon;
+        icon = PlayerSingleton<JournalApp>.Instance?.AppIcon;
+        if (icon == null && !_iconWarned)
+        {
+            _iconWarned = true;
+            Mod.Warn("Notification icon not resolved: neither the construction icon nor the journal app icon is available, the notice shows no icon.");
+        }
+        return icon;
     }
 
     // The subtitle shares the box and ends in "..." the same way, so the longer of the two sets the width.
