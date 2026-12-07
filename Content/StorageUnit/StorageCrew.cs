@@ -71,6 +71,9 @@ internal sealed class StorageCrew : ConstructionCrew
         new(new Vector3(x, y, z), new Vector3(faceX, faceY, faceZ));
 
     protected override string Tag => "storage workers";
+#if DEBUG
+    protected override (int Total, int OffStage, string Detail) EffectsStageCheck() => StorageVfx.StageCheck();
+#endif
     protected override string BaseId => StorageDefinition.BaseId;
     protected override string[] Ids { get; } = { ForemanId, CarpenterId, FitterId };
     protected override string[] Names { get; } = { "Walt Kessler", "Dale Prescott", "Marco Vance" };

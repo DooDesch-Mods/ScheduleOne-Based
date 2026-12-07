@@ -3,15 +3,21 @@
 
 # The debug delivery dock is a dev-only fixture; it gets its At once a delivery is ordered, which a test run never does.
 validate: 'based_debug_delivery_dock' .* has no At yet
-# Bungalow extension tiles sit beside the property's heatmap on purpose (the carport and the slope terrace).
-property extension: tile .* lies outside the heatmap of 'bungalow'
+# The Bungalow's sunroom and deck put their tiles on grid 1 at negative coordinates, which the heatmap's mask does not
+# cover; their floors stay uncoloured in the temperature view. Moving them to own grids needs a save migration.
+# MapExpansions reports them per tile or, in newer builds, as one line per extension.
+property extension: (tile .* lies|\d+ tiles of grid .* lie) outside the heatmap of 'bungalow'
 
-# Vanilla lines of a played save in a long run: dealer contracts run out, NPCs miss a seat or a walk, audio and
-# coroutine leftovers of vanilla objects, and stacks capped by the game. None of them comes from Based.
+# Vanilla lines of a played save in a long run: dealer contracts run out, NPCs miss a seat, audio and coroutine
+# leftovers of vanilla objects, and stacks capped by the game. None of them comes from Based.
 Dealer contract expired! It was assigned to dealer
 Failed to find a free seat! Returning the first seat
-NPC walk to location not successful
 \[dev\] walk failed x\d+: .h[jo]_
+# The game's bare line for a failed scheduled walk names nobody. Based's debug walk trace logs the same walk with the
+# NPC and position, as a warning when it is within 30 m of a site, so a walk the site cut stays a finding.
+NPC walk to location not successful
+# Dev walk checks of another NPC pack's townsfolk (More NPCs), far from the site in Westville.
+\[dev\] walk failed x\d+: .more_npcs_
 AudioSourceController _audioSource is null
 Coroutine continue failure
 SetQuantity called and passed quantity larger than stack limit
@@ -21,3 +27,42 @@ Seat is already occupied
 
 # Personnel trims face layers of its generated townsfolk to the game's layer budget; the stack loads it for the crew.
 \[Personnel\] \[appearance\] .* exceeds the face layer budget
+# Personnel's avatar converter adds femaleunderwear to every generated avatar ("converter adds by itself"); the game
+# ignores the second apply on an avatar that already wears it. Seen at the storage unit and the motel alike.
+Avatar object with ID femaleunderwear is already applied
+
+# Save and reload (lights checks): after "teardown: main world left" the old scene's avatars are destroyed while a
+# vanilla emotion lerp still runs on one of them, and its next step sets the destroyed eyelid. Matched on the whole
+# vanilla frame chain down to the LerpEmotion coroutine, so an eyelid NRE from any other caller stays a finding.
+^\[ERROR\] \[S1API\.UnityExceptionTrace\] \[Unity\] NullReferenceException: [^\n]*\n\[Unity\] stack trace:\nUnityEngine\.Transform\.set_localRotation [^\n]*\nScheduleOne\.AvatarFramework\.Eye\.SetEyelidPosition [^\n]*\nScheduleOne\.AvatarFramework\.Emotions\.AvatarEmotionManager\.SetEmotion [^\n]*\nScheduleOne\.AvatarFramework\.Emotions\.AvatarEmotionManager\+<>c__DisplayClass\d+_0\+<<LerpEmotion>g__Routine
+
+# The gridedges diag's summary counts grids before the spec's gridEdges allow entries; the acceptance row grid-edges judges
+# them after (a run can pass grid-edges while this line still says "2 failed").
+^\[INFO\] \[Based\] \[Based\] baseddiag gridedges \S+ done: \d+ grids, \d+ failed$
+
+# motelroom-secret-reveal.json sends a find before the cellar waits to be found; the host refuses it on purpose.
+Hidden build donna\.motelroom/donna\.motel-cellar found by the host refused: not-ready\.
+
+# Profile main (mods as on D:) loads hash, whose argument provider asks for CutsceneManager.get_Cutscenes, which this game
+# version lacks: a warning of that mod, not of Based.
+^\[WARNING\] \[hash\] an argument provider failed: Method not found: .*CutsceneManager\.get_Cutscenes
+
+# Profile main loads RVRepairVan; its dashboard easter egg finds no ground under its book and keeps the stored height.
+# A warning of that mod, not of Based.
+^\[WARNING\] \[RVRepairVan\] \[Eggs\] nothing under the book's spot on the dashboard
+
+# A test that moves the annex back to a stage before its breakthrough takes the annex's cut of the room's interior
+# away while the back room's cut of the same interior lies on top, so the opening stays; MapExpansions says so.
+^\[WARNING\] \[MapExpansions\] state cut: 'based_motel_annex' undoes its cut of 'Interior' under 'based_motel_backroom's cut; the opening stays until that state changes$
+
+# The annex's end cap is one vanilla mesh collider plus a flat deck quad, and MapExpansions cuts only the look. The parts
+# inside the office and railing cuts are the railing 13 cm from the office wall, the eave over the office roof and the
+# gravel at ground level, where no player or NPC can stand.
+^\[WARNING\] \[MapExpansions\] copies: 'based_motel_annex' state '(walls|complete)' copy 'annex-end': 2 colliders reach into the cuts and stay whole$
+
+# Vanilla SentryInstance (ScheduleOne.Law) warns when the closest police station has no officer left to post; the
+# day changes of the cellar run hit it. Not caused by Based.
+^\[WARNING\] \[Unity\] Failed to pull officer from station$
+
+# The test slots carry the Personnel test pack SpawnPlaceProbe, which leaves out a spawn position on purpose.
+^\[WARNING\] \[Personnel\] \[spawn\] pack 'SpawnPlaceProbe' NPC 'spawnplace_lone_probe': no spawn\.position

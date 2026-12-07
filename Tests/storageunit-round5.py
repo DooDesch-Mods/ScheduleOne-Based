@@ -87,7 +87,7 @@ def shot(stage, spot, eye, target, fov=70):
 
 
 def jump(stage, phase):
-    text = run("baseddiag", "site=storageunit", "phase", phase, until="construction moved to|baseddiag phase failed")
+    text = run("baseddiag", "site=storageunit", "phase", phase, until="construction moved to|baseddiag phase failed|baseddiag phase usage")
     # The crew works from 8:00 to 18:00; a full run takes longer than a game day, so each stage starts at noon.
     s1("time", "1200")
     return check("jump %s (%s)" % (stage, phase), "construction moved to" in text, text[-200:])
