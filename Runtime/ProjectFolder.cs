@@ -116,12 +116,29 @@ internal static class ProjectFolder
             {
                 Registry.Instance.AddToRegistry(folder.Definition);
                 Mod.Log("Project folder item registered: " + site.FolderItemId + ".");
+                ApplyText(site);
                 continue;
             }
             var found = Registry.GetItem(site.FolderItemId);
             if (found != null && !string.Equals(found.ID, site.FolderItemId, StringComparison.OrdinalIgnoreCase))
                 MelonLoader.MelonLogger.Error("[Based] The project folder's id " + site.FolderItemId + " collides with " + found.ID + "; the item is unavailable.");
         }
+    }
+
+    // Name and description through S1API's wrapper, which keeps them where the 0.4.8 getters read them. On 0.4.7 the
+    // fields are already written in Build.
+    private static void ApplyText(SiteDefinition site)
+    {
+        if (!DooDesch.Compat.GameCompat.Is048) return;
+        var item = S1API.Items.ItemManager.GetItemDefinition(site.FolderItemId);
+        if (item == null)
+        {
+            Mod.Warn("The project folder item " + site.FolderItemId + " is not known to S1API after registering; it keeps the cloned artwork's name and description.");
+            return;
+        }
+        item.Name = DisplayName(site);
+        item.Description = Text.T("Left click to read, or hang it on a wall.");
+        Mod.Log("Project folder text set for " + site.FolderItemId + ".");
     }
 
     internal static void Reset()
@@ -510,10 +527,15 @@ internal static class ProjectFolder
         var definition = UnityEngine.Object.Instantiate(wall);
         definition.hideFlags |= HideFlags.DontUnloadUnusedAsset;
         definition.name = "Based_ProjectFolder_" + site.FolderItemId;
-        definition.ID = site.FolderItemId;
-        definition.Name = DisplayName(site);
-        definition.Description = Text.T("Left click to read, or hang it on a wall.");
-        definition.Icon = _icon != null ? _icon : note.Icon;
+        // 0.4.8 made ID and Icon get-only over _id and _icon, and Name and Description read a LocalizedString; the text
+        // is set through S1API once the definition is registered (ApplyText). 0.4.7 has plain public fields.
+        DooDesch.Compat.GameCompat.Set(definition, site.FolderItemId, "_id", "ID");
+        DooDesch.Compat.GameCompat.Set(definition, _icon != null ? _icon : note.Icon, "_icon", "Icon");
+        if (!DooDesch.Compat.GameCompat.Is048)
+        {
+            DooDesch.Compat.GameCompat.Set(definition, DisplayName(site), "Name");
+            DooDesch.Compat.GameCompat.Set(definition, Text.T("Left click to read, or hang it on a wall."), "Description");
+        }
         definition.Category = note.Category;
         definition.StackLimit = 1;
         definition.UsableInFilters = note.UsableInFilters;

@@ -57,7 +57,8 @@ internal static class MotelVanceWares
         var built = Il2CppScheduleOne.Registry.GetItem(id)?.TryCast<NativeStorable>()
             ?? throw new InvalidOperationException("the clone is missing from the registry after its build");
         var icon = Icon(id);
-        if (icon != null) built.Icon = icon;
+        // 0.4.8 made Icon get-only over _icon; 0.4.7 has only the public Icon field.
+        if (icon != null) DooDesch.Compat.GameCompat.Set(built, icon, "_icon", "Icon");
         // S1API's WithStationItem keeps its copy under an active root, where the copy's drag constraints run without a
         // station and throw every physics step (ifBars/S1API#433). The cursed copy under the inactive holder serves as the
         // template instead, until S1API keeps its cache inactive.

@@ -1284,11 +1284,17 @@ internal static class JoinProgress
 [HarmonyPatch]
 internal static class PreventUnsafeSave
 {
-    private static IEnumerable<MethodBase> TargetMethods() => new MethodBase[]
+    // Save() and Save(string) exist on 0.4.7 and 0.4.8; both are picked by their parameter list. A missing one is
+    // logged and skipped so the other still gets its patch.
+    private static IEnumerable<MethodBase> TargetMethods()
     {
-        AccessTools.Method(typeof(SaveManager), nameof(SaveManager.Save), Type.EmptyTypes),
-        AccessTools.Method(typeof(SaveManager), nameof(SaveManager.Save), new[] { typeof(string) })
-    };
+        var shortSave = AccessTools.Method(typeof(SaveManager), nameof(SaveManager.Save), new Type[0]);
+        var pathSave = AccessTools.Method(typeof(SaveManager), nameof(SaveManager.Save), new[] { typeof(string) });
+        if (shortSave == null) MelonLoader.MelonLogger.Warning("[Based] SaveManager.Save() was not found; a failed load can be saved over through it.");
+        else yield return shortSave;
+        if (pathSave == null) MelonLoader.MelonLogger.Warning("[Based] SaveManager.Save(string) was not found; a failed load can be saved over through it.");
+        else yield return pathSave;
+    }
 
     private static bool Prefix()
     {
