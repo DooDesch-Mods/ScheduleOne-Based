@@ -58,10 +58,16 @@ internal static class StuckProbe
             case "look" when args.Count > 2: Look(Find(site, args[2]), true); break;
             case "open" when args.Count > 2: MelonLoader.MelonCoroutines.Start(Open(Find(site, args[2]))); break;
             case "aim" when args.Count > 2: MelonLoader.MelonCoroutines.Start(Aim(Find(site, args[2]))); break;
+            case "put" when args.Count > 5:
+                Put(Find(site, args[2]), new Vector3(Num(args[3]), Num(args[4]), Num(args[5])));
+                break;
+            case "roofscan" when args.Count > 6:
+                RoofScan(Num(args[2]), Num(args[3]), Num(args[4]), Num(args[5]), Num(args[6]), args.Count > 7 ? Num(args[7]) : Num(args[6]) + 2f);
+                break;
             case "shove" when args.Count > 5:
                 Shove(Find(site, args[2]), new Vector3(Num(args[3]), Num(args[4]), Num(args[5])));
                 break;
-            default: throw new ArgumentException("baseddiag stuck [list] | look <name> | open <name> | aim <name> | shove <name> dx dy dz");
+            default: throw new ArgumentException("baseddiag stuck [list] | look <name> | open <name> | aim <name> | shove <name> dx dy dz | put <name> x y z | roofscan x1 z1 x2 z2 minY [maxY]");
         }
     }
 
@@ -186,7 +192,7 @@ internal static class StuckProbe
 
     /// <summary>
     /// The player's own clipboard path on the employee: takes the clipboard from the hotbar, stands at the first standpoint
-    /// 1.6 m around the employee where a player fits (one whose look ray reaches it, if any), looks at its chest, and
+    /// 1.2 to 3 m around the employee where a player fits (one whose look ray reaches it, if any), looks at its chest, and
     /// reports what the clipboard canvas hovers. Then does what pressing the interact key does (CanOpenClipboard, then
     /// ManagementClipboard.Open with the canvas' selection), reports the panel, and closes it again.
     /// </summary>
@@ -211,10 +217,11 @@ internal static class StuckProbe
         var floor = e.transform.position;
         var chest = floor + Vector3.up * 1.1f;
         Vector3? stand = null, fallback = null;
-        for (int i = 0; i < 8 && stand == null; i++)
+        // Rings of standpoints from near to far: next to a wall or a stair the nearest ring has no room for a player.
+        for (int i = 0; i < 32 && stand == null; i++)
         {
-            float a = i * 45f * Mathf.Deg2Rad;
-            var feet = new Vector3(floor.x + Mathf.Sin(a) * 1.6f, floor.y, floor.z + Mathf.Cos(a) * 1.6f);
+            float a = (i % 8) * 45f * Mathf.Deg2Rad, ring = new[] { 1.6f, 1.2f, 2.2f, 3f }[i / 8];
+            var feet = new Vector3(floor.x + Mathf.Sin(a) * ring, floor.y, floor.z + Mathf.Cos(a) * ring);
             if (!Physics.Raycast(feet + Vector3.up * .6f, Vector3.down, out var ground, 1.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
             feet.y = ground.point.y;
             bool blocked = false;
@@ -227,7 +234,7 @@ internal static class StuckProbe
                 && hit.collider.GetComponentInParent<Employee>()?.Pointer == e.Pointer) stand = feet;
         }
         var at = stand ?? fallback;
-        if (at == null) { Mod.Warn("baseddiag stuck aim: no standpoint 1.6 m around " + e.FirstName + " where a player fits."); yield break; }
+        if (at == null) { Mod.Warn("baseddiag stuck aim: no standpoint 1.2 to 3 m around " + e.FirstName + " where a player fits."); yield break; }
         mover.Teleport(at.Value, false);
         yield return new WaitForSeconds(.4f);
         var eyeAt = at.Value + Vector3.up * 1.6f;
@@ -268,6 +275,52 @@ internal static class StuckProbe
         camera.StopTransformOverride(0f, true, true);
     }
 
+    /// <summary>
+    /// Where the NavMesh lies in the rectangle x1..x2, z1..z2 between minY and maxY, per agent type: every 0.25 m cell is
+    /// sampled every 0.5 m of height (radius 0.3, the hit must stay in the cell), and the hits are counted per 0.25 m
+    /// height band as walkable area. NavMesh.CalculateTriangulation is stripped from the IL2CPP build.
+    /// </summary>
+    private static void RoofScan(float x1, float z1, float x2, float z2, float minY, float maxY)
+    {
+        const float cell = .25f;
+        var agents = new[] { "Employee", "Humanoid" };
+        var bands = new SortedDictionary<string, int>();
+        int cells = 0;
+        for (float x = Mathf.Min(x1, x2); x <= Mathf.Max(x1, x2); x += cell)
+            for (float z = Mathf.Min(z1, z2); z <= Mathf.Max(z1, z2); z += cell)
+            {
+                cells++;
+                foreach (var agent in agents)
+                {
+                    var levels = new HashSet<float>();
+                    for (float y = minY; y <= maxY; y += .5f)
+                    {
+                        var filter = new NavMeshQueryFilter { agentTypeID = NavMeshUtility.GetNavMeshAgentID(agent), areaMask = NavMesh.AllAreas };
+                        if (!NavMesh.SamplePosition(new Vector3(x, y, z), out var hit, .3f, filter)) continue;
+                        if (hit.position.y < minY || hit.position.y > maxY || Mathf.Abs(hit.position.x - x) > cell * .5f || Mathf.Abs(hit.position.z - z) > cell * .5f) continue;
+                        levels.Add(Mathf.Floor(hit.position.y * 4f) / 4f);
+                    }
+                    foreach (var level in levels)
+                    {
+                        string key = agent + " y " + F(level);
+                        bands[key] = (bands.TryGetValue(key, out var n) ? n : 0) + 1;
+                    }
+                }
+            }
+        foreach (var pair in bands)
+            Mod.Log("baseddiag stuck roofscan: " + pair.Key + ": " + F(pair.Value * cell * cell) + " m2 walkable.");
+        Mod.Log("baseddiag stuck roofscan: x " + F(x1) + ".." + F(x2) + ", z " + F(z1) + ".." + F(z2) + ", y " + F(minY) + ".." + F(maxY)
+            + ": " + cells + " cells, " + bands.Count + " walkable bands.");
+    }
+    /// <summary>Warps the employee the game's way (NPCMovement.Warp) to the point, as a vanilla warp after failed walks would.</summary>
+    private static void Put(Employee e, Vector3 point)
+    {
+        var before = e.transform.position;
+        e.Movement.Warp(point);
+        var agent = e.Movement._agent;
+        Mod.Log("baseddiag stuck put: " + e.FirstName + " warped from " + V(before) + " to " + V(e.transform.position)
+            + ", agent on mesh " + (agent != null && agent.isOnNavMesh) + ".");
+    }
     /// <summary>Moves the employee by the offset with its agent off, as a fall or a push would, then turns the agent on again.</summary>
     private static void Shove(Employee e, Vector3 offset)
     {
