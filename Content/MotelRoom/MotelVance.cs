@@ -149,6 +149,7 @@ internal static class MotelVance
             _nextScan = Time.unscaledTime + ScanInterval;
             Scan();
         }
+        if (_npc != null && _native != null && _npc.gameObject != null) MotelVanceStash.Tick(_native, _npc.Relationship.IsUnlocked);
         if (_npc == null || _native == null || _npc.gameObject == null || !_npc.gameObject.activeInHierarchy) return;
         var cellar = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId);
         // The game picks his talk when the player presses the key, before the conversation-start hook runs; a story step
