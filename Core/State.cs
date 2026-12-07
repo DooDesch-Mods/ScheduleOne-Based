@@ -47,7 +47,20 @@ public sealed class UpgradeState
     public long RainDelayedCycle { get; set; }
     // True from the rained-out night until the next night is processed.
     public bool WasRainedOut() => RainDelayed && LastSleepCycle == RainDelayedCycle;
-    public UpgradeState Copy() => (UpgradeState)MemberwiseClone();
+    // A hidden upgrade the player found in the world; only then can it be bought and shown.
+    public bool Discovered { get; set; }
+    // The last sleep cycle whose missed discovery chance was already reported to the player, so each night reports once.
+    public long NoticeCycle { get; set; } = -1;
+    // Progress of the story that comes with this upgrade, such as a quest that starts once it is built. Only moves forward.
+    public int StoryStep { get; set; }
+    // Players who already had the one-time event of this upgrade, such as a scare on first entry.
+    public List<string> SeenBy { get; set; } = new();
+    public UpgradeState Copy()
+    {
+        var copy = (UpgradeState)MemberwiseClone();
+        copy.SeenBy = (SeenBy ?? new List<string>()).ToList();
+        return copy;
+    }
 }
 
 public sealed class PurchaseRecord

@@ -15,6 +15,16 @@ artifacts/
 *.log
 Tests/out/
 
+# Secret D art: the Blender scripts regenerate textures and renders; the built bundle in Assets/Bundles is committed.
+Art/SecretD/**/*.png
+Art/SecretD/**/*.blend1
+Art/SecretD/**/*.pyc
+Art/SecretD/**/*.progress
+Art/SecretD/**/*.status
+Unity/CursedShaders/Assets/SecretD/**/*.png
+Unity/CursedShaders/Assets/SecretD/**/*.png.meta
+Tests/__pycache__/
+
 # OS
 Thumbs.db
 .DS_Store

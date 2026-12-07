@@ -1,0 +1,10 @@
+/Library/
+/Temp/
+/Logs/
+/UserSettings/
+/obj/
+/AssetBundlesOut/
+*.csproj
+*.sln
+*.log
+build.out.txt

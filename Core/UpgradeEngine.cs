@@ -309,7 +309,119 @@ public sealed class UpgradeEngine
         }
     }
 
-    private const int MaxTip = 1_000_000, MaxTipIds = 64;
+    private const int MaxTip = 1_000_000, MaxTipIds = 64, MaxSeenBy = 64;
+
+    // True while a hidden upgrade waits in the world to be found: undiscovered, every prerequisite complete, and
+    // RevealAfterSleeps nights processed since the last of them completed.
+    public bool IsRevealReady(string baseId, string upgradeId)
+    {
+        lock (_gate) return RevealReady(baseId, upgradeId);
+    }
+
+    // The player found a hidden upgrade; from now on it can be bought and is shown.
+    public TransitionResult Discover(string baseId, string upgradeId)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var definition = FindDefinition(baseId, upgradeId);
+            var state = FindState(baseId, upgradeId);
+            if (!definition.Hidden) return new(false, "not-hidden", _state.Revision);
+            if (state.Discovered) return new(false, "already-discovered", _state.Revision);
+            if (!RevealReady(baseId, upgradeId)) return new(false, "not-ready", _state.Revision);
+            state.Discovered = true;
+            _state.Revision++;
+            return new(true, "discovered", _state.Revision);
+        }
+    }
+
+    // Records that the player was told about the discovery chance of this night, once per sleep cycle.
+    public TransitionResult RecordNotice(string baseId, string upgradeId, long cycle)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (cycle < 0) return new(false, "invalid-cycle", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            if (state.Discovered) return new(false, "already-discovered", _state.Revision);
+            if (cycle <= state.NoticeCycle) return new(false, "already-noticed", _state.Revision);
+            state.NoticeCycle = cycle;
+            _state.Revision++;
+            return new(true, "noticed", _state.Revision);
+        }
+    }
+
+    // Moves the story of a finished upgrade forward; a step it already passed is ignored.
+    public TransitionResult AdvanceStory(string baseId, string upgradeId, int step)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            if (state.Stage != UpgradeStage.Complete) return new(false, "not-complete", _state.Revision);
+            if (step <= state.StoryStep) return new(false, "already-at-step", _state.Revision);
+            state.StoryStep = step;
+            _state.Revision++;
+            return new(true, "story-advanced", _state.Revision);
+        }
+    }
+
+    // Debug checks start the story from a known step, backwards too.
+    public TransitionResult SetStory(string baseId, string upgradeId, int step)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (step < 0) return new(false, "invalid-step", _state.Revision);
+            FindState(baseId, upgradeId).StoryStep = step;
+            _state.Revision++;
+            return new(true, "story-set", _state.Revision);
+        }
+    }
+
+    // A player had the one-time event of this upgrade. Reset clears every player, for debug checks.
+    public TransitionResult MarkSeen(string baseId, string upgradeId, string playerId, bool reset = false)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            if (reset)
+            {
+                state.SeenBy.Clear();
+                _state.Revision++;
+                return new(true, "seen-reset", _state.Revision);
+            }
+            if (string.IsNullOrWhiteSpace(playerId)) return new(false, "invalid-player", _state.Revision);
+            if (state.SeenBy.Contains(playerId)) return new(false, "already-seen", _state.Revision);
+            state.SeenBy.Add(playerId);
+            if (state.SeenBy.Count > MaxSeenBy) state.SeenBy.RemoveRange(0, state.SeenBy.Count - MaxSeenBy);
+            _state.Revision++;
+            return new(true, "seen", _state.Revision);
+        }
+    }
+
+    private bool Exists(string baseId, string upgradeId) =>
+        _definitions.TryGetValue(baseId, out var b) && b.Upgrades.Any(u => u.Id == upgradeId);
+
+    private bool RevealReady(string baseId, string upgradeId)
+    {
+        if (!Exists(baseId, upgradeId)) return false;
+        var definition = FindDefinition(baseId, upgradeId);
+        if (!definition.Hidden || FindState(baseId, upgradeId).Discovered) return false;
+        long last = -1;
+        foreach (string prerequisite in definition.Prerequisites)
+        {
+            var p = FindState(baseId, prerequisite);
+            if (p.Stage != UpgradeStage.Complete) return false;
+            last = Math.Max(last, p.LastSleepCycle);
+        }
+        return _state.LastSleepCycle >= last + definition.RevealAfterSleeps;
+    }
 
     public BasedState ExportState()
     {
@@ -359,6 +471,7 @@ public sealed class UpgradeEngine
         if (definition == null) return "unknown-upgrade";
         if (!Enum.IsDefined(typeof(PurchaseKind), command.Kind)) return "invalid-purchase-kind";
         var state = FindState(command.BaseId, command.UpgradeId);
+        if (definition.Hidden && !state.Discovered) return "not-discovered";
         if (definition.Prerequisites.Any(p => FindState(command.BaseId, p).Stage != UpgradeStage.Complete)) return "prerequisite-incomplete";
         // An upgrade without a rights price is ordered directly; there are no rights to sell for it.
         bool rightsFree = definition.RightsPrice == 0;
@@ -429,6 +542,16 @@ public sealed class UpgradeEngine
             if (upgrade.Stage == UpgradeStage.RightsMissing && upgrade.RightsPaid != 0 ||
                 upgrade.Stage < UpgradeStage.Constructing && upgrade.ConstructionPaid != 0)
                 throw new ArgumentException("Saved payments and ownership disagree.");
+            if (upgrade.NoticeCycle < -1 || upgrade.NoticeCycle > state.LastSleepCycle || upgrade.StoryStep < 0)
+                throw new ArgumentException("Invalid saved discovery or story values.");
+            upgrade.SeenBy ??= new List<string>();
+            if (upgrade.SeenBy.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("Invalid saved player mark.");
+            // Bought before it was hidden, or by an older version: what the player owns was found.
+            if (definition.Hidden && !upgrade.Discovered && upgrade.Stage != UpgradeStage.RightsMissing)
+            {
+                warnings.Add("Marked " + upgrade.BaseId + "/" + upgrade.UpgradeId + " as discovered: it was bought at stage " + upgrade.Stage + ".");
+                upgrade.Discovered = true;
+            }
             AdaptCycleCount(upgrade, definition, warnings);
             if (upgrade.RainDelayed && upgrade.Stage != UpgradeStage.Constructing)
             {

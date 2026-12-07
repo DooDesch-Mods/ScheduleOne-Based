@@ -8,7 +8,7 @@
   "time": 1200,
   "enter": {
     "command": "baseddiag site=bungalow phase {stage}",
-    "until": "construction moved to|baseddiag: .*(not|no |unknown)|Exception",
+    "until": "construction moved to|baseddiag: .*(not|no |unknown)|Exception|baseddiag [a-z]+ usage: ",
     "ok": "construction moved to",
     "settle": 4
   },

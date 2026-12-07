@@ -30,20 +30,50 @@ internal static class StorageVfx
     internal enum Mode { Normal, Off, Force }
     internal static Mode Current = Mode.Normal;
 
+    // Whether the site was under construction at the last check; the stage check of the diagnostics asks the same question.
+    private static bool _constructing;
+
+    // The effects that belong to the stage: the fire at night while the site stands, the sparks only while the fitter
+    // stands at the cut with his torch.
+    private static Dictionary<string, (string Template, Vector3 At, float Yaw)> Wanted(bool constructing, int level, bool night, bool welder)
+    {
+        bool force = Current == Mode.Force, off = Current == Mode.Off;
+        var wanted = new Dictionary<string, (string Template, Vector3 At, float Yaw)>();
+        if (!off && level >= 1 && (night || force)) wanted[FireId] = (FireTemplate, StorageWorld.FireSpot, 0f);
+        var spark = StorageWorld.SparkSpot(level);
+        if (!off && spark != null && ((constructing && welder) || force)) wanted["work-sparks"] = (SparksTemplate, spark.Value.At, spark.Value.Yaw);
+        return wanted;
+    }
+
+#if DEBUG
+    // Live effects against what the current stage wants: an effect that is destroyed, not wanted now or at another spot
+    // than the stage's is off-stage.
+    internal static (int Total, int OffStage, string Detail) StageCheck()
+    {
+        string? state = MapExpansionsApi.IsWorldStateApplied(StorageDefinition.ExpansionId) ? MapExpansionsApi.GetWorldState(StorageDefinition.ExpansionId) : null;
+        var wanted = Wanted(_constructing, StorageWorld.LevelOf(state), IsNight(), StorageCrew.WelderAtSpot);
+        int offStage = 0;
+        var detail = new List<string>();
+        foreach (var (id, clone) in Live)
+        {
+            if (clone == null) { offStage++; detail.Add(id + " destroyed"); continue; }
+            if (!wanted.TryGetValue(id, out var keep)) { offStage++; detail.Add(id + " live but not wanted at stage " + (state ?? "none")); continue; }
+            if ((clone.transform.position - keep.At).sqrMagnitude > .01f) { offStage++; detail.Add(id + " at " + clone.transform.position + " instead of " + keep.At); }
+        }
+        return (Live.Count, offStage, string.Join("; ", detail));
+    }
+#endif
+
     internal static void Tick(bool constructing)
     {
+        _constructing = constructing;
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + CheckInterval;
         string? state = MapExpansionsApi.IsWorldStateApplied(StorageDefinition.ExpansionId) ? MapExpansionsApi.GetWorldState(StorageDefinition.ExpansionId) : null;
         int level = StorageWorld.LevelOf(state);
         bool night = IsNight();
-        bool force = Current == Mode.Force, off = Current == Mode.Off;
-        var wanted = new Dictionary<string, (string Template, Vector3 At, float Yaw)>();
-        if (!off && level >= 1 && (night || force)) wanted[FireId] =(FireTemplate, StorageWorld.FireSpot, 0f);
-        var spark = StorageWorld.SparkSpot(level);
-        // Sparks fly only while the fitter stands at the cut with his torch.
         bool welder = StorageCrew.WelderAtSpot;
-        if (!off && spark != null && ((constructing && welder) || force)) wanted["work-sparks"] = (SparksTemplate, spark.Value.At, spark.Value.Yaw);
+        var wanted = Wanted(constructing, level, night, welder);
 
         // An effect whose spot moved with the stage goes and comes back at the new spot.
         foreach (var id in Live.Keys.ToList())

@@ -43,6 +43,8 @@ public static class Payments
     // Replaced by the adapter checks to step over the resend and release timeouts.
     internal static Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
     public static Func<PurchaseCommand, string?>? ValidatePurchase { get; set; }
+    // Raised on the paying client once the host applied its purchase and the payment settled.
+    public static event Action<PurchaseCommand>? PurchaseApplied;
     public static string StatusText => JournalUnavailable ? Text.T("The payment journal is unavailable.") :
         _journal.Any(NeedsAttention) ? Text.T("A payment could not be confirmed.") : _status;
     public static string JournalPath => Path.Combine(MelonEnvironment.UserDataDirectory, "Based", "payment-journal.json");
@@ -393,10 +395,12 @@ public static class Payments
             { MarkReconcile(entry, "Host applied purchase without a confirmed local debit."); return; }
             // The host only applies after a successful acknowledgement, which also closes a reconcile entry.
             if (entry.State == LocalPaymentState.ReconcileRequired) MelonLogger.Msg("[Based/Pay] host applied a payment under reconciliation: " + entry.Command.CommandId);
+            bool first = entry.State != LocalPaymentState.Settled;
             entry.State = LocalPaymentState.Settled;
             _status = Text.T("Payment confirmed.");
             ClearOlderAttention(entry);
             PersistJournal();
+            if (first) PurchaseApplied?.Invoke(entry.Command);
             return;
         }
         if (result.Status != PurchaseStatus.Rejected)

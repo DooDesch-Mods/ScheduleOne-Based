@@ -1,0 +1,181 @@
+{
+ "corner_mattress": {
+  "smoothness": 0.1,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_bucket": {
+  "smoothness": 0.25,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_sludge": {
+  "smoothness": 0.9,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_wood": {
+  "smoothness": 0.12,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_glass": {
+  "smoothness": 0.88,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_rust": {
+  "smoothness": 0.2,
+  "metallic": 0.3,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_jar_labels": {
+  "smoothness": 0.1,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ],
+  "atlas": {
+   "cols": 6,
+   "rows": 5,
+   "first": 1995
+  },
+  "texture": "jar_labels.png"
+ },
+ "corner_tooth": {
+  "smoothness": 0.4,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_bone": {
+  "smoothness": 0.3,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_hide": {
+  "smoothness": 0.15,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_polaroid": {
+  "smoothness": 0.35,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_photo": {
+  "smoothness": 0.4,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ],
+  "note": "white placeholder, the game puts its own picture here"
+ },
+ "corner_screen": {
+  "smoothness": 0.9,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ],
+  "note": "the game draws TV static on this material"
+ },
+ "corner_tv_plastic": {
+  "smoothness": 0.3,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_tv_dark": {
+  "smoothness": 0.25,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_steel": {
+  "smoothness": 0.7,
+  "metallic": 0.9,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_steel_burnt": {
+  "smoothness": 0.35,
+  "metallic": 0.5,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_foil": {
+  "smoothness": 0.6,
+  "metallic": 0.9,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "corner_fly": {
+  "smoothness": 0.5,
+  "metallic": 0.0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ }
+}

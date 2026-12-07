@@ -51,14 +51,83 @@ public static class DockProbe
         if (action == "inspect") { Inspect(args.Count > 1 ? args[1] : null); return; }
         if (action == "status") { Status(); return; }
         if (action == "candidate") { Candidate(args); return; }
+        if (action == "destinations") { Destinations(); return; }
+        if (action == "deliveries") { Deliveries(); return; }
         RequireHost();
         switch (action)
         {
             case "enable": Enable(args); break;
             case "disable": Disable(); break;
             case "deliver": Deliver(args); break;
-            default: throw new ArgumentException("baseddiag dock inspect [property] | candidate/enable <property> <sourceDockIndex> <localDx> <dy> <localDz> | status | disable | deliver <shopIndex> <itemId>");
+            case "vacate": Vacate(args); break;
+            case "unload":
+                if (args.Count != 2) throw new ArgumentException("dock unload <property>");
+                Unload(args[1]);
+                break;
+            default: throw new ArgumentException("baseddiag dock inspect [property] | destinations | deliveries | candidate/enable <property> <sourceDockIndex> <localDx> <dy> <localDz> | status | disable | deliver <shopIndex> <itemId> | vacate <x> <z> <radius> <toX> <toZ> <yaw> | unload <property>");
         }
+    }
+
+    // Asks every delivery shop of the phone app for the properties it would offer as destinations, the same call the
+    // app makes for its dropdown.
+    private static void Destinations()
+    {
+        int shown = 0;
+        foreach (var shop in Resources.FindObjectsOfTypeAll<Il2CppScheduleOne.UI.Phone.Delivery.DeliveryShop>())
+        {
+            if (shop == null || !shop.gameObject.scene.IsValid()) continue;
+            var list = shop.GetPotentialDestinations();
+            var names = new List<string>();
+            for (int i = 0; i < (list?.Count ?? 0); i++) names.Add(list![i]?.PropertyCode ?? "null");
+            Mod.Log($"dock destinations shop='{shop.name}' count={names.Count}: {string.Join(", ", names)}");
+            shown++;
+        }
+        if (shown == 0) Mod.Warn("dock destinations: no delivery shop in the scene");
+    }
+
+    // Every delivery the game tracks, with the state the phone app shows for it and the van that came, if any.
+    private static void Deliveries()
+    {
+        var list = DeliveryManager.Instance?.Deliveries ?? throw new InvalidOperationException("dock deliveries: the delivery manager is not loaded.");
+        Mod.Log($"dock deliveries count={list.Count}");
+        for (int i = 0; i < list.Count; i++)
+        {
+            var d = list[i];
+            if (d == null) { Mod.Warn($"dock delivery {i} is null"); continue; }
+            var van = d.ActiveVehicle?.Vehicle;
+            Mod.Log($"dock delivery {i} id={d.DeliveryID} store='{d.StoreName}' to={d.DestinationCode}[{d.LoadingDockIndex}] status={d.Status} minutes={d.TimeUntilArrival}"
+                + (van != null ? $" van='{van.name}' at {V(van.transform.position)} yaw={van.transform.eulerAngles.y:F1} forward={V(van.transform.forward)} active={van.gameObject.activeInHierarchy}" : " van=none"));
+        }
+        // The entries of the phone's Deliveries app as the player reads them: label texts and the status tooltip.
+        int entries = 0;
+        foreach (var entry in Resources.FindObjectsOfTypeAll<Il2CppScheduleOne.UI.Phone.Delivery.DeliveryStatusDisplay>())
+        {
+            if (entry == null || !entry.gameObject.scene.IsValid()) continue;
+            entries++;
+            Mod.Log($"dock app entry shop='{entry.ShopLabel?.text}' destination='{entry.DestinationLabel?.text}' status='{entry.StatusLabel?.text}'"
+                + $" tooltip='{entry.StatusTooltip?.text}' visible={entry.gameObject.activeInHierarchy}");
+        }
+        if (entries == 0) Mod.Log("dock app entries: none; the Deliveries app holds no order entry");
+    }
+
+    // Empties the van of every arrived delivery to the property, as a player taking everything out would. The game
+    // completes such a delivery three minutes later and drives the van off, which frees the bay.
+    private static void Unload(string propertyCode)
+    {
+        var list = DeliveryManager.Instance?.Deliveries ?? throw new InvalidOperationException("dock unload: the delivery manager is not loaded.");
+        int emptied = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var d = list[i];
+            if (d == null || d.DestinationCode != propertyCode || d.Status != EDeliveryStatus.Arrived) continue;
+            var storage = d.ActiveVehicle?.Vehicle?.Storage;
+            if (storage == null) { Mod.Warn($"dock unload: delivery {d.DeliveryID} has arrived without a van storage"); continue; }
+            int items = storage.ItemCount;
+            storage.ClearContents();
+            Mod.Log($"dock unload: emptied the van of delivery {d.DeliveryID} from '{d.StoreName}', {items} item(s) taken out");
+            emptied++;
+        }
+        Mod.Log($"dock unload: {emptied} van(s) emptied at {propertyCode}");
     }
 
     public static void ResetForMenu()
@@ -85,6 +154,44 @@ public static class DockProbe
     }
 
     private static string V(Vector3 value) => string.Create(CultureInfo.InvariantCulture, $"({value.x:F3},{value.y:F3},{value.z:F3})");
+
+    // Which vehicle holds a dock: its name, code, whether a player owns it, where it stands and its scene path root.
+    private static string Describe(Il2CppScheduleOne.Vehicles.LandVehicle vehicle)
+    {
+        var root = vehicle.transform.root;
+        var parent = vehicle.transform.parent;
+        return $"'{vehicle.VehicleName}' code={vehicle.VehicleCode} object='{vehicle.name}' playerOwned={vehicle.IsPlayerOwned} pos={V(vehicle.transform.position)} parent='{(parent != null ? parent.name : "none")}' root='{root.name}'";
+    }
+    // Moves every vehicle nobody sits in within radius of x z to toX toZ on the ground, turned to yaw, the way a player
+    // drives it off a bay; several are set 4 m apart along x. A dock's vehicle detector frees the bay on its own once
+    // the vehicle has left its trigger.
+    private static void Vacate(IReadOnlyList<string> args)
+    {
+        if (args.Count != 7) throw new ArgumentException("dock vacate <x> <z> <radius> <toX> <toZ> <yaw>");
+        float F(int i) => float.Parse(args[i], CultureInfo.InvariantCulture);
+        float x = F(1), z = F(2), radius = F(3), toX = F(4), toZ = F(5), yaw = F(6);
+        var all = Il2CppScheduleOne.Vehicles.VehicleManager.Instance?.AllVehicles
+            ?? throw new InvalidOperationException("dock vacate: the vehicle manager is not loaded.");
+        int moved = 0;
+        for (int i = 0; i < all.Count; i++)
+        {
+            var vehicle = all[i];
+            if (vehicle == null) continue;
+            var at = vehicle.transform.position;
+            if (new Vector2(at.x - x, at.z - z).magnitude > radius) continue;
+            if (vehicle.IsOccupied) { Mod.Warn($"dock vacate: {Describe(vehicle)} has someone inside and stays"); continue; }
+            float px = toX + moved * 4f;
+            if (!Physics.Raycast(new Vector3(px, 60f, toZ), Vector3.down, out var ground, 120f, ~0, QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException($"dock vacate: no ground below ({px}, {toZ}).");
+            var to = ground.point + Vector3.up * 0.6f;
+            Mod.Log($"dock vacate: moved {Describe(vehicle)} to {V(to)} yaw {yaw:F0}, ground '{ground.collider.name}'");
+            if (vehicle.isParked) vehicle.ExitPark_Networked(null, false);
+            vehicle.SetTransform_Server(to, Quaternion.Euler(0f, yaw, 0f));
+            moved++;
+        }
+        Mod.Log($"dock vacate: {moved} vehicle(s) moved from within {radius} m of ({x}, {z})");
+    }
+
     private static void Inspect(string? code)
     {
         foreach (var property in Property.Properties)
@@ -97,9 +204,12 @@ public static class DockProbe
                 if (dock == null) { Mod.Warn($"dock inspect {property.PropertyCode}[{i}] is null"); continue; }
                 var lot = dock.Parking;
                 Mod.Log($"dock inspect {property.PropertyCode}[{i}] guid={dock.GUID} pos={V(dock.transform.position)} yaw={dock.transform.eulerAngles.y:F3} occupied={dock.IsInUse} parking={lot != null} spots={lot?.ParkingSpots?.Count ?? 0}");
+                if (dock.DynamicOccupant != null) Mod.Log($"dock occupant {property.PropertyCode}[{i}] dynamic {Describe(dock.DynamicOccupant)}");
+                if (dock.StaticOccupant != null) Mod.Log($"dock occupant {property.PropertyCode}[{i}] static {Describe(dock.StaticOccupant)}");
                 // The ground marking: one decal per bay number, named "Loading dock decal mat <n>".
                 foreach (var decal in dock.GetComponentsInChildren<UnityEngine.Rendering.Universal.DecalProjector>(true))
                     Mod.Log($"dock marking {property.PropertyCode}[{i}] decal '{decal.name}' material '{(decal.material != null ? decal.material.name : "none")}' active={decal.isActiveAndEnabled}");
+                if (property.PropertyCode == "motelroom") Mod.Log($"dock sign {property.PropertyCode}[{i}] {Content.MotelRoom.MotelDockSign.Describe()}");
                 if (lot?.EntryPoint != null) Mod.Log("dock road entry=" + V(lot.EntryPoint.position));
                 if (lot?.HiddenVehicleAccessPoint != null) Mod.Log("dock hidden access=" + V(lot.HiddenVehicleAccessPoint.position));
                 if (lot?.ParkingSpots != null)
