@@ -177,6 +177,7 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelCellarLights.Reset();
             Content.MotelRoom.MotelCellarTrash.Reset();
             Content.MotelRoom.MotelVance.Reset();
+            Content.MotelRoom.MotelVanceStash.Reset();
             Content.MotelRoom.MotelVanceCorner.Reset();
             Content.MotelRoom.MotelCellarLiner.Reset();
             Content.MotelRoom.MotelJumpscare.Reset();

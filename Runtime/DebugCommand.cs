@@ -1040,12 +1040,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
     // secret [status] = the hidden builds of the site with their reveal state; secret light on|off|auto forces the motel's
     // light or leaves it to night, rain and readiness; secret find <upgradeId> finds a build as the look through the vent would;
     // secret story <upgradeId> <step> sets a build's story step on the host; secret vance and secret wares describe Mr. Vance
-    // and his wares, secret supplier opens his trade at once, secret scare now [seconds] replays the cellar scare without
+    // and his wares, secret deaddrop [close] reports (and closes) the motel dead drop, secret supplier opens his trade at once, secret scare now [seconds] replays the cellar scare without
     // recording it and secret scare reset lets it fire again for this player.
     private static void Secret(List<string> args)
     {
         string mode = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
-        const string usage = "baseddiag secret [status|light on|off|auto|find <upgradeId>|story <upgradeId> <step>|vance|supplier|wares|scare [now [seconds]|reset]]";
+        const string usage = "baseddiag secret [status|light on|off|auto|find <upgradeId>|story <upgradeId> <step>|vance|deaddrop [close]|supplier|wares|scare [now [seconds]|reset]]";
         switch (mode)
         {
             case "status":
@@ -1080,10 +1080,16 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 }
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVance.Describe() + ".");
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceStash.Describe() + ".");
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceCorner.Describe() + ".");
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelCellarLiner.Describe());
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceModel.Describe());
                 Mod.Log("baseddiag: " + Based.Runtime.SecretDAssets.Describe());
+                break;
+            case "deaddrop":
+                if (args.Count > 2 && args[2].Equals("close", StringComparison.OrdinalIgnoreCase))
+                    Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceStash.CloseMenu() + ".");
+                Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceStash.Describe() + ".");
                 break;
             case "supplier":
                 Content.MotelRoom.MotelVance.UnlockSupplier("debug command");
