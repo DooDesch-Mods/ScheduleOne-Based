@@ -54,13 +54,55 @@ internal static class MotelCellarLights
     // night, so faces turned black and each panel came out a little brighter or darker than its neighbour. The cellar's
     // own renderers get one fixed underground ambient of their own instead, the same wherever the camera stands, so the
     // stair seen from the annex does not take the night sky's blue: dim on the walls, more on faces that look down, so the
-    // ceilings and the slabs' undersides read. People keep their probes. New props are caught every 10 s.
+    // ceilings and the slabs' undersides read. People keep their probes. The scene-wide sweep costs 20 to 30 ms, so it runs
+    // once each time this peer's camera comes near the cellar; while it stays near, props placed since are caught every 10 s
+    // from the colliders inside the cellar.
+    private static readonly Bounds Approach = new(Inside.center, Inside.size + new Vector3(60f, 30f, 60f));
+    private static bool _near;
+    private static readonly System.Collections.Generic.HashSet<int> SeenItems = new();
     private static readonly Color AmbientWalls = new(.05f, .043f, .033f), AmbientCeilings = new(.18f, .155f, .115f);
     // Timber (the passage frame, the lower flight's frame) gets more side light: its posts stand in the open, their feet
     // far below the bulbs, and with the walls' light the dark wood went black from the knee down.
     private const float TimberSide = 2.4f;
     private static UnityEngine.Rendering.SphericalHarmonicsL2? _underground, _undergroundTimber;
     private static bool _undergroundFailed;
+
+    private static void SweepNear()
+    {
+        bool near = PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists
+            && Approach.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position);
+        if (!near)
+        {
+            if (_near) Mod.Log("Motel cellar: camera left the cellar's surroundings; prop sweeps paused.");
+            _near = false;
+            _nextProbeSweep = Time.unscaledTime + 1f;
+            return;
+        }
+        if (!_near || _ownAmbient < 0)
+        {
+            _near = true;
+            OwnAmbient();
+            return;
+        }
+        _nextProbeSweep = Time.unscaledTime + 10f;
+        OwnPlaced();
+    }
+
+    // Placed props inside the cellar, found from their colliders; far cheaper than a scene-wide renderer sweep.
+    private static void OwnPlaced()
+    {
+        int changed = 0;
+        SeenItems.Clear();
+        foreach (var c in Physics.OverlapBox(Inside.center, Inside.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Collide))
+        {
+            if (c == null) continue;
+            var item = c.GetComponentInParent<Il2CppScheduleOne.EntityFramework.BuildableItem>();
+            if (item == null || !SeenItems.Add(item.GetInstanceID())) continue;
+            foreach (var r in item.GetComponentsInChildren<MeshRenderer>(true))
+                if (r != null && Inside.Contains(r.bounds.center) && Own(r)) changed++;
+        }
+        if (changed > 0) Mod.Log("Motel cellar: " + changed + " renderer(s) of " + SeenItems.Count + " placed prop(s) switched to the cellar's ambient.");
+    }
 
     private static void OwnAmbient()
     {
@@ -187,7 +229,7 @@ internal static class MotelCellarLights
         if (_root != null)
         {
             if (!_root.activeSelf) _root.SetActive(true);
-            if (Time.unscaledTime >= _nextProbeSweep) OwnAmbient();
+            if (Time.unscaledTime >= _nextProbeSweep) SweepNear();
             return;
         }
         if (_buildFailed) return;
@@ -462,6 +504,8 @@ internal static class MotelCellarLights
         BlendLogs.Clear();
         _nextProbeSweep = 0;
         _ownAmbient = -1;
+        _near = false;
+        SeenItems.Clear();
         LeaveFiltering();
     }
 }

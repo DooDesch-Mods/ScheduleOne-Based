@@ -36,12 +36,13 @@ internal static class MotelFalseWallSkirting
         Mattes[source.name] = m;
         return m;
     }
-    private const float ScanInterval = 3f;
+    // The boards come and go with the annex's world state, so the scene-wide lookups run only after that state changed.
+    private static readonly Based.Runtime.WorldStateGate Gate =
+        new("Motel false wall skirting", 3, 3f, MotelDefinition.ExpansionId, MotelDefinition.BackRoomExpansionId);
     private static readonly List<Renderer> Done = new();
     private static Material? _board;
     private static float _top;
     private static Renderer? _anchor;
-    private static float _next;
     private static bool _reported;
 
     internal static void Reset()
@@ -49,23 +50,33 @@ internal static class MotelFalseWallSkirting
         Done.Clear();
         _board = null;
         _anchor = null;
-        _next = 0f;
         _reported = false;
+        Gate.Reset();
+    }
+
+    private static bool Matched()
+    {
+        if (Done.Count != Boards.Length) return false;
+        foreach (var r in Done)
+            if (r == null || r.sharedMaterial != _board) return false;
+        return true;
     }
 
     internal static void Tick()
     {
-        if (Done.Count == Boards.Length && Done.All(r => r != null && r.sharedMaterial == _board)) return;
-        if (Time.unscaledTime < _next) return;
-        _next = Time.unscaledTime + ScanInterval;
+        if (Matched()) return;
+        // Only a full match that came apart asks for a fresh lookup; a partial one waits for the next state change.
+        if (Done.Count == Boards.Length)
+        {
+            Mod.Log("Motel annex: a matched skirting board was replaced; matching again.");
+            Done.Clear();
+            Gate.Retry();
+        }
+        if (!Gate.Due()) return;
         var boards = Boards.Select(n => GameObject.Find(n)?.GetComponent<MeshRenderer>()).Where(r => r != null).Cast<Renderer>().ToList();
         // Before the cellar stage the false wall does not stand; that is no fault.
         if (boards.Count == 0) return;
-        if (_board == null && !FindSideBoard())
-        {
-            _next = Time.unscaledTime + 60f;
-            return;
-        }
+        if (_board == null && !FindSideBoard()) return;
         Done.Clear();
         foreach (var r in boards)
         {
