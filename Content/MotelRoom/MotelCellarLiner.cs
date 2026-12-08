@@ -98,7 +98,8 @@ internal static class MotelCellarLiner
     private static readonly Bounds CellarZone = new(new Vector3(-71.05f, .2f, 81.2f), new Vector3(6.7f, 6.0f, 11.4f));
     private static readonly List<(Renderer Face, Material Look)> Dug = new();
     private static Material? _earth, _floor, _timber;
-    private static float _nextDugScan;
+    private static readonly WorldStateGate DugGate =
+        new("Motel cellar dug faces", 3, 5f, MotelDefinition.ExpansionId, MotelDefinition.BackRoomExpansionId);
     private static bool _dugWarned;
 
     private static Material? WorldTiled(string name, float tile = DugTile)
@@ -177,14 +178,17 @@ internal static class MotelCellarLiner
             _timber ??= WorldTiled("cellar_timber", 1f);
             if (_timber == null) Mod.Warn("Motel cellar: no cellar timber material; the lower flight's frame gets the earth.");
         }
-        bool lost = Dug.Count == 0;
+        bool lost = Dug.Count == 0, destroyed = false;
         foreach (var (face, look) in Dug)
         {
-            if (face == null) { lost = true; continue; }
+            if (face == null) { lost = destroyed = true; continue; }
             if (face.sharedMaterial != look) face.sharedMaterial = look;
         }
-        if (!lost || Time.unscaledTime < _nextDugScan) return;
-        _nextDugScan = Time.unscaledTime + 5f;
+        if (!lost) return;
+        // A face MapExpansions built again searches at once; finding none waits for the next world state change, since
+        // the scene-wide sweep costs 20 to 30 ms.
+        if (destroyed) DugGate.Retry();
+        if (!DugGate.Due()) return;
         Dug.Clear();
         int floors = 0;
         foreach (var r in Object.FindObjectsOfType<MeshRenderer>())
@@ -208,7 +212,7 @@ internal static class MotelCellarLiner
             }
             Dug.Add((r, look));
         }
-        if (Dug.Count == 0) Mod.Warn("Motel cellar: no concrete faces found to dress as dug earth; next search in 5 s.");
+        if (Dug.Count == 0) Mod.Warn("Motel cellar: no concrete faces found to dress as dug earth; searching again in 5 s, at most 3 times per world state.");
         else Mod.Log("Motel cellar: " + Dug.Count + " concrete faces dressed as dug earth, " + floors + " of them as trodden floor ("
             + string.Join(", ", Dug.Take(6).Select(s => s.Face.name.Replace("MapExpansions.Panel.", ""))) + (Dug.Count > 6 ? ", ..." : "") + ").");
     }
@@ -409,7 +413,7 @@ internal static class MotelCellarLiner
         Dug.Clear();
         _earth = _floor = _timber = null;
         _arch = null;
-        _nextDugScan = 0f;
+        DugGate.Reset();
         _dugWarned = false;
     }
 

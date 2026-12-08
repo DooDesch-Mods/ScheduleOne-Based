@@ -121,7 +121,8 @@ internal sealed class CopiedDoor
     private int _side;
     private int _npcSide;
     private float _progress;
-    private float _nextSearch, _nextNpcCheck;
+    private float _nextNpcCheck;
+    private readonly WorldStateGate _search;
     private bool _queried;
     private string _lastMiss = "";
     private string? _lastState;
@@ -137,6 +138,7 @@ internal sealed class CopiedDoor
         _copyRoot = copyRoot;
         _swing = swing;
         _states = states;
+        _search = new WorldStateGate(name + " copy search", 3, SearchInterval, expansion);
     }
 
     internal void Tick()
@@ -154,9 +156,9 @@ internal sealed class CopiedDoor
         _lastState = state;
         if (_leaf == null)
         {
-            if (_interaction != null) { Mod.Log(Name + " lost its copy; searching again."); Release(); }
-            if (Time.unscaledTime < _nextSearch) return;
-            _nextSearch = Time.unscaledTime + SearchInterval;
+            if (_interaction != null) { Mod.Log(Name + " lost its copy; searching again."); Release(); _search.Retry(); }
+            // The copy search walks every transform in the scene, so it runs only a few times per world state.
+            if (!_search.Due()) return;
             if (!Bind()) return;
         }
         if (!_queried && !NativeBus.IsHost && NativeBus.IsConnected)
@@ -172,7 +174,8 @@ internal sealed class CopiedDoor
     internal void Reset()
     {
         _side = 0;
-        _nextSearch = _nextNpcCheck = 0f;
+        _nextNpcCheck = 0f;
+        _search.Reset();
         _lastMiss = "";
         Release();
     }
@@ -323,7 +326,7 @@ internal sealed class CopiedDoor
     {
         if (reason == _lastMiss) return;
         _lastMiss = reason;
-        Mod.Warn(Name + " not bound yet: " + reason + "; retrying every " + SearchInterval + " s.");
+        Mod.Warn(Name + " not bound yet: " + reason + "; retrying every " + SearchInterval + " s, at most 3 times per world state.");
     }
 
     // The side of the doorway a point stands on: 1 where Cross(up, across) points, else -1.
