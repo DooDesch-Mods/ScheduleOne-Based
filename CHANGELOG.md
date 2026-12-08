@@ -8,6 +8,7 @@ project adheres to Semantic Versioning.
 
 ### Fixed
 - No more micro-stutter every few seconds while moving around, mostly on saves without the motel expansion.
+- The temperature heatmap now covers the Bungalow storey, sunroom and deck and the Storage Unit upper floor. Needs MapExpansions 1.8.1.
 
 ## [1.5.1] - 2026-12-07
 
