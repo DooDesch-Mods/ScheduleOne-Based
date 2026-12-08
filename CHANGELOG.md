@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.2] - 2026-12-08
+
+### Fixed
+- No more micro-stutter every few seconds while moving around, mostly on saves without the motel expansion.
+
 ## [1.5.1] - 2026-12-07
 
 ### Fixed
