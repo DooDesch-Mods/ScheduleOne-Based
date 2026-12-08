@@ -8,6 +8,9 @@ and then checks that the label was hovered and centred over the cake (the hover 
 Needs a Debug build of Based in a running test slot with a save where the player owns the Bungalow.
 
     python _wt-Based-<topic>/Tests/cake-check.py [--slot mptest] [--out <folder>] [--force-date]
+
+With --hidden it checks the other days: no cake on the counter by the local clock, shown on a forced 11-23 and gone
+again on a forced 11-24.
 """
 import argparse
 import os
@@ -57,13 +60,43 @@ def shot(slot, view, out, name):
     return dest
 
 
+def diag(slot):
+    code, o = s1(slot, "run", "baseddiag cake", "--until", "cake", "--max-wait", "15000")
+    return next((l.strip() for l in reversed(o.splitlines()) if "baseddiag: date" in l), o.strip()[-300:])
+
+
+def check_hidden(args):
+    """On any day but 23 November the counter stays empty, and a cake shown on 11-23 goes again on 11-24."""
+    line = diag(args.slot)
+    today_is_birthday = "-11-23" in line
+    check("baseddiag cake: no cake by the local clock", today_is_birthday or "cake shown" not in line, line[-220:])
+    found = s1(args.slot, "find", "Based_BirthdayCake")[1]
+    # The world search lists active objects only, so a built but hidden cake does not match either.
+    matched = re.search(r'"matched"\s*:\s*(\d+)', found)
+    check("world: no visible Based_BirthdayCake", today_is_birthday or (matched is not None and matched.group(1) == "0"),
+          found.strip()[-200:])
+    shot(args.slot, CLOSEUP, args.out, "cake-hidden-closeup")
+    for day, want in (("11-23", "cake shown"), ("11-24", "cake hidden")):
+        s1(args.slot, "run", "baseddiag cake date " + day, "--max-wait", "5000")
+        time.sleep(2)
+        line = diag(args.slot)
+        check("baseddiag cake on %s: %s" % (day, want), want in line, line[-220:])
+    s1(args.slot, "run", "baseddiag cake date off", "--max-wait", "5000")
+    print("===== %d FAIL" % len(FAILED))
+    return 1 if FAILED else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default="mptest")
     ap.add_argument("--out", default=".")
     ap.add_argument("--force-date", action="store_true", help="set the date to 11-23 first (not needed on 23 November)")
+    ap.add_argument("--hidden", action="store_true",
+                    help="check the other days instead: no cake by the local clock, and shown on 11-23 then hidden on 11-24")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
+    if args.hidden:
+        return check_hidden(args)
     if args.force_date:
         s1(args.slot, "run", "baseddiag cake date 11-23", "--max-wait", "5000")
         time.sleep(2)
