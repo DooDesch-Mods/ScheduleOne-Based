@@ -3,11 +3,6 @@
 
 # The debug delivery dock is a dev-only fixture; it gets its At once a delivery is ordered, which a test run never does.
 validate: 'based_debug_delivery_dock' .* has no At yet
-# The Bungalow's sunroom and deck put their tiles on grid 1 at negative coordinates, which the heatmap's mask does not
-# cover; their floors stay uncoloured in the temperature view. Moving them to own grids needs a save migration.
-# MapExpansions reports them per tile or, in newer builds, as one line per extension.
-property extension: (tile .* lies|\d+ tiles of grid .* lie) outside the heatmap of 'bungalow'
-
 # Vanilla lines of a played save in a long run: dealer contracts run out, NPCs miss a seat, audio and coroutine
 # leftovers of vanilla objects, and stacks capped by the game. None of them comes from Based.
 Dealer contract expired! It was assigned to dealer

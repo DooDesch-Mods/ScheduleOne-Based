@@ -125,7 +125,7 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
 - [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.9.2 or newer
 - [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.37.0 or newer
-- [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.8.0 or newer
+- [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.8.1 or newer
 
 ## Community
 
