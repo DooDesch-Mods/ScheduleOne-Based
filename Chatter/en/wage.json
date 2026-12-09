@@ -1,0 +1,1065 @@
+{
+  "lines": [
+    {
+      "key": "based.wage.1",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.1.r1",
+        "based.wage.1.r2"
+      ],
+      "text": "{wage}. For a whole day. Of that."
+    },
+    {
+      "key": "based.wage.1.r1",
+      "reply": true,
+      "replies": [
+        "based.wage.1.r1.r1"
+      ],
+      "text": "Of which day?"
+    },
+    {
+      "key": "based.wage.1.r1.r1",
+      "reply": true,
+      "text": "Exactly."
+    },
+    {
+      "key": "based.wage.1.r2",
+      "reply": true,
+      "text": "At least it's on time."
+    },
+    {
+      "key": "based.wage.2",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.2.r1",
+        "based.wage.2.r2"
+      ],
+      "text": "Thanks for {wage}, boss. Rent says hi, and bye."
+    },
+    {
+      "key": "based.wage.2.r1",
+      "reply": true,
+      "text": "Rent waves back."
+    },
+    {
+      "key": "based.wage.2.r2",
+      "reply": true,
+      "text": "Rent doesn't wave. It knocks."
+    },
+    {
+      "key": "based.wage.3",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.3.r1",
+        "based.wage.3.r2"
+      ],
+      "text": "{wage} before tax. Wait, there's tax?"
+    },
+    {
+      "key": "based.wage.3.r1",
+      "reply": true,
+      "text": "There's tax on the tax."
+    },
+    {
+      "key": "based.wage.3.r2",
+      "reply": true,
+      "text": "Don't ask. They'll invent more."
+    },
+    {
+      "key": "based.wage.4",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.wage.4.r1",
+        "based.wage.4.r2"
+      ],
+      "text": "Paid {wage}. Worth every cent. I mean me."
+    },
+    {
+      "key": "based.wage.4.r1",
+      "reply": true,
+      "text": "Worth about half."
+    },
+    {
+      "key": "based.wage.4.r2",
+      "reply": true,
+      "text": "You're worth the cent."
+    },
+    {
+      "key": "based.wage.5",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.wage.5.r1",
+        "based.wage.5.r2"
+      ],
+      "text": "{wage}? I'll ask for more. Maybe. Someday."
+    },
+    {
+      "key": "based.wage.5.r1",
+      "reply": true,
+      "replies": [
+        "based.wage.5.r1.r1"
+      ],
+      "text": "Someday is Thursday?"
+    },
+    {
+      "key": "based.wage.5.r1.r1",
+      "reply": true,
+      "text": "Someday is never."
+    },
+    {
+      "key": "based.wage.5.r2",
+      "reply": true,
+      "text": "Ask now. I'll hold your coat."
+    },
+    {
+      "key": "based.wage.6",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.wage.6.r1",
+        "based.wage.6.r2"
+      ],
+      "text": "{wage} in the pocket. That's a good day, man."
+    },
+    {
+      "key": "based.wage.6.r1",
+      "reply": true,
+      "text": "A good day is a short day."
+    },
+    {
+      "key": "based.wage.6.r2",
+      "reply": true,
+      "text": "A good day smells like toast."
+    },
+    {
+      "key": "based.wage.7",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.wage.7.r1",
+        "based.wage.7.r2"
+      ],
+      "text": "Payday, man. The universe provides."
+    },
+    {
+      "key": "based.wage.7.r1",
+      "reply": true,
+      "text": "The boss provides. Barely."
+    },
+    {
+      "key": "based.wage.7.r2",
+      "reply": true,
+      "replies": [
+        "based.wage.7.r2.r1"
+      ],
+      "text": "The universe has a locker?"
+    },
+    {
+      "key": "based.wage.7.r2.r1",
+      "reply": true,
+      "text": "It has a very small locker."
+    },
+    {
+      "key": "based.wage.8",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.wage.8.r1",
+        "based.wage.8.r2"
+      ],
+      "text": "{wage} a day. I counted the coins twice."
+    },
+    {
+      "key": "based.wage.8.r1",
+      "reply": true,
+      "text": "There were bills."
+    },
+    {
+      "key": "based.wage.8.r2",
+      "reply": true,
+      "text": "Counting is free. Spending isn't."
+    },
+    {
+      "key": "based.wage.9",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.wage.9.r1",
+        "based.wage.9.r2"
+      ],
+      "text": "Wage received: {wage}. Receipt filed, sadly."
+    },
+    {
+      "key": "based.wage.9.r1",
+      "reply": true,
+      "text": "File it under hope."
+    },
+    {
+      "key": "based.wage.9.r2",
+      "reply": true,
+      "text": "File it under lunch."
+    },
+    {
+      "key": "based.wage.10",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "replies": [
+        "based.wage.10.r1",
+        "based.wage.10.r2"
+      ],
+      "text": "Got my {wage}, {boss}. Thanks!"
+    },
+    {
+      "key": "based.wage.10.r1",
+      "reply": true,
+      "text": "Smooth. He noticed."
+    },
+    {
+      "key": "based.wage.10.r2",
+      "reply": true,
+      "replies": [
+        "based.wage.10.r2.r1"
+      ],
+      "text": "You're such a suck-up."
+    },
+    {
+      "key": "based.wage.10.r2.r1",
+      "reply": true,
+      "text": "I'm a paid suck-up."
+    },
+    {
+      "key": "based.wage.11",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "replies": [
+        "based.wage.11.r1",
+        "based.wage.11.r2"
+      ],
+      "text": "The locker was full this morning. Thanks, {boss}."
+    },
+    {
+      "key": "based.wage.11.r1",
+      "reply": true,
+      "text": "Full of what? Mine had a note."
+    },
+    {
+      "key": "based.wage.11.r2",
+      "reply": true,
+      "text": "Mine had a mouse."
+    },
+    {
+      "key": "based.wage.12",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.12.r1",
+        "based.wage.12.r2"
+      ],
+      "text": "Paid {wage}. Time to buy nothing, in bulk."
+    },
+    {
+      "key": "based.wage.12.r1",
+      "reply": true,
+      "text": "Bulk is cheaper."
+    },
+    {
+      "key": "based.wage.12.r2",
+      "reply": true,
+      "text": "Buy me a nothing too."
+    },
+    {
+      "key": "based.wage.13",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.wage.13.r1",
+        "based.wage.13.r2"
+      ],
+      "text": "Paid on time. That's the boss's way of saying 'wow'."
+    },
+    {
+      "key": "based.wage.13.r1",
+      "reply": true,
+      "text": "It's not that. He's scared of you."
+    },
+    {
+      "key": "based.wage.13.r2",
+      "reply": true,
+      "text": "It's scared of you too."
+    },
+    {
+      "key": "based.wage.14",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.wage.14.r1",
+        "based.wage.14.r2"
+      ],
+      "text": "{wage} and a nap. A life."
+    },
+    {
+      "key": "based.wage.14.r1",
+      "reply": true,
+      "text": "A very short life."
+    },
+    {
+      "key": "based.wage.14.r2",
+      "reply": true,
+      "text": "Wake me for dinner."
+    },
+    {
+      "key": "based.wage.15",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "replies": [
+        "based.wage.15.r1",
+        "based.wage.15.r2"
+      ],
+      "text": "Pay's in. {colleague}, the first round's on you."
+    },
+    {
+      "key": "based.wage.15.r1",
+      "reply": true,
+      "replies": [
+        "based.wage.15.r1.r1"
+      ],
+      "text": "The first round is a glass of water."
+    },
+    {
+      "key": "based.wage.15.r1.r1",
+      "reply": true,
+      "text": "A tall glass."
+    },
+    {
+      "key": "based.wage.15.r2",
+      "reply": true,
+      "text": "I only buy rounds on Fridays."
+    },
+    {
+      "key": "based.wage.16",
+      "on": [
+        "pay"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.wage.16.r1",
+        "based.wage.16.r2"
+      ],
+      "text": "{wage} daily. That's about four dollars an hour."
+    },
+    {
+      "key": "based.wage.16.r1",
+      "reply": true,
+      "text": "Don't do the math out loud."
+    },
+    {
+      "key": "based.wage.16.r2",
+      "reply": true,
+      "text": "Do the math quietly. I want to cry."
+    },
+    {
+      "key": "based.wage.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.17.r1",
+        "based.wage.17.r2"
+      ],
+      "text": "No {wage} in the locker. I checked twice."
+    },
+    {
+      "key": "based.wage.17.r1",
+      "reply": true,
+      "replies": [
+        "based.wage.17.r1.r1"
+      ],
+      "text": "Check three times. Luck."
+    },
+    {
+      "key": "based.wage.17.r1.r1",
+      "reply": true,
+      "text": "Four times. Disappointment."
+    },
+    {
+      "key": "based.wage.17.r2",
+      "reply": true,
+      "text": "Is the locker also on strike?"
+    },
+    {
+      "key": "based.wage.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.18.r1",
+        "based.wage.18.r2"
+      ],
+      "text": "{boss}, I'm patient. Barely."
+    },
+    {
+      "key": "based.wage.18.r1",
+      "reply": true,
+      "text": "Barely is the keyword."
+    },
+    {
+      "key": "based.wage.18.r2",
+      "reply": true,
+      "text": "He's not listening. He's counting."
+    },
+    {
+      "key": "based.wage.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.19.r1",
+        "based.wage.19.r2"
+      ],
+      "text": "Zero in the locker, {wage} on paper. Funny."
+    },
+    {
+      "key": "based.wage.19.r1",
+      "reply": true,
+      "text": "Paper is patient."
+    },
+    {
+      "key": "based.wage.19.r2",
+      "reply": true,
+      "text": "Paper is also very thin."
+    },
+    {
+      "key": "based.wage.20",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.20.r1",
+        "based.wage.20.r2"
+      ],
+      "text": "Unpaid again. At this rate I'll own the mop."
+    },
+    {
+      "key": "based.wage.20.r1",
+      "reply": true,
+      "text": "You'll own the whole broom closet."
+    },
+    {
+      "key": "based.wage.20.r2",
+      "reply": true,
+      "text": "I'll bring a deed."
+    },
+    {
+      "key": "based.wage.21",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.wage.21.r1",
+        "based.wage.21.r2"
+      ],
+      "text": "No pay yet. It's okay. Money is a feeling."
+    },
+    {
+      "key": "based.wage.21.r1",
+      "reply": true,
+      "text": "A bad feeling."
+    },
+    {
+      "key": "based.wage.21.r2",
+      "reply": true,
+      "text": "A feeling I'd like to have."
+    },
+    {
+      "key": "based.wage.22",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.wage.22.r1",
+        "based.wage.22.r2"
+      ],
+      "text": "Unpaid: {wage}. Interest accrues daily. Mine."
+    },
+    {
+      "key": "based.wage.22.r1",
+      "reply": true,
+      "replies": [
+        "based.wage.22.r1.r1"
+      ],
+      "text": "What's your rate?"
+    },
+    {
+      "key": "based.wage.22.r1.r1",
+      "reply": true,
+      "text": "Aggressive."
+    },
+    {
+      "key": "based.wage.22.r2",
+      "reply": true,
+      "text": "Send an invoice."
+    },
+    {
+      "key": "based.wage.23",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "replies": [
+        "based.wage.23.r1",
+        "based.wage.23.r2"
+      ],
+      "text": "Hey {boss}, my locker's empty. Just so you know."
+    },
+    {
+      "key": "based.wage.23.r1",
+      "reply": true,
+      "text": "Mine has a spider. Not paying rent."
+    },
+    {
+      "key": "based.wage.23.r2",
+      "reply": true,
+      "text": "Mine has a note: 'tomorrow'."
+    },
+    {
+      "key": "based.wage.24",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.wage.24.r1",
+        "based.wage.24.r2"
+      ],
+      "text": "Unpaid? Fine. I work for pride, not coins."
+    },
+    {
+      "key": "based.wage.24.r1",
+      "reply": true,
+      "text": "Pride doesn't cover the bus."
+    },
+    {
+      "key": "based.wage.24.r2",
+      "reply": true,
+      "text": "Pride pays {colleague}'s rent? No."
+    },
+    {
+      "key": "based.wage.25",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.25.r1",
+        "based.wage.25.r2"
+      ],
+      "text": "You've been here ages, {boss}. Pay me while you're at it."
+    },
+    {
+      "key": "based.wage.25.r1",
+      "reply": true,
+      "text": "Pay me too. Two for one."
+    },
+    {
+      "key": "based.wage.25.r2",
+      "reply": true,
+      "text": "He's busy. Staring."
+    },
+    {
+      "key": "based.wage.26",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.26.r1",
+        "based.wage.26.r2"
+      ],
+      "text": "That look won't pay my {wage}."
+    },
+    {
+      "key": "based.wage.26.r1",
+      "reply": true,
+      "text": "It's his thinking face."
+    },
+    {
+      "key": "based.wage.26.r2",
+      "reply": true,
+      "replies": [
+        "based.wage.26.r2.r1"
+      ],
+      "text": "He's thinking about my wage."
+    },
+    {
+      "key": "based.wage.26.r2.r1",
+      "reply": true,
+      "text": "Dream on."
+    },
+    {
+      "key": "based.wage.27",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.27.r1",
+        "based.wage.27.r2"
+      ],
+      "text": "Morning, {boss}. Don't forget the locker."
+    },
+    {
+      "key": "based.wage.27.r1",
+      "reply": true,
+      "text": "He won't forget. He'll just not remember."
+    },
+    {
+      "key": "based.wage.27.r2",
+      "reply": true,
+      "text": "The locker forgot itself."
+    },
+    {
+      "key": "based.wage.28",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "paid"
+      ],
+      "replies": [
+        "based.wage.28.r1",
+        "based.wage.28.r2"
+      ],
+      "text": "Morning, {boss}! Paid and ready."
+    },
+    {
+      "key": "based.wage.28.r1",
+      "reply": true,
+      "text": "Paid and sleepy."
+    },
+    {
+      "key": "based.wage.28.r2",
+      "reply": true,
+      "text": "Paid and suspicious."
+    },
+    {
+      "key": "based.wage.29",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "replies": [
+        "based.wage.29.r1",
+        "based.wage.29.r2"
+      ],
+      "text": "{colleague}, did you get your {wage} yet?"
+    },
+    {
+      "key": "based.wage.29.r1",
+      "reply": true,
+      "replies": [
+        "based.wage.29.r1.r1"
+      ],
+      "text": "No. You?"
+    },
+    {
+      "key": "based.wage.29.r1.r1",
+      "reply": true,
+      "text": "Also no. We should start a band."
+    },
+    {
+      "key": "based.wage.29.r2",
+      "reply": true,
+      "text": "I got a sticker."
+    },
+    {
+      "key": "based.wage.30",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.wage.30.r1",
+        "based.wage.30.r2"
+      ],
+      "text": "I'll ask for my {wage}. Bravely. Later."
+    },
+    {
+      "key": "based.wage.30.r1",
+      "reply": true,
+      "text": "Later is when he's asleep."
+    },
+    {
+      "key": "based.wage.30.r2",
+      "reply": true,
+      "text": "Later is when you're not here."
+    },
+    {
+      "key": "based.wage.31",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.31.r1",
+        "based.wage.31.r2"
+      ],
+      "text": "{colleague}, you ask about the {wage}. I asked last time."
+    },
+    {
+      "key": "based.wage.31.r1",
+      "reply": true,
+      "text": "You asked a plant."
+    },
+    {
+      "key": "based.wage.31.r2",
+      "reply": true,
+      "text": "It said no. I heard it."
+    },
+    {
+      "key": "based.wage.32",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.wage.32.r1",
+        "based.wage.32.r2"
+      ],
+      "text": "I got {wage}. Earned in sweat and style."
+    },
+    {
+      "key": "based.wage.32.r1",
+      "reply": true,
+      "text": "Sweat, mostly."
+    },
+    {
+      "key": "based.wage.32.r2",
+      "reply": true,
+      "text": "Style, mostly in your head."
+    },
+    {
+      "key": "based.wage.33",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.33.r1",
+        "based.wage.33.r2"
+      ],
+      "text": "{wage} looks smaller after a full day."
+    },
+    {
+      "key": "based.wage.33.r1",
+      "reply": true,
+      "text": "It's the same size. You're bigger."
+    },
+    {
+      "key": "based.wage.33.r2",
+      "reply": true,
+      "text": "Everything looks smaller after work."
+    },
+    {
+      "key": "based.wage.34",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.wage.34.r1",
+        "based.wage.34.r2"
+      ],
+      "text": "Daily wage {wage}. Net: a sandwich and a bus ticket."
+    },
+    {
+      "key": "based.wage.34.r1",
+      "reply": true,
+      "text": "A very small sandwich."
+    },
+    {
+      "key": "based.wage.34.r2",
+      "reply": true,
+      "text": "Bring a ticket to the sandwich."
+    },
+    {
+      "key": "based.wage.35",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "paid"
+      ],
+      "replies": [
+        "based.wage.35.r1",
+        "based.wage.35.r2"
+      ],
+      "text": "{colleague}, what do you buy with {wage}?"
+    },
+    {
+      "key": "based.wage.35.r1",
+      "reply": true,
+      "text": "A day off. Costs more."
+    },
+    {
+      "key": "based.wage.35.r2",
+      "reply": true,
+      "replies": [
+        "based.wage.35.r2.r1"
+      ],
+      "text": "Soup. Always soup."
+    },
+    {
+      "key": "based.wage.35.r2.r1",
+      "reply": true,
+      "text": "A rich life, friend."
+    },
+    {
+      "key": "based.wage.36",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.wage.36.r1",
+        "based.wage.36.r2"
+      ],
+      "text": "{wage} and chill. That's the whole plan."
+    },
+    {
+      "key": "based.wage.36.r1",
+      "reply": true,
+      "text": "Skip the {wage} part."
+    },
+    {
+      "key": "based.wage.36.r2",
+      "reply": true,
+      "text": "Add a hammock."
+    },
+    {
+      "key": "based.wage.37",
+      "on": [
+        "pair"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.wage.37.r1",
+        "based.wage.37.r2"
+      ],
+      "text": "Who sets these wages? Asking for me, mostly."
+    },
+    {
+      "key": "based.wage.37.r1",
+      "reply": true,
+      "text": "A man with a calculator and no mirror."
+    },
+    {
+      "key": "based.wage.37.r2",
+      "reply": true,
+      "text": "A cat on a keyboard."
+    },
+    {
+      "key": "based.wage.38",
+      "on": [
+        "pair"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.wage.38.r1",
+        "based.wage.38.r2"
+      ],
+      "text": "If the wage is {wage}, a ten percent raise is a rumor."
+    },
+    {
+      "key": "based.wage.38.r1",
+      "reply": true,
+      "text": "A rumor with a decimal."
+    },
+    {
+      "key": "based.wage.38.r2",
+      "reply": true,
+      "text": "Round it up. I won't tell."
+    },
+    {
+      "key": "based.wage.39",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "text": "Working for free. Real inspiring."
+    },
+    {
+      "key": "based.wage.40",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "nerd",
+      "text": "Wage {wage}, minus snacks. It balances."
+    },
+    {
+      "key": "based.wage.41",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "text": "The day's wage is made. Everything else is bonus."
+    },
+    {
+      "key": "based.wage.42",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "chiller",
+      "text": "Pay's fine, the groove is better."
+    }
+  ]
+}

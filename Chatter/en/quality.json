@@ -1,0 +1,570 @@
+{
+  "lines": [
+    {
+      "key": "based.quality.1",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.quality.1.r1"
+      ],
+      "text": "Look at that {product}. That's my work."
+    },
+    {
+      "key": "based.quality.1.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.1.r1.r1"
+      ],
+      "text": "You watered it once."
+    },
+    {
+      "key": "based.quality.1.r1.r1",
+      "reply": true,
+      "text": "Once. Perfectly."
+    },
+    {
+      "key": "based.quality.2",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.quality.2.r1"
+      ],
+      "text": "Quality's high. I measured twice. Then three times."
+    },
+    {
+      "key": "based.quality.2.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.2.r1.r1"
+      ],
+      "text": "Measured what?"
+    },
+    {
+      "key": "based.quality.2.r1.r1",
+      "reply": true,
+      "text": "My own satisfaction."
+    },
+    {
+      "key": "based.quality.3",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.quality.3.r1",
+        "based.quality.3.r2"
+      ],
+      "text": "This {product}? Smooth like a Sunday afternoon."
+    },
+    {
+      "key": "based.quality.3.r1",
+      "reply": true,
+      "text": "I'd pay for a Sunday."
+    },
+    {
+      "key": "based.quality.3.r2",
+      "reply": true,
+      "text": "Don't say Sunday. We work Sundays."
+    },
+    {
+      "key": "based.quality.4",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.quality.4.r1"
+      ],
+      "text": "Customers love this {product}. I love my wage less."
+    },
+    {
+      "key": "based.quality.4.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.4.r1.r1"
+      ],
+      "text": "Say it to the boss."
+    },
+    {
+      "key": "based.quality.4.r1.r1",
+      "reply": true,
+      "text": "I'm saying it to the air."
+    },
+    {
+      "key": "based.quality.5",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.quality.5.r1"
+      ],
+      "text": "{colleague}, even the cops would call this {product} fine."
+    },
+    {
+      "key": "based.quality.5.r1",
+      "reply": true,
+      "text": "Even the cops would arrest us for it."
+    },
+    {
+      "key": "based.quality.6",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "replies": [
+        "based.quality.6.r1"
+      ],
+      "text": "Premium stuff in the back. Don't breathe on it."
+    },
+    {
+      "key": "based.quality.6.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.6.r1.r1"
+      ],
+      "text": "I'm just standing."
+    },
+    {
+      "key": "based.quality.6.r1.r1",
+      "reply": true,
+      "text": "Stand quieter."
+    },
+    {
+      "key": "based.quality.7",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.quality.7.r1"
+      ],
+      "text": "This {product} is so good I got emotional."
+    },
+    {
+      "key": "based.quality.7.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.7.r1.r1"
+      ],
+      "text": "At work?"
+    },
+    {
+      "key": "based.quality.7.r1.r1",
+      "reply": true,
+      "text": "At the very beginning."
+    },
+    {
+      "key": "based.quality.8",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.quality.8.r1"
+      ],
+      "text": "{colleague}, grade A. I'd put it on a plaque."
+    },
+    {
+      "key": "based.quality.8.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.8.r1.r1"
+      ],
+      "text": "We'd need a plaque budget."
+    },
+    {
+      "key": "based.quality.8.r1.r1",
+      "reply": true,
+      "text": "And a lawyer."
+    },
+    {
+      "key": "based.quality.9",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.quality.9.r1"
+      ],
+      "text": "High quality means high expectations. Great."
+    },
+    {
+      "key": "based.quality.9.r1",
+      "reply": true,
+      "text": "Expectations are free. The boss loves free."
+    },
+    {
+      "key": "based.quality.10",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "bragger",
+      "text": "Grade A again. Thank me later. Or now."
+    },
+    {
+      "key": "based.quality.11",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "mood": "chiller",
+      "text": "Good batch today. The whole room is purring."
+    },
+    {
+      "key": "based.quality.12",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.quality.12.r1"
+      ],
+      "text": "This {product} is trash. Don't look at me."
+    },
+    {
+      "key": "based.quality.12.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.12.r1.r1"
+      ],
+      "text": "Who's looking?"
+    },
+    {
+      "key": "based.quality.12.r1.r1",
+      "reply": true,
+      "text": "Everyone. Always."
+    },
+    {
+      "key": "based.quality.13",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.quality.13.r1"
+      ],
+      "text": "Low quality? That's our budget line. Genius."
+    },
+    {
+      "key": "based.quality.13.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.13.r1.r1"
+      ],
+      "text": "You made that up."
+    },
+    {
+      "key": "based.quality.13.r1.r1",
+      "reply": true,
+      "text": "Everything's made up."
+    },
+    {
+      "key": "based.quality.14",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.quality.14.r1"
+      ],
+      "text": "It's fine. Not every batch has to be a star."
+    },
+    {
+      "key": "based.quality.14.r1",
+      "reply": true,
+      "text": "This one's a background extra."
+    },
+    {
+      "key": "based.quality.15",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.quality.15.r1"
+      ],
+      "text": "Quality's low. Cure time or mix. Hopefully not both."
+    },
+    {
+      "key": "based.quality.15.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.15.r1.r1"
+      ],
+      "text": "Hopefully?"
+    },
+    {
+      "key": "based.quality.15.r1.r1",
+      "reply": true,
+      "text": "My faith is shaking."
+    },
+    {
+      "key": "based.quality.16",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "replies": [
+        "based.quality.16.r1",
+        "based.quality.16.r2"
+      ],
+      "text": "{colleague}, would you buy this {product}?"
+    },
+    {
+      "key": "based.quality.16.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.16.r1.r1"
+      ],
+      "text": "From you? No."
+    },
+    {
+      "key": "based.quality.16.r1.r1",
+      "reply": true,
+      "text": "Fair."
+    },
+    {
+      "key": "based.quality.16.r2",
+      "reply": true,
+      "replies": [
+        "based.quality.16.r2.r1"
+      ],
+      "text": "I'd buy it from a stranger."
+    },
+    {
+      "key": "based.quality.16.r2.r1",
+      "reply": true,
+      "text": "Everyone's a stranger."
+    },
+    {
+      "key": "based.quality.17",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "replies": [
+        "based.quality.17.r1"
+      ],
+      "text": "The {product} came out sad. Like a deflated balloon."
+    },
+    {
+      "key": "based.quality.17.r1",
+      "reply": true,
+      "text": "A very cheap balloon."
+    },
+    {
+      "key": "based.quality.18",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.quality.18.r1"
+      ],
+      "text": "Customers complain, I get blamed. Chain of command."
+    },
+    {
+      "key": "based.quality.18.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.18.r1.r1"
+      ],
+      "text": "Complaints roll downhill."
+    },
+    {
+      "key": "based.quality.18.r1.r1",
+      "reply": true,
+      "text": "Straight into my face."
+    },
+    {
+      "key": "based.quality.19",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.quality.19.r1"
+      ],
+      "text": "Not my batch. Mine's the good one. Someone swapped them."
+    },
+    {
+      "key": "based.quality.19.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.19.r1.r1"
+      ],
+      "text": "Someone who?"
+    },
+    {
+      "key": "based.quality.19.r1.r1",
+      "reply": true,
+      "text": "Someone evil."
+    },
+    {
+      "key": "based.quality.20",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.quality.20.r1"
+      ],
+      "text": "Bad batch, good vibes. It evens out."
+    },
+    {
+      "key": "based.quality.20.r1",
+      "reply": true,
+      "text": "Not on the bill."
+    },
+    {
+      "key": "based.quality.21",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.quality.21.r1"
+      ],
+      "text": "{colleague}, the numbers say 'please stop'."
+    },
+    {
+      "key": "based.quality.21.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.21.r1.r1"
+      ],
+      "text": "Whose numbers?"
+    },
+    {
+      "key": "based.quality.21.r1.r1",
+      "reply": true,
+      "text": "The {product} numbers."
+    },
+    {
+      "key": "based.quality.22",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "replies": [
+        "based.quality.22.r1"
+      ],
+      "text": "Someone should tell the boss the {product} is weak."
+    },
+    {
+      "key": "based.quality.22.r1",
+      "reply": true,
+      "replies": [
+        "based.quality.22.r1.r1"
+      ],
+      "text": "Someone braver than me."
+    },
+    {
+      "key": "based.quality.22.r1.r1",
+      "reply": true,
+      "text": "Someone with savings."
+    },
+    {
+      "key": "based.quality.23",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "grumbler",
+      "text": "Meh batch. Meh Tuesday. Meh everything."
+    },
+    {
+      "key": "based.quality.24",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "mood": "nerd",
+      "text": "Batch is below par. Writing it down in shame."
+    }
+  ]
+}

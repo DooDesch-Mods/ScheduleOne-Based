@@ -1,0 +1,378 @@
+{
+  "lines": [
+    {
+      "key": "based.brag.1",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Fastest feet at {base}. Watch them go."
+    },
+    {
+      "key": "based.brag.2",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Third trip and I'm not even sweating."
+    },
+    {
+      "key": "based.brag.3",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Make way. Star employee walking."
+    },
+    {
+      "key": "based.brag.4",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "I could do this blindfolded. Haven't tried."
+    },
+    {
+      "key": "based.brag.5",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "One more lap, boss. Free of charge."
+    },
+    {
+      "key": "based.brag.6",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Hurry? I'm already in tomorrow."
+    },
+    {
+      "key": "based.brag.7",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Step aside, amateurs. Pro walking."
+    },
+    {
+      "key": "based.brag.8",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "That's record pace. Somebody count it."
+    },
+    {
+      "key": "based.brag.9",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "I don't walk. I deliver."
+    },
+    {
+      "key": "based.brag.10",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Boss is watching. Showtime."
+    },
+    {
+      "key": "based.brag.11",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Two boxes at once. Again. Pay attention."
+    },
+    {
+      "key": "based.brag.12",
+      "on": [
+        "work"
+      ],
+      "mood": "bragger",
+      "text": "Left foot, right foot. Genius at work."
+    },
+    {
+      "key": "based.brag.14",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.14.r1",
+        "based.brag.14.r2"
+      ],
+      "text": "Employee of the month. Sixth month running."
+    },
+    {
+      "key": "based.brag.14.r1",
+      "reply": true,
+      "text": "There's no award."
+    },
+    {
+      "key": "based.brag.14.r2",
+      "reply": true,
+      "text": "Exactly my point."
+    },
+    {
+      "key": "based.brag.15",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.15.r1",
+        "based.brag.15.r2"
+      ],
+      "text": "If I leave, this base folds. Just saying."
+    },
+    {
+      "key": "based.brag.15.r1",
+      "reply": true,
+      "text": "We'd manage."
+    },
+    {
+      "key": "based.brag.15.r2",
+      "reply": true,
+      "text": "We'd have a party."
+    },
+    {
+      "key": "based.brag.16",
+      "on": [
+        "pair"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.16.r1",
+        "based.brag.16.r2"
+      ],
+      "text": "{colleague}, keep up. I carry the team."
+    },
+    {
+      "key": "based.brag.16.r1",
+      "reply": true,
+      "text": "I carry you."
+    },
+    {
+      "key": "based.brag.16.r2",
+      "reply": true,
+      "text": "I'm carrying the lunch."
+    },
+    {
+      "key": "based.brag.17",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.17.r1",
+        "based.brag.17.r2"
+      ],
+      "text": "I could run {base} with my eyes closed."
+    },
+    {
+      "key": "based.brag.17.r1",
+      "reply": true,
+      "text": "You ran it that way last week."
+    },
+    {
+      "key": "based.brag.17.r2",
+      "reply": true,
+      "text": "Why close them?"
+    },
+    {
+      "key": "based.brag.18",
+      "on": [
+        "stare"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.18.r1",
+        "based.brag.18.r2"
+      ],
+      "text": "Admiring me? I get that a lot."
+    },
+    {
+      "key": "based.brag.18.r1",
+      "reply": true,
+      "text": "He is timing your breaks."
+    },
+    {
+      "key": "based.brag.18.r2",
+      "reply": true,
+      "text": "He's checking the wall behind you."
+    },
+    {
+      "key": "based.brag.19",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.19.r1",
+        "based.brag.19.r2"
+      ],
+      "text": "A raise? I'm worth two. Tell the boss."
+    },
+    {
+      "key": "based.brag.19.r1",
+      "reply": true,
+      "text": "Tell him yourself."
+    },
+    {
+      "key": "based.brag.19.r2",
+      "reply": true,
+      "replies": [
+        "based.brag.19.r2.r1"
+      ],
+      "text": "I'm busy being great."
+    },
+    {
+      "key": "based.brag.19.r2.r1",
+      "reply": true,
+      "text": "Busy being broke."
+    },
+    {
+      "key": "based.brag.20",
+      "on": [
+        "linger"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.20.r1",
+        "based.brag.20.r2"
+      ],
+      "text": "Five minutes in and I did more than {colleague}."
+    },
+    {
+      "key": "based.brag.20.r1",
+      "reply": true,
+      "text": "You counted the nap."
+    },
+    {
+      "key": "based.brag.20.r2",
+      "reply": true,
+      "text": "The nap was strategic."
+    },
+    {
+      "key": "based.brag.21",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.21.r1",
+        "based.brag.21.r2"
+      ],
+      "text": "My {product} sells itself. I only touched it."
+    },
+    {
+      "key": "based.brag.21.r1",
+      "reply": true,
+      "text": "You smell like it."
+    },
+    {
+      "key": "based.brag.21.r2",
+      "reply": true,
+      "text": "I touched it more."
+    },
+    {
+      "key": "based.brag.22",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.22.r1",
+        "based.brag.22.r2"
+      ],
+      "text": "My hands are the fastest in {region}."
+    },
+    {
+      "key": "based.brag.22.r1",
+      "reply": true,
+      "text": "Your mouth is faster."
+    },
+    {
+      "key": "based.brag.22.r2",
+      "reply": true,
+      "text": "Wave them, then."
+    },
+    {
+      "key": "based.brag.23",
+      "on": [
+        "pair"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.23.r1",
+        "based.brag.23.r2"
+      ],
+      "text": "{colleague}, I lapped you. Twice."
+    },
+    {
+      "key": "based.brag.23.r1",
+      "reply": true,
+      "text": "I stopped for a break."
+    },
+    {
+      "key": "based.brag.23.r2",
+      "reply": true,
+      "text": "I stopped to watch."
+    },
+    {
+      "key": "based.brag.24",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.24.r1",
+        "based.brag.24.r2"
+      ],
+      "text": "When I clock out, the base cries. Quietly."
+    },
+    {
+      "key": "based.brag.24.r1",
+      "reply": true,
+      "text": "That's the leaky roof."
+    },
+    {
+      "key": "based.brag.24.r2",
+      "reply": true,
+      "text": "That's {colleague}, happy."
+    },
+    {
+      "key": "based.brag.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.brag.25.r1",
+        "based.brag.25.r2"
+      ],
+      "text": "Boss's hands are empty. Mine are full. I win."
+    },
+    {
+      "key": "based.brag.25.r1",
+      "reply": true,
+      "text": "Full of what?"
+    },
+    {
+      "key": "based.brag.25.r2",
+      "reply": true,
+      "text": "Full of boxes. He's got work."
+    }
+  ]
+}

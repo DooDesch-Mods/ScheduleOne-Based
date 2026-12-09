@@ -1,0 +1,572 @@
+{
+  "lines": [
+    {
+      "key": "based.region.1",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.northtown"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.region.1.r1",
+        "based.region.1.r2"
+      ],
+      "text": "{region} winters bite. The heater bites back."
+    },
+    {
+      "key": "based.region.1.r1",
+      "reply": true,
+      "text": "Heater's not even plugged in."
+    },
+    {
+      "key": "based.region.1.r2",
+      "reply": true,
+      "text": "It bites harder than the boss."
+    },
+    {
+      "key": "based.region.2",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.northtown"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.region.2.r1",
+        "based.region.2.r2"
+      ],
+      "text": "{region}: cold, quiet, perfect for naps."
+    },
+    {
+      "key": "based.region.2.r1",
+      "reply": true,
+      "text": "Perfect for hiding things, too."
+    },
+    {
+      "key": "based.region.2.r2",
+      "reply": true,
+      "text": "Too quiet. Someone hum."
+    },
+    {
+      "key": "based.region.3",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.northtown"
+      ],
+      "replies": [
+        "based.region.3.r1",
+        "based.region.3.r2"
+      ],
+      "text": "Folks in {region} mind their own business."
+    },
+    {
+      "key": "based.region.3.r1",
+      "reply": true,
+      "text": "That's why we're here."
+    },
+    {
+      "key": "based.region.3.r2",
+      "reply": true,
+      "text": "Until the sirens start."
+    },
+    {
+      "key": "based.region.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.northtown"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.region.4.r1",
+        "based.region.4.r2"
+      ],
+      "text": "I know every shortcut in {region}."
+    },
+    {
+      "key": "based.region.4.r1",
+      "reply": true,
+      "text": "Then why are you always late?"
+    },
+    {
+      "key": "based.region.4.r2",
+      "reply": true,
+      "text": "Shortcut to the pub?"
+    },
+    {
+      "key": "based.region.5",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.westville"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.region.5.r1",
+        "based.region.5.r2"
+      ],
+      "text": "Best sunsets are in {region}. We miss them on shift."
+    },
+    {
+      "key": "based.region.5.r1",
+      "reply": true,
+      "text": "Window's right there."
+    },
+    {
+      "key": "based.region.5.r2",
+      "reply": true,
+      "text": "The sunset is on the schedule."
+    },
+    {
+      "key": "based.region.6",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.westville"
+      ],
+      "replies": [
+        "based.region.6.r1",
+        "based.region.6.r2"
+      ],
+      "text": "Everyone in {region} waves at our van."
+    },
+    {
+      "key": "based.region.6.r1",
+      "reply": true,
+      "text": "Even the cops."
+    },
+    {
+      "key": "based.region.6.r2",
+      "reply": true,
+      "text": "I wave back. Just in case."
+    },
+    {
+      "key": "based.region.7",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.westville"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.region.7.r1"
+      ],
+      "text": "{region}: low crime, high ceilings. Ideal grow rooms."
+    },
+    {
+      "key": "based.region.7.r1",
+      "reply": true,
+      "text": "Low crime? We're helping fix that."
+    },
+    {
+      "key": "based.region.8",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.westville"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.region.8.r1",
+        "based.region.8.r2"
+      ],
+      "text": "Quiet streets in {region}. Everyone hears everything."
+    },
+    {
+      "key": "based.region.8.r1",
+      "reply": true,
+      "text": "So whisper."
+    },
+    {
+      "key": "based.region.8.r2",
+      "reply": true,
+      "text": "Everyone hears your whisper, too."
+    },
+    {
+      "key": "based.region.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.downtown"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.region.9.r1",
+        "based.region.9.r2"
+      ],
+      "text": "Downtown never sleeps. Great, I don't either."
+    },
+    {
+      "key": "based.region.9.r1",
+      "reply": true,
+      "text": "You sleep standing up."
+    },
+    {
+      "key": "based.region.9.r2",
+      "reply": true,
+      "text": "I rest my eyes."
+    },
+    {
+      "key": "based.region.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.downtown"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.region.10.r1",
+        "based.region.10.r2"
+      ],
+      "text": "Parking in {region} costs more than my wage."
+    },
+    {
+      "key": "based.region.10.r1",
+      "reply": true,
+      "text": "Your wage costs less than parking."
+    },
+    {
+      "key": "based.region.10.r2",
+      "reply": true,
+      "text": "Walk, then."
+    },
+    {
+      "key": "based.region.11",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.downtown"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.region.11.r1"
+      ],
+      "text": "Downtown has a camera on every corner. I counted 41."
+    },
+    {
+      "key": "based.region.11.r1",
+      "reply": true,
+      "text": "Don't count out loud near them."
+    },
+    {
+      "key": "based.region.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.downtown"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.region.12.r1",
+        "based.region.12.r2"
+      ],
+      "text": "{region} knows my face. Not my name. Perfect."
+    },
+    {
+      "key": "based.region.12.r1",
+      "reply": true,
+      "text": "That's what the mask is for."
+    },
+    {
+      "key": "based.region.12.r2",
+      "reply": true,
+      "text": "It knows your face from a poster."
+    },
+    {
+      "key": "based.region.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.docks"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.region.13.r1",
+        "based.region.13.r2"
+      ],
+      "text": "Everything in {region} smells like diesel and bad ideas."
+    },
+    {
+      "key": "based.region.13.r1",
+      "reply": true,
+      "text": "Our ideas smell like {product}."
+    },
+    {
+      "key": "based.region.13.r2",
+      "reply": true,
+      "text": "The diesel's fresher."
+    },
+    {
+      "key": "based.region.14",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.docks"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.region.14.r1",
+        "based.region.14.r2"
+      ],
+      "text": "A foghorn lullaby. {region} does that to you."
+    },
+    {
+      "key": "based.region.14.r1",
+      "reply": true,
+      "text": "Pass the earplugs."
+    },
+    {
+      "key": "based.region.14.r2",
+      "reply": true,
+      "text": "It woke me twice."
+    },
+    {
+      "key": "based.region.15",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.docks"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.region.15.r1",
+        "based.region.15.r2"
+      ],
+      "text": "Forty trucks an hour in {region}. Nobody sees us."
+    },
+    {
+      "key": "based.region.15.r1",
+      "reply": true,
+      "text": "That's the plan."
+    },
+    {
+      "key": "based.region.15.r2",
+      "reply": true,
+      "text": "Plus the trucks block the view."
+    },
+    {
+      "key": "based.region.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.docks"
+      ],
+      "replies": [
+        "based.region.16.r1",
+        "based.region.16.r2"
+      ],
+      "text": "Crates, fog, questions nobody asks. Love {region}."
+    },
+    {
+      "key": "based.region.16.r1",
+      "reply": true,
+      "text": "Don't ask. Ever."
+    },
+    {
+      "key": "based.region.16.r2",
+      "reply": true,
+      "text": "Nobody asked me."
+    },
+    {
+      "key": "based.region.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.suburbia"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.region.17.r1",
+        "based.region.17.r2"
+      ],
+      "text": "Neighbors in {region} ask about the smell. Daily."
+    },
+    {
+      "key": "based.region.17.r1",
+      "reply": true,
+      "text": "Say it's lavender."
+    },
+    {
+      "key": "based.region.17.r2",
+      "reply": true,
+      "text": "Say it's the neighbor's dog."
+    },
+    {
+      "key": "based.region.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.suburbia"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.region.18.r1"
+      ],
+      "text": "Sprinklers at six, naps at seven. {region} is a vibe."
+    },
+    {
+      "key": "based.region.18.r1",
+      "reply": true,
+      "text": "Hammocks at eight."
+    },
+    {
+      "key": "based.region.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.suburbia"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.region.19.r1",
+        "based.region.19.r2"
+      ],
+      "text": "I fit {region} like a mailbox. Nobody suspects."
+    },
+    {
+      "key": "based.region.19.r1",
+      "reply": true,
+      "text": "Mailboxes hold mail. You hold nothing."
+    },
+    {
+      "key": "based.region.19.r2",
+      "reply": true,
+      "text": "You fit like a gnome."
+    },
+    {
+      "key": "based.region.20",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.suburbia"
+      ],
+      "replies": [
+        "based.region.20.r1"
+      ],
+      "text": "Every lawn in {region} is perfect. Ours is a lie."
+    },
+    {
+      "key": "based.region.20.r1",
+      "reply": true,
+      "text": "Ours has a hose. Close enough."
+    },
+    {
+      "key": "based.region.21",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.uptown"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.region.21.r1",
+        "based.region.21.r2"
+      ],
+      "text": "{region} rent is wild, and we work for peanuts."
+    },
+    {
+      "key": "based.region.21.r1",
+      "reply": true,
+      "text": "Peanuts in {region} cost extra."
+    },
+    {
+      "key": "based.region.21.r2",
+      "reply": true,
+      "text": "Cashews, if you're lucky."
+    },
+    {
+      "key": "based.region.22",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.uptown"
+      ],
+      "replies": [
+        "based.region.22.r1",
+        "based.region.22.r2"
+      ],
+      "text": "{region} dogs wear sweaters. Bigger than my budget."
+    },
+    {
+      "key": "based.region.22.r1",
+      "reply": true,
+      "text": "They get better lunch than us."
+    },
+    {
+      "key": "based.region.22.r2",
+      "reply": true,
+      "text": "Their sweaters have pockets."
+    },
+    {
+      "key": "based.region.23",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.uptown"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.region.23.r1"
+      ],
+      "text": "{region} security is top tier. Our excuses are better."
+    },
+    {
+      "key": "based.region.23.r1",
+      "reply": true,
+      "text": "Prove it."
+    },
+    {
+      "key": "based.region.24",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "region.uptown"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.region.24.r1",
+        "based.region.24.r2"
+      ],
+      "text": "{region}? Please. I could run this place."
+    },
+    {
+      "key": "based.region.24.r1",
+      "reply": true,
+      "text": "You can't run to the bus."
+    },
+    {
+      "key": "based.region.24.r2",
+      "reply": true,
+      "text": "Start with the stairs."
+    }
+  ]
+}

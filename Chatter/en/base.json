@@ -1,0 +1,1439 @@
+{
+  "lines": [
+    {
+      "key": "based.base.1",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.1.r1",
+        "based.base.1.r2"
+      ],
+      "text": "Checkout was at 11. The weed never left."
+    },
+    {
+      "key": "based.base.1.r1",
+      "reply": true,
+      "text": "It's got a late fee on the boss."
+    },
+    {
+      "key": "based.base.1.r2",
+      "reply": true,
+      "text": "Room service, then."
+    },
+    {
+      "key": "based.base.2",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.2.r1",
+        "based.base.2.r2"
+      ],
+      "text": "The ice machine hums like a lullaby, man."
+    },
+    {
+      "key": "based.base.2.r1",
+      "reply": true,
+      "text": "It's been broken since spring."
+    },
+    {
+      "key": "based.base.2.r2",
+      "reply": true,
+      "text": "That's the fridge. Ice machine is dead."
+    },
+    {
+      "key": "based.base.3",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.3.r1",
+        "based.base.3.r2"
+      ],
+      "text": "Six machines on one power strip. I count sparks."
+    },
+    {
+      "key": "based.base.3.r1",
+      "reply": true,
+      "text": "How many so far?"
+    },
+    {
+      "key": "based.base.3.r2",
+      "reply": true,
+      "text": "Stop counting out loud."
+    },
+    {
+      "key": "based.base.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.4.r1",
+        "based.base.4.r2"
+      ],
+      "text": "Best room in the motel, and I turned it into gold."
+    },
+    {
+      "key": "based.base.4.r1",
+      "reply": true,
+      "text": "The bed is still in it."
+    },
+    {
+      "key": "based.base.4.r2",
+      "reply": true,
+      "text": "The carpet disagrees."
+    },
+    {
+      "key": "based.base.5",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "replies": [
+        "based.base.5.r1",
+        "based.base.5.r2"
+      ],
+      "text": "{colleague}, you took the Do Not Disturb sign."
+    },
+    {
+      "key": "based.base.5.r1",
+      "reply": true,
+      "text": "It's on the lab door. Works great."
+    },
+    {
+      "key": "based.base.5.r2",
+      "reply": true,
+      "text": "Nobody disturbs us. Success."
+    },
+    {
+      "key": "based.base.6",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "replies": [
+        "based.base.6.r1",
+        "based.base.6.r2"
+      ],
+      "text": "Boss! Wipe your feet. The carpet has seen things."
+    },
+    {
+      "key": "based.base.6.r1",
+      "reply": true,
+      "text": "Worse than your shoes, even."
+    },
+    {
+      "key": "based.base.6.r2",
+      "reply": true,
+      "text": "It's also seen {boss}'s shoes."
+    },
+    {
+      "key": "based.base.7",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.7.r1",
+        "based.base.7.r2"
+      ],
+      "text": "Thin walls. I can hear {colleague} chew."
+    },
+    {
+      "key": "based.base.7.r1",
+      "reply": true,
+      "text": "I can hear you judge me."
+    },
+    {
+      "key": "based.base.7.r2",
+      "reply": true,
+      "replies": [
+        "based.base.7.r2.r1"
+      ],
+      "text": "Chew quieter, then."
+    },
+    {
+      "key": "based.base.7.r2.r1",
+      "reply": true,
+      "text": "Wall quieter, then."
+    },
+    {
+      "key": "based.base.8",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "replies": [
+        "based.base.8.r1",
+        "based.base.8.r2"
+      ],
+      "text": "Should we tell the front desk we live here?"
+    },
+    {
+      "key": "based.base.8.r1",
+      "reply": true,
+      "text": "They think we're a very loud family."
+    },
+    {
+      "key": "based.base.8.r2",
+      "reply": true,
+      "text": "They know. They stopped asking."
+    },
+    {
+      "key": "based.base.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.9.r1",
+        "based.base.9.r2"
+      ],
+      "text": "Sweatshop. The name was a warning, nobody read it."
+    },
+    {
+      "key": "based.base.9.r1",
+      "reply": true,
+      "text": "It's printed on the door."
+    },
+    {
+      "key": "based.base.9.r2",
+      "reply": true,
+      "text": "I read it. I needed the job."
+    },
+    {
+      "key": "based.base.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.10.r1",
+        "based.base.10.r2"
+      ],
+      "text": "Mrs. Ming's soup floats down here. Bliss."
+    },
+    {
+      "key": "based.base.10.r1",
+      "reply": true,
+      "text": "Her dumplings float, too."
+    },
+    {
+      "key": "based.base.10.r2",
+      "reply": true,
+      "text": "Stop breathing the soup, work."
+    },
+    {
+      "key": "based.base.11",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.11.r1",
+        "based.base.11.r2"
+      ],
+      "text": "I outwork this whole sweatshop. Ask Mrs. Ming."
+    },
+    {
+      "key": "based.base.11.r1",
+      "reply": true,
+      "text": "She asked who you are."
+    },
+    {
+      "key": "based.base.11.r2",
+      "reply": true,
+      "text": "She says you ordered nothing."
+    },
+    {
+      "key": "based.base.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.12.r1"
+      ],
+      "text": "Humidity down here: ideal for plants, awful for hair."
+    },
+    {
+      "key": "based.base.12.r1",
+      "reply": true,
+      "text": "Mine gave up weeks ago."
+    },
+    {
+      "key": "based.base.13",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "replies": [
+        "based.base.13.r1",
+        "based.base.13.r2"
+      ],
+      "text": "{colleague}, did you smuggle a dumpling down?"
+    },
+    {
+      "key": "based.base.13.r1",
+      "reply": true,
+      "text": "Two. Don't tell Mrs. Ming."
+    },
+    {
+      "key": "based.base.13.r2",
+      "reply": true,
+      "text": "I smuggled three. Bring napkins."
+    },
+    {
+      "key": "based.base.14",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "replies": [
+        "based.base.14.r1",
+        "based.base.14.r2"
+      ],
+      "text": "Mrs. Ming's lunch rush shakes the ceiling."
+    },
+    {
+      "key": "based.base.14.r1",
+      "reply": true,
+      "text": "Each stomp is a free fan."
+    },
+    {
+      "key": "based.base.14.r2",
+      "reply": true,
+      "text": "Or a loose tile on my head."
+    },
+    {
+      "key": "based.base.15",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.15.r1",
+        "based.base.15.r2"
+      ],
+      "text": "We work under a restaurant. Smells torture me."
+    },
+    {
+      "key": "based.base.15.r1",
+      "reply": true,
+      "text": "Torture you, or tempt you?"
+    },
+    {
+      "key": "based.base.15.r2",
+      "reply": true,
+      "text": "Both. Mostly the wage."
+    },
+    {
+      "key": "based.base.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.16.r1",
+        "based.base.16.r2"
+      ],
+      "text": "The bungalow ceiling leaks. Just a little. Constantly."
+    },
+    {
+      "key": "based.base.16.r1",
+      "reply": true,
+      "text": "A little is a bucket."
+    },
+    {
+      "key": "based.base.16.r2",
+      "reply": true,
+      "text": "We named the bucket Gary."
+    },
+    {
+      "key": "based.base.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.17.r1",
+        "based.base.17.r2"
+      ],
+      "text": "Bungalow life. Porch, plants, peace."
+    },
+    {
+      "key": "based.base.17.r1",
+      "reply": true,
+      "text": "We never use the porch."
+    },
+    {
+      "key": "based.base.17.r2",
+      "reply": true,
+      "text": "We should use the porch."
+    },
+    {
+      "key": "based.base.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.18.r1",
+        "based.base.18.r2"
+      ],
+      "text": "This bungalow runs because of me. Plain fact."
+    },
+    {
+      "key": "based.base.18.r1",
+      "reply": true,
+      "text": "The boss owns it, {name}."
+    },
+    {
+      "key": "based.base.18.r2",
+      "reply": true,
+      "text": "Plain fact: you can't even lock it."
+    },
+    {
+      "key": "based.base.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.19.r1",
+        "based.base.19.r2"
+      ],
+      "text": "One floor, no stairs. Efficiency 10 out of 10."
+    },
+    {
+      "key": "based.base.19.r1",
+      "reply": true,
+      "text": "Just don't trip on the rug."
+    },
+    {
+      "key": "based.base.19.r2",
+      "reply": true,
+      "text": "Rug's out of the survey."
+    },
+    {
+      "key": "based.base.20",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "replies": [
+        "based.base.20.r1",
+        "based.base.20.r2"
+      ],
+      "text": "{colleague}, the neighbors keep waving at us."
+    },
+    {
+      "key": "based.base.20.r1",
+      "reply": true,
+      "text": "Wave back. Smile. Nothing's wrong."
+    },
+    {
+      "key": "based.base.20.r2",
+      "reply": true,
+      "text": "They bring cookies. I'm worried."
+    },
+    {
+      "key": "based.base.21",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "replies": [
+        "based.base.21.r1",
+        "based.base.21.r2"
+      ],
+      "text": "A bungalow lab. Grandma would be so proud."
+    },
+    {
+      "key": "based.base.21.r1",
+      "reply": true,
+      "text": "Grandma would ask for a cut."
+    },
+    {
+      "key": "based.base.21.r2",
+      "reply": true,
+      "text": "Grandma'd taste-test."
+    },
+    {
+      "key": "based.base.22",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.22.r1",
+        "based.base.22.r2"
+      ],
+      "text": "The garden gnome watches me work. Nobody cares."
+    },
+    {
+      "key": "based.base.22.r1",
+      "reply": true,
+      "text": "The gnome has been here longer than you."
+    },
+    {
+      "key": "based.base.22.r2",
+      "reply": true,
+      "text": "I like the gnome."
+    },
+    {
+      "key": "based.base.23",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.23.r1",
+        "based.base.23.r2"
+      ],
+      "text": "Hay on the floor, hay on the walls. It's a vibe."
+    },
+    {
+      "key": "based.base.23.r1",
+      "reply": true,
+      "text": "It's also in my hair."
+    },
+    {
+      "key": "based.base.23.r2",
+      "reply": true,
+      "text": "It's in the product."
+    },
+    {
+      "key": "based.base.24",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.24.r1",
+        "based.base.24.r2"
+      ],
+      "text": "A draft in the barn. Always. Even in July."
+    },
+    {
+      "key": "based.base.24.r1",
+      "reply": true,
+      "text": "Cows had a better deal."
+    },
+    {
+      "key": "based.base.24.r2",
+      "reply": true,
+      "text": "Close the door, then."
+    },
+    {
+      "key": "based.base.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.25.r1",
+        "based.base.25.r2"
+      ],
+      "text": "Barn airflow is superb. The rats agree."
+    },
+    {
+      "key": "based.base.25.r1",
+      "reply": true,
+      "text": "Rats don't pay rent."
+    },
+    {
+      "key": "based.base.25.r2",
+      "reply": true,
+      "text": "Don't mention rats."
+    },
+    {
+      "key": "based.base.26",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.26.r1",
+        "based.base.26.r2"
+      ],
+      "text": "Biggest barn in the region, my crew, my rules."
+    },
+    {
+      "key": "based.base.26.r1",
+      "reply": true,
+      "text": "The barn's older than you."
+    },
+    {
+      "key": "based.base.26.r2",
+      "reply": true,
+      "text": "My crew, my cows."
+    },
+    {
+      "key": "based.base.27",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "replies": [
+        "based.base.27.r1",
+        "based.base.27.r2"
+      ],
+      "text": "{colleague}, did the barn door just creak?"
+    },
+    {
+      "key": "based.base.27.r1",
+      "reply": true,
+      "text": "Wind. Or a ghost. Both are free."
+    },
+    {
+      "key": "based.base.27.r2",
+      "reply": true,
+      "replies": [
+        "based.base.27.r2.r1"
+      ],
+      "text": "Ghost. Hands up, ghost."
+    },
+    {
+      "key": "based.base.27.r2.r1",
+      "reply": true,
+      "text": "Ghost says no."
+    },
+    {
+      "key": "based.base.28",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "replies": [
+        "based.base.28.r1",
+        "based.base.28.r2"
+      ],
+      "text": "The rooster still shows up for work. Unpaid."
+    },
+    {
+      "key": "based.base.28.r1",
+      "reply": true,
+      "text": "He's the only one on time."
+    },
+    {
+      "key": "based.base.28.r2",
+      "reply": true,
+      "text": "Relatable."
+    },
+    {
+      "key": "based.base.29",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.29.r1",
+        "based.base.29.r2"
+      ],
+      "text": "Hay in my coffee. Hay in my lunch. Hay in my wage."
+    },
+    {
+      "key": "based.base.29.r1",
+      "reply": true,
+      "text": "Your wage is hay-free."
+    },
+    {
+      "key": "based.base.29.r2",
+      "reply": true,
+      "text": "Pay in hay, huh?"
+    },
+    {
+      "key": "based.base.30",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.30.r1",
+        "based.base.30.r2"
+      ],
+      "text": "Docks are damp. My socks have been wet since June."
+    },
+    {
+      "key": "based.base.30.r1",
+      "reply": true,
+      "text": "Wear boots, genius."
+    },
+    {
+      "key": "based.base.30.r2",
+      "reply": true,
+      "text": "Wet socks build character."
+    },
+    {
+      "key": "based.base.31",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.31.r1",
+        "based.base.31.r2"
+      ],
+      "text": "Waves, gulls, fish smell. Peaceful docks, man."
+    },
+    {
+      "key": "based.base.31.r1",
+      "reply": true,
+      "text": "Mostly fish smell."
+    },
+    {
+      "key": "based.base.31.r2",
+      "reply": true,
+      "text": "Peaceful until the foghorn."
+    },
+    {
+      "key": "based.base.32",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.32.r1",
+        "based.base.32.r2"
+      ],
+      "text": "Docks humidity: 90 percent. Rust risk: also 90."
+    },
+    {
+      "key": "based.base.32.r1",
+      "reply": true,
+      "text": "Same as my back."
+    },
+    {
+      "key": "based.base.32.r2",
+      "reply": true,
+      "text": "My patience is rusted, too."
+    },
+    {
+      "key": "based.base.33",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.33.r1",
+        "based.base.33.r2"
+      ],
+      "text": "I run these docks. Ask any seagull."
+    },
+    {
+      "key": "based.base.33.r1",
+      "reply": true,
+      "text": "The seagulls want a word."
+    },
+    {
+      "key": "based.base.33.r2",
+      "reply": true,
+      "text": "The gulls say you owe them lunch."
+    },
+    {
+      "key": "based.base.34",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "replies": [
+        "based.base.34.r1",
+        "based.base.34.r2"
+      ],
+      "text": "{colleague}, a gull took my lunch again."
+    },
+    {
+      "key": "based.base.34.r1",
+      "reply": true,
+      "text": "Same gull. He knows your schedule."
+    },
+    {
+      "key": "based.base.34.r2",
+      "reply": true,
+      "text": "You should charge him rent."
+    },
+    {
+      "key": "based.base.35",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "replies": [
+        "based.base.35.r1",
+        "based.base.35.r2"
+      ],
+      "text": "Crates, crates, crates. Where's a free crate?"
+    },
+    {
+      "key": "based.base.35.r1",
+      "reply": true,
+      "text": "Under your elbow."
+    },
+    {
+      "key": "based.base.35.r2",
+      "reply": true,
+      "text": "That's a crate. Surprise."
+    },
+    {
+      "key": "based.base.36",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.36.r1",
+        "based.base.36.r2"
+      ],
+      "text": "The dock foghorn goes off every hour. I hate it."
+    },
+    {
+      "key": "based.base.36.r1",
+      "reply": true,
+      "text": "It's our alarm clock."
+    },
+    {
+      "key": "based.base.36.r2",
+      "reply": true,
+      "text": "It's got a better wage than us."
+    },
+    {
+      "key": "based.base.37",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.37.r1",
+        "based.base.37.r2"
+      ],
+      "text": "It's a storage unit. I'm stored here with the stuff."
+    },
+    {
+      "key": "based.base.37.r1",
+      "reply": true,
+      "text": "You're not that valuable."
+    },
+    {
+      "key": "based.base.37.r2",
+      "reply": true,
+      "text": "Labeled and shelved, same."
+    },
+    {
+      "key": "based.base.38",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.38.r1",
+        "based.base.38.r2"
+      ],
+      "text": "Metal walls, no windows. Cozy as a pod."
+    },
+    {
+      "key": "based.base.38.r1",
+      "reply": true,
+      "text": "Pod sounds like a prison."
+    },
+    {
+      "key": "based.base.38.r2",
+      "reply": true,
+      "text": "Pod's got rent control."
+    },
+    {
+      "key": "based.base.39",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.39.r1",
+        "based.base.39.r2"
+      ],
+      "text": "Rent for this unit is due the 1st. We're at the 1st again."
+    },
+    {
+      "key": "based.base.39.r1",
+      "reply": true,
+      "text": "Rent is a state of mind."
+    },
+    {
+      "key": "based.base.39.r2",
+      "reply": true,
+      "text": "The boss pays. Allegedly."
+    },
+    {
+      "key": "based.base.40",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.40.r1",
+        "based.base.40.r2"
+      ],
+      "text": "My lab fits in a closet and still beats yours."
+    },
+    {
+      "key": "based.base.40.r1",
+      "reply": true,
+      "text": "Your lab IS the closet."
+    },
+    {
+      "key": "based.base.40.r2",
+      "reply": true,
+      "text": "Mine's a closet with Wi-Fi."
+    },
+    {
+      "key": "based.base.41",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "replies": [
+        "based.base.41.r1",
+        "based.base.41.r2"
+      ],
+      "text": "{colleague}, who locked the roll-up door again?"
+    },
+    {
+      "key": "based.base.41.r1",
+      "reply": true,
+      "text": "It locks itself. Metal does that."
+    },
+    {
+      "key": "based.base.41.r2",
+      "reply": true,
+      "text": "Nobody. Don't panic. Panic a little."
+    },
+    {
+      "key": "based.base.42",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "replies": [
+        "based.base.42.r1",
+        "based.base.42.r2"
+      ],
+      "text": "Every sip of coffee echoes in here."
+    },
+    {
+      "key": "based.base.42.r1",
+      "reply": true,
+      "text": "I heard that from the corner."
+    },
+    {
+      "key": "based.base.42.r2",
+      "reply": true,
+      "text": "Mute your cup."
+    },
+    {
+      "key": "based.base.43",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.43.r1",
+        "based.base.43.r2"
+      ],
+      "text": "Six of us in here. Elbows everywhere."
+    },
+    {
+      "key": "based.base.43.r1",
+      "reply": true,
+      "text": "My elbow found your ribs."
+    },
+    {
+      "key": "based.base.43.r2",
+      "reply": true,
+      "text": "Stop breathing on me."
+    },
+    {
+      "key": "based.base.44",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.44.r1",
+        "based.base.44.r2"
+      ],
+      "text": "Crowded base, good energy. Group hug?"
+    },
+    {
+      "key": "based.base.44.r1",
+      "reply": true,
+      "text": "Hugs cost extra."
+    },
+    {
+      "key": "based.base.44.r2",
+      "reply": true,
+      "text": "Quiet. Group sigh."
+    },
+    {
+      "key": "based.base.45",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.45.r1"
+      ],
+      "text": "Past six workers, the coffee queue is a bottleneck."
+    },
+    {
+      "key": "based.base.45.r1",
+      "reply": true,
+      "text": "The queue is also my favorite place."
+    },
+    {
+      "key": "based.base.46",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.46.r1",
+        "based.base.46.r2"
+      ],
+      "text": "With this crowd, I stand out. It's a skill."
+    },
+    {
+      "key": "based.base.46.r1",
+      "reply": true,
+      "text": "You stand in the way."
+    },
+    {
+      "key": "based.base.46.r2",
+      "reply": true,
+      "text": "You stand on my foot."
+    },
+    {
+      "key": "based.base.47",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "replies": [
+        "based.base.47.r1",
+        "based.base.47.r2"
+      ],
+      "text": "Six of us and one coffee machine. War."
+    },
+    {
+      "key": "based.base.47.r1",
+      "reply": true,
+      "text": "I brought my own mug to war."
+    },
+    {
+      "key": "based.base.47.r2",
+      "reply": true,
+      "text": "I brought a flag."
+    },
+    {
+      "key": "based.base.48",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.48.r1"
+      ],
+      "text": "All alone at {base}. Six jobs, one wage."
+    },
+    {
+      "key": "based.base.48.r1",
+      "reply": true,
+      "text": "Seven if you count complaining."
+    },
+    {
+      "key": "based.base.49",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.base.49.r1",
+        "based.base.49.r2"
+      ],
+      "text": "Quiet shift. Me, the plants, the hum."
+    },
+    {
+      "key": "based.base.49.r1",
+      "reply": true,
+      "text": "Dangerous to be left alone with your thoughts."
+    },
+    {
+      "key": "based.base.49.r2",
+      "reply": true,
+      "text": "The plants don't talk back."
+    },
+    {
+      "key": "based.base.50",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.50.r1"
+      ],
+      "text": "One worker covering every task. I optimize naps."
+    },
+    {
+      "key": "based.base.50.r1",
+      "reply": true,
+      "text": "Naps are task zero."
+    },
+    {
+      "key": "based.base.51",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.51.r1",
+        "based.base.51.r2"
+      ],
+      "text": "I'm the whole team. One-person show."
+    },
+    {
+      "key": "based.base.51.r1",
+      "reply": true,
+      "text": "Show's got an audience of one."
+    },
+    {
+      "key": "based.base.51.r2",
+      "reply": true,
+      "text": "Show's got no budget."
+    },
+    {
+      "key": "based.base.52",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "replies": [
+        "based.base.52.r1",
+        "based.base.52.r2"
+      ],
+      "text": "It's just me and the boss. Awkward."
+    },
+    {
+      "key": "based.base.52.r1",
+      "reply": true,
+      "text": "Look busy."
+    },
+    {
+      "key": "based.base.52.r2",
+      "reply": true,
+      "text": "I always look busy. I'm alone."
+    },
+    {
+      "key": "based.base.53",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.stations.many"
+      ],
+      "replies": [
+        "based.base.53.r1",
+        "based.base.53.r2"
+      ],
+      "text": "So many stations at {base}. I got lost twice."
+    },
+    {
+      "key": "based.base.53.r1",
+      "reply": true,
+      "text": "I got lost in the shortcut."
+    },
+    {
+      "key": "based.base.53.r2",
+      "reply": true,
+      "text": "Lost twice? Amateur."
+    },
+    {
+      "key": "based.base.54",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.stations.many"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.base.54.r1"
+      ],
+      "text": "Ten-plus stations. The walking time is the real cost."
+    },
+    {
+      "key": "based.base.54.r1",
+      "reply": true,
+      "text": "Buy me a scooter."
+    },
+    {
+      "key": "based.base.55",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.stations.many"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.55.r1",
+        "based.base.55.r2"
+      ],
+      "text": "I run every station here. In theory."
+    },
+    {
+      "key": "based.base.55.r1",
+      "reply": true,
+      "text": "In theory the stations run you."
+    },
+    {
+      "key": "based.base.55.r2",
+      "reply": true,
+      "text": "Which one's yours then?"
+    },
+    {
+      "key": "based.base.56",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.stations.many"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.56.r1",
+        "based.base.56.r2"
+      ],
+      "text": "More stations, same two hands. Ha."
+    },
+    {
+      "key": "based.base.56.r1",
+      "reply": true,
+      "text": "Borrow mine."
+    },
+    {
+      "key": "based.base.56.r2",
+      "reply": true,
+      "text": "I'd lend you a foot."
+    },
+    {
+      "key": "based.base.57",
+      "on": [
+        "look"
+      ],
+      "replies": [
+        "based.base.57.r1",
+        "based.base.57.r2"
+      ],
+      "text": "Think {otherbase} is nicer than {base}?"
+    },
+    {
+      "key": "based.base.57.r1",
+      "reply": true,
+      "text": "It has air conditioning, I heard."
+    },
+    {
+      "key": "based.base.57.r2",
+      "reply": true,
+      "text": "Everything has air conditioning."
+    },
+    {
+      "key": "based.base.58",
+      "on": [
+        "look"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.base.58.r1",
+        "based.base.58.r2"
+      ],
+      "text": "Boss spends more time at {otherbase}. I'm not jealous."
+    },
+    {
+      "key": "based.base.58.r1",
+      "reply": true,
+      "text": "Your eye twitches when you say that."
+    },
+    {
+      "key": "based.base.58.r2",
+      "reply": true,
+      "text": "You're totally jealous."
+    },
+    {
+      "key": "based.base.59",
+      "on": [
+        "look"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.base.59.r1",
+        "based.base.59.r2"
+      ],
+      "text": "{otherbase} could never handle my talent. Lucky them."
+    },
+    {
+      "key": "based.base.59.r1",
+      "reply": true,
+      "text": "They'd fire you in a day."
+    },
+    {
+      "key": "based.base.59.r2",
+      "reply": true,
+      "text": "They'd hire me in an hour."
+    }
+  ]
+}

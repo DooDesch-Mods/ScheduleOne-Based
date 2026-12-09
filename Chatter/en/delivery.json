@@ -1,0 +1,296 @@
+{
+  "lines": [
+    {
+      "key": "based.delivery.1",
+      "on": [
+        "delivery"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.delivery.1.r1",
+        "based.delivery.1.r2"
+      ],
+      "text": "Delivery's here. Who unpacks? Me, obviously."
+    },
+    {
+      "key": "based.delivery.1.r1",
+      "reply": true,
+      "text": "You volunteered by sighing."
+    },
+    {
+      "key": "based.delivery.1.r2",
+      "reply": true,
+      "text": "I'll help. By watching."
+    },
+    {
+      "key": "based.delivery.2",
+      "on": [
+        "delivery"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.delivery.2.r1",
+        "based.delivery.2.r2"
+      ],
+      "text": "Packages, man. Christmas for plants."
+    },
+    {
+      "key": "based.delivery.2.r1",
+      "reply": true,
+      "text": "Soil is a gift."
+    },
+    {
+      "key": "based.delivery.2.r2",
+      "reply": true,
+      "text": "Merry soil-mas."
+    },
+    {
+      "key": "based.delivery.3",
+      "on": [
+        "delivery"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.delivery.3.r1",
+        "based.delivery.3.r2"
+      ],
+      "text": "Delivery logged. Count the boxes before you sign."
+    },
+    {
+      "key": "based.delivery.3.r1",
+      "reply": true,
+      "text": "He signed with a smiley."
+    },
+    {
+      "key": "based.delivery.3.r2",
+      "reply": true,
+      "text": "Counted. Short one."
+    },
+    {
+      "key": "based.delivery.4",
+      "on": [
+        "delivery"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.delivery.4.r1",
+        "based.delivery.4.r2"
+      ],
+      "text": "I called that delivery. Exact minute."
+    },
+    {
+      "key": "based.delivery.4.r1",
+      "reply": true,
+      "text": "You called it late."
+    },
+    {
+      "key": "based.delivery.4.r2",
+      "reply": true,
+      "text": "You called it yesterday."
+    },
+    {
+      "key": "based.delivery.5",
+      "on": [
+        "delivery"
+      ],
+      "replies": [
+        "based.delivery.5.r1",
+        "based.delivery.5.r2"
+      ],
+      "text": "Supplies! Somebody hide the good soil."
+    },
+    {
+      "key": "based.delivery.5.r1",
+      "reply": true,
+      "text": "From who?"
+    },
+    {
+      "key": "based.delivery.5.r2",
+      "reply": true,
+      "text": "From {colleague}."
+    },
+    {
+      "key": "based.delivery.6",
+      "on": [
+        "delivery"
+      ],
+      "replies": [
+        "based.delivery.6.r1",
+        "based.delivery.6.r2"
+      ],
+      "text": "A box labeled fragile. Who's the unlucky one?"
+    },
+    {
+      "key": "based.delivery.6.r1",
+      "reply": true,
+      "text": "You, if you drop it."
+    },
+    {
+      "key": "based.delivery.6.r2",
+      "reply": true,
+      "text": "Fragile like my back."
+    },
+    {
+      "key": "based.delivery.7",
+      "on": [
+        "delivery"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.delivery.7.r1"
+      ],
+      "text": "More crates. My back files a complaint."
+    },
+    {
+      "key": "based.delivery.7.r1",
+      "reply": true,
+      "text": "Back, you're overruled."
+    },
+    {
+      "key": "based.delivery.8",
+      "on": [
+        "delivery"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.delivery.8.r1",
+        "based.delivery.8.r2"
+      ],
+      "text": "Smells like fresh cardboard. Good day."
+    },
+    {
+      "key": "based.delivery.8.r1",
+      "reply": true,
+      "text": "Smells like overtime."
+    },
+    {
+      "key": "based.delivery.8.r2",
+      "reply": true,
+      "text": "Smells like tape."
+    },
+    {
+      "key": "based.delivery.9",
+      "on": [
+        "delivery"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.delivery.9.r1",
+        "based.delivery.9.r2"
+      ],
+      "text": "Packing slip says 40. The box says 39."
+    },
+    {
+      "key": "based.delivery.9.r1",
+      "reply": true,
+      "text": "Someone had lunch."
+    },
+    {
+      "key": "based.delivery.9.r2",
+      "reply": true,
+      "text": "The driver had lunch."
+    },
+    {
+      "key": "based.delivery.10",
+      "on": [
+        "delivery"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.delivery.10.r1",
+        "based.delivery.10.r2"
+      ],
+      "text": "I could unload that van with one hand."
+    },
+    {
+      "key": "based.delivery.10.r1",
+      "reply": true,
+      "text": "Do it with one hand, then."
+    },
+    {
+      "key": "based.delivery.10.r2",
+      "reply": true,
+      "text": "Show me."
+    },
+    {
+      "key": "based.delivery.11",
+      "on": [
+        "delivery"
+      ],
+      "replies": [
+        "based.delivery.11.r1"
+      ],
+      "text": "Delivery guy never waits for a signature."
+    },
+    {
+      "key": "based.delivery.11.r1",
+      "reply": true,
+      "text": "He signs for me. Scary."
+    },
+    {
+      "key": "based.delivery.12",
+      "on": [
+        "delivery"
+      ],
+      "replies": [
+        "based.delivery.12.r1",
+        "based.delivery.12.r2"
+      ],
+      "text": "Look at that stack. We're back in business."
+    },
+    {
+      "key": "based.delivery.12.r1",
+      "reply": true,
+      "text": "We were never out."
+    },
+    {
+      "key": "based.delivery.12.r2",
+      "reply": true,
+      "text": "Let's not count it yet."
+    },
+    {
+      "key": "based.delivery.13",
+      "on": [
+        "delivery"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.delivery.13.r1",
+        "based.delivery.13.r2"
+      ],
+      "text": "Supplies are here, so the break is over."
+    },
+    {
+      "key": "based.delivery.13.r1",
+      "reply": true,
+      "text": "It was over an hour ago."
+    },
+    {
+      "key": "based.delivery.13.r2",
+      "reply": true,
+      "text": "I'll cry in the storeroom."
+    },
+    {
+      "key": "based.delivery.14",
+      "on": [
+        "delivery"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.delivery.14.r1",
+        "based.delivery.14.r2"
+      ],
+      "text": "Free boxes. I'm building a fort."
+    },
+    {
+      "key": "based.delivery.14.r1",
+      "reply": true,
+      "text": "Make room for me."
+    },
+    {
+      "key": "based.delivery.14.r2",
+      "reply": true,
+      "text": "Boss might want a throne."
+    }
+  ]
+}

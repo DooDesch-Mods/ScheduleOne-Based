@@ -1,0 +1,1217 @@
+{
+  "lines": [
+    {
+      "key": "based.pair.1",
+      "on": [
+        "pair"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "replies": [
+        "based.pair.1.r1",
+        "based.pair.1.r2"
+      ],
+      "text": "{colleague}, what do you think the {product} sells for?"
+    },
+    {
+      "key": "based.pair.1.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.1.r1.r1"
+      ],
+      "text": "More than we make."
+    },
+    {
+      "key": "based.pair.1.r1.r1",
+      "reply": true,
+      "text": "Way more."
+    },
+    {
+      "key": "based.pair.1.r2",
+      "reply": true,
+      "text": "Don't ask. It ruins the mood."
+    },
+    {
+      "key": "based.pair.2",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.pair.2.r1",
+        "based.pair.2.r2"
+      ],
+      "text": "{colleague}, I made {wage} today. Feeling dangerous."
+    },
+    {
+      "key": "based.pair.2.r1",
+      "reply": true,
+      "text": "I made {wage} too. Feeling normal."
+    },
+    {
+      "key": "based.pair.2.r2",
+      "reply": true,
+      "text": "I'd buy lunch, but I spent it on danger."
+    },
+    {
+      "key": "based.pair.3",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.3.r1",
+        "based.pair.3.r2"
+      ],
+      "text": "{colleague}, my {wage} still hasn't shown up."
+    },
+    {
+      "key": "based.pair.3.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.3.r1.r1"
+      ],
+      "text": "Check the locker."
+    },
+    {
+      "key": "based.pair.3.r1.r1",
+      "reply": true,
+      "text": "Checked. There's a sock."
+    },
+    {
+      "key": "based.pair.3.r2",
+      "reply": true,
+      "text": "Mine neither. Welcome to the club."
+    },
+    {
+      "key": "based.pair.4",
+      "on": [
+        "pair"
+      ],
+      "replies": [
+        "based.pair.4.r1"
+      ],
+      "text": "{colleague}, I like {base}. Don't tell anyone."
+    },
+    {
+      "key": "based.pair.4.r1",
+      "reply": true,
+      "text": "Everyone knows. You hum."
+    },
+    {
+      "key": "based.pair.5",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.motel"
+      ],
+      "replies": [
+        "based.pair.5.r1"
+      ],
+      "text": "{colleague}, did room six ever get its door fixed?"
+    },
+    {
+      "key": "based.pair.5.r1",
+      "reply": true,
+      "text": "It fixed itself. It's open forever now."
+    },
+    {
+      "key": "based.pair.6",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.sweatshop"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.6.r1"
+      ],
+      "text": "{colleague}, these fans just stir the smell around."
+    },
+    {
+      "key": "based.pair.6.r1",
+      "reply": true,
+      "text": "At least it's consistent."
+    },
+    {
+      "key": "based.pair.7",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.bungalow"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.pair.7.r1"
+      ],
+      "text": "{colleague}, the porch is nice. Who sweeps it?"
+    },
+    {
+      "key": "based.pair.7.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.7.r1.r1"
+      ],
+      "text": "Nobody. We all just look at it."
+    },
+    {
+      "key": "based.pair.7.r1.r1",
+      "reply": true,
+      "text": "Looking is half the job."
+    },
+    {
+      "key": "based.pair.8",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.barn"
+      ],
+      "replies": [
+        "based.pair.8.r1"
+      ],
+      "text": "{colleague}, the rafters creak. Is that the barn or you?"
+    },
+    {
+      "key": "based.pair.8.r1",
+      "reply": true,
+      "text": "Both. We're old."
+    },
+    {
+      "key": "based.pair.9",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.docks"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.9.r1"
+      ],
+      "text": "{colleague}, a seagull stole my lunch. Again."
+    },
+    {
+      "key": "based.pair.9.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.9.r1.r1"
+      ],
+      "text": "Don't make eye contact."
+    },
+    {
+      "key": "based.pair.9.r1.r1",
+      "reply": true,
+      "text": "Too late. He knows my name."
+    },
+    {
+      "key": "based.pair.10",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.storage"
+      ],
+      "replies": [
+        "based.pair.10.r1"
+      ],
+      "text": "{colleague}, I've been in this unit so long I know the echo."
+    },
+    {
+      "key": "based.pair.10.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.10.r1.r1"
+      ],
+      "text": "Hello?"
+    },
+    {
+      "key": "based.pair.10.r1.r1",
+      "reply": true,
+      "text": "Stop that."
+    },
+    {
+      "key": "based.pair.11",
+      "on": [
+        "pair"
+      ],
+      "replies": [
+        "based.pair.11.r1"
+      ],
+      "text": "{colleague}, {region} has the best food. Name one place."
+    },
+    {
+      "key": "based.pair.11.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.11.r1.r1"
+      ],
+      "text": "The gas station."
+    },
+    {
+      "key": "based.pair.11.r1.r1",
+      "reply": true,
+      "text": "That's the answer."
+    },
+    {
+      "key": "based.pair.12",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "region.uptown"
+      ],
+      "replies": [
+        "based.pair.12.r1"
+      ],
+      "text": "{colleague}, uptown shoes cost more than my rent."
+    },
+    {
+      "key": "based.pair.12.r1",
+      "reply": true,
+      "text": "Your shoes know it. They're embarrassed."
+    },
+    {
+      "key": "based.pair.13",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.pair.13.r1",
+        "based.pair.13.r2"
+      ],
+      "text": "{colleague}, if I fall asleep, wake me. Gently."
+    },
+    {
+      "key": "based.pair.13.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.13.r1.r1"
+      ],
+      "text": "With what, exactly?"
+    },
+    {
+      "key": "based.pair.13.r1.r1",
+      "reply": true,
+      "text": "The bucket."
+    },
+    {
+      "key": "based.pair.13.r2",
+      "reply": true,
+      "text": "I'll use a feather. A big one."
+    },
+    {
+      "key": "based.pair.14",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "time.morning"
+      ],
+      "replies": [
+        "based.pair.14.r1",
+        "based.pair.14.r2"
+      ],
+      "text": "{colleague}, is it too early for a break?"
+    },
+    {
+      "key": "based.pair.14.r1",
+      "reply": true,
+      "text": "It's never too early."
+    },
+    {
+      "key": "based.pair.14.r2",
+      "reply": true,
+      "replies": [
+        "based.pair.14.r2.r1"
+      ],
+      "text": "We just started."
+    },
+    {
+      "key": "based.pair.14.r2.r1",
+      "reply": true,
+      "text": "My break started yesterday."
+    },
+    {
+      "key": "based.pair.15",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "time.evening"
+      ],
+      "replies": [
+        "based.pair.15.r1"
+      ],
+      "text": "{colleague}, one more hour and I turn into a pumpkin."
+    },
+    {
+      "key": "based.pair.15.r1",
+      "reply": true,
+      "text": "Pumpkins get paid more. Think about it."
+    },
+    {
+      "key": "based.pair.16",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "day.friday"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.pair.16.r1"
+      ],
+      "text": "{colleague}, two days off and I'll sleep through both."
+    },
+    {
+      "key": "based.pair.16.r1",
+      "reply": true,
+      "text": "I'll sleep through the sleeping."
+    },
+    {
+      "key": "based.pair.17",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "day.monday"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.17.r1"
+      ],
+      "text": "{colleague}, say something nice about Monday."
+    },
+    {
+      "key": "based.pair.17.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.17.r1.r1"
+      ],
+      "text": "It ends."
+    },
+    {
+      "key": "based.pair.17.r1.r1",
+      "reply": true,
+      "text": "That's the nicest thing I've heard."
+    },
+    {
+      "key": "based.pair.18",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "rain"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.18.r1"
+      ],
+      "text": "{colleague}, the roof drips on my side again."
+    },
+    {
+      "key": "based.pair.18.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.18.r1.r1"
+      ],
+      "text": "Mine has a waterfall."
+    },
+    {
+      "key": "based.pair.18.r1.r1",
+      "reply": true,
+      "text": "We could charge admission."
+    },
+    {
+      "key": "based.pair.19",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.pair.19.r1"
+      ],
+      "text": "{colleague}, I talk to the plants. They don't answer."
+    },
+    {
+      "key": "based.pair.19.r1",
+      "reply": true,
+      "text": "Mine do. That's why I stopped."
+    },
+    {
+      "key": "based.pair.20",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.pair.20.r1"
+      ],
+      "text": "{colleague}, don't mix those two. Please. I'm begging."
+    },
+    {
+      "key": "based.pair.20.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.20.r1.r1"
+      ],
+      "text": "I wasn't going to. Now I'm curious."
+    },
+    {
+      "key": "based.pair.20.r1.r1",
+      "reply": true,
+      "text": "Absolutely not."
+    },
+    {
+      "key": "based.pair.21",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.pair.21.r1"
+      ],
+      "text": "{colleague}, I sealed three hundred bags. I'm fast."
+    },
+    {
+      "key": "based.pair.21.r1",
+      "reply": true,
+      "text": "You sealed one bag three hundred times."
+    },
+    {
+      "key": "based.pair.22",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.22.r1"
+      ],
+      "text": "{colleague}, I cleaned that spot. It's back."
+    },
+    {
+      "key": "based.pair.22.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.22.r1.r1"
+      ],
+      "text": "Spots are persistent."
+    },
+    {
+      "key": "based.pair.22.r1.r1",
+      "reply": true,
+      "text": "So am I. Fight."
+    },
+    {
+      "key": "based.pair.23",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "replies": [
+        "based.pair.23.r1"
+      ],
+      "text": "{colleague}, carry this. I carried the last one."
+    },
+    {
+      "key": "based.pair.23.r1",
+      "reply": true,
+      "text": "That was a pen."
+    },
+    {
+      "key": "based.pair.24",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.pair.24.r1"
+      ],
+      "text": "{colleague}, our {product} is premium. Say premium."
+    },
+    {
+      "key": "based.pair.24.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.24.r1.r1"
+      ],
+      "text": "Premium."
+    },
+    {
+      "key": "based.pair.24.r1.r1",
+      "reply": true,
+      "text": "Again, nicer."
+    },
+    {
+      "key": "based.pair.25",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "quality.low"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.25.r1"
+      ],
+      "text": "{colleague}, don't tell anyone the {product} is meh."
+    },
+    {
+      "key": "based.pair.25.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.25.r1.r1"
+      ],
+      "text": "It's artisanal meh."
+    },
+    {
+      "key": "based.pair.25.r1.r1",
+      "reply": true,
+      "text": "Small batch meh."
+    },
+    {
+      "key": "based.pair.26",
+      "on": [
+        "pair"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.pair.26.r1"
+      ],
+      "text": "{colleague}, I can't smell the {product} anymore. Bad?"
+    },
+    {
+      "key": "based.pair.26.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.26.r1.r1"
+      ],
+      "text": "It means you're one with it."
+    },
+    {
+      "key": "based.pair.26.r1.r1",
+      "reply": true,
+      "text": "Great. I'm leaving."
+    },
+    {
+      "key": "based.pair.27",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.pair.27.r1"
+      ],
+      "text": "{colleague}, I measured the {product} twice. Still scary."
+    },
+    {
+      "key": "based.pair.27.r1",
+      "reply": true,
+      "text": "Measure a third time. Then pray."
+    },
+    {
+      "key": "based.pair.28",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "replies": [
+        "based.pair.28.r1"
+      ],
+      "text": "{colleague}, the {product} sparkles. I feel rich looking."
+    },
+    {
+      "key": "based.pair.28.r1",
+      "reply": true,
+      "text": "Looking is free. Touching is firing."
+    },
+    {
+      "key": "based.pair.29",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.pair.29.r1"
+      ],
+      "text": "{colleague}, the {product} grows faster than my nerves."
+    },
+    {
+      "key": "based.pair.29.r1",
+      "reply": true,
+      "text": "They don't pay rent."
+    },
+    {
+      "key": "based.pair.30",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "replies": [
+        "based.pair.30.r1"
+      ],
+      "text": "{colleague}, boss has {cash} on him. Ask for a raise."
+    },
+    {
+      "key": "based.pair.30.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.30.r1.r1"
+      ],
+      "text": "You ask. I'll watch."
+    },
+    {
+      "key": "based.pair.30.r1.r1",
+      "reply": true,
+      "text": "Coward."
+    },
+    {
+      "key": "based.pair.31",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.pair.31.r1"
+      ],
+      "text": "{colleague}, do you hear sirens? Tell me I'm dreaming."
+    },
+    {
+      "key": "based.pair.31.r1",
+      "reply": true,
+      "text": "You're dreaming. Everyone's dreaming. Hide."
+    },
+    {
+      "key": "based.pair.32",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "replies": [
+        "based.pair.32.r1"
+      ],
+      "text": "{colleague}, curfew's on. Whisper."
+    },
+    {
+      "key": "based.pair.32.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.32.r1.r1"
+      ],
+      "text": "This is my whisper."
+    },
+    {
+      "key": "based.pair.32.r1.r1",
+      "reply": true,
+      "text": "You're shouting in a whisper."
+    },
+    {
+      "key": "based.pair.33",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "replies": [
+        "based.pair.33.r1"
+      ],
+      "text": "{colleague}, if the cartel shows, I'm hiding in the plants."
+    },
+    {
+      "key": "based.pair.33.r1",
+      "reply": true,
+      "text": "They'll see your shoes."
+    },
+    {
+      "key": "based.pair.34",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.pair.34.r1"
+      ],
+      "text": "{colleague}, so many customers now. I feel popular."
+    },
+    {
+      "key": "based.pair.34.r1",
+      "reply": true,
+      "text": "They're not here for you."
+    },
+    {
+      "key": "based.pair.35",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.35.r1"
+      ],
+      "text": "{colleague}, dealers get fresh air. I get a buzzing lamp."
+    },
+    {
+      "key": "based.pair.35.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.35.r1.r1"
+      ],
+      "text": "That lamp is the best part."
+    },
+    {
+      "key": "based.pair.35.r1.r1",
+      "reply": true,
+      "text": "Then it's all yours."
+    },
+    {
+      "key": "based.pair.36",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "replies": [
+        "based.pair.36.r1"
+      ],
+      "text": "{colleague}, new mix in the batch. Have you tried it?"
+    },
+    {
+      "key": "based.pair.36.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.36.r1.r1"
+      ],
+      "text": "Only a little."
+    },
+    {
+      "key": "based.pair.36.r1.r1",
+      "reply": true,
+      "text": "You look a little different."
+    },
+    {
+      "key": "based.pair.37",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.stations.many"
+      ],
+      "replies": [
+        "based.pair.37.r1"
+      ],
+      "text": "{colleague}, so many stations. I got lost in my own corner."
+    },
+    {
+      "key": "based.pair.37.r1",
+      "reply": true,
+      "text": "Last week I lost a whole shift."
+    },
+    {
+      "key": "based.pair.38",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.38.r1"
+      ],
+      "text": "{colleague}, I can't turn around without hitting someone."
+    },
+    {
+      "key": "based.pair.38.r1",
+      "reply": true,
+      "text": "That was me. Sorry. Not sorry."
+    },
+    {
+      "key": "based.pair.39",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "waiting"
+      ],
+      "replies": [
+        "based.pair.39.r1",
+        "based.pair.39.r2"
+      ],
+      "text": "{colleague}, I'm waiting for work. You?"
+    },
+    {
+      "key": "based.pair.39.r1",
+      "reply": true,
+      "text": "I'm waiting for retirement."
+    },
+    {
+      "key": "based.pair.39.r2",
+      "reply": true,
+      "text": "I'm waiting for you to stop talking."
+    },
+    {
+      "key": "based.pair.40",
+      "on": [
+        "pair"
+      ],
+      "replies": [
+        "based.pair.40.r1"
+      ],
+      "text": "{colleague}, I get {wage}. What do you get?"
+    },
+    {
+      "key": "based.pair.40.r1",
+      "reply": true,
+      "text": "Less. But I get the better stool."
+    },
+    {
+      "key": "based.pair.41",
+      "on": [
+        "pair"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.pair.41.r1"
+      ],
+      "text": "{colleague}, our output is twelve percent slower."
+    },
+    {
+      "key": "based.pair.41.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.41.r1.r1"
+      ],
+      "text": "Which twelve percent is me?"
+    },
+    {
+      "key": "based.pair.41.r1.r1",
+      "reply": true,
+      "text": "All of it."
+    },
+    {
+      "key": "based.pair.42",
+      "on": [
+        "pair"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.pair.42.r1"
+      ],
+      "text": "{colleague}, I'm worth three of you at {base}."
+    },
+    {
+      "key": "based.pair.42.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.42.r1.r1"
+      ],
+      "text": "Then why do we make the same?"
+    },
+    {
+      "key": "based.pair.42.r1.r1",
+      "reply": true,
+      "text": "Because the boss can't count."
+    },
+    {
+      "key": "based.pair.43",
+      "on": [
+        "pair"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.pair.43.r1"
+      ],
+      "text": "{colleague}, if the {product} could talk, it'd say relax."
+    },
+    {
+      "key": "based.pair.43.r1",
+      "reply": true,
+      "text": "It says 'sell me'."
+    },
+    {
+      "key": "based.pair.44",
+      "on": [
+        "pair"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.44.r1"
+      ],
+      "text": "{colleague}, the break room is a hallway."
+    },
+    {
+      "key": "based.pair.44.r1",
+      "reply": true,
+      "text": "The hallway is also a break room."
+    },
+    {
+      "key": "based.pair.45",
+      "on": [
+        "pair"
+      ],
+      "replies": [
+        "based.pair.45.r1",
+        "based.pair.45.r2"
+      ],
+      "text": "{colleague}, what would you do with a day off?"
+    },
+    {
+      "key": "based.pair.45.r1",
+      "reply": true,
+      "text": "Nothing. Perfectly."
+    },
+    {
+      "key": "based.pair.45.r2",
+      "reply": true,
+      "replies": [
+        "based.pair.45.r2.r1"
+      ],
+      "text": "Work a different job."
+    },
+    {
+      "key": "based.pair.45.r2.r1",
+      "reply": true,
+      "text": "Same."
+    },
+    {
+      "key": "based.pair.46",
+      "on": [
+        "pair"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.46.r1"
+      ],
+      "text": "{colleague}, I think the boss forgot my name."
+    },
+    {
+      "key": "based.pair.46.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.46.r1.r1"
+      ],
+      "text": "He calls me 'hey you'."
+    },
+    {
+      "key": "based.pair.46.r1.r1",
+      "reply": true,
+      "text": "You're 'hey you'? I'm 'the other one'."
+    },
+    {
+      "key": "based.pair.47",
+      "on": [
+        "pair"
+      ],
+      "replies": [
+        "based.pair.47.r1"
+      ],
+      "text": "{colleague}, swap tasks? I'm sick of mine."
+    },
+    {
+      "key": "based.pair.47.r1",
+      "reply": true,
+      "text": "No. Yours smells worse."
+    },
+    {
+      "key": "based.pair.48",
+      "on": [
+        "pair"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.48.r1"
+      ],
+      "text": "{colleague}, did you take my lunch?"
+    },
+    {
+      "key": "based.pair.48.r1",
+      "reply": true,
+      "text": "It was labeled 'lunch'. So I ate lunch."
+    },
+    {
+      "key": "based.pair.49",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.pair.49.r1"
+      ],
+      "text": "{colleague}, a bag has one fewer than the label. Again."
+    },
+    {
+      "key": "based.pair.49.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.49.r1.r1"
+      ],
+      "text": "Count again."
+    },
+    {
+      "key": "based.pair.49.r1.r1",
+      "reply": true,
+      "text": "Labels lie. Counting doesn't."
+    },
+    {
+      "key": "based.pair.50",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "paid"
+      ],
+      "replies": [
+        "based.pair.50.r1"
+      ],
+      "text": "{colleague}, paid today. Dinner's on me. Chips only."
+    },
+    {
+      "key": "based.pair.50.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.50.r1.r1"
+      ],
+      "text": "Chips. Great."
+    },
+    {
+      "key": "based.pair.50.r1.r1",
+      "reply": true,
+      "text": "Plain. Don't be greedy."
+    },
+    {
+      "key": "based.pair.51",
+      "on": [
+        "pair"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.pair.51.r1"
+      ],
+      "text": "{colleague}, I'd complain, but nobody listens."
+    },
+    {
+      "key": "based.pair.51.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.51.r1.r1"
+      ],
+      "text": "I'm listening."
+    },
+    {
+      "key": "based.pair.51.r1.r1",
+      "reply": true,
+      "text": "Then I'd complain. Thanks."
+    },
+    {
+      "key": "based.pair.52",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "day.weekend"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.pair.52.r1"
+      ],
+      "text": "{colleague}, working weekends is how legends are made."
+    },
+    {
+      "key": "based.pair.52.r1",
+      "reply": true,
+      "replies": [
+        "based.pair.52.r1.r1"
+      ],
+      "text": "Legends get paid."
+    },
+    {
+      "key": "based.pair.52.r1.r1",
+      "reply": true,
+      "text": "Then I'm a rumor."
+    },
+    {
+      "key": "based.pair.53",
+      "on": [
+        "pair"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.pair.53.r1"
+      ],
+      "text": "{colleague}, did you also feel watched today?"
+    },
+    {
+      "key": "based.pair.53.r1",
+      "reply": true,
+      "text": "Only by the boss. Which counts."
+    }
+  ]
+}

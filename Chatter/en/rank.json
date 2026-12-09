@@ -1,0 +1,608 @@
+{
+  "lines": [
+    {
+      "key": "based.rank.1",
+      "on": [
+        "rankup"
+      ],
+      "when": [
+        "rank.low"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.rank.1.r1",
+        "based.rank.1.r2"
+      ],
+      "text": "{rank} now! I always knew we'd make it."
+    },
+    {
+      "key": "based.rank.1.r1",
+      "reply": true,
+      "text": "You said 'we' very fast."
+    },
+    {
+      "key": "based.rank.1.r2",
+      "reply": true,
+      "replies": [
+        "based.rank.1.r2.r1"
+      ],
+      "text": "You always knew nothing."
+    },
+    {
+      "key": "based.rank.1.r2.r1",
+      "reply": true,
+      "text": "I knew that too."
+    },
+    {
+      "key": "based.rank.2",
+      "on": [
+        "rankup"
+      ],
+      "when": [
+        "rank.mid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.rank.2.r1",
+        "based.rank.2.r2"
+      ],
+      "text": "{rank}. I trained the boss, honestly."
+    },
+    {
+      "key": "based.rank.2.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.2.r1.r1"
+      ],
+      "text": "With what? A manual?"
+    },
+    {
+      "key": "based.rank.2.r1.r1",
+      "reply": true,
+      "text": "A look."
+    },
+    {
+      "key": "based.rank.2.r2",
+      "reply": true,
+      "text": "You trained him to leave early."
+    },
+    {
+      "key": "based.rank.3",
+      "on": [
+        "rankup"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.rank.3.r1",
+        "based.rank.3.r2"
+      ],
+      "text": "{rank}! Almost the top. That's my doing."
+    },
+    {
+      "key": "based.rank.3.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.3.r1.r1"
+      ],
+      "text": "Which part?"
+    },
+    {
+      "key": "based.rank.3.r1.r1",
+      "reply": true,
+      "text": "The vibes."
+    },
+    {
+      "key": "based.rank.3.r2",
+      "reply": true,
+      "text": "You sat. A lot."
+    },
+    {
+      "key": "based.rank.4",
+      "on": [
+        "rankup"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.rank.4.r1",
+        "based.rank.4.r2"
+      ],
+      "text": "{rank}. Does the title come with a raise?"
+    },
+    {
+      "key": "based.rank.4.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.4.r1.r1"
+      ],
+      "text": "It comes with a laminated card."
+    },
+    {
+      "key": "based.rank.4.r1.r1",
+      "reply": true,
+      "text": "Laminate me a raise."
+    },
+    {
+      "key": "based.rank.4.r2",
+      "reply": true,
+      "text": "It comes with more work."
+    },
+    {
+      "key": "based.rank.5",
+      "on": [
+        "rankup"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.rank.5.r1",
+        "based.rank.5.r2"
+      ],
+      "text": "{rank}. Cool title, boss. Real cool."
+    },
+    {
+      "key": "based.rank.5.r1",
+      "reply": true,
+      "text": "Titles are free. Unlike pay."
+    },
+    {
+      "key": "based.rank.5.r2",
+      "reply": true,
+      "text": "I'd put it on a mug."
+    },
+    {
+      "key": "based.rank.6",
+      "on": [
+        "rankup"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.rank.6.r1",
+        "based.rank.6.r2"
+      ],
+      "text": "{rank}. Expect more paperwork. Statistically."
+    },
+    {
+      "key": "based.rank.6.r1",
+      "reply": true,
+      "text": "Paperwork breeds."
+    },
+    {
+      "key": "based.rank.6.r2",
+      "reply": true,
+      "text": "Paper cuts follow."
+    },
+    {
+      "key": "based.rank.7",
+      "on": [
+        "rankup"
+      ],
+      "replies": [
+        "based.rank.7.r1",
+        "based.rank.7.r2"
+      ],
+      "text": "Congrats on {rank}, {boss}! Cake in the break room."
+    },
+    {
+      "key": "based.rank.7.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.7.r1.r1"
+      ],
+      "text": "There's no cake."
+    },
+    {
+      "key": "based.rank.7.r1.r1",
+      "reply": true,
+      "text": "There's one sad cracker."
+    },
+    {
+      "key": "based.rank.7.r2",
+      "reply": true,
+      "text": "Bring a knife."
+    },
+    {
+      "key": "based.rank.8",
+      "on": [
+        "rankup"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "replies": [
+        "based.rank.8.r1",
+        "based.rank.8.r2"
+      ],
+      "text": "{rank} now. The streets know your name."
+    },
+    {
+      "key": "based.rank.8.r1",
+      "reply": true,
+      "text": "The streets mispronounce it."
+    },
+    {
+      "key": "based.rank.8.r2",
+      "reply": true,
+      "text": "The streets owe us money."
+    },
+    {
+      "key": "based.rank.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.low"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.rank.9.r1",
+        "based.rank.9.r2"
+      ],
+      "text": "Still {rank}. At this pace I retire first."
+    },
+    {
+      "key": "based.rank.9.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.9.r1.r1"
+      ],
+      "text": "You're already retired."
+    },
+    {
+      "key": "based.rank.9.r1.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.9.r1.r1.r1"
+      ],
+      "text": "From what?"
+    },
+    {
+      "key": "based.rank.9.r1.r1.r1",
+      "reply": true,
+      "text": "Standing up."
+    },
+    {
+      "key": "based.rank.9.r2",
+      "reply": true,
+      "text": "Retire. I'll cover your chair."
+    },
+    {
+      "key": "based.rank.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.mid"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.rank.10.r1",
+        "based.rank.10.r2"
+      ],
+      "text": "{rank}. The middle seat. Best leg room."
+    },
+    {
+      "key": "based.rank.10.r1",
+      "reply": true,
+      "text": "The middle seat has no armrest."
+    },
+    {
+      "key": "based.rank.10.r2",
+      "reply": true,
+      "text": "Aisle's overrated."
+    },
+    {
+      "key": "based.rank.11",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.rank.11.r1",
+        "based.rank.11.r2"
+      ],
+      "text": "{rank}. Top of the ladder. Who holds the ladder?"
+    },
+    {
+      "key": "based.rank.11.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.11.r1.r1"
+      ],
+      "text": "We do."
+    },
+    {
+      "key": "based.rank.11.r1.r1",
+      "reply": true,
+      "text": "On the house."
+    },
+    {
+      "key": "based.rank.11.r2",
+      "reply": true,
+      "text": "Gravity."
+    },
+    {
+      "key": "based.rank.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.rank.12.r1",
+        "based.rank.12.r2"
+      ],
+      "text": "{rank} {boss}. Sounds good next to my name."
+    },
+    {
+      "key": "based.rank.12.r1",
+      "reply": true,
+      "text": "Your name is on nothing."
+    },
+    {
+      "key": "based.rank.12.r2",
+      "reply": true,
+      "text": "It's on the break-room fridge."
+    },
+    {
+      "key": "based.rank.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.low"
+      ],
+      "replies": [
+        "based.rank.13.r1",
+        "based.rank.13.r2"
+      ],
+      "text": "Everyone starts as {rank}. Even the legends."
+    },
+    {
+      "key": "based.rank.13.r1",
+      "reply": true,
+      "replies": [
+        "based.rank.13.r1.r1"
+      ],
+      "text": "Even the mop?"
+    },
+    {
+      "key": "based.rank.13.r1.r1",
+      "reply": true,
+      "text": "The mop was born mid."
+    },
+    {
+      "key": "based.rank.13.r2",
+      "reply": true,
+      "text": "Legends had better hats."
+    },
+    {
+      "key": "based.rank.14",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "rank.mid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.rank.14.r1",
+        "based.rank.14.r2"
+      ],
+      "text": "{rank} and my chair has three legs."
+    },
+    {
+      "key": "based.rank.14.r1",
+      "reply": true,
+      "text": "Count yourself lucky. I stand."
+    },
+    {
+      "key": "based.rank.14.r2",
+      "reply": true,
+      "text": "Lean left. It evens out."
+    },
+    {
+      "key": "based.rank.15",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "rank.low"
+      ],
+      "replies": [
+        "based.rank.15.r1",
+        "based.rank.15.r2"
+      ],
+      "text": "{colleague}, will {boss} ever leave {rank}?"
+    },
+    {
+      "key": "based.rank.15.r1",
+      "reply": true,
+      "text": "He's on a gap year."
+    },
+    {
+      "key": "based.rank.15.r2",
+      "reply": true,
+      "replies": [
+        "based.rank.15.r2.r1"
+      ],
+      "text": "Soon. I feel it."
+    },
+    {
+      "key": "based.rank.15.r2.r1",
+      "reply": true,
+      "text": "You feel everything."
+    },
+    {
+      "key": "based.rank.16",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "rank.mid"
+      ],
+      "replies": [
+        "based.rank.16.r1",
+        "based.rank.16.r2"
+      ],
+      "text": "{colleague}, does {rank} mean the boss reads memos?"
+    },
+    {
+      "key": "based.rank.16.r1",
+      "reply": true,
+      "text": "He doesn't read lunch menus."
+    },
+    {
+      "key": "based.rank.16.r2",
+      "reply": true,
+      "replies": [
+        "based.rank.16.r2.r1"
+      ],
+      "text": "He signs them."
+    },
+    {
+      "key": "based.rank.16.r2.r1",
+      "reply": true,
+      "text": "Without reading."
+    },
+    {
+      "key": "based.rank.17",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "replies": [
+        "based.rank.17.r1",
+        "based.rank.17.r2"
+      ],
+      "text": "{colleague}, {boss} is {rank} now. Bow or nod?"
+    },
+    {
+      "key": "based.rank.17.r1",
+      "reply": true,
+      "text": "Nod. Bowing is a lot."
+    },
+    {
+      "key": "based.rank.17.r2",
+      "reply": true,
+      "text": "Salute. Then ask for money."
+    },
+    {
+      "key": "based.rank.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.rank.18.r1",
+        "based.rank.18.r2"
+      ],
+      "text": "Top of the food chain, boss. Be nice to the plants."
+    },
+    {
+      "key": "based.rank.18.r1",
+      "reply": true,
+      "text": "The plants listen."
+    },
+    {
+      "key": "based.rank.18.r2",
+      "reply": true,
+      "text": "The plants outrank me."
+    },
+    {
+      "key": "based.rank.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "rank.mid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.rank.19.r1",
+        "based.rank.19.r2"
+      ],
+      "text": "{rank} is nice. Take me higher, boss. I'm light."
+    },
+    {
+      "key": "based.rank.19.r1",
+      "reply": true,
+      "text": "Light head. Light wallet."
+    },
+    {
+      "key": "based.rank.19.r2",
+      "reply": true,
+      "text": "You're heavy on opinions."
+    },
+    {
+      "key": "based.rank.20",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "replies": [
+        "based.rank.20.r1",
+        "based.rank.20.r2"
+      ],
+      "text": "{rank} {boss} returns. Somebody dust the floor."
+    },
+    {
+      "key": "based.rank.20.r1",
+      "reply": true,
+      "text": "Dust is the floor."
+    },
+    {
+      "key": "based.rank.20.r2",
+      "reply": true,
+      "text": "I dusted. Mentally."
+    },
+    {
+      "key": "based.rank.21",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "rank.low"
+      ],
+      "replies": [
+        "based.rank.21.r1",
+        "based.rank.21.r2"
+      ],
+      "text": "Morning, {boss}. {rank} suits you. Like a loose hat."
+    },
+    {
+      "key": "based.rank.21.r1",
+      "reply": true,
+      "text": "A hat with ambition."
+    },
+    {
+      "key": "based.rank.21.r2",
+      "reply": true,
+      "text": "The hat has potential."
+    },
+    {
+      "key": "based.rank.22",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "rank.high"
+      ],
+      "mood": "bragger",
+      "text": "A {rank} boss, fast hands. I'm in the right crew."
+    }
+  ]
+}

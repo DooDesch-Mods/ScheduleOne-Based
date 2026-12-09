@@ -1,0 +1,824 @@
+{
+  "lines": [
+    {
+      "key": "based.playeritem.1",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "replies": [
+        "based.playeritem.1.r1",
+        "based.playeritem.1.r2"
+      ],
+      "text": "Boss? Why are you holding that at work?"
+    },
+    {
+      "key": "based.playeritem.1.r1",
+      "reply": true,
+      "text": "Maybe he had a bad lunch."
+    },
+    {
+      "key": "based.playeritem.1.r2",
+      "reply": true,
+      "replies": [
+        "based.playeritem.1.r2.r1"
+      ],
+      "text": "Is it team building?"
+    },
+    {
+      "key": "based.playeritem.1.r2.r1",
+      "reply": true,
+      "text": "Team of one."
+    },
+    {
+      "key": "based.playeritem.2",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.playeritem.2.r1",
+        "based.playeritem.2.r2"
+      ],
+      "text": "A weapon at work? Hazard pay, please."
+    },
+    {
+      "key": "based.playeritem.2.r1",
+      "reply": true,
+      "text": "Hazard pay is a hazard to him."
+    },
+    {
+      "key": "based.playeritem.2.r2",
+      "reply": true,
+      "replies": [
+        "based.playeritem.2.r2.r1"
+      ],
+      "text": "Ask nicely. With witnesses."
+    },
+    {
+      "key": "based.playeritem.2.r2.r1",
+      "reply": true,
+      "text": "Witnesses are the hazard."
+    },
+    {
+      "key": "based.playeritem.3",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.playeritem.3.r1",
+        "based.playeritem.3.r2"
+      ],
+      "text": "Nice piece, boss. I could handle that."
+    },
+    {
+      "key": "based.playeritem.3.r1",
+      "reply": true,
+      "text": "You can't handle a stapler."
+    },
+    {
+      "key": "based.playeritem.3.r2",
+      "reply": true,
+      "replies": [
+        "based.playeritem.3.r2.r1"
+      ],
+      "text": "You'd shoot your own foot."
+    },
+    {
+      "key": "based.playeritem.3.r2.r1",
+      "reply": true,
+      "text": "Then you'd hop. Fair."
+    },
+    {
+      "key": "based.playeritem.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.playeritem.4.r1",
+        "based.playeritem.4.r2"
+      ],
+      "text": "Easy with that, boss. We're all friends here."
+    },
+    {
+      "key": "based.playeritem.4.r1",
+      "reply": true,
+      "replies": [
+        "based.playeritem.4.r1.r1"
+      ],
+      "text": "We are?"
+    },
+    {
+      "key": "based.playeritem.4.r1.r1",
+      "reply": true,
+      "text": "Some of us."
+    },
+    {
+      "key": "based.playeritem.4.r2",
+      "reply": true,
+      "text": "Peace, boss. Peace and tea."
+    },
+    {
+      "key": "based.playeritem.5",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.playeritem.5.r1",
+        "based.playeritem.5.r2"
+      ],
+      "text": "Safety on? Asking for the whole room."
+    },
+    {
+      "key": "based.playeritem.5.r1",
+      "reply": true,
+      "text": "Please say yes."
+    },
+    {
+      "key": "based.playeritem.5.r2",
+      "reply": true,
+      "text": "He doesn't know what that is."
+    },
+    {
+      "key": "based.playeritem.6",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "replies": [
+        "based.playeritem.6.r1",
+        "based.playeritem.6.r2"
+      ],
+      "text": "{boss}, we're friends here. Lower it, please."
+    },
+    {
+      "key": "based.playeritem.6.r1",
+      "reply": true,
+      "text": "Say please again. Louder."
+    },
+    {
+      "key": "based.playeritem.6.r2",
+      "reply": true,
+      "text": "Yes, let's be friends. Quietly."
+    },
+    {
+      "key": "based.playeritem.7",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.weapon",
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.playeritem.7.r1"
+      ],
+      "text": "Armed and wanted. The full set."
+    },
+    {
+      "key": "based.playeritem.7.r1",
+      "reply": true,
+      "text": "Throw in a hat."
+    },
+    {
+      "key": "based.playeritem.8",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "player.weapon"
+      ],
+      "replies": [
+        "based.playeritem.8.r1",
+        "based.playeritem.8.r2"
+      ],
+      "text": "You can put it away now, {boss}. We're safe."
+    },
+    {
+      "key": "based.playeritem.8.r1",
+      "reply": true,
+      "replies": [
+        "based.playeritem.8.r1.r1"
+      ],
+      "text": "We were never in danger."
+    },
+    {
+      "key": "based.playeritem.8.r1.r1",
+      "reply": true,
+      "text": "I was. Slightly."
+    },
+    {
+      "key": "based.playeritem.8.r2",
+      "reply": true,
+      "text": "He's attached to it."
+    },
+    {
+      "key": "based.playeritem.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "replies": [
+        "based.playeritem.9.r1",
+        "based.playeritem.9.r2"
+      ],
+      "text": "Is that {item} in your hand, {boss}?"
+    },
+    {
+      "key": "based.playeritem.9.r1",
+      "reply": true,
+      "text": "It's the good stuff."
+    },
+    {
+      "key": "based.playeritem.9.r2",
+      "reply": true,
+      "replies": [
+        "based.playeritem.9.r2.r1"
+      ],
+      "text": "It's from our batch."
+    },
+    {
+      "key": "based.playeritem.9.r2.r1",
+      "reply": true,
+      "text": "Ours is better."
+    },
+    {
+      "key": "based.playeritem.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.playeritem.10.r1",
+        "based.playeritem.10.r2"
+      ],
+      "text": "That's my batch. I know the baggie."
+    },
+    {
+      "key": "based.playeritem.10.r1",
+      "reply": true,
+      "text": "You can't read your own labels."
+    },
+    {
+      "key": "based.playeritem.10.r2",
+      "reply": true,
+      "text": "You tie them wrong."
+    },
+    {
+      "key": "based.playeritem.11",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.playeritem.11.r1",
+        "based.playeritem.11.r2"
+      ],
+      "text": "Boss carries {item}. I carry the boxes. Fair."
+    },
+    {
+      "key": "based.playeritem.11.r1",
+      "reply": true,
+      "text": "Fair is a four-letter word."
+    },
+    {
+      "key": "based.playeritem.11.r2",
+      "reply": true,
+      "text": "He carries it wrong, too."
+    },
+    {
+      "key": "based.playeritem.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.playeritem.12.r1",
+        "based.playeritem.12.r2"
+      ],
+      "text": "Good stuff, boss. Sell it. Don't smell it."
+    },
+    {
+      "key": "based.playeritem.12.r1",
+      "reply": true,
+      "text": "Smelling is free."
+    },
+    {
+      "key": "based.playeritem.12.r2",
+      "reply": true,
+      "text": "Too late. I smelled it from here."
+    },
+    {
+      "key": "based.playeritem.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.playeritem.13.r1",
+        "based.playeritem.13.r2"
+      ],
+      "text": "Check the quality before you sell that {item}."
+    },
+    {
+      "key": "based.playeritem.13.r1",
+      "reply": true,
+      "text": "He sells by weight."
+    },
+    {
+      "key": "based.playeritem.13.r2",
+      "reply": true,
+      "replies": [
+        "based.playeritem.13.r2.r1"
+      ],
+      "text": "He sells by vibe."
+    },
+    {
+      "key": "based.playeritem.13.r2.r1",
+      "reply": true,
+      "text": "Vibe is not a unit."
+    },
+    {
+      "key": "based.playeritem.14",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "replies": [
+        "based.playeritem.14.r1",
+        "based.playeritem.14.r2"
+      ],
+      "text": "Holding {item} and staring. Are we the customers?"
+    },
+    {
+      "key": "based.playeritem.14.r1",
+      "reply": true,
+      "text": "I'm a customer."
+    },
+    {
+      "key": "based.playeritem.14.r2",
+      "reply": true,
+      "text": "I'm a vendor. Ask me."
+    },
+    {
+      "key": "based.playeritem.15",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "player.product"
+      ],
+      "replies": [
+        "based.playeritem.15.r1",
+        "based.playeritem.15.r2"
+      ],
+      "text": "{boss} walks in with {item}. Is that for us?"
+    },
+    {
+      "key": "based.playeritem.15.r1",
+      "reply": true,
+      "replies": [
+        "based.playeritem.15.r1.r1"
+      ],
+      "text": "It's for the customers."
+    },
+    {
+      "key": "based.playeritem.15.r1.r1",
+      "reply": true,
+      "text": "We are customers."
+    },
+    {
+      "key": "based.playeritem.15.r2",
+      "reply": true,
+      "text": "Share, boss."
+    },
+    {
+      "key": "based.playeritem.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.playeritem.16.r1",
+        "based.playeritem.16.r2"
+      ],
+      "text": "Nice {item}, {boss}. Is that for sale?"
+    },
+    {
+      "key": "based.playeritem.16.r1",
+      "reply": true,
+      "text": "Everything's for sale."
+    },
+    {
+      "key": "based.playeritem.16.r2",
+      "reply": true,
+      "text": "Don't sell it. Sell me."
+    },
+    {
+      "key": "based.playeritem.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.playeritem.17.r1",
+        "based.playeritem.17.r2"
+      ],
+      "text": "My {item} is better. Just kidding. I have none."
+    },
+    {
+      "key": "based.playeritem.17.r1",
+      "reply": true,
+      "text": "You have nothing."
+    },
+    {
+      "key": "based.playeritem.17.r2",
+      "reply": true,
+      "text": "You have a rake."
+    },
+    {
+      "key": "based.playeritem.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.playeritem.18.r1",
+        "based.playeritem.18.r2"
+      ],
+      "text": "New {item}. New mop when?"
+    },
+    {
+      "key": "based.playeritem.18.r1",
+      "reply": true,
+      "replies": [
+        "based.playeritem.18.r1.r1"
+      ],
+      "text": "The mop is a fossil."
+    },
+    {
+      "key": "based.playeritem.18.r1.r1",
+      "reply": true,
+      "text": "The mop is fine."
+    },
+    {
+      "key": "based.playeritem.18.r2",
+      "reply": true,
+      "text": "After the heater."
+    },
+    {
+      "key": "based.playeritem.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.playeritem.19.r1",
+        "based.playeritem.19.r2"
+      ],
+      "text": "Love that {item}, man. Very you."
+    },
+    {
+      "key": "based.playeritem.19.r1",
+      "reply": true,
+      "text": "It matches his mood."
+    },
+    {
+      "key": "based.playeritem.19.r2",
+      "reply": true,
+      "replies": [
+        "based.playeritem.19.r2.r1"
+      ],
+      "text": "What does it do?"
+    },
+    {
+      "key": "based.playeritem.19.r2.r1",
+      "reply": true,
+      "text": "Be him, probably."
+    },
+    {
+      "key": "based.playeritem.20",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.playeritem.20.r1",
+        "based.playeritem.20.r2"
+      ],
+      "text": "A {item}. Is that in the budget?"
+    },
+    {
+      "key": "based.playeritem.20.r1",
+      "reply": true,
+      "text": "There's no budget."
+    },
+    {
+      "key": "based.playeritem.20.r2",
+      "reply": true,
+      "text": "There's a budget? Where?"
+    },
+    {
+      "key": "based.playeritem.21",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.playeritem.21.r1",
+        "based.playeritem.21.r2"
+      ],
+      "text": "You're showing off the {item}, aren't you?"
+    },
+    {
+      "key": "based.playeritem.21.r1",
+      "reply": true,
+      "text": "He's trying not to."
+    },
+    {
+      "key": "based.playeritem.21.r2",
+      "reply": true,
+      "text": "He shows off everything."
+    },
+    {
+      "key": "based.playeritem.22",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.playeritem.22.r1",
+        "based.playeritem.22.r2"
+      ],
+      "text": "Still holding that {item}, {boss}?"
+    },
+    {
+      "key": "based.playeritem.22.r1",
+      "reply": true,
+      "text": "It's attached."
+    },
+    {
+      "key": "based.playeritem.22.r2",
+      "reply": true,
+      "text": "It's a hand extension."
+    },
+    {
+      "key": "based.playeritem.23",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.playeritem.23.r1",
+        "based.playeritem.23.r2"
+      ],
+      "text": "{colleague}, the boss carries a {item}. Odd choice."
+    },
+    {
+      "key": "based.playeritem.23.r1",
+      "reply": true,
+      "text": "Everything is an odd choice."
+    },
+    {
+      "key": "based.playeritem.23.r2",
+      "reply": true,
+      "text": "It matches his socks."
+    },
+    {
+      "key": "based.playeritem.24",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.playeritem.24.r1",
+        "based.playeritem.24.r2"
+      ],
+      "text": "Back with a {item}, {boss}. What's the plan?"
+    },
+    {
+      "key": "based.playeritem.24.r1",
+      "reply": true,
+      "text": "There's never a plan."
+    },
+    {
+      "key": "based.playeritem.24.r2",
+      "reply": true,
+      "text": "The plan is the item."
+    },
+    {
+      "key": "based.playeritem.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "replies": [
+        "based.playeritem.25.r1",
+        "based.playeritem.25.r2"
+      ],
+      "text": "Empty hands, boss? You okay?"
+    },
+    {
+      "key": "based.playeritem.25.r1",
+      "reply": true,
+      "text": "He forgot his wallet."
+    },
+    {
+      "key": "based.playeritem.25.r2",
+      "reply": true,
+      "text": "They're in his pockets."
+    },
+    {
+      "key": "based.playeritem.26",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.playeritem.26.r1",
+        "based.playeritem.26.r2"
+      ],
+      "text": "Empty hands for him. Mine are full. Ironic."
+    },
+    {
+      "key": "based.playeritem.26.r1",
+      "reply": true,
+      "replies": [
+        "based.playeritem.26.r1.r1"
+      ],
+      "text": "Take a box."
+    },
+    {
+      "key": "based.playeritem.26.r1.r1",
+      "reply": true,
+      "text": "Not my job."
+    },
+    {
+      "key": "based.playeritem.26.r2",
+      "reply": true,
+      "text": "Ironic is a fancy word for unfair."
+    },
+    {
+      "key": "based.playeritem.27",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.playeritem.27.r1",
+        "based.playeritem.27.r2"
+      ],
+      "text": "Empty hands, empty mind. Peaceful."
+    },
+    {
+      "key": "based.playeritem.27.r1",
+      "reply": true,
+      "text": "Peaceful is cheaper."
+    },
+    {
+      "key": "based.playeritem.27.r2",
+      "reply": true,
+      "text": "Wish I could."
+    },
+    {
+      "key": "based.playeritem.28",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.playeritem.28.r1",
+        "based.playeritem.28.r2"
+      ],
+      "text": "No equipment? Efficient. Or forgetful."
+    },
+    {
+      "key": "based.playeritem.28.r1",
+      "reply": true,
+      "text": "Forgetful."
+    },
+    {
+      "key": "based.playeritem.28.r2",
+      "reply": true,
+      "text": "Efficient until a door sticks."
+    },
+    {
+      "key": "based.playeritem.29",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.playeritem.29.r1",
+        "based.playeritem.29.r2"
+      ],
+      "text": "{boss} needs no tools. I'm the tool."
+    },
+    {
+      "key": "based.playeritem.29.r1",
+      "reply": true,
+      "text": "A rusty tool."
+    },
+    {
+      "key": "based.playeritem.29.r2",
+      "reply": true,
+      "text": "A hammer with ambition."
+    },
+    {
+      "key": "based.playeritem.30",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "replies": [
+        "based.playeritem.30.r1",
+        "based.playeritem.30.r2"
+      ],
+      "text": "Hey {boss}. Nothing in your hands? Brave."
+    },
+    {
+      "key": "based.playeritem.30.r1",
+      "reply": true,
+      "text": "Brave or broke."
+    },
+    {
+      "key": "based.playeritem.30.r2",
+      "reply": true,
+      "text": "Brave and unemployed."
+    }
+  ]
+}

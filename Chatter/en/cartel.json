@@ -1,0 +1,737 @@
+{
+  "lines": [
+    {
+      "key": "based.cartel.1",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "replies": [
+        "based.cartel.1.r1",
+        "based.cartel.1.r2"
+      ],
+      "text": "Cartel's mad at us. They sent a bad review."
+    },
+    {
+      "key": "based.cartel.1.r1",
+      "reply": true,
+      "text": "One star."
+    },
+    {
+      "key": "based.cartel.1.r2",
+      "reply": true,
+      "text": "They sent a threat. Misspelled."
+    },
+    {
+      "key": "based.cartel.2",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.cartel.2.r1",
+        "based.cartel.2.r2"
+      ],
+      "text": "Cartel hates us and the heater's still out."
+    },
+    {
+      "key": "based.cartel.2.r1",
+      "reply": true,
+      "text": "Cartel's heater works fine."
+    },
+    {
+      "key": "based.cartel.2.r2",
+      "reply": true,
+      "text": "They hate us in the warm."
+    },
+    {
+      "key": "based.cartel.3",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.cartel.3.r1",
+        "based.cartel.3.r2"
+      ],
+      "text": "The cartel fears me. I stared first."
+    },
+    {
+      "key": "based.cartel.3.r1",
+      "reply": true,
+      "replies": [
+        "based.cartel.3.r1.r1"
+      ],
+      "text": "They stared back."
+    },
+    {
+      "key": "based.cartel.3.r1.r1",
+      "reply": true,
+      "text": "I blinked."
+    },
+    {
+      "key": "based.cartel.3.r2",
+      "reply": true,
+      "text": "They fear your soup."
+    },
+    {
+      "key": "based.cartel.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.cartel.4.r1",
+        "based.cartel.4.r2"
+      ],
+      "text": "Cartel hostile. Recommend locking everything."
+    },
+    {
+      "key": "based.cartel.4.r1",
+      "reply": true,
+      "replies": [
+        "based.cartel.4.r1.r1"
+      ],
+      "text": "Even the bathroom?"
+    },
+    {
+      "key": "based.cartel.4.r1.r1",
+      "reply": true,
+      "text": "Especially."
+    },
+    {
+      "key": "based.cartel.4.r2",
+      "reply": true,
+      "text": "Lock the plants."
+    },
+    {
+      "key": "based.cartel.5",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.cartel.5.r1",
+        "based.cartel.5.r2"
+      ],
+      "text": "Angry cartel? Send them a candle, boss."
+    },
+    {
+      "key": "based.cartel.5.r1",
+      "reply": true,
+      "text": "A scented one."
+    },
+    {
+      "key": "based.cartel.5.r2",
+      "reply": true,
+      "replies": [
+        "based.cartel.5.r2.r1"
+      ],
+      "text": "Candles don't stop cartels."
+    },
+    {
+      "key": "based.cartel.5.r2.r1",
+      "reply": true,
+      "text": "They stopped me once."
+    },
+    {
+      "key": "based.cartel.6",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "replies": [
+        "based.cartel.6.r1",
+        "based.cartel.6.r2"
+      ],
+      "text": "{boss}, lock the door. The cartel knows our address."
+    },
+    {
+      "key": "based.cartel.6.r1",
+      "reply": true,
+      "text": "It's on our mailbox."
+    },
+    {
+      "key": "based.cartel.6.r2",
+      "reply": true,
+      "text": "It's on the pizza box."
+    },
+    {
+      "key": "based.cartel.7",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "replies": [
+        "based.cartel.7.r1",
+        "based.cartel.7.r2"
+      ],
+      "text": "Stop staring. A cartel scout might think we're nervous."
+    },
+    {
+      "key": "based.cartel.7.r1",
+      "reply": true,
+      "text": "I'm nervous."
+    },
+    {
+      "key": "based.cartel.7.r2",
+      "reply": true,
+      "text": "I'm a scout. Hi."
+    },
+    {
+      "key": "based.cartel.8",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "text": "Moving fast. The cartel doesn't like slow."
+    },
+    {
+      "key": "based.cartel.9",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cartel.hostile"
+      ],
+      "replies": [
+        "based.cartel.9.r1",
+        "based.cartel.9.r2"
+      ],
+      "text": "{colleague}, if the cartel comes, I'm the plant."
+    },
+    {
+      "key": "based.cartel.9.r1",
+      "reply": true,
+      "text": "You're a terrible plant."
+    },
+    {
+      "key": "based.cartel.9.r2",
+      "reply": true,
+      "text": "I'll be the rug."
+    },
+    {
+      "key": "based.cartel.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.truce"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.cartel.10.r1",
+        "based.cartel.10.r2"
+      ],
+      "text": "Truce with the cartel. Nice. Just nice."
+    },
+    {
+      "key": "based.cartel.10.r1",
+      "reply": true,
+      "text": "Until Thursday."
+    },
+    {
+      "key": "based.cartel.10.r2",
+      "reply": true,
+      "replies": [
+        "based.cartel.10.r2.r1"
+      ],
+      "text": "They send a fruit basket?"
+    },
+    {
+      "key": "based.cartel.10.r2.r1",
+      "reply": true,
+      "text": "A fruit threat."
+    },
+    {
+      "key": "based.cartel.11",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.truce"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.cartel.11.r1",
+        "based.cartel.11.r2"
+      ],
+      "text": "Truce. Fine. Still no raise."
+    },
+    {
+      "key": "based.cartel.11.r1",
+      "reply": true,
+      "text": "Peace isn't a raise."
+    },
+    {
+      "key": "based.cartel.11.r2",
+      "reply": true,
+      "text": "Peace is the raise."
+    },
+    {
+      "key": "based.cartel.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.truce"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.cartel.12.r1",
+        "based.cartel.12.r2"
+      ],
+      "text": "The truce was my idea. Mostly my idea."
+    },
+    {
+      "key": "based.cartel.12.r1",
+      "reply": true,
+      "text": "You were napping."
+    },
+    {
+      "key": "based.cartel.12.r2",
+      "reply": true,
+      "text": "Your idea was a hat."
+    },
+    {
+      "key": "based.cartel.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.truce"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.cartel.13.r1",
+        "based.cartel.13.r2"
+      ],
+      "text": "Truce holds. I give it sixty percent."
+    },
+    {
+      "key": "based.cartel.13.r1",
+      "reply": true,
+      "text": "Sixty is optimistic."
+    },
+    {
+      "key": "based.cartel.13.r2",
+      "reply": true,
+      "text": "That's higher than my knee."
+    },
+    {
+      "key": "based.cartel.14",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "cartel.truce"
+      ],
+      "replies": [
+        "based.cartel.14.r1",
+        "based.cartel.14.r2"
+      ],
+      "text": "Cartel's quiet, boss. Too quiet. I like it."
+    },
+    {
+      "key": "based.cartel.14.r1",
+      "reply": true,
+      "text": "Quiet is suspicious."
+    },
+    {
+      "key": "based.cartel.14.r2",
+      "reply": true,
+      "text": "I'll take quiet."
+    },
+    {
+      "key": "based.cartel.15",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cartel.truce"
+      ],
+      "replies": [
+        "based.cartel.15.r1",
+        "based.cartel.15.r2"
+      ],
+      "text": "{colleague}, do we wave at cartel cars now?"
+    },
+    {
+      "key": "based.cartel.15.r1",
+      "reply": true,
+      "text": "Wave small."
+    },
+    {
+      "key": "based.cartel.15.r2",
+      "reply": true,
+      "text": "Wave. Then duck."
+    },
+    {
+      "key": "based.cartel.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.defeated"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.cartel.16.r1",
+        "based.cartel.16.r2"
+      ],
+      "text": "Cartel's gone. I'd say I did it. I'd be right."
+    },
+    {
+      "key": "based.cartel.16.r1",
+      "reply": true,
+      "replies": [
+        "based.cartel.16.r1.r1"
+      ],
+      "text": "You hid behind a pot."
+    },
+    {
+      "key": "based.cartel.16.r1.r1",
+      "reply": true,
+      "text": "A strategic pot."
+    },
+    {
+      "key": "based.cartel.16.r2",
+      "reply": true,
+      "text": "You held the clipboard."
+    },
+    {
+      "key": "based.cartel.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.defeated"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.cartel.17.r1",
+        "based.cartel.17.r2"
+      ],
+      "text": "No more cartel. The air feels softer."
+    },
+    {
+      "key": "based.cartel.17.r1",
+      "reply": true,
+      "text": "Softer and cheaper."
+    },
+    {
+      "key": "based.cartel.17.r2",
+      "reply": true,
+      "text": "Smells like victory. And tea."
+    },
+    {
+      "key": "based.cartel.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.defeated"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.cartel.18.r1",
+        "based.cartel.18.r2"
+      ],
+      "text": "Cartel's defeated and I'm on the same wage."
+    },
+    {
+      "key": "based.cartel.18.r1",
+      "reply": true,
+      "text": "That's the real boss fight."
+    },
+    {
+      "key": "based.cartel.18.r2",
+      "reply": true,
+      "text": "Victory has no raise."
+    },
+    {
+      "key": "based.cartel.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.defeated"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.cartel.19.r1",
+        "based.cartel.19.r2"
+      ],
+      "text": "Cartel defeated. Risk level: slightly bored."
+    },
+    {
+      "key": "based.cartel.19.r1",
+      "reply": true,
+      "text": "Bored is the goal."
+    },
+    {
+      "key": "based.cartel.19.r2",
+      "reply": true,
+      "text": "Bored is expensive."
+    },
+    {
+      "key": "based.cartel.20",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "cartel.defeated"
+      ],
+      "replies": [
+        "based.cartel.20.r1",
+        "based.cartel.20.r2"
+      ],
+      "text": "The cartel's finished, {boss}. Throw confetti?"
+    },
+    {
+      "key": "based.cartel.20.r1",
+      "reply": true,
+      "replies": [
+        "based.cartel.20.r1.r1"
+      ],
+      "text": "Confetti costs money."
+    },
+    {
+      "key": "based.cartel.20.r1.r1",
+      "reply": true,
+      "text": "Confetti is paper."
+    },
+    {
+      "key": "based.cartel.20.r2",
+      "reply": true,
+      "text": "We have receipts. Throw those."
+    },
+    {
+      "key": "based.cartel.21",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cartel.defeated"
+      ],
+      "replies": [
+        "based.cartel.21.r1",
+        "based.cartel.21.r2"
+      ],
+      "text": "{colleague}, remember the cartel? Me neither."
+    },
+    {
+      "key": "based.cartel.21.r1",
+      "reply": true,
+      "text": "I remember. Loudly."
+    },
+    {
+      "key": "based.cartel.21.r2",
+      "reply": true,
+      "text": "They had good hats."
+    },
+    {
+      "key": "based.cartel.22",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "dealers.none"
+      ],
+      "replies": [
+        "based.cartel.22.r1",
+        "based.cartel.22.r2"
+      ],
+      "text": "No dealers, boss. Who sells all this?"
+    },
+    {
+      "key": "based.cartel.22.r1",
+      "reply": true,
+      "replies": [
+        "based.cartel.22.r1.r1"
+      ],
+      "text": "Us. Door to door."
+    },
+    {
+      "key": "based.cartel.22.r1.r1",
+      "reply": true,
+      "text": "In this economy?"
+    },
+    {
+      "key": "based.cartel.22.r2",
+      "reply": true,
+      "text": "Magic."
+    },
+    {
+      "key": "based.cartel.23",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "dealers.none"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.cartel.23.r1",
+        "based.cartel.23.r2"
+      ],
+      "text": "No dealers, so I carry and sell. Add that to my wage."
+    },
+    {
+      "key": "based.cartel.23.r1",
+      "reply": true,
+      "text": "Add what? Nothing?"
+    },
+    {
+      "key": "based.cartel.23.r2",
+      "reply": true,
+      "text": "Sell me something first."
+    },
+    {
+      "key": "based.cartel.24",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.cartel.24.r1",
+        "based.cartel.24.r2"
+      ],
+      "text": "Our dealers sell what I make. I'm the brand."
+    },
+    {
+      "key": "based.cartel.24.r1",
+      "reply": true,
+      "text": "The brand is soggy."
+    },
+    {
+      "key": "based.cartel.24.r2",
+      "reply": true,
+      "text": "Which brand?"
+    },
+    {
+      "key": "based.cartel.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.cartel.25.r1",
+        "based.cartel.25.r2"
+      ],
+      "text": "Dealers moving stock. Turnover is up a lot."
+    },
+    {
+      "key": "based.cartel.25.r1",
+      "reply": true,
+      "replies": [
+        "based.cartel.25.r1.r1"
+      ],
+      "text": "What lot?"
+    },
+    {
+      "key": "based.cartel.25.r1.r1",
+      "reply": true,
+      "text": "Several lots."
+    },
+    {
+      "key": "based.cartel.25.r2",
+      "reply": true,
+      "text": "Don't say turnover near the cops."
+    },
+    {
+      "key": "based.cartel.26",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.cartel.26.r1",
+        "based.cartel.26.r2"
+      ],
+      "text": "Dealers out hustling. We just vibe."
+    },
+    {
+      "key": "based.cartel.26.r1",
+      "reply": true,
+      "text": "Hustle is exhausting."
+    },
+    {
+      "key": "based.cartel.26.r2",
+      "reply": true,
+      "text": "I vibe harder."
+    },
+    {
+      "key": "based.cartel.27",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "replies": [
+        "based.cartel.27.r1",
+        "based.cartel.27.r2"
+      ],
+      "text": "Dealers are out. Thank goodness. My feet hurt."
+    },
+    {
+      "key": "based.cartel.27.r1",
+      "reply": true,
+      "text": "You never walk."
+    },
+    {
+      "key": "based.cartel.27.r2",
+      "reply": true,
+      "text": "You carried one box."
+    },
+    {
+      "key": "based.cartel.28",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cartel.hostile",
+        "dealers.some"
+      ],
+      "replies": [
+        "based.cartel.28.r1"
+      ],
+      "text": "Dealers hustling under a cartel threat. Brave."
+    },
+    {
+      "key": "based.cartel.28.r1",
+      "reply": true,
+      "text": "Brave or hungry."
+    }
+  ]
+}

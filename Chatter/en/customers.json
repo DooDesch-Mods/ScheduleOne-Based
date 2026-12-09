@@ -1,0 +1,624 @@
+{
+  "lines": [
+    {
+      "key": "based.customers.1",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.customers.1.r1"
+      ],
+      "text": "Eight customers. We're running a charity."
+    },
+    {
+      "key": "based.customers.1.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.1.r1.r1"
+      ],
+      "text": "A very polite charity."
+    },
+    {
+      "key": "based.customers.1.r1.r1",
+      "reply": true,
+      "text": "They say thank you."
+    },
+    {
+      "key": "based.customers.2",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.customers.2.r1"
+      ],
+      "text": "Few customers, few problems. I'm for it."
+    },
+    {
+      "key": "based.customers.2.r1",
+      "reply": true,
+      "text": "Few problems, few paychecks."
+    },
+    {
+      "key": "based.customers.3",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.customers.3.r1"
+      ],
+      "text": "Customer base: single digits. Growth chart is a dot."
+    },
+    {
+      "key": "based.customers.3.r1",
+      "reply": true,
+      "text": "Dots can grow."
+    },
+    {
+      "key": "based.customers.4",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.customers.4.r1"
+      ],
+      "text": "Few customers, sure. But I know each by name."
+    },
+    {
+      "key": "based.customers.4.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.4.r1.r1"
+      ],
+      "text": "You know them by smell."
+    },
+    {
+      "key": "based.customers.4.r1.r1",
+      "reply": true,
+      "text": "That's a name."
+    },
+    {
+      "key": "based.customers.5",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "replies": [
+        "based.customers.5.r1",
+        "based.customers.5.r2"
+      ],
+      "text": "Customers? We have regulars. And a guy. Mostly a guy."
+    },
+    {
+      "key": "based.customers.5.r1",
+      "reply": true,
+      "text": "The guy's cool."
+    },
+    {
+      "key": "based.customers.5.r2",
+      "reply": true,
+      "text": "The guy owes us."
+    },
+    {
+      "key": "based.customers.6",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "replies": [
+        "based.customers.6.r1"
+      ],
+      "text": "{colleague}, should we make a flyer?"
+    },
+    {
+      "key": "based.customers.6.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.6.r1.r1"
+      ],
+      "text": "Flyers get you arrested."
+    },
+    {
+      "key": "based.customers.6.r1.r1",
+      "reply": true,
+      "text": "Not good flyers."
+    },
+    {
+      "key": "based.customers.7",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "customers.few"
+      ],
+      "replies": [
+        "based.customers.7.r1"
+      ],
+      "text": "Boss, more customers wouldn't hurt. Just saying."
+    },
+    {
+      "key": "based.customers.7.r1",
+      "reply": true,
+      "text": "Careful. He might hire a mascot."
+    },
+    {
+      "key": "based.customers.8",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.customers.8.r1"
+      ],
+      "text": "Forty customers! That's my brand, that is."
+    },
+    {
+      "key": "based.customers.8.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.8.r1.r1"
+      ],
+      "text": "Your brand is a smell."
+    },
+    {
+      "key": "based.customers.8.r1.r1",
+      "reply": true,
+      "text": "A famous smell."
+    },
+    {
+      "key": "based.customers.9",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.customers.9.r1"
+      ],
+      "text": "More customers, same two hands. Great."
+    },
+    {
+      "key": "based.customers.9.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.9.r1.r1"
+      ],
+      "text": "Grow more hands."
+    },
+    {
+      "key": "based.customers.9.r1.r1",
+      "reply": true,
+      "text": "Is that a thing?"
+    },
+    {
+      "key": "based.customers.10",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.customers.10.r1"
+      ],
+      "text": "People line up for us. I love this town."
+    },
+    {
+      "key": "based.customers.10.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.10.r1.r1"
+      ],
+      "text": "They line up for the product."
+    },
+    {
+      "key": "based.customers.10.r1.r1",
+      "reply": true,
+      "text": "Same thing."
+    },
+    {
+      "key": "based.customers.11",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.customers.11.r1"
+      ],
+      "text": "Customer count's past forty. I need a spreadsheet."
+    },
+    {
+      "key": "based.customers.11.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.11.r1.r1"
+      ],
+      "text": "You made a spreadsheet."
+    },
+    {
+      "key": "based.customers.11.r1.r1",
+      "reply": true,
+      "text": "I need a better spreadsheet."
+    },
+    {
+      "key": "based.customers.12",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "replies": [
+        "based.customers.12.r1",
+        "based.customers.12.r2"
+      ],
+      "text": "Someone asked if we deliver. I said maybe. Now it's a thing."
+    },
+    {
+      "key": "based.customers.12.r1",
+      "reply": true,
+      "text": "Great. A thing."
+    },
+    {
+      "key": "based.customers.12.r2",
+      "reply": true,
+      "text": "Maybe is a promise here."
+    },
+    {
+      "key": "based.customers.13",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "replies": [
+        "based.customers.13.r1"
+      ],
+      "text": "{colleague}, the phone's ringing again. Who has our number?"
+    },
+    {
+      "key": "based.customers.13.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.13.r1.r1"
+      ],
+      "text": "Everyone."
+    },
+    {
+      "key": "based.customers.13.r1.r1",
+      "reply": true,
+      "text": "Including the cops."
+    },
+    {
+      "key": "based.customers.14",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "replies": [
+        "based.customers.14.r1"
+      ],
+      "text": "Boss, the customers are multiplying. On purpose?"
+    },
+    {
+      "key": "based.customers.14.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.14.r1.r1"
+      ],
+      "text": "They like us."
+    },
+    {
+      "key": "based.customers.14.r1.r1",
+      "reply": true,
+      "text": "That is a lot of friends."
+    },
+    {
+      "key": "based.customers.15",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.customers.15.r1"
+      ],
+      "text": "Half the town knows my name. The other half is the cops."
+    },
+    {
+      "key": "based.customers.15.r1",
+      "reply": true,
+      "text": "Probably the same list."
+    },
+    {
+      "key": "based.customers.16",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "text": "Orders, orders, orders. Go, go, go."
+    },
+    {
+      "key": "based.customers.17",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "customers.many"
+      ],
+      "mood": "grumbler",
+      "text": "Forty customers. Forty complaints. Eventually."
+    },
+    {
+      "key": "based.customers.18",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.none"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.customers.18.r1"
+      ],
+      "text": "No dealers, so customers knock on my door."
+    },
+    {
+      "key": "based.customers.18.r1",
+      "reply": true,
+      "text": "Charge a doorbell fee."
+    },
+    {
+      "key": "based.customers.19",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.none"
+      ],
+      "replies": [
+        "based.customers.19.r1"
+      ],
+      "text": "Who sells all this? Oh. It's us. Right."
+    },
+    {
+      "key": "based.customers.19.r1",
+      "reply": true,
+      "text": "It's always us."
+    },
+    {
+      "key": "based.customers.20",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.none"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.customers.20.r1"
+      ],
+      "text": "Without a dealer, the route is me and a bus."
+    },
+    {
+      "key": "based.customers.20.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.20.r1.r1"
+      ],
+      "text": "The bus has a schedule. Do you?"
+    },
+    {
+      "key": "based.customers.20.r1.r1",
+      "reply": true,
+      "text": "Mine is called whenever."
+    },
+    {
+      "key": "based.customers.21",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.customers.21.r1"
+      ],
+      "text": "I'd make a great dealer. Charm, legs, zero shame."
+    },
+    {
+      "key": "based.customers.21.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.21.r1.r1"
+      ],
+      "text": "You'd be arrested by lunch."
+    },
+    {
+      "key": "based.customers.21.r1.r1",
+      "reply": true,
+      "text": "A charming lunch, though."
+    },
+    {
+      "key": "based.customers.22",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.customers.22.r1"
+      ],
+      "text": "Our dealers sell my stuff. I'm basically famous."
+    },
+    {
+      "key": "based.customers.22.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.22.r1.r1"
+      ],
+      "text": "Basically anonymous."
+    },
+    {
+      "key": "based.customers.22.r1.r1",
+      "reply": true,
+      "text": "Famous in the dark."
+    },
+    {
+      "key": "based.customers.23",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.customers.23.r1"
+      ],
+      "text": "The dealers are out there. Good vibes on the street."
+    },
+    {
+      "key": "based.customers.23.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.23.r1.r1"
+      ],
+      "text": "Good vibes and cash."
+    },
+    {
+      "key": "based.customers.23.r1.r1",
+      "reply": true,
+      "text": "Mostly cash."
+    },
+    {
+      "key": "based.customers.24",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.customers.24.r1"
+      ],
+      "text": "{colleague}, the dealers get the cool jackets."
+    },
+    {
+      "key": "based.customers.24.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.24.r1.r1"
+      ],
+      "text": "And the cool trouble."
+    },
+    {
+      "key": "based.customers.24.r1.r1",
+      "reply": true,
+      "text": "Cool jackets are worth it."
+    },
+    {
+      "key": "based.customers.25",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.customers.25.r1"
+      ],
+      "text": "Dealer routes cover the map. I drew a diagram."
+    },
+    {
+      "key": "based.customers.25.r1",
+      "reply": true,
+      "replies": [
+        "based.customers.25.r1.r1"
+      ],
+      "text": "A diagram of what?"
+    },
+    {
+      "key": "based.customers.25.r1.r1",
+      "reply": true,
+      "text": "Where not to stand."
+    },
+    {
+      "key": "based.customers.26",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "dealers.some"
+      ],
+      "replies": [
+        "based.customers.26.r1"
+      ],
+      "text": "A dealer left a tip. Said it's for 'quiet'."
+    },
+    {
+      "key": "based.customers.26.r1",
+      "reply": true,
+      "text": "Take it. Stay quiet."
+    }
+  ]
+}

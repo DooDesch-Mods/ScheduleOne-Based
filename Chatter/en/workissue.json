@@ -1,0 +1,422 @@
+{
+  "lines": [
+    {
+      "key": "based.workissue.1",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.workissue.1.r1",
+        "based.workissue.1.r2"
+      ],
+      "text": "No pot, no plant, no job. Don't blame me."
+    },
+    {
+      "key": "based.workissue.1.r1",
+      "reply": true,
+      "text": "Blame the boss."
+    },
+    {
+      "key": "based.workissue.1.r2",
+      "reply": true,
+      "text": "I blame the pot."
+    },
+    {
+      "key": "based.workissue.2",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "replies": [
+        "based.workissue.2.r1",
+        "based.workissue.2.r2"
+      ],
+      "text": "There's no pot for me. I just stand here."
+    },
+    {
+      "key": "based.workissue.2.r1",
+      "reply": true,
+      "text": "You're the pot."
+    },
+    {
+      "key": "based.workissue.2.r2",
+      "reply": true,
+      "text": "Plant yourself, then."
+    },
+    {
+      "key": "based.workissue.3",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.workissue.3.r1",
+        "based.workissue.3.r2"
+      ],
+      "text": "Supplies: zero. Inventory is as clean as my hands."
+    },
+    {
+      "key": "based.workissue.3.r1",
+      "reply": true,
+      "text": "Check again."
+    },
+    {
+      "key": "based.workissue.3.r2",
+      "reply": true,
+      "text": "Counting zero again."
+    },
+    {
+      "key": "based.workissue.4",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.workissue.4.r1",
+        "based.workissue.4.r2"
+      ],
+      "text": "No supplies today. I'm taking it as a sign."
+    },
+    {
+      "key": "based.workissue.4.r1",
+      "reply": true,
+      "text": "A sign of what?"
+    },
+    {
+      "key": "based.workissue.4.r2",
+      "reply": true,
+      "replies": [
+        "based.workissue.4.r2.r1"
+      ],
+      "text": "A sign of lunch."
+    },
+    {
+      "key": "based.workissue.4.r2.r1",
+      "reply": true,
+      "text": "Lunch is for the employed."
+    },
+    {
+      "key": "based.workissue.5",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.workissue.5.r1",
+        "based.workissue.5.r2"
+      ],
+      "text": "Storage is full. Where do I put this? My head?"
+    },
+    {
+      "key": "based.workissue.5.r1",
+      "reply": true,
+      "text": "Not the head, boss."
+    },
+    {
+      "key": "based.workissue.5.r2",
+      "reply": true,
+      "text": "Your head's full too."
+    },
+    {
+      "key": "based.workissue.6",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.workissue.6.r1",
+        "based.workissue.6.r2"
+      ],
+      "text": "I'm ready. The setup isn't. Not my fault."
+    },
+    {
+      "key": "based.workissue.6.r1",
+      "reply": true,
+      "text": "It's always your fault."
+    },
+    {
+      "key": "based.workissue.6.r2",
+      "reply": true,
+      "text": "Then who's ready? Me."
+    },
+    {
+      "key": "based.workissue.7",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "replies": [
+        "based.workissue.7.r1",
+        "based.workissue.7.r2"
+      ],
+      "text": "Boss, I'm stuck. The shelves say full."
+    },
+    {
+      "key": "based.workissue.7.r1",
+      "reply": true,
+      "text": "Buy more shelves."
+    },
+    {
+      "key": "based.workissue.7.r2",
+      "reply": true,
+      "text": "Sell something."
+    },
+    {
+      "key": "based.workissue.8",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.workissue.8.r1",
+        "based.workissue.8.r2"
+      ],
+      "text": "Cannot proceed. Output slot at 100 percent."
+    },
+    {
+      "key": "based.workissue.8.r1",
+      "reply": true,
+      "text": "Eat some."
+    },
+    {
+      "key": "based.workissue.8.r2",
+      "reply": true,
+      "text": "Delete a box."
+    },
+    {
+      "key": "based.workissue.9",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.workissue.9.r1",
+        "based.workissue.9.r2"
+      ],
+      "text": "The pot's missing, man. Mysteries of life."
+    },
+    {
+      "key": "based.workissue.9.r1",
+      "reply": true,
+      "text": "It's under the plant."
+    },
+    {
+      "key": "based.workissue.9.r2",
+      "reply": true,
+      "text": "Maybe pots have wings."
+    },
+    {
+      "key": "based.workissue.10",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.workissue.10.r1",
+        "based.workissue.10.r2"
+      ],
+      "text": "Supplies ran out. Shocking, right?"
+    },
+    {
+      "key": "based.workissue.10.r1",
+      "reply": true,
+      "text": "I told you in March."
+    },
+    {
+      "key": "based.workissue.10.r2",
+      "reply": true,
+      "text": "I told you in April."
+    },
+    {
+      "key": "based.workissue.11",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "replies": [
+        "based.workissue.11.r1",
+        "based.workissue.11.r2"
+      ],
+      "text": "Hey boss, a tip: I need soil to start."
+    },
+    {
+      "key": "based.workissue.11.r1",
+      "reply": true,
+      "text": "And a raise."
+    },
+    {
+      "key": "based.workissue.11.r2",
+      "reply": true,
+      "text": "And a pot."
+    },
+    {
+      "key": "based.workissue.12",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.workissue.12.r1",
+        "based.workissue.12.r2"
+      ],
+      "text": "I'd be done already if someone restocked."
+    },
+    {
+      "key": "based.workissue.12.r1",
+      "reply": true,
+      "text": "You'd be done in a year."
+    },
+    {
+      "key": "based.workissue.12.r2",
+      "reply": true,
+      "text": "Blame the boss, brave one."
+    },
+    {
+      "key": "based.workissue.13",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "replies": [
+        "based.workissue.13.r1",
+        "based.workissue.13.r2"
+      ],
+      "text": "I'd work. If anything needed working."
+    },
+    {
+      "key": "based.workissue.13.r1",
+      "reply": true,
+      "text": "We need supplies, then."
+    },
+    {
+      "key": "based.workissue.13.r2",
+      "reply": true,
+      "text": "We need a plan, first."
+    },
+    {
+      "key": "based.workissue.14",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.workissue.14.r1",
+        "based.workissue.14.r2"
+      ],
+      "text": "Full storage, no free slot. Chaos in cubic meters."
+    },
+    {
+      "key": "based.workissue.14.r1",
+      "reply": true,
+      "text": "Store the chaos too."
+    },
+    {
+      "key": "based.workissue.14.r2",
+      "reply": true,
+      "text": "Stack it by size."
+    },
+    {
+      "key": "based.workissue.15",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.workissue.15.r1",
+        "based.workissue.15.r2"
+      ],
+      "text": "No pot, no stress. Best shift ever."
+    },
+    {
+      "key": "based.workissue.15.r1",
+      "reply": true,
+      "text": "Enjoy it while the boss isn't looking."
+    },
+    {
+      "key": "based.workissue.15.r2",
+      "reply": true,
+      "text": "The boss is looking."
+    },
+    {
+      "key": "based.workissue.16",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "work.issue"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.workissue.16.r1",
+        "based.workissue.16.r2"
+      ],
+      "text": "{boss} walks by, I stand idle. Great for morale."
+    },
+    {
+      "key": "based.workissue.16.r1",
+      "reply": true,
+      "text": "Morale's on break."
+    },
+    {
+      "key": "based.workissue.16.r2",
+      "reply": true,
+      "text": "Morale quit."
+    }
+  ]
+}

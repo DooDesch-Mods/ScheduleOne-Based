@@ -1,0 +1,854 @@
+{
+  "lines": [
+    {
+      "key": "based.police.1",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.police.1.r1",
+        "based.police.1.r2"
+      ],
+      "text": "Cops! {boss}, don't lead them here."
+    },
+    {
+      "key": "based.police.1.r1",
+      "reply": true,
+      "text": "Lead them to the competition."
+    },
+    {
+      "key": "based.police.1.r2",
+      "reply": true,
+      "replies": [
+        "based.police.1.r2.r1"
+      ],
+      "text": "Too late. I hear sirens."
+    },
+    {
+      "key": "based.police.1.r2.r1",
+      "reply": true,
+      "text": "That's my stomach."
+    },
+    {
+      "key": "based.police.2",
+      "on": [
+        "look",
+        "linger"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.police.2.r1",
+        "based.police.2.r2"
+      ],
+      "text": "The police are after you, {boss}! Shoo!"
+    },
+    {
+      "key": "based.police.2.r1",
+      "reply": true,
+      "text": "Shoo is not a plan."
+    },
+    {
+      "key": "based.police.2.r2",
+      "reply": true,
+      "text": "Shoo north. They hate north."
+    },
+    {
+      "key": "based.police.3",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.police.3.r1",
+        "based.police.3.r2"
+      ],
+      "text": "Wanted again. My insurance weeps."
+    },
+    {
+      "key": "based.police.3.r1",
+      "reply": true,
+      "replies": [
+        "based.police.3.r1.r1"
+      ],
+      "text": "You don't have insurance."
+    },
+    {
+      "key": "based.police.3.r1.r1",
+      "reply": true,
+      "text": "Now it weeps harder."
+    },
+    {
+      "key": "based.police.3.r2",
+      "reply": true,
+      "text": "Mine left already."
+    },
+    {
+      "key": "based.police.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.police.4.r1",
+        "based.police.4.r2"
+      ],
+      "text": "I'd outrun them for you. In my head."
+    },
+    {
+      "key": "based.police.4.r1",
+      "reply": true,
+      "text": "In your head you're a gazelle."
+    },
+    {
+      "key": "based.police.4.r2",
+      "reply": true,
+      "text": "Your head is fast."
+    },
+    {
+      "key": "based.police.5",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.police.5.r1",
+        "based.police.5.r2"
+      ],
+      "text": "Pursuit status red. Evacuate gently."
+    },
+    {
+      "key": "based.police.5.r1",
+      "reply": true,
+      "replies": [
+        "based.police.5.r1.r1"
+      ],
+      "text": "How gently?"
+    },
+    {
+      "key": "based.police.5.r1.r1",
+      "reply": true,
+      "text": "Like a cat."
+    },
+    {
+      "key": "based.police.5.r2",
+      "reply": true,
+      "text": "Evacuate the tea first."
+    },
+    {
+      "key": "based.police.6",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.police.6.r1",
+        "based.police.6.r2"
+      ],
+      "text": "Cops, huh. Breathe, boss. Breathe."
+    },
+    {
+      "key": "based.police.6.r1",
+      "reply": true,
+      "text": "He's breathing. Fast."
+    },
+    {
+      "key": "based.police.6.r2",
+      "reply": true,
+      "text": "Breathe later. Run now."
+    },
+    {
+      "key": "based.police.7",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "text": "Working quietly. Nobody here. Move along."
+    },
+    {
+      "key": "based.police.8",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.police.8.r1",
+        "based.police.8.r2"
+      ],
+      "text": "Don't stare at me. Look behind you!"
+    },
+    {
+      "key": "based.police.8.r1",
+      "reply": true,
+      "text": "I'm not looking."
+    },
+    {
+      "key": "based.police.8.r2",
+      "reply": true,
+      "replies": [
+        "based.police.8.r2.r1"
+      ],
+      "text": "Is that a siren or my tummy?"
+    },
+    {
+      "key": "based.police.8.r2.r1",
+      "reply": true,
+      "text": "It's your tummy."
+    },
+    {
+      "key": "based.police.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.police.9.r1",
+        "based.police.9.r2"
+      ],
+      "text": "{boss}, the siren follows you. Say goodbye."
+    },
+    {
+      "key": "based.police.9.r1",
+      "reply": true,
+      "text": "Goodbye, siren."
+    },
+    {
+      "key": "based.police.9.r2",
+      "reply": true,
+      "text": "Take it with you."
+    },
+    {
+      "key": "based.police.10",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.police.10.r1",
+        "based.police.10.r2"
+      ],
+      "text": "{colleague}, if they ask, I was never here."
+    },
+    {
+      "key": "based.police.10.r1",
+      "reply": true,
+      "text": "You're never anywhere."
+    },
+    {
+      "key": "based.police.10.r2",
+      "reply": true,
+      "replies": [
+        "based.police.10.r2.r1"
+      ],
+      "text": "I was never born."
+    },
+    {
+      "key": "based.police.10.r2.r1",
+      "reply": true,
+      "text": "Great alibi."
+    },
+    {
+      "key": "based.police.11",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "text": "Cops? I'm too fast. They'd need two."
+    },
+    {
+      "key": "based.police.12",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "replies": [
+        "based.police.12.r1",
+        "based.police.12.r2"
+      ],
+      "text": "{boss}, you're out! Did they feed you?"
+    },
+    {
+      "key": "based.police.12.r1",
+      "reply": true,
+      "text": "Bread and forms."
+    },
+    {
+      "key": "based.police.12.r2",
+      "reply": true,
+      "text": "Forms, mostly."
+    },
+    {
+      "key": "based.police.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.police.13.r1",
+        "based.police.13.r2"
+      ],
+      "text": "You got arrested and I did your chores."
+    },
+    {
+      "key": "based.police.13.r1",
+      "reply": true,
+      "text": "You do no chores."
+    },
+    {
+      "key": "based.police.13.r2",
+      "reply": true,
+      "text": "He did them in a cell."
+    },
+    {
+      "key": "based.police.14",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.police.14.r1",
+        "based.police.14.r2"
+      ],
+      "text": "Jail? I could've bribed the guard. Free."
+    },
+    {
+      "key": "based.police.14.r1",
+      "reply": true,
+      "replies": [
+        "based.police.14.r1.r1"
+      ],
+      "text": "Pay him how?"
+    },
+    {
+      "key": "based.police.14.r1.r1",
+      "reply": true,
+      "text": "A smile."
+    },
+    {
+      "key": "based.police.14.r2",
+      "reply": true,
+      "text": "Which guard?"
+    },
+    {
+      "key": "based.police.15",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.police.15.r1",
+        "based.police.15.r2"
+      ],
+      "text": "Arrested yesterday. Please count your fingers."
+    },
+    {
+      "key": "based.police.15.r1",
+      "reply": true,
+      "text": "Ten."
+    },
+    {
+      "key": "based.police.15.r2",
+      "reply": true,
+      "text": "Nine. Kidding."
+    },
+    {
+      "key": "based.police.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.police.16.r1",
+        "based.police.16.r2"
+      ],
+      "text": "Out already? Good. Sunlight is nice."
+    },
+    {
+      "key": "based.police.16.r1",
+      "reply": true,
+      "text": "Sunlight is also a witness."
+    },
+    {
+      "key": "based.police.16.r2",
+      "reply": true,
+      "text": "Welcome back, tan."
+    },
+    {
+      "key": "based.police.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "replies": [
+        "based.police.17.r1",
+        "based.police.17.r2"
+      ],
+      "text": "You smell like a holding cell, {boss}."
+    },
+    {
+      "key": "based.police.17.r1",
+      "reply": true,
+      "text": "Like soup and regret."
+    },
+    {
+      "key": "based.police.17.r2",
+      "reply": true,
+      "text": "Like soap and justice."
+    },
+    {
+      "key": "based.police.18",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "replies": [
+        "based.police.18.r1",
+        "based.police.18.r2"
+      ],
+      "text": "Was the cell comfy? Asking for a friend."
+    },
+    {
+      "key": "based.police.18.r1",
+      "reply": true,
+      "text": "The friend is me."
+    },
+    {
+      "key": "based.police.18.r2",
+      "reply": true,
+      "text": "Four stars. Bad towels."
+    },
+    {
+      "key": "based.police.19",
+      "on": [
+        "arrested"
+      ],
+      "replies": [
+        "based.police.19.r1",
+        "based.police.19.r2"
+      ],
+      "text": "They took {boss}! Who has the keys?"
+    },
+    {
+      "key": "based.police.19.r1",
+      "reply": true,
+      "text": "I lost mine Tuesday."
+    },
+    {
+      "key": "based.police.19.r2",
+      "reply": true,
+      "replies": [
+        "based.police.19.r2.r1"
+      ],
+      "text": "Who has the bail?"
+    },
+    {
+      "key": "based.police.19.r2.r1",
+      "reply": true,
+      "text": "Whoever's silent."
+    },
+    {
+      "key": "based.police.20",
+      "on": [
+        "arrested"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.police.20.r1",
+        "based.police.20.r2"
+      ],
+      "text": "Arrested? I predicted it. Out loud. Twice."
+    },
+    {
+      "key": "based.police.20.r1",
+      "reply": true,
+      "text": "You predicted lunch."
+    },
+    {
+      "key": "based.police.20.r2",
+      "reply": true,
+      "text": "You predict everything after."
+    },
+    {
+      "key": "based.police.21",
+      "on": [
+        "arrested"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.police.21.r1",
+        "based.police.21.r2"
+      ],
+      "text": "Boss in jail. Who signs my check?"
+    },
+    {
+      "key": "based.police.21.r1",
+      "reply": true,
+      "text": "The cell."
+    },
+    {
+      "key": "based.police.21.r2",
+      "reply": true,
+      "text": "Not you."
+    },
+    {
+      "key": "based.police.22",
+      "on": [
+        "arrested"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.police.22.r1",
+        "based.police.22.r2"
+      ],
+      "text": "Arrested. Continuity plan: panic."
+    },
+    {
+      "key": "based.police.22.r1",
+      "reply": true,
+      "text": "Plan B: more panic."
+    },
+    {
+      "key": "based.police.22.r2",
+      "reply": true,
+      "replies": [
+        "based.police.22.r2.r1"
+      ],
+      "text": "Is panic in the manual?"
+    },
+    {
+      "key": "based.police.22.r2.r1",
+      "reply": true,
+      "text": "Page one."
+    },
+    {
+      "key": "based.police.23",
+      "on": [
+        "arrested"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.police.23.r1",
+        "based.police.23.r2"
+      ],
+      "text": "Boss is in the cooler. Very chill, honestly."
+    },
+    {
+      "key": "based.police.23.r1",
+      "reply": true,
+      "text": "Chill with bars."
+    },
+    {
+      "key": "based.police.23.r2",
+      "reply": true,
+      "text": "Cold chill."
+    },
+    {
+      "key": "based.police.24",
+      "on": [
+        "arrested"
+      ],
+      "replies": [
+        "based.police.24.r1",
+        "based.police.24.r2"
+      ],
+      "text": "Nobody say a word. Just water the plants."
+    },
+    {
+      "key": "based.police.24.r1",
+      "reply": true,
+      "text": "The plants are witnesses."
+    },
+    {
+      "key": "based.police.24.r2",
+      "reply": true,
+      "text": "I'll say nothing loudly."
+    },
+    {
+      "key": "based.police.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "replies": [
+        "based.police.25.r1",
+        "based.police.25.r2"
+      ],
+      "text": "Curfew's on. We're not here. We're furniture."
+    },
+    {
+      "key": "based.police.25.r1",
+      "reply": true,
+      "replies": [
+        "based.police.25.r1.r1"
+      ],
+      "text": "Chairs don't talk."
+    },
+    {
+      "key": "based.police.25.r1.r1",
+      "reply": true,
+      "text": "Chairs sigh."
+    },
+    {
+      "key": "based.police.25.r2",
+      "reply": true,
+      "text": "I'm a lamp."
+    },
+    {
+      "key": "based.police.26",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.police.26.r1",
+        "based.police.26.r2"
+      ],
+      "text": "Curfew. Everyone go home. I live here."
+    },
+    {
+      "key": "based.police.26.r1",
+      "reply": true,
+      "text": "You live in a locker."
+    },
+    {
+      "key": "based.police.26.r2",
+      "reply": true,
+      "text": "That's why you smell."
+    },
+    {
+      "key": "based.police.27",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.police.27.r1",
+        "based.police.27.r2"
+      ],
+      "text": "Curfew active. Cheapest overtime: whispering."
+    },
+    {
+      "key": "based.police.27.r1",
+      "reply": true,
+      "replies": [
+        "based.police.27.r1.r1"
+      ],
+      "text": "Shh. Mouths closed."
+    },
+    {
+      "key": "based.police.27.r1.r1",
+      "reply": true,
+      "text": "I can hear you whispering."
+    },
+    {
+      "key": "based.police.27.r2",
+      "reply": true,
+      "text": "Whisper louder."
+    },
+    {
+      "key": "based.police.28",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.police.28.r1",
+        "based.police.28.r2"
+      ],
+      "text": "Curfew's a nap with a badge, man."
+    },
+    {
+      "key": "based.police.28.r1",
+      "reply": true,
+      "text": "A nap with a baton."
+    },
+    {
+      "key": "based.police.28.r2",
+      "reply": true,
+      "text": "Nap on."
+    },
+    {
+      "key": "based.police.29",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.police.29.r1",
+        "based.police.29.r2"
+      ],
+      "text": "Curfew? I'm a night person. The night loves me."
+    },
+    {
+      "key": "based.police.29.r1",
+      "reply": true,
+      "text": "The night files complaints."
+    },
+    {
+      "key": "based.police.29.r2",
+      "reply": true,
+      "text": "The night takes cash only."
+    },
+    {
+      "key": "based.police.30",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "replies": [
+        "based.police.30.r1",
+        "based.police.30.r2"
+      ],
+      "text": "{boss}, quiet. Curfew. Even the plants whisper."
+    },
+    {
+      "key": "based.police.30.r1",
+      "reply": true,
+      "text": "Plants whisper well."
+    },
+    {
+      "key": "based.police.30.r2",
+      "reply": true,
+      "text": "I whispered first."
+    },
+    {
+      "key": "based.police.31",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "replies": [
+        "based.police.31.r1",
+        "based.police.31.r2"
+      ],
+      "text": "{colleague}, one cough and we're all famous."
+    },
+    {
+      "key": "based.police.31.r1",
+      "reply": true,
+      "text": "I'm coughing inside."
+    },
+    {
+      "key": "based.police.31.r2",
+      "reply": true,
+      "replies": [
+        "based.police.31.r2.r1"
+      ],
+      "text": "Ahem."
+    },
+    {
+      "key": "based.police.31.r2.r1",
+      "reply": true,
+      "text": "Shh!"
+    },
+    {
+      "key": "based.police.32",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "curfew"
+      ],
+      "text": "Tiptoeing. This box has feelings."
+    },
+    {
+      "key": "based.police.33",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "curfew",
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.police.33.r1",
+        "based.police.33.r2"
+      ],
+      "text": "Curfew and cops. Boss, pick one."
+    },
+    {
+      "key": "based.police.33.r1",
+      "reply": true,
+      "text": "He picked both."
+    },
+    {
+      "key": "based.police.33.r2",
+      "reply": true,
+      "text": "Pick a different base."
+    },
+    {
+      "key": "based.police.34",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "mood": "grumbler",
+      "text": "Back at work. Same as jail, minus snacks."
+    }
+  ]
+}

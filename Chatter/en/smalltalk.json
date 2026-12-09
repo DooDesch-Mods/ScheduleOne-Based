@@ -1,0 +1,491 @@
+{
+  "lines": [
+    {
+      "key": "based.smalltalk.1",
+      "replies": [
+        "based.smalltalk.1.r1",
+        "based.smalltalk.1.r2"
+      ],
+      "text": "Whose turn is it to clean the fridge?"
+    },
+    {
+      "key": "based.smalltalk.1.r1",
+      "reply": true,
+      "text": "It has a life of its own now."
+    },
+    {
+      "key": "based.smalltalk.1.r2",
+      "reply": true,
+      "text": "Nobody's. It's an ecosystem."
+    },
+    {
+      "key": "based.smalltalk.2",
+      "mood": "grumbler",
+      "replies": [
+        "based.smalltalk.2.r1"
+      ],
+      "text": "Third coffee. My hands still don't work."
+    },
+    {
+      "key": "based.smalltalk.2.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.2.r1.r1"
+      ],
+      "text": "Maybe it's the job."
+    },
+    {
+      "key": "based.smalltalk.2.r1.r1",
+      "reply": true,
+      "text": "Maybe it's the hands."
+    },
+    {
+      "key": "based.smalltalk.3",
+      "replies": [
+        "based.smalltalk.3.r1",
+        "based.smalltalk.3.r2"
+      ],
+      "text": "{colleague} says the boss is secretly nice."
+    },
+    {
+      "key": "based.smalltalk.3.r1",
+      "reply": true,
+      "text": "{colleague} also says socks are optional."
+    },
+    {
+      "key": "based.smalltalk.3.r2",
+      "reply": true,
+      "text": "{colleague} says a lot."
+    },
+    {
+      "key": "based.smalltalk.5",
+      "mood": "chiller",
+      "replies": [
+        "based.smalltalk.5.r1"
+      ],
+      "text": "Today's a good day. Probably. I'd check, but eh."
+    },
+    {
+      "key": "based.smalltalk.5.r1",
+      "reply": true,
+      "text": "Let's keep it unverified."
+    },
+    {
+      "key": "based.smalltalk.6",
+      "mood": "nerd",
+      "replies": [
+        "based.smalltalk.6.r1"
+      ],
+      "text": "I alphabetized the supply closet. Nobody noticed."
+    },
+    {
+      "key": "based.smalltalk.6.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.6.r1.r1"
+      ],
+      "text": "I noticed. I'm lost."
+    },
+    {
+      "key": "based.smalltalk.6.r1.r1",
+      "reply": true,
+      "text": "Look under M."
+    },
+    {
+      "key": "based.smalltalk.7",
+      "replies": [
+        "based.smalltalk.7.r1"
+      ],
+      "text": "I dreamed we got a break room. With a couch."
+    },
+    {
+      "key": "based.smalltalk.7.r1",
+      "reply": true,
+      "text": "Dream bigger. A window."
+    },
+    {
+      "key": "based.smalltalk.8",
+      "mood": "grumbler",
+      "replies": [
+        "based.smalltalk.8.r1"
+      ],
+      "text": "Somebody moved my chair again."
+    },
+    {
+      "key": "based.smalltalk.8.r1",
+      "reply": true,
+      "text": "It moved itself. It wants out."
+    },
+    {
+      "key": "based.smalltalk.9",
+      "replies": [
+        "based.smalltalk.9.r1",
+        "based.smalltalk.9.r2"
+      ],
+      "text": "Is it lunch yet?"
+    },
+    {
+      "key": "based.smalltalk.9.r1",
+      "reply": true,
+      "text": "It's always lunch somewhere."
+    },
+    {
+      "key": "based.smalltalk.9.r2",
+      "reply": true,
+      "text": "You asked five minutes ago."
+    },
+    {
+      "key": "based.smalltalk.10",
+      "mood": "bragger",
+      "replies": [
+        "based.smalltalk.10.r1"
+      ],
+      "text": "I'm basically the manager. Unofficially."
+    },
+    {
+      "key": "based.smalltalk.10.r1",
+      "reply": true,
+      "text": "Unofficially delusional."
+    },
+    {
+      "key": "based.smalltalk.11",
+      "replies": [
+        "based.smalltalk.11.r1"
+      ],
+      "text": "My cousin thinks I work in logistics."
+    },
+    {
+      "key": "based.smalltalk.11.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.11.r1.r1"
+      ],
+      "text": "You do. Technically."
+    },
+    {
+      "key": "based.smalltalk.11.r1.r1",
+      "reply": true,
+      "text": "Technically the best answer."
+    },
+    {
+      "key": "based.smalltalk.12",
+      "mood": "chiller",
+      "replies": [
+        "based.smalltalk.12.r1"
+      ],
+      "text": "The break spot is perfect. Sun, shade, snacks."
+    },
+    {
+      "key": "based.smalltalk.12.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.12.r1.r1"
+      ],
+      "text": "Whose snacks?"
+    },
+    {
+      "key": "based.smalltalk.12.r1.r1",
+      "reply": true,
+      "text": "Everyone's. That's the beauty."
+    },
+    {
+      "key": "based.smalltalk.13",
+      "mood": "nerd",
+      "replies": [
+        "based.smalltalk.13.r1"
+      ],
+      "text": "Break lasts twelve minutes. I've been chewing for six."
+    },
+    {
+      "key": "based.smalltalk.13.r1",
+      "reply": true,
+      "text": "Chew faster."
+    },
+    {
+      "key": "based.smalltalk.14",
+      "mood": "grumbler",
+      "replies": [
+        "based.smalltalk.14.r1"
+      ],
+      "text": "They said 'light work'. It was not light work."
+    },
+    {
+      "key": "based.smalltalk.14.r1",
+      "reply": true,
+      "text": "They never say 'heavy work'."
+    },
+    {
+      "key": "based.smalltalk.15",
+      "replies": [
+        "based.smalltalk.15.r1"
+      ],
+      "text": "{colleague} whistles. All day. The same three notes."
+    },
+    {
+      "key": "based.smalltalk.15.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.15.r1.r1"
+      ],
+      "text": "It's four notes. I counted."
+    },
+    {
+      "key": "based.smalltalk.15.r1.r1",
+      "reply": true,
+      "text": "That's a lot of notes."
+    },
+    {
+      "key": "based.smalltalk.16",
+      "replies": [
+        "based.smalltalk.16.r1"
+      ],
+      "text": "Nobody's quit today. It's only ten, though."
+    },
+    {
+      "key": "based.smalltalk.16.r1",
+      "reply": true,
+      "text": "Give it an hour."
+    },
+    {
+      "key": "based.smalltalk.17",
+      "mood": "chiller",
+      "replies": [
+        "based.smalltalk.17.r1"
+      ],
+      "text": "I like it here. The walls are friendly."
+    },
+    {
+      "key": "based.smalltalk.17.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.17.r1.r1"
+      ],
+      "text": "The walls are damp."
+    },
+    {
+      "key": "based.smalltalk.17.r1.r1",
+      "reply": true,
+      "text": "Friendly and damp."
+    },
+    {
+      "key": "based.smalltalk.18",
+      "mood": "bragger",
+      "replies": [
+        "based.smalltalk.18.r1"
+      ],
+      "text": "People say I'm a natural. At what? Everything."
+    },
+    {
+      "key": "based.smalltalk.18.r1",
+      "reply": true,
+      "text": "At talking."
+    },
+    {
+      "key": "based.smalltalk.19",
+      "replies": [
+        "based.smalltalk.19.r1",
+        "based.smalltalk.19.r2"
+      ],
+      "text": "Who keeps leaving the lights on?"
+    },
+    {
+      "key": "based.smalltalk.19.r1",
+      "reply": true,
+      "text": "The boss. It's always the boss."
+    },
+    {
+      "key": "based.smalltalk.19.r2",
+      "reply": true,
+      "text": "The lights leave themselves on."
+    },
+    {
+      "key": "based.smalltalk.20",
+      "mood": "grumbler",
+      "replies": [
+        "based.smalltalk.20.r1"
+      ],
+      "text": "I'd quit, but then who'd know where the good stool is?"
+    },
+    {
+      "key": "based.smalltalk.20.r1",
+      "reply": true,
+      "text": "Me. I'd take it."
+    },
+    {
+      "key": "based.smalltalk.21",
+      "mood": "nerd",
+      "replies": [
+        "based.smalltalk.21.r1"
+      ],
+      "text": "Safety binder says wear gloves. Who read it? Me."
+    },
+    {
+      "key": "based.smalltalk.21.r1",
+      "reply": true,
+      "text": "Nobody asked."
+    },
+    {
+      "key": "based.smalltalk.22",
+      "mood": "grumbler",
+      "replies": [
+        "based.smalltalk.22.r1"
+      ],
+      "text": "{colleague} said 'it'll be quick'. Two hours ago."
+    },
+    {
+      "key": "based.smalltalk.22.r1",
+      "reply": true,
+      "text": "It was quick. In my head."
+    },
+    {
+      "key": "based.smalltalk.23",
+      "replies": [
+        "based.smalltalk.23.r1"
+      ],
+      "text": "Pizza day sounds like a good idea."
+    },
+    {
+      "key": "based.smalltalk.23.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.23.r1.r1"
+      ],
+      "text": "Every day is pizza day if you try."
+    },
+    {
+      "key": "based.smalltalk.23.r1.r1",
+      "reply": true,
+      "text": "I'm trying. I'm trying so hard."
+    },
+    {
+      "key": "based.smalltalk.24",
+      "mood": "chiller",
+      "replies": [
+        "based.smalltalk.24.r1"
+      ],
+      "text": "I counted the ceiling tiles. Forty. Nice number."
+    },
+    {
+      "key": "based.smalltalk.24.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.24.r1.r1"
+      ],
+      "text": "It's thirty-eight."
+    },
+    {
+      "key": "based.smalltalk.24.r1.r1",
+      "reply": true,
+      "text": "Then I'm very relaxed."
+    },
+    {
+      "key": "based.smalltalk.25",
+      "replies": [
+        "based.smalltalk.25.r1"
+      ],
+      "text": "Rumor says the boss has a secret plan."
+    },
+    {
+      "key": "based.smalltalk.25.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.25.r1.r1"
+      ],
+      "text": "The plan is us working harder."
+    },
+    {
+      "key": "based.smalltalk.25.r1.r1",
+      "reply": true,
+      "text": "That's not secret."
+    },
+    {
+      "key": "based.smalltalk.26",
+      "mood": "bragger",
+      "replies": [
+        "based.smalltalk.26.r1"
+      ],
+      "text": "I could fit through that window. Watch."
+    },
+    {
+      "key": "based.smalltalk.26.r1",
+      "reply": true,
+      "text": "Please don't test that."
+    },
+    {
+      "key": "based.smalltalk.27",
+      "mood": "grumbler",
+      "replies": [
+        "based.smalltalk.27.r1"
+      ],
+      "text": "My shoes squeak. Every step. Everyone hears."
+    },
+    {
+      "key": "based.smalltalk.27.r1",
+      "reply": true,
+      "text": "We call it your signature."
+    },
+    {
+      "key": "based.smalltalk.28",
+      "replies": [
+        "based.smalltalk.28.r1"
+      ],
+      "text": "If I find a quarter, lunch is on me."
+    },
+    {
+      "key": "based.smalltalk.28.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.28.r1.r1"
+      ],
+      "text": "You found one yesterday."
+    },
+    {
+      "key": "based.smalltalk.28.r1.r1",
+      "reply": true,
+      "text": "It bought a gum."
+    },
+    {
+      "key": "based.smalltalk.29",
+      "mood": "nerd",
+      "replies": [
+        "based.smalltalk.29.r1"
+      ],
+      "text": "I made a chart of who takes breaks and when."
+    },
+    {
+      "key": "based.smalltalk.29.r1",
+      "reply": true,
+      "replies": [
+        "based.smalltalk.29.r1.r1"
+      ],
+      "text": "Am I in it?"
+    },
+    {
+      "key": "based.smalltalk.29.r1.r1",
+      "reply": true,
+      "text": "Top of the chart."
+    },
+    {
+      "key": "based.smalltalk.30",
+      "replies": [
+        "based.smalltalk.30.r1"
+      ],
+      "text": "Do you ever just stare at nothing?"
+    },
+    {
+      "key": "based.smalltalk.30.r1",
+      "reply": true,
+      "text": "Right now. Come join."
+    },
+    {
+      "key": "based.smalltalk.31",
+      "mood": "chiller",
+      "text": "I'm one good nap away from greatness."
+    },
+    {
+      "key": "based.smalltalk.32",
+      "mood": "grumbler",
+      "text": "My spirit animal is a stapler. Reliable and mostly empty."
+    }
+  ]
+}

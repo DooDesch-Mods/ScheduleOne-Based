@@ -97,6 +97,12 @@ public sealed class Mod : MelonMod
     {
         Instance = this;
         Text.Register();
+        try { StaffIdleLife.Initialize(); }
+        catch (Exception error) { LoggerInstance.Error("[Based] Idle animations not set up: " + error); }
+        try { ChatterDirector.Initialize(); }
+        catch (Exception error) { LoggerInstance.Error("[Based] Staff chatter not set up: " + error); }
+        try { StaffReactions.Initialize(); }
+        catch (Exception error) { LoggerInstance.Error("[Based] Staff reactions not set up: " + error); }
         MissingMods.Check();
         if (MissingMods.Any)
         {
@@ -206,6 +212,9 @@ public sealed class Mod : MelonMod
             Outlined.Clear();
             SkippedBuilds.Reset();
             StaffRescue.Reset();
+            StaffIdleLife.Reset();
+            ChatterDirector.Reset();
+            StaffReactions.Reset();
             _planRequest = null;
             _lastWorld = _lastAck = Failure = HeldBy = "";
             _snapshotReceived = _saveWarningShown = false;
@@ -341,6 +350,9 @@ public sealed class Mod : MelonMod
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
             Timed("Based.StaffLimit", "employee limit", StaffRoom.Guard);
+            Timed("Based.IdleLife", "idle animations", StaffIdleLife.Tick);
+            Timed("Based.Chatter", "staff chatter", ChatterDirector.Tick);
+            Timed("Based.Reactions", "staff reactions", StaffReactions.Tick);
             Timed("Based.StorageEffects", "storage site effects", TickStorageEffects);
             Timed("Based.Hold", "blocking items", TickHold);
             Timed("Based.Journal", "journal", TickJournal);
@@ -363,6 +375,9 @@ public sealed class Mod : MelonMod
     // One per-frame tick: a failure is contained to it, and a Debug build with Snitch shows its time as its own section.
     private static void Timed(string section, string what, Action tick)
     {
+#if DEBUG
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
 #if SNITCH
         using (Profiler.Sample(section))
 #endif
@@ -370,7 +385,25 @@ public sealed class Mod : MelonMod
             try { tick(); }
             catch (Exception error) { Contain(what, error); }
         }
+#if DEBUG
+        double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        Cost.TryGetValue(section, out var cost);
+        Cost[section] = (cost.Total + ms, Math.Max(cost.Max, ms), cost.Calls + 1);
+#endif
     }
+
+#if DEBUG
+    // Time per Based section since the last "baseddiag perf reset": total ms, worst call, calls.
+    internal static readonly Dictionary<string, (double Total, double Max, int Calls)> Cost = new(StringComparer.Ordinal);
+
+    internal static string Perf(List<string> args)
+    {
+        if (args.Count > 1 && args[1] == "reset") { Cost.Clear(); return "reset"; }
+        return string.Join(" | ", Cost.OrderByDescending(c => c.Value.Total)
+            .Select(c => c.Key + " avg " + (c.Value.Total / Math.Max(1, c.Value.Calls)).ToString("0.000") + " ms, max "
+                + c.Value.Max.ToString("0.00") + " ms, calls " + c.Value.Calls));
+    }
+#endif
 
     private static void TickStorageEffects()
     {
