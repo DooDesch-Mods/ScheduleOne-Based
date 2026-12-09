@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.4] - 2026-12-09
+
+### Fixed
+- The finished Storage Unit takes 8 employees again with Operations Manager, which set its limit back to 3.
+- Employees waiting outside the Storage Unit no longer block the stair to the upper floor. They now wait in the yard's corner by the bus stop.
+
 ## [1.5.3] - 2026-12-09
 
 ### Fixed
