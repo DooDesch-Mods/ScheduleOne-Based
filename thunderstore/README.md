@@ -111,6 +111,8 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 
 ## Screenshots
 
+![The crew notices the boss](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-chatter.jpg)
+
 ![The Motel Room with its annex](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/motel-annex.jpg)
 
 ![The back room on the canal slope](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/motel-backroom.jpg)
