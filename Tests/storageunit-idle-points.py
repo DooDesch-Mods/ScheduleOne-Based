@@ -1,6 +1,6 @@
 """
 In-game check of where the Storage Unit's employees wait outside work: with every build finished and every place
-taken, each place lies in its group (fire barrel, stair foot, the game's own), keeps clear of the vans, the bays,
+taken, each place lies in its group (fire barrel, the yard's south-west corner, the game's own), keeps clear of the vans, the bays,
 Geraldine's evening path, the bus stop, the stair and the props around the barrel, has a route from the street and
 its own spot, faces what its group faces, and each employee stands at its place. Then it shoots each group from
 several sides.
@@ -27,7 +27,7 @@ SITE = "site=storageunit"
 CODE = "storageunit"
 V = r"\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)"
 FIRE = (-12.35, 102.35)
-STAIR_PAIR = [(-9.25, 97.6), (-10.6, 97.9)]
+STAIR_PAIR = [(-13.0, 98.1), (-12.0, 98.1)]
 # Rectangles (x0, z0, x1, z1) no place may stand in; a place is a point, the margin is the employee's radius.
 KEEP_OUT = {
     "bay 1 van": (-8.7, 97.5, -5.7, 103.0),
@@ -38,6 +38,8 @@ KEEP_OUT = {
     "bus stop": (-14.0, 90.0, -11.3, 97.39),
     "stair": (-10.6, 99.2, -9.0, 106.3),
     "walk to the first step": (-10.1, 98.1, -9.6, 99.2),
+    # The player needs the stair's whole width from the grass to the first step; employees there block it.
+    "stair lane": (-10.6, 95.0, -9.1, 99.6),
     "lamp post base": (-12.5, 100.5, -11.5, 101.5),
     "bush": (-13.11, 103.08, -10.63, 105.48),
 }
@@ -168,7 +170,7 @@ def main():
     by_fire = [i for i, (at, _, _, _) in places.items() if math.dist((at[0], at[2]), FIRE) < 1.2]
     by_stair = [i for i, (at, _, _, _) in places.items() if any(math.dist((at[0], at[2]), q) < .1 for q in STAIR_PAIR)]
     check("three places ring the fire barrel", len(by_fire) == 3, by_fire)
-    check("two places stand in front of the stair", len(by_stair) == 2, by_stair)
+    check("two places stand in the yard's south-west corner", len(by_stair) == 2, by_stair)
 
     def facing_error(i, towards):
         at, _, _, fwd = places[i]
