@@ -1,0 +1,4214 @@
+{
+  "lines": [
+    {
+      "key": "based.watch.1",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.1.r1",
+        "based.watch.1.r2",
+        "based.watch.1.r3"
+      ],
+      "text": "...Boss?"
+    },
+    {
+      "key": "based.watch.1.r1",
+      "reply": true,
+      "text": "Don't wave. Don't wave."
+    },
+    {
+      "key": "based.watch.1.r2",
+      "reply": true,
+      "text": "How long was he there?"
+    },
+    {
+      "key": "based.watch.1.r3",
+      "reply": true,
+      "replies": [
+        "based.watch.1.r3.r1"
+      ],
+      "text": "Say something normal."
+    },
+    {
+      "key": "based.watch.1.r3.r1",
+      "reply": true,
+      "text": "Nice weather."
+    },
+    {
+      "key": "based.watch.2",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.2.r1",
+        "based.watch.2.r2"
+      ],
+      "text": "Oh! I didn't see you there."
+    },
+    {
+      "key": "based.watch.2.r1",
+      "reply": true,
+      "text": "You looked right at him."
+    },
+    {
+      "key": "based.watch.2.r2",
+      "reply": true,
+      "text": "Nobody did."
+    },
+    {
+      "key": "based.watch.3",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.3.r1",
+        "based.watch.3.r2"
+      ],
+      "text": "Is that the boss? Standing there?"
+    },
+    {
+      "key": "based.watch.3.r1",
+      "reply": true,
+      "text": "Where else would he stand?"
+    },
+    {
+      "key": "based.watch.3.r2",
+      "reply": true,
+      "text": "When did that start?"
+    },
+    {
+      "key": "based.watch.4",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.4.r1",
+        "based.watch.4.r2"
+      ],
+      "text": "Why did it just get quiet?"
+    },
+    {
+      "key": "based.watch.4.r1",
+      "reply": true,
+      "text": "The boss is here."
+    },
+    {
+      "key": "based.watch.4.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.4.r2.r1"
+      ],
+      "text": "The boss is staring."
+    },
+    {
+      "key": "based.watch.4.r2.r1",
+      "reply": true,
+      "text": "That's worse."
+    },
+    {
+      "key": "based.watch.5",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.5.r1",
+        "based.watch.5.r2"
+      ],
+      "text": "Don't turn around. He's there."
+    },
+    {
+      "key": "based.watch.5.r1",
+      "reply": true,
+      "text": "I turned around."
+    },
+    {
+      "key": "based.watch.5.r2",
+      "reply": true,
+      "text": "I already waved."
+    },
+    {
+      "key": "based.watch.6",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.6.r1",
+        "based.watch.6.r2"
+      ],
+      "text": "Hi, {boss}. How long have you been there?"
+    },
+    {
+      "key": "based.watch.6.r1",
+      "reply": true,
+      "text": "Long enough to hear that."
+    },
+    {
+      "key": "based.watch.6.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.6.r2.r1"
+      ],
+      "text": "Since the cough."
+    },
+    {
+      "key": "based.watch.6.r2.r1",
+      "reply": true,
+      "text": "That was you?"
+    },
+    {
+      "key": "based.watch.7",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.7.r1",
+        "based.watch.7.r2"
+      ],
+      "text": "Whoa. Heads up. Boss."
+    },
+    {
+      "key": "based.watch.7.r1",
+      "reply": true,
+      "text": "Heads down, you mean."
+    },
+    {
+      "key": "based.watch.7.r2",
+      "reply": true,
+      "text": "Where? Oh."
+    },
+    {
+      "key": "based.watch.8",
+      "on": [
+        "watch.notice"
+      ],
+      "replies": [
+        "based.watch.8.r1",
+        "based.watch.8.r2"
+      ],
+      "text": "I felt that. Somebody's looking."
+    },
+    {
+      "key": "based.watch.8.r1",
+      "reply": true,
+      "text": "It's the boss."
+    },
+    {
+      "key": "based.watch.8.r2",
+      "reply": true,
+      "text": "It's always the boss."
+    },
+    {
+      "key": "based.watch.9",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.9.r1",
+        "based.watch.9.r2",
+        "based.watch.9.r3"
+      ],
+      "text": "Oh, hi boss. Come to see the best employee?"
+    },
+    {
+      "key": "based.watch.9.r1",
+      "reply": true,
+      "text": "He came for the cleaner."
+    },
+    {
+      "key": "based.watch.9.r2",
+      "reply": true,
+      "text": "Check the mirror, {name}."
+    },
+    {
+      "key": "based.watch.9.r3",
+      "reply": true,
+      "replies": [
+        "based.watch.9.r3.r1"
+      ],
+      "text": "He's looking at me."
+    },
+    {
+      "key": "based.watch.9.r3.r1",
+      "reply": true,
+      "text": "He's looking past you."
+    },
+    {
+      "key": "based.watch.11",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.11.r1",
+        "based.watch.11.r2"
+      ],
+      "text": "Knew it. The boss can't resist a pro."
+    },
+    {
+      "key": "based.watch.11.r1",
+      "reply": true,
+      "text": "The boss can't resist a train wreck."
+    },
+    {
+      "key": "based.watch.11.r2",
+      "reply": true,
+      "text": "He's counting the wall."
+    },
+    {
+      "key": "based.watch.12",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.12.r1"
+      ],
+      "text": "Finally. The boss noticed my talent."
+    },
+    {
+      "key": "based.watch.12.r1",
+      "reply": true,
+      "text": "He noticed you standing."
+    },
+    {
+      "key": "based.watch.13",
+      "on": [
+        "watch.notice"
+      ],
+      "not": [
+        "boss.starer"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.13.r1",
+        "based.watch.13.r2"
+      ],
+      "text": "Great. He's watching again."
+    },
+    {
+      "key": "based.watch.13.r1",
+      "reply": true,
+      "text": "Again? He just got here."
+    },
+    {
+      "key": "based.watch.13.r2",
+      "reply": true,
+      "text": "At least he's not talking."
+    },
+    {
+      "key": "based.watch.14",
+      "on": [
+        "watch.notice"
+      ],
+      "when": [
+        "boss.starer"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.14.r1",
+        "based.watch.14.r2"
+      ],
+      "text": "Here he is. The starer."
+    },
+    {
+      "key": "based.watch.14.r1",
+      "reply": true,
+      "text": "Our own statue."
+    },
+    {
+      "key": "based.watch.14.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.14.r2.r1"
+      ],
+      "text": "Hello, statue."
+    },
+    {
+      "key": "based.watch.14.r2.r1",
+      "reply": true,
+      "text": "Don't feed him."
+    },
+    {
+      "key": "based.watch.15",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.15.r1",
+        "based.watch.15.r2"
+      ],
+      "text": "Oh no. The boss. My day's over."
+    },
+    {
+      "key": "based.watch.15.r1",
+      "reply": true,
+      "text": "It was over at six."
+    },
+    {
+      "key": "based.watch.15.r2",
+      "reply": true,
+      "text": "Which day? We never leave."
+    },
+    {
+      "key": "based.watch.16",
+      "on": [
+        "watch.notice"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.16.r1",
+        "based.watch.16.r2"
+      ],
+      "text": "He's got that look. I'm not paid enough."
+    },
+    {
+      "key": "based.watch.16.r1",
+      "reply": true,
+      "text": "You're not paid at all."
+    },
+    {
+      "key": "based.watch.16.r2",
+      "reply": true,
+      "text": "Nobody is."
+    },
+    {
+      "key": "based.watch.17",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.17.r1",
+        "based.watch.17.r2"
+      ],
+      "text": "Oh. Hey, boss. Nice day for it."
+    },
+    {
+      "key": "based.watch.17.r1",
+      "reply": true,
+      "text": "For what?"
+    },
+    {
+      "key": "based.watch.17.r2",
+      "reply": true,
+      "text": "For staring, apparently."
+    },
+    {
+      "key": "based.watch.18",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.18.r1",
+        "based.watch.18.r2"
+      ],
+      "text": "Hmm? ...Oh, hi. Didn't see you, boss."
+    },
+    {
+      "key": "based.watch.18.r1",
+      "reply": true,
+      "text": "He was right in front of you."
+    },
+    {
+      "key": "based.watch.18.r2",
+      "reply": true,
+      "text": "Your eyes were closed."
+    },
+    {
+      "key": "based.watch.19",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.19.r1",
+        "based.watch.19.r2"
+      ],
+      "text": "Hello, boss. Don't mind me. I'm just here."
+    },
+    {
+      "key": "based.watch.19.r1",
+      "reply": true,
+      "text": "That's all you ever do."
+    },
+    {
+      "key": "based.watch.19.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.19.r2.r1"
+      ],
+      "text": "We know."
+    },
+    {
+      "key": "based.watch.19.r2.r1",
+      "reply": true,
+      "text": "It's a gift."
+    },
+    {
+      "key": "based.watch.20",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.20.r1",
+        "based.watch.20.r2"
+      ],
+      "text": "Whoa. Boss. That was a vibe."
+    },
+    {
+      "key": "based.watch.20.r1",
+      "reply": true,
+      "text": "What was?"
+    },
+    {
+      "key": "based.watch.20.r2",
+      "reply": true,
+      "text": "A creepy one."
+    },
+    {
+      "key": "based.watch.21",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.21.r1",
+        "based.watch.21.r2"
+      ],
+      "text": "Observer detected at nine meters. Boss."
+    },
+    {
+      "key": "based.watch.21.r1",
+      "reply": true,
+      "text": "Nine? Feels like two."
+    },
+    {
+      "key": "based.watch.21.r2",
+      "reply": true,
+      "text": "Stop measuring him."
+    },
+    {
+      "key": "based.watch.22",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.22.r1",
+        "based.watch.22.r2"
+      ],
+      "text": "That's a four second stare. I counted."
+    },
+    {
+      "key": "based.watch.22.r1",
+      "reply": true,
+      "text": "Now it's six."
+    },
+    {
+      "key": "based.watch.22.r2",
+      "reply": true,
+      "text": "Count something else."
+    },
+    {
+      "key": "based.watch.23",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.23.r1",
+        "based.watch.23.r2"
+      ],
+      "text": "Boss in view. Heart rate up 20 percent."
+    },
+    {
+      "key": "based.watch.23.r1",
+      "reply": true,
+      "text": "Mine's at 100."
+    },
+    {
+      "key": "based.watch.23.r2",
+      "reply": true,
+      "text": "Take a break."
+    },
+    {
+      "key": "based.watch.24",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.24.r1",
+        "based.watch.24.r2"
+      ],
+      "text": "Was that on the schedule? It wasn't."
+    },
+    {
+      "key": "based.watch.24.r1",
+      "reply": true,
+      "text": "He doesn't do schedules."
+    },
+    {
+      "key": "based.watch.24.r2",
+      "reply": true,
+      "text": "What schedule?"
+    },
+    {
+      "key": "based.watch.25",
+      "on": [
+        "watch.notice"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.25.r1",
+        "based.watch.25.r2"
+      ],
+      "text": "Statistically, staring ends in a speech."
+    },
+    {
+      "key": "based.watch.25.r1",
+      "reply": true,
+      "text": "Or a raise."
+    },
+    {
+      "key": "based.watch.25.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.25.r2.r1"
+      ],
+      "text": "Or a firing."
+    },
+    {
+      "key": "based.watch.25.r2.r1",
+      "reply": true,
+      "text": "Statistically, no."
+    },
+    {
+      "key": "based.watch.26",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.watch.26.r1",
+        "based.watch.26.r2"
+      ],
+      "text": "Is that {item} for me, boss?"
+    },
+    {
+      "key": "based.watch.26.r1",
+      "reply": true,
+      "text": "It's for me."
+    },
+    {
+      "key": "based.watch.26.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.26.r2.r1"
+      ],
+      "text": "Say yes, boss."
+    },
+    {
+      "key": "based.watch.26.r2.r1",
+      "reply": true,
+      "text": "Say no, boss. Please."
+    },
+    {
+      "key": "based.watch.27",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.watch.27.r1",
+        "based.watch.27.r2"
+      ],
+      "text": "Nice {item}, boss. Do I get one?"
+    },
+    {
+      "key": "based.watch.27.r1",
+      "reply": true,
+      "text": "I'd settle for lunch."
+    },
+    {
+      "key": "based.watch.27.r2",
+      "reply": true,
+      "text": "Only if you ask in writing."
+    },
+    {
+      "key": "based.watch.28",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.watch.28.r1",
+        "based.watch.28.r2"
+      ],
+      "text": "What's the {item} for? Asking for a friend."
+    },
+    {
+      "key": "based.watch.28.r1",
+      "reply": true,
+      "text": "Which friend?"
+    },
+    {
+      "key": "based.watch.28.r2",
+      "reply": true,
+      "text": "Me. I'm the friend."
+    },
+    {
+      "key": "based.watch.29",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "player.empty"
+      ],
+      "replies": [
+        "based.watch.29.r1",
+        "based.watch.29.r2"
+      ],
+      "text": "Boss, your hands are empty. Take a shift."
+    },
+    {
+      "key": "based.watch.29.r1",
+      "reply": true,
+      "text": "He'd drop it."
+    },
+    {
+      "key": "based.watch.29.r2",
+      "reply": true,
+      "text": "Ha. A shift."
+    },
+    {
+      "key": "based.watch.30",
+      "on": [
+        "watch.address"
+      ],
+      "replies": [
+        "based.watch.30.r1",
+        "based.watch.30.r2"
+      ],
+      "text": "Boss, we're staff, not a zoo exhibit."
+    },
+    {
+      "key": "based.watch.30.r1",
+      "reply": true,
+      "text": "Feed us and it's a zoo."
+    },
+    {
+      "key": "based.watch.30.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.30.r2.r1"
+      ],
+      "text": "The zoo pays better."
+    },
+    {
+      "key": "based.watch.30.r2.r1",
+      "reply": true,
+      "text": "The zoo has fences."
+    },
+    {
+      "key": "based.watch.31",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "time.morning"
+      ],
+      "replies": [
+        "based.watch.31.r1",
+        "based.watch.31.r2"
+      ],
+      "text": "Morning, boss. You're staring early."
+    },
+    {
+      "key": "based.watch.31.r1",
+      "reply": true,
+      "text": "He didn't sleep either."
+    },
+    {
+      "key": "based.watch.31.r2",
+      "reply": true,
+      "text": "Morning's for coffee."
+    },
+    {
+      "key": "based.watch.32",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "replies": [
+        "based.watch.32.r1",
+        "based.watch.32.r2"
+      ],
+      "text": "Night shift staring. Dedicated, boss."
+    },
+    {
+      "key": "based.watch.32.r1",
+      "reply": true,
+      "text": "Or he can't sleep."
+    },
+    {
+      "key": "based.watch.32.r2",
+      "reply": true,
+      "text": "Or he's lonely."
+    },
+    {
+      "key": "based.watch.33",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "replies": [
+        "based.watch.33.r1",
+        "based.watch.33.r2"
+      ],
+      "text": "Boss, the floor's over there. Look at that."
+    },
+    {
+      "key": "based.watch.33.r1",
+      "reply": true,
+      "text": "That's my floor."
+    },
+    {
+      "key": "based.watch.33.r2",
+      "reply": true,
+      "text": "Spotless. Thanks to me."
+    },
+    {
+      "key": "based.watch.34",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "replies": [
+        "based.watch.34.r1",
+        "based.watch.34.r2"
+      ],
+      "text": "Boss, the plants want attention. We don't."
+    },
+    {
+      "key": "based.watch.34.r1",
+      "reply": true,
+      "text": "The plants don't stare back."
+    },
+    {
+      "key": "based.watch.34.r2",
+      "reply": true,
+      "text": "The plants don't complain either."
+    },
+    {
+      "key": "based.watch.35",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.35.r1",
+        "based.watch.35.r2"
+      ],
+      "text": "Boss, I'm the best you've got. Say it."
+    },
+    {
+      "key": "based.watch.35.r1",
+      "reply": true,
+      "text": "He said nothing. That's a no."
+    },
+    {
+      "key": "based.watch.35.r2",
+      "reply": true,
+      "text": "Second best. After me."
+    },
+    {
+      "key": "based.watch.36",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.36.r1",
+        "based.watch.36.r2"
+      ],
+      "text": "Want my autograph, boss? Free for you."
+    },
+    {
+      "key": "based.watch.36.r1",
+      "reply": true,
+      "text": "Sign my paycheck first."
+    },
+    {
+      "key": "based.watch.36.r2",
+      "reply": true,
+      "text": "He wants the recipe."
+    },
+    {
+      "key": "based.watch.37",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.37.r1",
+        "based.watch.37.r2"
+      ],
+      "text": "With {cash} on you, I'm a bargain."
+    },
+    {
+      "key": "based.watch.37.r1",
+      "reply": true,
+      "text": "You're a rounding error."
+    },
+    {
+      "key": "based.watch.37.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.37.r2.r1"
+      ],
+      "text": "A bargain at half."
+    },
+    {
+      "key": "based.watch.37.r2.r1",
+      "reply": true,
+      "text": "A bargain at zero."
+    },
+    {
+      "key": "based.watch.38",
+      "on": [
+        "watch.address"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.38.r1",
+        "based.watch.38.r2"
+      ],
+      "text": "I made that {product}. All of it. You're welcome."
+    },
+    {
+      "key": "based.watch.38.r1",
+      "reply": true,
+      "text": "We all made it."
+    },
+    {
+      "key": "based.watch.38.r2",
+      "reply": true,
+      "text": "You watched it."
+    },
+    {
+      "key": "based.watch.39",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.39.r1",
+        "based.watch.39.r2"
+      ],
+      "text": "Fastest packager in the state. Boss, time me."
+    },
+    {
+      "key": "based.watch.39.r1",
+      "reply": true,
+      "text": "Fastest at lunch."
+    },
+    {
+      "key": "based.watch.39.r2",
+      "reply": true,
+      "text": "I'll time your breaks."
+    },
+    {
+      "key": "based.watch.40",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.40.r1",
+        "based.watch.40.r2"
+      ],
+      "text": "Boss, you picked well with me. Don't thank me."
+    },
+    {
+      "key": "based.watch.40.r1",
+      "reply": true,
+      "text": "Nobody was going to."
+    },
+    {
+      "key": "based.watch.40.r2",
+      "reply": true,
+      "text": "He didn't pick. You were here."
+    },
+    {
+      "key": "based.watch.41",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.41.r1",
+        "based.watch.41.r2"
+      ],
+      "text": "Boss, {wage} owed. Stare at that."
+    },
+    {
+      "key": "based.watch.41.r1",
+      "reply": true,
+      "text": "Louder. He's thinking."
+    },
+    {
+      "key": "based.watch.41.r2",
+      "reply": true,
+      "text": "I want it in writing."
+    },
+    {
+      "key": "based.watch.42",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.42.r1",
+        "based.watch.42.r2"
+      ],
+      "text": "Where's my {wage}? In your eyes?"
+    },
+    {
+      "key": "based.watch.42.r1",
+      "reply": true,
+      "text": "Pay him. He's loud."
+    },
+    {
+      "key": "based.watch.42.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.42.r2.r1"
+      ],
+      "text": "Pay me first."
+    },
+    {
+      "key": "based.watch.42.r2.r1",
+      "reply": true,
+      "text": "Pay us. We're louder."
+    },
+    {
+      "key": "based.watch.43",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.43.r1",
+        "based.watch.43.r2"
+      ],
+      "text": "{cash}, boss. And I eat noodles."
+    },
+    {
+      "key": "based.watch.43.r1",
+      "reply": true,
+      "text": "Noodles are good."
+    },
+    {
+      "key": "based.watch.43.r2",
+      "reply": true,
+      "text": "Ask for a raise."
+    },
+    {
+      "key": "based.watch.44",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.44.r1",
+        "based.watch.44.r2"
+      ],
+      "text": "Only {cash}? Now I feel sorry. Almost."
+    },
+    {
+      "key": "based.watch.44.r1",
+      "reply": true,
+      "text": "Almost is generous."
+    },
+    {
+      "key": "based.watch.44.r2",
+      "reply": true,
+      "text": "Sorry doesn't pay either."
+    },
+    {
+      "key": "based.watch.45",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.45.r1",
+        "based.watch.45.r2"
+      ],
+      "text": "Boss, if you're watching, can you help too?"
+    },
+    {
+      "key": "based.watch.45.r1",
+      "reply": true,
+      "text": "He helps with opinions."
+    },
+    {
+      "key": "based.watch.45.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.45.r2.r1"
+      ],
+      "text": "He helps with staring."
+    },
+    {
+      "key": "based.watch.45.r2.r1",
+      "reply": true,
+      "text": "Very strenuous."
+    },
+    {
+      "key": "based.watch.46",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "day.monday"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.46.r1",
+        "based.watch.46.r2"
+      ],
+      "text": "Monday, and the boss stares. Perfect."
+    },
+    {
+      "key": "based.watch.46.r1",
+      "reply": true,
+      "text": "Could be Friday."
+    },
+    {
+      "key": "based.watch.46.r2",
+      "reply": true,
+      "text": "Monday suits him."
+    },
+    {
+      "key": "based.watch.47",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.47.r1",
+        "based.watch.47.r2"
+      ],
+      "text": "Boss, wanna sit? The floor's nice."
+    },
+    {
+      "key": "based.watch.47.r1",
+      "reply": true,
+      "text": "The floor's not nice."
+    },
+    {
+      "key": "based.watch.47.r2",
+      "reply": true,
+      "text": "It's very chill."
+    },
+    {
+      "key": "based.watch.48",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "day.friday"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.48.r1",
+        "based.watch.48.r2"
+      ],
+      "text": "It's Friday, boss. Smile a little."
+    },
+    {
+      "key": "based.watch.48.r1",
+      "reply": true,
+      "text": "That's his smile."
+    },
+    {
+      "key": "based.watch.48.r2",
+      "reply": true,
+      "text": "He's smiling inside."
+    },
+    {
+      "key": "based.watch.49",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.49.r1",
+        "based.watch.49.r2"
+      ],
+      "text": "Boss, wanna test the {product}? For quality."
+    },
+    {
+      "key": "based.watch.49.r1",
+      "reply": true,
+      "text": "Quality control, eh?"
+    },
+    {
+      "key": "based.watch.49.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.49.r2.r1"
+      ],
+      "text": "Control is my job."
+    },
+    {
+      "key": "based.watch.49.r2.r1",
+      "reply": true,
+      "text": "Your job is sitting."
+    },
+    {
+      "key": "based.watch.50",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.50.r1",
+        "based.watch.50.r2"
+      ],
+      "text": "Nice {base}, boss. Feels like home."
+    },
+    {
+      "key": "based.watch.50.r1",
+      "reply": true,
+      "text": "It's not home."
+    },
+    {
+      "key": "based.watch.50.r2",
+      "reply": true,
+      "text": "Home with a boss."
+    },
+    {
+      "key": "based.watch.51",
+      "on": [
+        "watch.address"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.51.r1",
+        "based.watch.51.r2"
+      ],
+      "text": "Boss, you've stared 12 seconds. Efficiency: zero."
+    },
+    {
+      "key": "based.watch.51.r1",
+      "reply": true,
+      "text": "Make it 13."
+    },
+    {
+      "key": "based.watch.51.r2",
+      "reply": true,
+      "text": "He's doing research."
+    },
+    {
+      "key": "based.watch.52",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.52.r1",
+        "based.watch.52.r2"
+      ],
+      "text": "Pay log says {wage} open. Just noting."
+    },
+    {
+      "key": "based.watch.52.r1",
+      "reply": true,
+      "text": "Note it louder."
+    },
+    {
+      "key": "based.watch.52.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.52.r2.r1"
+      ],
+      "text": "Note it in red."
+    },
+    {
+      "key": "based.watch.52.r2.r1",
+      "reply": true,
+      "text": "Note it on his door."
+    },
+    {
+      "key": "based.watch.53",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.53.r1",
+        "based.watch.53.r2"
+      ],
+      "text": "Boss, the formula is stable. Stop looking at it."
+    },
+    {
+      "key": "based.watch.53.r1",
+      "reply": true,
+      "text": "He's not looking at it."
+    },
+    {
+      "key": "based.watch.53.r2",
+      "reply": true,
+      "text": "Looking changes outcomes."
+    },
+    {
+      "key": "based.watch.54",
+      "on": [
+        "watch.address"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.54.r1",
+        "based.watch.54.r2"
+      ],
+      "text": "Boss, the {product} batch is within spec. Probably."
+    },
+    {
+      "key": "based.watch.54.r1",
+      "reply": true,
+      "text": "Probably?"
+    },
+    {
+      "key": "based.watch.54.r2",
+      "reply": true,
+      "text": "Within spec of what?"
+    },
+    {
+      "key": "based.watch.55",
+      "on": [
+        "watch.address"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.55.r1",
+        "based.watch.55.r2"
+      ],
+      "text": "{cash} in your pocket. My raise is overdue, boss."
+    },
+    {
+      "key": "based.watch.55.r1",
+      "reply": true,
+      "text": "Statistically, he won't."
+    },
+    {
+      "key": "based.watch.55.r2",
+      "reply": true,
+      "text": "Ask with a smile."
+    },
+    {
+      "key": "based.watch.56",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.56.r1",
+        "based.watch.56.r2"
+      ],
+      "text": "Psst. He's watching."
+    },
+    {
+      "key": "based.watch.56.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.56.r1.r1"
+      ],
+      "text": "Act natural."
+    },
+    {
+      "key": "based.watch.56.r1.r1",
+      "reply": true,
+      "text": "I AM natural."
+    },
+    {
+      "key": "based.watch.56.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.56.r2.r1"
+      ],
+      "text": "Which one?"
+    },
+    {
+      "key": "based.watch.56.r2.r1",
+      "reply": true,
+      "text": "The tall one. The boss."
+    },
+    {
+      "key": "based.watch.57",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.57.r1",
+        "based.watch.57.r2"
+      ],
+      "text": "{colleague}, don't look. The boss is looking."
+    },
+    {
+      "key": "based.watch.57.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.57.r1.r1"
+      ],
+      "text": "I'm looking."
+    },
+    {
+      "key": "based.watch.57.r1.r1",
+      "reply": true,
+      "text": "Stop looking!"
+    },
+    {
+      "key": "based.watch.57.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.57.r2.r1"
+      ],
+      "text": "I looked."
+    },
+    {
+      "key": "based.watch.57.r2.r1",
+      "reply": true,
+      "text": "Of course you did."
+    },
+    {
+      "key": "based.watch.58",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.58.r1",
+        "based.watch.58.r2"
+      ],
+      "text": "How long's he been standing there?"
+    },
+    {
+      "key": "based.watch.58.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.58.r1.r1"
+      ],
+      "text": "Since I last worked."
+    },
+    {
+      "key": "based.watch.58.r1.r1",
+      "reply": true,
+      "text": "So, a year."
+    },
+    {
+      "key": "based.watch.58.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.58.r2.r1"
+      ],
+      "text": "Since lunch."
+    },
+    {
+      "key": "based.watch.58.r2.r1",
+      "reply": true,
+      "text": "Lunch was hours ago."
+    },
+    {
+      "key": "based.watch.59",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.59.r1",
+        "based.watch.59.r2"
+      ],
+      "text": "Is it just me or are we being studied?"
+    },
+    {
+      "key": "based.watch.59.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.59.r1.r1"
+      ],
+      "text": "Studied for what?"
+    },
+    {
+      "key": "based.watch.59.r1.r1",
+      "reply": true,
+      "text": "Pass or fail, probably."
+    },
+    {
+      "key": "based.watch.59.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.59.r2.r1"
+      ],
+      "text": "It's you."
+    },
+    {
+      "key": "based.watch.59.r2.r1",
+      "reply": true,
+      "text": "It's us. He's counting."
+    },
+    {
+      "key": "based.watch.60",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.60.r1",
+        "based.watch.60.r2"
+      ],
+      "text": "Boss is staring again. Count to ten."
+    },
+    {
+      "key": "based.watch.60.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.60.r1.r1"
+      ],
+      "text": "One. Two. Is he gone?"
+    },
+    {
+      "key": "based.watch.60.r1.r1",
+      "reply": true,
+      "text": "Three. No."
+    },
+    {
+      "key": "based.watch.60.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.60.r2.r1"
+      ],
+      "text": "Ten. Still there."
+    },
+    {
+      "key": "based.watch.60.r2.r1",
+      "reply": true,
+      "text": "Count slower."
+    },
+    {
+      "key": "based.watch.61",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.61.r1",
+        "based.watch.61.r2"
+      ],
+      "text": "Everyone stay calm. Everyone smile."
+    },
+    {
+      "key": "based.watch.61.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.61.r1.r1"
+      ],
+      "text": "I'm smiling."
+    },
+    {
+      "key": "based.watch.61.r1.r1",
+      "reply": true,
+      "text": "That's not a smile."
+    },
+    {
+      "key": "based.watch.61.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.61.r2.r1"
+      ],
+      "text": "Like this?"
+    },
+    {
+      "key": "based.watch.61.r2.r1",
+      "reply": true,
+      "text": "Like a hostage."
+    },
+    {
+      "key": "based.watch.62",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.62.r1",
+        "based.watch.62.r2"
+      ],
+      "text": "He's staring at {colleague}."
+    },
+    {
+      "key": "based.watch.62.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.62.r1.r1"
+      ],
+      "text": "Not me. You."
+    },
+    {
+      "key": "based.watch.62.r1.r1",
+      "reply": true,
+      "text": "Both of us. Great."
+    },
+    {
+      "key": "based.watch.62.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.62.r2.r1"
+      ],
+      "text": "Always me."
+    },
+    {
+      "key": "based.watch.62.r2.r1",
+      "reply": true,
+      "text": "You're the pretty one."
+    },
+    {
+      "key": "based.watch.63",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.63.r1",
+        "based.watch.63.r2"
+      ],
+      "text": "New plan. We all stare back."
+    },
+    {
+      "key": "based.watch.63.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.63.r1.r1"
+      ],
+      "text": "Bad plan."
+    },
+    {
+      "key": "based.watch.63.r1.r1",
+      "reply": true,
+      "text": "Best plan."
+    },
+    {
+      "key": "based.watch.63.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.63.r2.r1"
+      ],
+      "text": "He wins that."
+    },
+    {
+      "key": "based.watch.63.r2.r1",
+      "reply": true,
+      "text": "He always wins."
+    },
+    {
+      "key": "based.watch.64",
+      "on": [
+        "watch.group"
+      ],
+      "replies": [
+        "based.watch.64.r1",
+        "based.watch.64.r2"
+      ],
+      "text": "{name}, are we in trouble?"
+    },
+    {
+      "key": "based.watch.64.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.64.r1.r1"
+      ],
+      "text": "Only if he speaks."
+    },
+    {
+      "key": "based.watch.64.r1.r1",
+      "reply": true,
+      "text": "Then we are."
+    },
+    {
+      "key": "based.watch.64.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.64.r2.r1"
+      ],
+      "text": "We're always in trouble."
+    },
+    {
+      "key": "based.watch.64.r2.r1",
+      "reply": true,
+      "text": "True."
+    },
+    {
+      "key": "based.watch.65",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.65.r1",
+        "based.watch.65.r2"
+      ],
+      "text": "I'll wave. If he waves, he's friendly."
+    },
+    {
+      "key": "based.watch.65.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.65.r1.r1"
+      ],
+      "text": "He didn't wave."
+    },
+    {
+      "key": "based.watch.65.r1.r1",
+      "reply": true,
+      "text": "He nodded. That's better."
+    },
+    {
+      "key": "based.watch.65.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.65.r2.r1"
+      ],
+      "text": "Wave with both."
+    },
+    {
+      "key": "based.watch.65.r2.r1",
+      "reply": true,
+      "text": "Now he's waving."
+    },
+    {
+      "key": "based.watch.66",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.66.r1",
+        "based.watch.66.r2"
+      ],
+      "text": "He's here for me. Obviously."
+    },
+    {
+      "key": "based.watch.66.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.66.r1.r1"
+      ],
+      "text": "He's here for the stash."
+    },
+    {
+      "key": "based.watch.66.r1.r1",
+      "reply": true,
+      "text": "Even worse."
+    },
+    {
+      "key": "based.watch.66.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.66.r2.r1"
+      ],
+      "text": "He's here for the view."
+    },
+    {
+      "key": "based.watch.66.r2.r1",
+      "reply": true,
+      "text": "Of {colleague}?"
+    },
+    {
+      "key": "based.watch.67",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.67.r1",
+        "based.watch.67.r2"
+      ],
+      "text": "Relax. I handle the boss."
+    },
+    {
+      "key": "based.watch.67.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.67.r1.r1"
+      ],
+      "text": "You hide from the boss."
+    },
+    {
+      "key": "based.watch.67.r1.r1",
+      "reply": true,
+      "text": "Strategically."
+    },
+    {
+      "key": "based.watch.67.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.67.r2.r1"
+      ],
+      "text": "Go on then."
+    },
+    {
+      "key": "based.watch.67.r2.r1",
+      "reply": true,
+      "text": "...Boss? Hi."
+    },
+    {
+      "key": "based.watch.68",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.68.r1",
+        "based.watch.68.r2"
+      ],
+      "text": "Watch and learn. I'll look productive."
+    },
+    {
+      "key": "based.watch.68.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.68.r1.r1"
+      ],
+      "text": "You look constipated."
+    },
+    {
+      "key": "based.watch.68.r1.r1",
+      "reply": true,
+      "text": "That's focus."
+    },
+    {
+      "key": "based.watch.68.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.68.r2.r1"
+      ],
+      "text": "He's not buying it."
+    },
+    {
+      "key": "based.watch.68.r2.r1",
+      "reply": true,
+      "text": "He's buying it."
+    },
+    {
+      "key": "based.watch.69",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.69.r1",
+        "based.watch.69.r2"
+      ],
+      "text": "Great. A full audience. And no pay."
+    },
+    {
+      "key": "based.watch.69.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.69.r1.r1"
+      ],
+      "text": "We should sell tickets."
+    },
+    {
+      "key": "based.watch.69.r1.r1",
+      "reply": true,
+      "text": "Boss gets in free."
+    },
+    {
+      "key": "based.watch.69.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.69.r2.r1"
+      ],
+      "text": "He pays with looks."
+    },
+    {
+      "key": "based.watch.69.r2.r1",
+      "reply": true,
+      "text": "Looks don't bounce."
+    },
+    {
+      "key": "based.watch.70",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.70.r1",
+        "based.watch.70.r2"
+      ],
+      "text": "He watches. We work. Fair deal, huh?"
+    },
+    {
+      "key": "based.watch.70.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.70.r1.r1"
+      ],
+      "text": "We're not working."
+    },
+    {
+      "key": "based.watch.70.r1.r1",
+      "reply": true,
+      "text": "Details."
+    },
+    {
+      "key": "based.watch.70.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.70.r2.r1"
+      ],
+      "text": "I'd swap."
+    },
+    {
+      "key": "based.watch.70.r2.r1",
+      "reply": true,
+      "text": "He'd lose."
+    },
+    {
+      "key": "based.watch.71",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.71.r1",
+        "based.watch.71.r2"
+      ],
+      "text": "He's thinking about firing someone."
+    },
+    {
+      "key": "based.watch.71.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.71.r1.r1"
+      ],
+      "text": "Not me. I'm useful."
+    },
+    {
+      "key": "based.watch.71.r1.r1",
+      "reply": true,
+      "text": "Useful since when?"
+    },
+    {
+      "key": "based.watch.71.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.71.r2.r1"
+      ],
+      "text": "Fire {colleague} first."
+    },
+    {
+      "key": "based.watch.71.r2.r1",
+      "reply": true,
+      "text": "Thanks, {name}."
+    },
+    {
+      "key": "based.watch.72",
+      "on": [
+        "watch.group"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.72.r1",
+        "based.watch.72.r2"
+      ],
+      "text": "Told you. Staring means cuts."
+    },
+    {
+      "key": "based.watch.72.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.72.r1.r1"
+      ],
+      "text": "Cuts from what? We got nothing."
+    },
+    {
+      "key": "based.watch.72.r1.r1",
+      "reply": true,
+      "text": "Then he cuts the nothing."
+    },
+    {
+      "key": "based.watch.72.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.72.r2.r1"
+      ],
+      "text": "Or payday."
+    },
+    {
+      "key": "based.watch.72.r2.r1",
+      "reply": true,
+      "text": "Ha. Good one."
+    },
+    {
+      "key": "based.watch.73",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.73.r1",
+        "based.watch.73.r2"
+      ],
+      "text": "Don't worry. He's just watching the show."
+    },
+    {
+      "key": "based.watch.73.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.73.r1.r1"
+      ],
+      "text": "We're the show?"
+    },
+    {
+      "key": "based.watch.73.r1.r1",
+      "reply": true,
+      "text": "The best one."
+    },
+    {
+      "key": "based.watch.73.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.73.r2.r1"
+      ],
+      "text": "What show?"
+    },
+    {
+      "key": "based.watch.73.r2.r1",
+      "reply": true,
+      "text": "Us. Doing nothing."
+    },
+    {
+      "key": "based.watch.74",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.74.r1",
+        "based.watch.74.r2"
+      ],
+      "text": "Boss looks stressed. Someone hug him."
+    },
+    {
+      "key": "based.watch.74.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.74.r1.r1"
+      ],
+      "text": "Not me."
+    },
+    {
+      "key": "based.watch.74.r1.r1",
+      "reply": true,
+      "text": "I'll do it. Watch."
+    },
+    {
+      "key": "based.watch.74.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.74.r2.r1"
+      ],
+      "text": "Offer him a drink."
+    },
+    {
+      "key": "based.watch.74.r2.r1",
+      "reply": true,
+      "text": "He'd stare at that too."
+    },
+    {
+      "key": "based.watch.75",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.75.r1",
+        "based.watch.75.r2"
+      ],
+      "text": "Staring is how he says hi, I think."
+    },
+    {
+      "key": "based.watch.75.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.75.r1.r1"
+      ],
+      "text": "Then hi, boss."
+    },
+    {
+      "key": "based.watch.75.r1.r1",
+      "reply": true,
+      "text": "Don't say hi."
+    },
+    {
+      "key": "based.watch.75.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.75.r2.r1"
+      ],
+      "text": "Say hi back."
+    },
+    {
+      "key": "based.watch.75.r2.r1",
+      "reply": true,
+      "text": "Hi. Hi. Hi."
+    },
+    {
+      "key": "based.watch.76",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.76.r1",
+        "based.watch.76.r2"
+      ],
+      "text": "He's quiet. I like quiet bosses."
+    },
+    {
+      "key": "based.watch.76.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.76.r1.r1"
+      ],
+      "text": "They're the dangerous ones."
+    },
+    {
+      "key": "based.watch.76.r1.r1",
+      "reply": true,
+      "text": "Ah. That explains it."
+    },
+    {
+      "key": "based.watch.76.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.76.r2.r1"
+      ],
+      "text": "Quiet means thinking."
+    },
+    {
+      "key": "based.watch.76.r2.r1",
+      "reply": true,
+      "text": "Oh no."
+    },
+    {
+      "key": "based.watch.77",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.77.r1",
+        "based.watch.77.r2"
+      ],
+      "text": "That's eleven seconds of stare. Log it."
+    },
+    {
+      "key": "based.watch.77.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.77.r1.r1"
+      ],
+      "text": "Log it where?"
+    },
+    {
+      "key": "based.watch.77.r1.r1",
+      "reply": true,
+      "text": "On his tab."
+    },
+    {
+      "key": "based.watch.77.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.77.r2.r1"
+      ],
+      "text": "Twelve now."
+    },
+    {
+      "key": "based.watch.77.r2.r1",
+      "reply": true,
+      "text": "I'll update the sheet."
+    },
+    {
+      "key": "based.watch.78",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.78.r1",
+        "based.watch.78.r2"
+      ],
+      "text": "By my count, we're 40 percent visible."
+    },
+    {
+      "key": "based.watch.78.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.78.r1.r1"
+      ],
+      "text": "Which 40?"
+    },
+    {
+      "key": "based.watch.78.r1.r1",
+      "reply": true,
+      "text": "The ones standing."
+    },
+    {
+      "key": "based.watch.78.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.78.r2.r1"
+      ],
+      "text": "Hide the other 60."
+    },
+    {
+      "key": "based.watch.78.r2.r1",
+      "reply": true,
+      "text": "It's the cigarettes."
+    },
+    {
+      "key": "based.watch.79",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.79.r1",
+        "based.watch.79.r2"
+      ],
+      "text": "The boss changes our behavior. Observer effect."
+    },
+    {
+      "key": "based.watch.79.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.79.r1.r1"
+      ],
+      "text": "Yes. I'm sweating."
+    },
+    {
+      "key": "based.watch.79.r1.r1",
+      "reply": true,
+      "text": "That's the heat."
+    },
+    {
+      "key": "based.watch.79.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.79.r2.r1"
+      ],
+      "text": "Stop saying observer."
+    },
+    {
+      "key": "based.watch.79.r2.r1",
+      "reply": true,
+      "text": "Observed."
+    },
+    {
+      "key": "based.watch.80",
+      "on": [
+        "watch.group"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.80.r1",
+        "based.watch.80.r2"
+      ],
+      "text": "{colleague}, prepare the work face."
+    },
+    {
+      "key": "based.watch.80.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.80.r1.r1"
+      ],
+      "text": "Which face?"
+    },
+    {
+      "key": "based.watch.80.r1.r1",
+      "reply": true,
+      "text": "The one from the interview."
+    },
+    {
+      "key": "based.watch.80.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.80.r2.r1"
+      ],
+      "text": "It's ready."
+    },
+    {
+      "key": "based.watch.80.r2.r1",
+      "reply": true,
+      "text": "That's the sleepy one."
+    },
+    {
+      "key": "based.watch.81",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.81.r1",
+        "based.watch.81.r2"
+      ],
+      "text": "Look busy!"
+    },
+    {
+      "key": "based.watch.81.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.81.r1.r1"
+      ],
+      "text": "I AM busy."
+    },
+    {
+      "key": "based.watch.81.r1.r1",
+      "reply": true,
+      "text": "With what?"
+    },
+    {
+      "key": "based.watch.81.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.81.r2.r1"
+      ],
+      "text": "How?"
+    },
+    {
+      "key": "based.watch.81.r2.r1",
+      "reply": true,
+      "text": "Pick something up."
+    },
+    {
+      "key": "based.watch.82",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.82.r1",
+        "based.watch.82.r2"
+      ],
+      "text": "Phone away! Phone away!"
+    },
+    {
+      "key": "based.watch.82.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.82.r1.r1"
+      ],
+      "text": "What phone?"
+    },
+    {
+      "key": "based.watch.82.r1.r1",
+      "reply": true,
+      "text": "The one in your pocket."
+    },
+    {
+      "key": "based.watch.82.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.82.r2.r1"
+      ],
+      "text": "It's my break."
+    },
+    {
+      "key": "based.watch.82.r2.r1",
+      "reply": true,
+      "text": "Break's over."
+    },
+    {
+      "key": "based.watch.83",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.83.r1",
+        "based.watch.83.r2"
+      ],
+      "text": "Put the cigarette out. Boss is here."
+    },
+    {
+      "key": "based.watch.83.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.83.r1.r1"
+      ],
+      "text": "Already out."
+    },
+    {
+      "key": "based.watch.83.r1.r1",
+      "reply": true,
+      "text": "It's still smoking."
+    },
+    {
+      "key": "based.watch.83.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.83.r2.r1"
+      ],
+      "text": "In my pocket."
+    },
+    {
+      "key": "based.watch.83.r2.r1",
+      "reply": true,
+      "text": "Your pocket's burning."
+    },
+    {
+      "key": "based.watch.84",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.84.r1",
+        "based.watch.84.r2"
+      ],
+      "text": "Hide the drink. Hide it!"
+    },
+    {
+      "key": "based.watch.84.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.84.r1.r1"
+      ],
+      "text": "Where to?"
+    },
+    {
+      "key": "based.watch.84.r1.r1",
+      "reply": true,
+      "text": "Behind you."
+    },
+    {
+      "key": "based.watch.84.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.84.r2.r1"
+      ],
+      "text": "It's water."
+    },
+    {
+      "key": "based.watch.84.r2.r1",
+      "reply": true,
+      "text": "Then why hide it?"
+    },
+    {
+      "key": "based.watch.85",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.85.r1",
+        "based.watch.85.r2"
+      ],
+      "text": "Everyone hold something. Anything."
+    },
+    {
+      "key": "based.watch.85.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.85.r1.r1"
+      ],
+      "text": "I've got a broom."
+    },
+    {
+      "key": "based.watch.85.r1.r1",
+      "reply": true,
+      "text": "Great. Sweep a floor."
+    },
+    {
+      "key": "based.watch.85.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.85.r2.r1"
+      ],
+      "text": "I've got nothing."
+    },
+    {
+      "key": "based.watch.85.r2.r1",
+      "reply": true,
+      "text": "Hold {colleague}'s."
+    },
+    {
+      "key": "based.watch.86",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.86.r1",
+        "based.watch.86.r2"
+      ],
+      "text": "Quick, shuffle some papers."
+    },
+    {
+      "key": "based.watch.86.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.86.r1.r1"
+      ],
+      "text": "There's no papers."
+    },
+    {
+      "key": "based.watch.86.r1.r1",
+      "reply": true,
+      "text": "Shuffle air."
+    },
+    {
+      "key": "based.watch.86.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.86.r2.r1"
+      ],
+      "text": "Which papers?"
+    },
+    {
+      "key": "based.watch.86.r2.r1",
+      "reply": true,
+      "text": "Any papers!"
+    },
+    {
+      "key": "based.watch.87",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.87.r1",
+        "based.watch.87.r2"
+      ],
+      "text": "Pretend you're checking something."
+    },
+    {
+      "key": "based.watch.87.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.87.r1.r1"
+      ],
+      "text": "Checking what?"
+    },
+    {
+      "key": "based.watch.87.r1.r1",
+      "reply": true,
+      "text": "Everything. Frown a lot."
+    },
+    {
+      "key": "based.watch.87.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.87.r2.r1"
+      ],
+      "text": "I'm checking you."
+    },
+    {
+      "key": "based.watch.87.r2.r1",
+      "reply": true,
+      "text": "Check harder."
+    },
+    {
+      "key": "based.watch.88",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.88.r1",
+        "based.watch.88.r2"
+      ],
+      "text": "Oh no. Work faster. He's looking."
+    },
+    {
+      "key": "based.watch.88.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.88.r1.r1"
+      ],
+      "text": "Faster than what?"
+    },
+    {
+      "key": "based.watch.88.r1.r1",
+      "reply": true,
+      "text": "Than yesterday."
+    },
+    {
+      "key": "based.watch.88.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.88.r2.r1"
+      ],
+      "text": "I'm at max."
+    },
+    {
+      "key": "based.watch.88.r2.r1",
+      "reply": true,
+      "text": "Then look at max."
+    },
+    {
+      "key": "based.watch.89",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.89.r1",
+        "based.watch.89.r2"
+      ],
+      "text": "I'm working so hard right now. Look at me."
+    },
+    {
+      "key": "based.watch.89.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.89.r1.r1"
+      ],
+      "text": "You're holding it upside down."
+    },
+    {
+      "key": "based.watch.89.r1.r1",
+      "reply": true,
+      "text": "Advanced technique."
+    },
+    {
+      "key": "based.watch.89.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.89.r2.r1"
+      ],
+      "text": "He's looking."
+    },
+    {
+      "key": "based.watch.89.r2.r1",
+      "reply": true,
+      "text": "Then I'm working harder."
+    },
+    {
+      "key": "based.watch.90",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.90.r1",
+        "based.watch.90.r2"
+      ],
+      "text": "Watch the pros. This is how it's done."
+    },
+    {
+      "key": "based.watch.90.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.90.r1.r1"
+      ],
+      "text": "You're doing nothing."
+    },
+    {
+      "key": "based.watch.90.r1.r1",
+      "reply": true,
+      "text": "Efficiently."
+    },
+    {
+      "key": "based.watch.90.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.90.r2.r1"
+      ],
+      "text": "Pros blink."
+    },
+    {
+      "key": "based.watch.90.r2.r1",
+      "reply": true,
+      "text": "Noted. Blinking."
+    },
+    {
+      "key": "based.watch.91",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.91.r1",
+        "based.watch.91.r2"
+      ],
+      "text": "I never stopped working. Ask anyone."
+    },
+    {
+      "key": "based.watch.91.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.91.r1.r1"
+      ],
+      "text": "I'd say 'no'."
+    },
+    {
+      "key": "based.watch.91.r1.r1",
+      "reply": true,
+      "text": "Then say nothing."
+    },
+    {
+      "key": "based.watch.91.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.91.r2.r1"
+      ],
+      "text": "We were all here."
+    },
+    {
+      "key": "based.watch.91.r2.r1",
+      "reply": true,
+      "text": "Nobody asked you."
+    },
+    {
+      "key": "based.watch.92",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.92.r1",
+        "based.watch.92.r2"
+      ],
+      "text": "Employee of the month mode: engaged."
+    },
+    {
+      "key": "based.watch.92.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.92.r1.r1"
+      ],
+      "text": "It's the 9th."
+    },
+    {
+      "key": "based.watch.92.r1.r1",
+      "reply": true,
+      "text": "Month's young."
+    },
+    {
+      "key": "based.watch.92.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.92.r2.r1"
+      ],
+      "text": "There's no such award."
+    },
+    {
+      "key": "based.watch.92.r2.r1",
+      "reply": true,
+      "text": "There is now."
+    },
+    {
+      "key": "based.watch.93",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.93.r1",
+        "based.watch.93.r2"
+      ],
+      "text": "Yeah, yeah. Pretending to work. Again."
+    },
+    {
+      "key": "based.watch.93.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.93.r1.r1"
+      ],
+      "text": "For free."
+    },
+    {
+      "key": "based.watch.93.r1.r1",
+      "reply": true,
+      "text": "Typical."
+    },
+    {
+      "key": "based.watch.93.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.93.r2.r1"
+      ],
+      "text": "We should get paid for acting."
+    },
+    {
+      "key": "based.watch.93.r2.r1",
+      "reply": true,
+      "text": "We'd be rich."
+    },
+    {
+      "key": "based.watch.94",
+      "on": [
+        "watch.busy"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.94.r1",
+        "based.watch.94.r2"
+      ],
+      "text": "I was on break. Unpaid break. Leave me alone."
+    },
+    {
+      "key": "based.watch.94.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.94.r1.r1"
+      ],
+      "text": "Everything's unpaid."
+    },
+    {
+      "key": "based.watch.94.r1.r1",
+      "reply": true,
+      "text": "Even the breaks."
+    },
+    {
+      "key": "based.watch.94.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.94.r2.r1"
+      ],
+      "text": "Take it up with him."
+    },
+    {
+      "key": "based.watch.94.r2.r1",
+      "reply": true,
+      "text": "With him staring? No."
+    },
+    {
+      "key": "based.watch.95",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.95.r1",
+        "based.watch.95.r2"
+      ],
+      "text": "Of course. Break over the second he shows."
+    },
+    {
+      "key": "based.watch.95.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.95.r1.r1"
+      ],
+      "text": "He has radar."
+    },
+    {
+      "key": "based.watch.95.r1.r1",
+      "reply": true,
+      "text": "Or a hidden camera."
+    },
+    {
+      "key": "based.watch.95.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.95.r2.r1"
+      ],
+      "text": "Fits his schedule."
+    },
+    {
+      "key": "based.watch.95.r2.r1",
+      "reply": true,
+      "text": "It's mine."
+    },
+    {
+      "key": "based.watch.96",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.96.r1",
+        "based.watch.96.r2"
+      ],
+      "text": "Wow. We suddenly work. Impressive."
+    },
+    {
+      "key": "based.watch.96.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.96.r1.r1"
+      ],
+      "text": "Don't overdo it."
+    },
+    {
+      "key": "based.watch.96.r1.r1",
+      "reply": true,
+      "text": "I never do."
+    },
+    {
+      "key": "based.watch.96.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.96.r2.r1"
+      ],
+      "text": "It's acting."
+    },
+    {
+      "key": "based.watch.96.r2.r1",
+      "reply": true,
+      "text": "Oscar-worthy."
+    },
+    {
+      "key": "based.watch.97",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.97.r1",
+        "based.watch.97.r2"
+      ],
+      "text": "Oh. Work. Right. That's what we do."
+    },
+    {
+      "key": "based.watch.97.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.97.r1.r1"
+      ],
+      "text": "Pick up a tool."
+    },
+    {
+      "key": "based.watch.97.r1.r1",
+      "reply": true,
+      "text": "The heavy one?"
+    },
+    {
+      "key": "based.watch.97.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.97.r2.r1"
+      ],
+      "text": "It's all coming back."
+    },
+    {
+      "key": "based.watch.97.r2.r1",
+      "reply": true,
+      "text": "Slowly."
+    },
+    {
+      "key": "based.watch.98",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.98.r1",
+        "based.watch.98.r2"
+      ],
+      "text": "I'll just... stir this. For no reason."
+    },
+    {
+      "key": "based.watch.98.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.98.r1.r1"
+      ],
+      "text": "Stir faster."
+    },
+    {
+      "key": "based.watch.98.r1.r1",
+      "reply": true,
+      "text": "Stirring has speeds?"
+    },
+    {
+      "key": "based.watch.98.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.98.r2.r1"
+      ],
+      "text": "It's empty."
+    },
+    {
+      "key": "based.watch.98.r2.r1",
+      "reply": true,
+      "text": "Then it's stirring nothing. Peaceful."
+    },
+    {
+      "key": "based.watch.99",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.99.r1",
+        "based.watch.99.r2"
+      ],
+      "text": "Everyone breathe. Looks like effort."
+    },
+    {
+      "key": "based.watch.99.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.99.r1.r1"
+      ],
+      "text": "I'm exhausted."
+    },
+    {
+      "key": "based.watch.99.r1.r1",
+      "reply": true,
+      "text": "Great. Sell it."
+    },
+    {
+      "key": "based.watch.99.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.99.r2.r1"
+      ],
+      "text": "Does it?"
+    },
+    {
+      "key": "based.watch.99.r2.r1",
+      "reply": true,
+      "text": "Breathe harder."
+    },
+    {
+      "key": "based.watch.100",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.100.r1",
+        "based.watch.100.r2"
+      ],
+      "text": "Hm. Cup's empty. Nobody drank it. Wasn't me."
+    },
+    {
+      "key": "based.watch.100.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.100.r1.r1"
+      ],
+      "text": "It says your name."
+    },
+    {
+      "key": "based.watch.100.r1.r1",
+      "reply": true,
+      "text": "It's a common name."
+    },
+    {
+      "key": "based.watch.100.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.100.r2.r1"
+      ],
+      "text": "Drink hidden."
+    },
+    {
+      "key": "based.watch.100.r2.r1",
+      "reply": true,
+      "text": "Hidden how?"
+    },
+    {
+      "key": "based.watch.101",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.101.r1",
+        "based.watch.101.r2"
+      ],
+      "text": "Procedure: look busy in 3, 2, 1."
+    },
+    {
+      "key": "based.watch.101.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.101.r1.r1"
+      ],
+      "text": "Step two?"
+    },
+    {
+      "key": "based.watch.101.r1.r1",
+      "reply": true,
+      "text": "Look busier."
+    },
+    {
+      "key": "based.watch.101.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.101.r2.r1"
+      ],
+      "text": "Step three?"
+    },
+    {
+      "key": "based.watch.101.r2.r1",
+      "reply": true,
+      "text": "Pray."
+    },
+    {
+      "key": "based.watch.102",
+      "on": [
+        "watch.busy"
+      ],
+      "replies": [
+        "based.watch.102.r1",
+        "based.watch.102.r2"
+      ],
+      "text": "Hide the snacks. Evidence has crumbs."
+    },
+    {
+      "key": "based.watch.102.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.102.r1.r1"
+      ],
+      "text": "Crumbs on you."
+    },
+    {
+      "key": "based.watch.102.r1.r1",
+      "reply": true,
+      "text": "Brush them off!"
+    },
+    {
+      "key": "based.watch.102.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.102.r2.r1"
+      ],
+      "text": "Too late."
+    },
+    {
+      "key": "based.watch.102.r2.r1",
+      "reply": true,
+      "text": "He saw the crumbs."
+    },
+    {
+      "key": "based.watch.103",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.103.r1",
+        "based.watch.103.r2"
+      ],
+      "text": "Phones: 4. Cigarettes: 2. Drinks: 3. Hide all."
+    },
+    {
+      "key": "based.watch.103.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.103.r1.r1"
+      ],
+      "text": "That's 9. I counted."
+    },
+    {
+      "key": "based.watch.103.r1.r1",
+      "reply": true,
+      "text": "I'm one of them."
+    },
+    {
+      "key": "based.watch.103.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.103.r2.r1"
+      ],
+      "text": "Whose cigarette?"
+    },
+    {
+      "key": "based.watch.103.r2.r1",
+      "reply": true,
+      "text": "Don't say."
+    },
+    {
+      "key": "based.watch.104",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.104.r1",
+        "based.watch.104.r2"
+      ],
+      "text": "If I label this, I look occupied."
+    },
+    {
+      "key": "based.watch.104.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.104.r1.r1"
+      ],
+      "text": "Label what?"
+    },
+    {
+      "key": "based.watch.104.r1.r1",
+      "reply": true,
+      "text": "Anything. The wall."
+    },
+    {
+      "key": "based.watch.104.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.104.r2.r1"
+      ],
+      "text": "It's got a label."
+    },
+    {
+      "key": "based.watch.104.r2.r1",
+      "reply": true,
+      "text": "Add a second."
+    },
+    {
+      "key": "based.watch.105",
+      "on": [
+        "watch.busy"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.105.r1",
+        "based.watch.105.r2"
+      ],
+      "text": "Be efficient. Visibly efficient."
+    },
+    {
+      "key": "based.watch.105.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.105.r1.r1"
+      ],
+      "text": "What's visibly efficient?"
+    },
+    {
+      "key": "based.watch.105.r1.r1",
+      "reply": true,
+      "text": "Fast walking. Frowning."
+    },
+    {
+      "key": "based.watch.105.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.105.r2.r1"
+      ],
+      "text": "Point at things."
+    },
+    {
+      "key": "based.watch.105.r2.r1",
+      "reply": true,
+      "text": "Pointing counts."
+    },
+    {
+      "key": "based.watch.106",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.106.r1",
+        "based.watch.106.r2"
+      ],
+      "text": "Boss wants a show? Behold. The dance."
+    },
+    {
+      "key": "based.watch.106.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.106.r1.r1"
+      ],
+      "text": "Please stop."
+    },
+    {
+      "key": "based.watch.106.r1.r1",
+      "reply": true,
+      "text": "Can't. It's started."
+    },
+    {
+      "key": "based.watch.106.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.106.r2.r1"
+      ],
+      "text": "Is that a dance?"
+    },
+    {
+      "key": "based.watch.106.r2.r1",
+      "reply": true,
+      "text": "It's art."
+    },
+    {
+      "key": "based.watch.107",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.107.r1",
+        "based.watch.107.r2"
+      ],
+      "text": "Check this move. Took years."
+    },
+    {
+      "key": "based.watch.107.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.107.r1.r1"
+      ],
+      "text": "Years of what?"
+    },
+    {
+      "key": "based.watch.107.r1.r1",
+      "reply": true,
+      "text": "Of not working."
+    },
+    {
+      "key": "based.watch.107.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.107.r2.r1"
+      ],
+      "text": "Is that a seizure?"
+    },
+    {
+      "key": "based.watch.107.r2.r1",
+      "reply": true,
+      "text": "It's the move."
+    },
+    {
+      "key": "based.watch.108",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.108.r1",
+        "based.watch.108.r2"
+      ],
+      "text": "Eyes up, boss. Best moves in the base."
+    },
+    {
+      "key": "based.watch.108.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.108.r1.r1"
+      ],
+      "text": "Only moves in the base."
+    },
+    {
+      "key": "based.watch.108.r1.r1",
+      "reply": true,
+      "text": "Rude."
+    },
+    {
+      "key": "based.watch.108.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.108.r2.r1"
+      ],
+      "text": "Watch your back."
+    },
+    {
+      "key": "based.watch.108.r2.r1",
+      "reply": true,
+      "text": "Moves have backs."
+    },
+    {
+      "key": "based.watch.109",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.109.r1",
+        "based.watch.109.r2"
+      ],
+      "text": "I bagged forty today. Forty. Watch this."
+    },
+    {
+      "key": "based.watch.109.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.109.r1.r1"
+      ],
+      "text": "You bagged twelve."
+    },
+    {
+      "key": "based.watch.109.r1.r1",
+      "reply": true,
+      "text": "Forty in spirit."
+    },
+    {
+      "key": "based.watch.109.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.109.r2.r1"
+      ],
+      "text": "Fifty. I counted."
+    },
+    {
+      "key": "based.watch.109.r2.r1",
+      "reply": true,
+      "text": "...Fifty-one."
+    },
+    {
+      "key": "based.watch.110",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.110.r1",
+        "based.watch.110.r2"
+      ],
+      "text": "Boss, my spin is flawless. Spin incoming."
+    },
+    {
+      "key": "based.watch.110.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.110.r1.r1"
+      ],
+      "text": "Don't spin near the stash."
+    },
+    {
+      "key": "based.watch.110.r1.r1",
+      "reply": true,
+      "text": "I'm careful."
+    },
+    {
+      "key": "based.watch.110.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.110.r2.r1"
+      ],
+      "text": "There he goes."
+    },
+    {
+      "key": "based.watch.110.r2.r1",
+      "reply": true,
+      "text": "Dizzy already."
+    },
+    {
+      "key": "based.watch.111",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.111.r1",
+        "based.watch.111.r2"
+      ],
+      "text": "Is the boss still looking? Good. Showtime."
+    },
+    {
+      "key": "based.watch.111.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.111.r1.r1"
+      ],
+      "text": "Showtime is over."
+    },
+    {
+      "key": "based.watch.111.r1.r1",
+      "reply": true,
+      "text": "Showtime is forever."
+    },
+    {
+      "key": "based.watch.111.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.111.r2.r1"
+      ],
+      "text": "Don't fall."
+    },
+    {
+      "key": "based.watch.111.r2.r1",
+      "reply": true,
+      "text": "I never f... ow."
+    },
+    {
+      "key": "based.watch.112",
+      "on": [
+        "watch.show"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.112.r1",
+        "based.watch.112.r2"
+      ],
+      "text": "I can do it blindfolded. And with a {product}."
+    },
+    {
+      "key": "based.watch.112.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.112.r1.r1"
+      ],
+      "text": "Do it without the {product}."
+    },
+    {
+      "key": "based.watch.112.r1.r1",
+      "reply": true,
+      "text": "Impossible."
+    },
+    {
+      "key": "based.watch.112.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.112.r2.r1"
+      ],
+      "text": "Don't."
+    },
+    {
+      "key": "based.watch.112.r2.r1",
+      "reply": true,
+      "text": "Already did."
+    },
+    {
+      "key": "based.watch.113",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.113.r1",
+        "based.watch.113.r2"
+      ],
+      "text": "Let me show you how a pro does it, boss."
+    },
+    {
+      "key": "based.watch.113.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.113.r1.r1"
+      ],
+      "text": "A pro of what?"
+    },
+    {
+      "key": "based.watch.113.r1.r1",
+      "reply": true,
+      "text": "Of showing."
+    },
+    {
+      "key": "based.watch.113.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.113.r2.r1"
+      ],
+      "text": "Please don't."
+    },
+    {
+      "key": "based.watch.113.r2.r1",
+      "reply": true,
+      "text": "You can't stop talent."
+    },
+    {
+      "key": "based.watch.114",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.114.r1",
+        "based.watch.114.r2"
+      ],
+      "text": "Time for my signature. Ready?"
+    },
+    {
+      "key": "based.watch.114.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.114.r1.r1"
+      ],
+      "text": "Your signature is a limp."
+    },
+    {
+      "key": "based.watch.114.r1.r1",
+      "reply": true,
+      "text": "It's a groove."
+    },
+    {
+      "key": "based.watch.114.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.114.r2.r1"
+      ],
+      "text": "Not ready."
+    },
+    {
+      "key": "based.watch.114.r2.r1",
+      "reply": true,
+      "text": "Great. Rolling."
+    },
+    {
+      "key": "based.watch.115",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.115.r1",
+        "based.watch.115.r2"
+      ],
+      "text": "{colleague}, hold my drink. I'm dancing."
+    },
+    {
+      "key": "based.watch.115.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.115.r1.r1"
+      ],
+      "text": "Give me the drink."
+    },
+    {
+      "key": "based.watch.115.r1.r1",
+      "reply": true,
+      "text": "Not the drink."
+    },
+    {
+      "key": "based.watch.115.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.115.r2.r1"
+      ],
+      "text": "I'm not holding that."
+    },
+    {
+      "key": "based.watch.115.r2.r1",
+      "reply": true,
+      "text": "Please."
+    },
+    {
+      "key": "based.watch.116",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.116.r1",
+        "based.watch.116.r2"
+      ],
+      "text": "Boss, you want the spin or the walk?"
+    },
+    {
+      "key": "based.watch.116.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.116.r1.r1"
+      ],
+      "text": "Neither."
+    },
+    {
+      "key": "based.watch.116.r1.r1",
+      "reply": true,
+      "text": "Both then."
+    },
+    {
+      "key": "based.watch.116.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.116.r2.r1"
+      ],
+      "text": "The walk."
+    },
+    {
+      "key": "based.watch.116.r2.r1",
+      "reply": true,
+      "text": "Prepare yourself."
+    },
+    {
+      "key": "based.watch.117",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.watch.117.r1",
+        "based.watch.117.r2"
+      ],
+      "text": "Employee of the year. Dance incoming."
+    },
+    {
+      "key": "based.watch.117.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.117.r1.r1"
+      ],
+      "text": "Spare us."
+    },
+    {
+      "key": "based.watch.117.r1.r1",
+      "reply": true,
+      "text": "Not a chance."
+    },
+    {
+      "key": "based.watch.117.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.117.r2.r1"
+      ],
+      "text": "That award doesn't exist."
+    },
+    {
+      "key": "based.watch.117.r2.r1",
+      "reply": true,
+      "text": "I'll print one."
+    },
+    {
+      "key": "based.watch.118",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.118.r1",
+        "based.watch.118.r2"
+      ],
+      "text": "Great. He's with the entertainer again."
+    },
+    {
+      "key": "based.watch.118.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.118.r1.r1"
+      ],
+      "text": "He's not entertained."
+    },
+    {
+      "key": "based.watch.118.r1.r1",
+      "reply": true,
+      "text": "He's watching a train wreck."
+    },
+    {
+      "key": "based.watch.118.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.118.r2.r1"
+      ],
+      "text": "Show's free."
+    },
+    {
+      "key": "based.watch.118.r2.r1",
+      "reply": true,
+      "text": "Then it's overpriced."
+    },
+    {
+      "key": "based.watch.119",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.119.r1",
+        "based.watch.119.r2"
+      ],
+      "text": "Is that supposed to be a dance?"
+    },
+    {
+      "key": "based.watch.119.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.119.r1.r1"
+      ],
+      "text": "It's the new one."
+    },
+    {
+      "key": "based.watch.119.r1.r1",
+      "reply": true,
+      "text": "Not new. Just bad."
+    },
+    {
+      "key": "based.watch.119.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.119.r2.r1"
+      ],
+      "text": "It looks like pain."
+    },
+    {
+      "key": "based.watch.119.r2.r1",
+      "reply": true,
+      "text": "It's both."
+    },
+    {
+      "key": "based.watch.120",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.120.r1",
+        "based.watch.120.r2"
+      ],
+      "text": "I clap when he's done. Not before."
+    },
+    {
+      "key": "based.watch.120.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.120.r1.r1"
+      ],
+      "text": "Then we're clapping at dawn."
+    },
+    {
+      "key": "based.watch.120.r1.r1",
+      "reply": true,
+      "text": "Fine."
+    },
+    {
+      "key": "based.watch.120.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.120.r2.r1"
+      ],
+      "text": "He's not done."
+    },
+    {
+      "key": "based.watch.120.r2.r1",
+      "reply": true,
+      "text": "He's never done."
+    },
+    {
+      "key": "based.watch.121",
+      "on": [
+        "watch.show"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.watch.121.r1",
+        "based.watch.121.r2"
+      ],
+      "text": "Showing off at {wage} a day. Confidence."
+    },
+    {
+      "key": "based.watch.121.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.121.r1.r1"
+      ],
+      "text": "{wage} buys a dance."
+    },
+    {
+      "key": "based.watch.121.r1.r1",
+      "reply": true,
+      "text": "A short one."
+    },
+    {
+      "key": "based.watch.121.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.121.r2.r1"
+      ],
+      "text": "Pay him. He stops."
+    },
+    {
+      "key": "based.watch.121.r2.r1",
+      "reply": true,
+      "text": "Nobody wins."
+    },
+    {
+      "key": "based.watch.122",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.122.r1",
+        "based.watch.122.r2"
+      ],
+      "text": "Oh wow. Yet another spin. Thrilling."
+    },
+    {
+      "key": "based.watch.122.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.122.r1.r1"
+      ],
+      "text": "I love spins."
+    },
+    {
+      "key": "based.watch.122.r1.r1",
+      "reply": true,
+      "text": "Me too."
+    },
+    {
+      "key": "based.watch.122.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.122.r2.r1"
+      ],
+      "text": "I'm dizzy for him."
+    },
+    {
+      "key": "based.watch.122.r2.r1",
+      "reply": true,
+      "text": "Aww."
+    },
+    {
+      "key": "based.watch.123",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.123.r1",
+        "based.watch.123.r2"
+      ],
+      "text": "That move was smooth. Do it again."
+    },
+    {
+      "key": "based.watch.123.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.123.r1.r1"
+      ],
+      "text": "He's not that smooth."
+    },
+    {
+      "key": "based.watch.123.r1.r1",
+      "reply": true,
+      "text": "Smooth enough."
+    },
+    {
+      "key": "based.watch.123.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.123.r2.r1"
+      ],
+      "text": "Slower this time."
+    },
+    {
+      "key": "based.watch.123.r2.r1",
+      "reply": true,
+      "text": "Slower means smoother."
+    },
+    {
+      "key": "based.watch.124",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.124.r1",
+        "based.watch.124.r2"
+      ],
+      "text": "Man, I could watch him dance all day."
+    },
+    {
+      "key": "based.watch.124.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.124.r1.r1"
+      ],
+      "text": "You do. Daily."
+    },
+    {
+      "key": "based.watch.124.r1.r1",
+      "reply": true,
+      "text": "Best part of the job."
+    },
+    {
+      "key": "based.watch.124.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.124.r2.r1"
+      ],
+      "text": "Join him."
+    },
+    {
+      "key": "based.watch.124.r2.r1",
+      "reply": true,
+      "text": "Nah. I'm good."
+    },
+    {
+      "key": "based.watch.125",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.watch.125.r1",
+        "based.watch.125.r2"
+      ],
+      "text": "Nice. Very energetic. Sit down, buddy."
+    },
+    {
+      "key": "based.watch.125.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.125.r1.r1"
+      ],
+      "text": "He's got the energy."
+    },
+    {
+      "key": "based.watch.125.r1.r1",
+      "reply": true,
+      "text": "Give it to me."
+    },
+    {
+      "key": "based.watch.125.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.125.r2.r1"
+      ],
+      "text": "He can't sit."
+    },
+    {
+      "key": "based.watch.125.r2.r1",
+      "reply": true,
+      "text": "That's fine."
+    },
+    {
+      "key": "based.watch.126",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.126.r1",
+        "based.watch.126.r2"
+      ],
+      "text": "His dance is 3 percent coordination, 97 percent hope."
+    },
+    {
+      "key": "based.watch.126.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.126.r1.r1"
+      ],
+      "text": "Hope's not a metric."
+    },
+    {
+      "key": "based.watch.126.r1.r1",
+      "reply": true,
+      "text": "It is today."
+    },
+    {
+      "key": "based.watch.126.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.126.r2.r1"
+      ],
+      "text": "Rate the hope."
+    },
+    {
+      "key": "based.watch.126.r2.r1",
+      "reply": true,
+      "text": "Nine. Hope: nine."
+    },
+    {
+      "key": "based.watch.127",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.127.r1",
+        "based.watch.127.r2"
+      ],
+      "text": "Spin rate: too high. Safety: low."
+    },
+    {
+      "key": "based.watch.127.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.127.r1.r1"
+      ],
+      "text": "He'll hit the shelf."
+    },
+    {
+      "key": "based.watch.127.r1.r1",
+      "reply": true,
+      "text": "Called it."
+    },
+    {
+      "key": "based.watch.127.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.127.r2.r1"
+      ],
+      "text": "Add a rule."
+    },
+    {
+      "key": "based.watch.127.r2.r1",
+      "reply": true,
+      "text": "No dancing near shelves."
+    },
+    {
+      "key": "based.watch.128",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.128.r1",
+        "based.watch.128.r2"
+      ],
+      "text": "That's not in the procedure. Any of it."
+    },
+    {
+      "key": "based.watch.128.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.128.r1.r1"
+      ],
+      "text": "Make it a procedure."
+    },
+    {
+      "key": "based.watch.128.r1.r1",
+      "reply": true,
+      "text": "It needs a form."
+    },
+    {
+      "key": "based.watch.128.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.128.r2.r1"
+      ],
+      "text": "Write it up."
+    },
+    {
+      "key": "based.watch.128.r2.r1",
+      "reply": true,
+      "text": "Writing."
+    },
+    {
+      "key": "based.watch.129",
+      "on": [
+        "watch.show"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.watch.129.r1",
+        "based.watch.129.r2"
+      ],
+      "text": "I'd rate that move a 4. For effort."
+    },
+    {
+      "key": "based.watch.129.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.129.r1.r1"
+      ],
+      "text": "Generous."
+    },
+    {
+      "key": "based.watch.129.r1.r1",
+      "reply": true,
+      "text": "It's all I have."
+    },
+    {
+      "key": "based.watch.129.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.129.r2.r1"
+      ],
+      "text": "I'd say 6."
+    },
+    {
+      "key": "based.watch.129.r2.r1",
+      "reply": true,
+      "text": "You're easy."
+    },
+    {
+      "key": "based.watch.130",
+      "on": [
+        "watch.show"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "replies": [
+        "based.watch.130.r1",
+        "based.watch.130.r2"
+      ],
+      "text": "Hands off the {product}. Dancing is risky."
+    },
+    {
+      "key": "based.watch.130.r1",
+      "reply": true,
+      "replies": [
+        "based.watch.130.r1.r1"
+      ],
+      "text": "Don't dance near it."
+    },
+    {
+      "key": "based.watch.130.r1.r1",
+      "reply": true,
+      "text": "Look. It wobbles."
+    },
+    {
+      "key": "based.watch.130.r2",
+      "reply": true,
+      "replies": [
+        "based.watch.130.r2.r1"
+      ],
+      "text": "It's secure."
+    },
+    {
+      "key": "based.watch.130.r2.r1",
+      "reply": true,
+      "text": "Is it? Check it."
+    }
+  ]
+}

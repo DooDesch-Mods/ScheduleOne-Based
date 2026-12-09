@@ -1,0 +1,1031 @@
+{
+  "lines": [
+    {
+      "key": "based.role.1",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "nerd",
+      "text": "Watering round. Forty pots and a plan."
+    },
+    {
+      "key": "based.role.2",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "grumbler",
+      "text": "Fertilizer's heavy. So is my day."
+    },
+    {
+      "key": "based.role.3",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "text": "Left pot, then right pot. Never swap them."
+    },
+    {
+      "key": "based.role.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.role.4.r1",
+        "based.role.4.r2"
+      ],
+      "text": "Seeds have a schedule. I just enforce it."
+    },
+    {
+      "key": "based.role.4.r1",
+      "reply": true,
+      "text": "Seeds don't read."
+    },
+    {
+      "key": "based.role.4.r2",
+      "reply": true,
+      "text": "Seeds don't care."
+    },
+    {
+      "key": "based.role.5",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.role.5.r1",
+        "based.role.5.r2"
+      ],
+      "text": "I talk to my plants. They're good listeners."
+    },
+    {
+      "key": "based.role.5.r1",
+      "reply": true,
+      "text": "Because they're plants."
+    },
+    {
+      "key": "based.role.5.r2",
+      "reply": true,
+      "text": "They listen better than the boss."
+    },
+    {
+      "key": "based.role.6",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.6.r1",
+        "based.role.6.r2"
+      ],
+      "text": "Weeds in the pot again. Whose fault? Mine."
+    },
+    {
+      "key": "based.role.6.r1",
+      "reply": true,
+      "text": "Honest for once."
+    },
+    {
+      "key": "based.role.6.r2",
+      "reply": true,
+      "text": "Weeds took your lunch, too."
+    },
+    {
+      "key": "based.role.7",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "replies": [
+        "based.role.7.r1",
+        "based.role.7.r2"
+      ],
+      "text": "{colleague}, your plant leans to the left."
+    },
+    {
+      "key": "based.role.7.r1",
+      "reply": true,
+      "text": "Politically."
+    },
+    {
+      "key": "based.role.7.r2",
+      "reply": true,
+      "text": "It's looking at your wage."
+    },
+    {
+      "key": "based.role.8",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.role.8.r1",
+        "based.role.8.r2"
+      ],
+      "text": "My plants bloom faster than anyone's. Ask them."
+    },
+    {
+      "key": "based.role.8.r1",
+      "reply": true,
+      "text": "Plants can't talk, {name}."
+    },
+    {
+      "key": "based.role.8.r2",
+      "reply": true,
+      "text": "They're blushing."
+    },
+    {
+      "key": "based.role.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.botanist",
+        "waiting"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.9.r1",
+        "based.role.9.r2"
+      ],
+      "text": "No plant needs me. Bored, not happy."
+    },
+    {
+      "key": "based.role.9.r1",
+      "reply": true,
+      "text": "Go bother a pot."
+    },
+    {
+      "key": "based.role.9.r2",
+      "reply": true,
+      "text": "Be bored quietly."
+    },
+    {
+      "key": "based.role.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.botanist",
+        "working"
+      ],
+      "replies": [
+        "based.role.10.r1",
+        "based.role.10.r2"
+      ],
+      "text": "Gently now, little leaves. Gently."
+    },
+    {
+      "key": "based.role.10.r1",
+      "reply": true,
+      "text": "They're listening."
+    },
+    {
+      "key": "based.role.10.r2",
+      "reply": true,
+      "text": "They're not listening."
+    },
+    {
+      "key": "based.role.11",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "nerd",
+      "text": "Goggles on. Mostly on."
+    },
+    {
+      "key": "based.role.12",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "grumbler",
+      "text": "Carrying the flask. Do not bump me."
+    },
+    {
+      "key": "based.role.13",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "text": "Mix goes left. Smoke goes right. Move."
+    },
+    {
+      "key": "based.role.14",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "replies": [
+        "based.role.14.r1",
+        "based.role.14.r2"
+      ],
+      "text": "Chemistry is cooking with consequences."
+    },
+    {
+      "key": "based.role.14.r1",
+      "reply": true,
+      "text": "Cooking with no insurance."
+    },
+    {
+      "key": "based.role.14.r2",
+      "reply": true,
+      "text": "Burnt toast has fewer lawsuits."
+    },
+    {
+      "key": "based.role.15",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.role.15.r1",
+        "based.role.15.r2"
+      ],
+      "text": "Ratio's 3 to 1. Don't breathe near it."
+    },
+    {
+      "key": "based.role.15.r1",
+      "reply": true,
+      "text": "How near is near?"
+    },
+    {
+      "key": "based.role.15.r2",
+      "reply": true,
+      "text": "Near enough to read this."
+    },
+    {
+      "key": "based.role.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.16.r1",
+        "based.role.16.r2"
+      ],
+      "text": "My goggles fogged again. Everything's a blur."
+    },
+    {
+      "key": "based.role.16.r1",
+      "reply": true,
+      "text": "Wipe them, genius."
+    },
+    {
+      "key": "based.role.16.r2",
+      "reply": true,
+      "text": "That's how I like you, blurry."
+    },
+    {
+      "key": "based.role.17",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "replies": [
+        "based.role.17.r1",
+        "based.role.17.r2"
+      ],
+      "text": "{colleague}, did that beaker just change color?"
+    },
+    {
+      "key": "based.role.17.r1",
+      "reply": true,
+      "text": "Don't look at it."
+    },
+    {
+      "key": "based.role.17.r2",
+      "reply": true,
+      "text": "It's winking at me."
+    },
+    {
+      "key": "based.role.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.role.18.r1",
+        "based.role.18.r2"
+      ],
+      "text": "I mixed that without goggles. Once. Legend."
+    },
+    {
+      "key": "based.role.18.r1",
+      "reply": true,
+      "text": "Once was plenty."
+    },
+    {
+      "key": "based.role.18.r2",
+      "reply": true,
+      "text": "You still can't see the board."
+    },
+    {
+      "key": "based.role.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.role.19.r1",
+        "based.role.19.r2"
+      ],
+      "text": "The fumes smell like rainbows. Don't ask."
+    },
+    {
+      "key": "based.role.19.r1",
+      "reply": true,
+      "text": "Don't tell the boss."
+    },
+    {
+      "key": "based.role.19.r2",
+      "reply": true,
+      "text": "I'm asking. I'm worried."
+    },
+    {
+      "key": "based.role.20",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.chemist",
+        "working"
+      ],
+      "replies": [
+        "based.role.20.r1",
+        "based.role.20.r2"
+      ],
+      "text": "One drop. Two drops. Oops, a lot of drops."
+    },
+    {
+      "key": "based.role.20.r1",
+      "reply": true,
+      "text": "Recount it, then."
+    },
+    {
+      "key": "based.role.20.r2",
+      "reply": true,
+      "text": "Air the room, then."
+    },
+    {
+      "key": "based.role.21",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "nerd",
+      "text": "Bag, seal, bag, seal. Poetry."
+    },
+    {
+      "key": "based.role.22",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "grumbler",
+      "text": "Another box. The tape runs out first."
+    },
+    {
+      "key": "based.role.23",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "text": "Labels in hand, fingers sticky."
+    },
+    {
+      "key": "based.role.24",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.24.r1",
+        "based.role.24.r2"
+      ],
+      "text": "I seal, they sell, I get the tape."
+    },
+    {
+      "key": "based.role.24.r1",
+      "reply": true,
+      "text": "Be grateful for the tape."
+    },
+    {
+      "key": "based.role.24.r2",
+      "reply": true,
+      "text": "The tape is sticky enough."
+    },
+    {
+      "key": "based.role.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.role.25.r1",
+        "based.role.25.r2"
+      ],
+      "text": "Exactly one scoop per bag. No scoop more."
+    },
+    {
+      "key": "based.role.25.r1",
+      "reply": true,
+      "text": "Scale says one and a half."
+    },
+    {
+      "key": "based.role.25.r2",
+      "reply": true,
+      "text": "Scoop is a rumor."
+    },
+    {
+      "key": "based.role.26",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.role.26.r1",
+        "based.role.26.r2"
+      ],
+      "text": "Fastest bagger in {region}. I timed myself."
+    },
+    {
+      "key": "based.role.26.r1",
+      "reply": true,
+      "text": "On your own watch."
+    },
+    {
+      "key": "based.role.26.r2",
+      "reply": true,
+      "text": "How long was the nap?"
+    },
+    {
+      "key": "based.role.27",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.role.27.r1",
+        "based.role.27.r2"
+      ],
+      "text": "Fold the corners. Origami for grown-ups."
+    },
+    {
+      "key": "based.role.27.r1",
+      "reply": true,
+      "text": "Origami with legal problems."
+    },
+    {
+      "key": "based.role.27.r2",
+      "reply": true,
+      "text": "Make a swan."
+    },
+    {
+      "key": "based.role.28",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "replies": [
+        "based.role.28.r1",
+        "based.role.28.r2"
+      ],
+      "text": "{colleague}, this bag has a hole."
+    },
+    {
+      "key": "based.role.28.r1",
+      "reply": true,
+      "text": "That's a vent. For freshness."
+    },
+    {
+      "key": "based.role.28.r2",
+      "reply": true,
+      "text": "Lucky bag. Free sample."
+    },
+    {
+      "key": "based.role.29",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "replies": [
+        "based.role.29.r1",
+        "based.role.29.r2"
+      ],
+      "text": "Tape's gone again. Who took the tape?"
+    },
+    {
+      "key": "based.role.29.r1",
+      "reply": true,
+      "text": "It's on your sleeve."
+    },
+    {
+      "key": "based.role.29.r2",
+      "reply": true,
+      "text": "The boss borrowed it."
+    },
+    {
+      "key": "based.role.30",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.packager",
+        "working"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.30.r1"
+      ],
+      "text": "Seal it, stack it, forget it. Same shift, new day."
+    },
+    {
+      "key": "based.role.30.r1",
+      "reply": true,
+      "text": "Forget the shift too."
+    },
+    {
+      "key": "based.role.31",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "grumbler",
+      "text": "Squeak, squeak. The floor wins today."
+    },
+    {
+      "key": "based.role.32",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "text": "Mop's got a plan. I just follow it."
+    },
+    {
+      "key": "based.role.33",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "nerd",
+      "text": "Bucket's heavy. Sorry for the splash."
+    },
+    {
+      "key": "based.role.34",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.34.r1",
+        "based.role.34.r2"
+      ],
+      "text": "I clean, they mess. Circle of life."
+    },
+    {
+      "key": "based.role.34.r1",
+      "reply": true,
+      "text": "Circle of Tuesday."
+    },
+    {
+      "key": "based.role.34.r2",
+      "reply": true,
+      "text": "Square of Monday."
+    },
+    {
+      "key": "based.role.35",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.role.35.r1",
+        "based.role.35.r2"
+      ],
+      "text": "Streak-free floor in 12 minutes. A record."
+    },
+    {
+      "key": "based.role.35.r1",
+      "reply": true,
+      "text": "Streak-free until I walk."
+    },
+    {
+      "key": "based.role.35.r2",
+      "reply": true,
+      "text": "Mark it down."
+    },
+    {
+      "key": "based.role.36",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.role.36.r1",
+        "based.role.36.r2"
+      ],
+      "text": "My floors are so clean the cops would approve."
+    },
+    {
+      "key": "based.role.36.r1",
+      "reply": true,
+      "text": "Cops would approve? Hide the floor."
+    },
+    {
+      "key": "based.role.36.r2",
+      "reply": true,
+      "text": "Cops would slip."
+    },
+    {
+      "key": "based.role.37",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.role.37.r1",
+        "based.role.37.r2"
+      ],
+      "text": "Sweeping is meditation. With dust."
+    },
+    {
+      "key": "based.role.37.r1",
+      "reply": true,
+      "text": "Dust is in my mantra."
+    },
+    {
+      "key": "based.role.37.r2",
+      "reply": true,
+      "text": "Namaste, broom."
+    },
+    {
+      "key": "based.role.38",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "replies": [
+        "based.role.38.r1",
+        "based.role.38.r2"
+      ],
+      "text": "{colleague}, don't step on the wet part."
+    },
+    {
+      "key": "based.role.38.r1",
+      "reply": true,
+      "text": "Which part is wet?"
+    },
+    {
+      "key": "based.role.38.r2",
+      "reply": true,
+      "replies": [
+        "based.role.38.r2.r1"
+      ],
+      "text": "Everywhere. Hence the sign."
+    },
+    {
+      "key": "based.role.38.r2.r1",
+      "reply": true,
+      "text": "The sign is wet, too."
+    },
+    {
+      "key": "based.role.39",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "replies": [
+        "based.role.39.r1",
+        "based.role.39.r2"
+      ],
+      "text": "Who left footprints? I just mopped."
+    },
+    {
+      "key": "based.role.39.r1",
+      "reply": true,
+      "text": "That was the boss."
+    },
+    {
+      "key": "based.role.39.r2",
+      "reply": true,
+      "text": "That was a ghost. A muddy ghost."
+    },
+    {
+      "key": "based.role.40",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.cleaner",
+        "working"
+      ],
+      "replies": [
+        "based.role.40.r1"
+      ],
+      "text": "Corner by corner. The base thanks me. Silently."
+    },
+    {
+      "key": "based.role.40.r1",
+      "reply": true,
+      "text": "The base is mute."
+    },
+    {
+      "key": "based.role.41",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "mood": "grumbler",
+      "text": "Boxes in, boxes out. My back files complaints."
+    },
+    {
+      "key": "based.role.42",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "mood": "bragger",
+      "text": "Make way. Heavy one coming through."
+    },
+    {
+      "key": "based.role.43",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "text": "Shelf four, shelf nine. I hear voices."
+    },
+    {
+      "key": "based.role.44",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.role.44.r1",
+        "based.role.44.r2"
+      ],
+      "text": "Lifting is my cardio. Free gym, zero thanks."
+    },
+    {
+      "key": "based.role.44.r1",
+      "reply": true,
+      "text": "Gym has better pay."
+    },
+    {
+      "key": "based.role.44.r2",
+      "reply": true,
+      "text": "I'd cancel the membership."
+    },
+    {
+      "key": "based.role.45",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.role.45.r1",
+        "based.role.45.r2"
+      ],
+      "text": "Stack height: five. Anything taller is a wish."
+    },
+    {
+      "key": "based.role.45.r1",
+      "reply": true,
+      "text": "I have wishes."
+    },
+    {
+      "key": "based.role.45.r2",
+      "reply": true,
+      "text": "I wish it were four."
+    },
+    {
+      "key": "based.role.46",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.role.46.r1",
+        "based.role.46.r2"
+      ],
+      "text": "I carried three boxes at once. Applause."
+    },
+    {
+      "key": "based.role.46.r1",
+      "reply": true,
+      "text": "You dropped one."
+    },
+    {
+      "key": "based.role.46.r2",
+      "reply": true,
+      "replies": [
+        "based.role.46.r2.r1"
+      ],
+      "text": "It was a rehearsal."
+    },
+    {
+      "key": "based.role.46.r2.r1",
+      "reply": true,
+      "text": "It was my toe."
+    },
+    {
+      "key": "based.role.47",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.role.47.r1",
+        "based.role.47.r2"
+      ],
+      "text": "Lift with the knees. Breathe with the soul."
+    },
+    {
+      "key": "based.role.47.r1",
+      "reply": true,
+      "text": "Knees are tired of this."
+    },
+    {
+      "key": "based.role.47.r2",
+      "reply": true,
+      "text": "My soul is hungry."
+    },
+    {
+      "key": "based.role.48",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "replies": [
+        "based.role.48.r1",
+        "based.role.48.r2"
+      ],
+      "text": "{colleague}, lift on three. One, two..."
+    },
+    {
+      "key": "based.role.48.r1",
+      "reply": true,
+      "text": "Three. Ow."
+    },
+    {
+      "key": "based.role.48.r2",
+      "reply": true,
+      "text": "I lifted on one. Sorry."
+    },
+    {
+      "key": "based.role.49",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "replies": [
+        "based.role.49.r1",
+        "based.role.49.r2"
+      ],
+      "text": "Which shelf? Where does this go?"
+    },
+    {
+      "key": "based.role.49.r1",
+      "reply": true,
+      "text": "Where it fit last time."
+    },
+    {
+      "key": "based.role.49.r2",
+      "reply": true,
+      "text": "Where it fits the least."
+    },
+    {
+      "key": "based.role.50",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "role.handler",
+        "waiting"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.role.50.r1"
+      ],
+      "text": "Waiting, so I recount boxes. Still the same."
+    },
+    {
+      "key": "based.role.50.r1",
+      "reply": true,
+      "text": "Recount the recount."
+    }
+  ]
+}

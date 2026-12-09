@@ -1,0 +1,1314 @@
+{
+  "lines": [
+    {
+      "key": "based.money.1",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.1.r1",
+        "based.money.1.r2"
+      ],
+      "text": "{cash} on you. I'm basically a co-founder."
+    },
+    {
+      "key": "based.money.1.r1",
+      "reply": true,
+      "replies": [
+        "based.money.1.r1.r1"
+      ],
+      "text": "Co-founders get stock. You get lunch."
+    },
+    {
+      "key": "based.money.1.r1.r1",
+      "reply": true,
+      "text": "Lunch is equity."
+    },
+    {
+      "key": "based.money.1.r2",
+      "reply": true,
+      "text": "Sit down, co-founder."
+    },
+    {
+      "key": "based.money.2",
+      "on": [
+        "look",
+        "linger"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.2.r1",
+        "based.money.2.r2"
+      ],
+      "text": "{cash} in his pocket. My wage is {wage}."
+    },
+    {
+      "key": "based.money.2.r1",
+      "reply": true,
+      "replies": [
+        "based.money.2.r1.r1"
+      ],
+      "text": "He's saving for the heater."
+    },
+    {
+      "key": "based.money.2.r1.r1",
+      "reply": true,
+      "text": "Which heater?"
+    },
+    {
+      "key": "based.money.2.r2",
+      "reply": true,
+      "replies": [
+        "based.money.2.r2.r1"
+      ],
+      "text": "Say it louder."
+    },
+    {
+      "key": "based.money.2.r2.r1",
+      "reply": true,
+      "text": "You say it. I have a family."
+    },
+    {
+      "key": "based.money.3",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.3.r1",
+        "based.money.3.r2"
+      ],
+      "text": "{cash}, boss. That's a lot of paper, man."
+    },
+    {
+      "key": "based.money.3.r1",
+      "reply": true,
+      "text": "Paper's heavy. Ask my back."
+    },
+    {
+      "key": "based.money.3.r2",
+      "reply": true,
+      "text": "Burn some. Warm hands."
+    },
+    {
+      "key": "based.money.4",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.4.r1",
+        "based.money.4.r2"
+      ],
+      "text": "{cash} loose. That's an uninsured pocket, boss."
+    },
+    {
+      "key": "based.money.4.r1",
+      "reply": true,
+      "text": "Pockets are the insurance."
+    },
+    {
+      "key": "based.money.4.r2",
+      "reply": true,
+      "text": "Tell it to my sock."
+    },
+    {
+      "key": "based.money.5",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "replies": [
+        "based.money.5.r1",
+        "based.money.5.r2"
+      ],
+      "text": "{boss} walks in smelling of {cash}."
+    },
+    {
+      "key": "based.money.5.r1",
+      "reply": true,
+      "text": "Smells like fresh ink."
+    },
+    {
+      "key": "based.money.5.r2",
+      "reply": true,
+      "replies": [
+        "based.money.5.r2.r1"
+      ],
+      "text": "Smells like a raise."
+    },
+    {
+      "key": "based.money.5.r2.r1",
+      "reply": true,
+      "text": "Smells like denial."
+    },
+    {
+      "key": "based.money.6",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.6.r1",
+        "based.money.6.r2"
+      ],
+      "text": "Ten grand on the boss. My {product} paid that."
+    },
+    {
+      "key": "based.money.6.r1",
+      "reply": true,
+      "replies": [
+        "based.money.6.r1.r1"
+      ],
+      "text": "You watched. I carried."
+    },
+    {
+      "key": "based.money.6.r1.r1",
+      "reply": true,
+      "text": "Watching is supervising."
+    },
+    {
+      "key": "based.money.6.r2",
+      "reply": true,
+      "text": "Your {product}? You only licked the label."
+    },
+    {
+      "key": "based.money.7",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.7.r1",
+        "based.money.7.r2"
+      ],
+      "text": "{cash} in his pocket, heater still broken."
+    },
+    {
+      "key": "based.money.7.r1",
+      "reply": true,
+      "text": "It's not broken. It's thrifty."
+    },
+    {
+      "key": "based.money.7.r2",
+      "reply": true,
+      "replies": [
+        "based.money.7.r2.r1"
+      ],
+      "text": "Ask him."
+    },
+    {
+      "key": "based.money.7.r2.r1",
+      "reply": true,
+      "text": "You ask. I'm on thin ice."
+    },
+    {
+      "key": "based.money.8",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.8.r1",
+        "based.money.8.r2"
+      ],
+      "text": "{cash} is a good kind of heavy, boss."
+    },
+    {
+      "key": "based.money.8.r1",
+      "reply": true,
+      "text": "Heavier than my lunch."
+    },
+    {
+      "key": "based.money.8.r2",
+      "reply": true,
+      "text": "Heavier than my wage."
+    },
+    {
+      "key": "based.money.9",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "replies": [
+        "based.money.9.r1",
+        "based.money.9.r2"
+      ],
+      "text": "Looking flush, {boss}. Buy the crew a coffee."
+    },
+    {
+      "key": "based.money.9.r1",
+      "reply": true,
+      "replies": [
+        "based.money.9.r1.r1"
+      ],
+      "text": "A coffee? Think big. A kettle."
+    },
+    {
+      "key": "based.money.9.r1.r1",
+      "reply": true,
+      "text": "Kettles need plugs."
+    },
+    {
+      "key": "based.money.9.r2",
+      "reply": true,
+      "text": "Buy a plug first."
+    },
+    {
+      "key": "based.money.10",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.10.r1",
+        "based.money.10.r2"
+      ],
+      "text": "{cash} cash. One pickpocket from a bad Tuesday."
+    },
+    {
+      "key": "based.money.10.r1",
+      "reply": true,
+      "replies": [
+        "based.money.10.r1.r1"
+      ],
+      "text": "Don't give anyone ideas."
+    },
+    {
+      "key": "based.money.10.r1.r1",
+      "reply": true,
+      "text": "Too late. {colleague} is staring."
+    },
+    {
+      "key": "based.money.10.r2",
+      "reply": true,
+      "text": "I have a scale and an alibi."
+    },
+    {
+      "key": "based.money.11",
+      "on": [
+        "look",
+        "stare"
+      ],
+      "when": [
+        "bank.high"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.11.r1",
+        "based.money.11.r2"
+      ],
+      "text": "Fifty grand banked. Sixty percent me."
+    },
+    {
+      "key": "based.money.11.r1",
+      "reply": true,
+      "text": "Which sixty? The typos?"
+    },
+    {
+      "key": "based.money.11.r2",
+      "reply": true,
+      "text": "Your percent is a rounding error."
+    },
+    {
+      "key": "based.money.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "bank.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.12.r1",
+        "based.money.12.r2"
+      ],
+      "text": "Over 50k in the bank. Idle money is lazy money."
+    },
+    {
+      "key": "based.money.12.r1",
+      "reply": true,
+      "text": "Lazy money. Like us."
+    },
+    {
+      "key": "based.money.12.r2",
+      "reply": true,
+      "text": "Money naps. Respect it."
+    },
+    {
+      "key": "based.money.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "bank.high"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.13.r1",
+        "based.money.13.r2"
+      ],
+      "text": "50k in the bank and I'm on bus tickets."
+    },
+    {
+      "key": "based.money.13.r1",
+      "reply": true,
+      "text": "Walk. Fitness is free."
+    },
+    {
+      "key": "based.money.13.r2",
+      "reply": true,
+      "replies": [
+        "based.money.13.r2.r1"
+      ],
+      "text": "Buses are a luxury. I hitch."
+    },
+    {
+      "key": "based.money.13.r2.r1",
+      "reply": true,
+      "text": "I thought you jogged."
+    },
+    {
+      "key": "based.money.14",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "bank.high"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.14.r1",
+        "based.money.14.r2"
+      ],
+      "text": "Money in the bank sleeps well. So do I."
+    },
+    {
+      "key": "based.money.14.r1",
+      "reply": true,
+      "text": "Not at work."
+    },
+    {
+      "key": "based.money.14.r2",
+      "reply": true,
+      "replies": [
+        "based.money.14.r2.r1"
+      ],
+      "text": "Teach me."
+    },
+    {
+      "key": "based.money.14.r2.r1",
+      "reply": true,
+      "text": "Close your eyes. That's it."
+    },
+    {
+      "key": "based.money.15",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "bank.high"
+      ],
+      "replies": [
+        "based.money.15.r1",
+        "based.money.15.r2"
+      ],
+      "text": "Boss banks fifty grand and reuses tape."
+    },
+    {
+      "key": "based.money.15.r1",
+      "reply": true,
+      "text": "Tape is a lifestyle."
+    },
+    {
+      "key": "based.money.15.r2",
+      "reply": true,
+      "text": "Compound interest on tape."
+    },
+    {
+      "key": "based.money.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.16.r1",
+        "based.money.16.r2"
+      ],
+      "text": "Broke boss. Do I get paid in hugs?"
+    },
+    {
+      "key": "based.money.16.r1",
+      "reply": true,
+      "text": "Hugs don't bounce."
+    },
+    {
+      "key": "based.money.16.r2",
+      "reply": true,
+      "text": "Group hug. Cheaper than lunch."
+    },
+    {
+      "key": "based.money.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.17.r1",
+        "based.money.17.r2"
+      ],
+      "text": "Empty pockets, boss. Nothing to lose."
+    },
+    {
+      "key": "based.money.17.r1",
+      "reply": true,
+      "text": "Nothing to steal, either."
+    },
+    {
+      "key": "based.money.17.r2",
+      "reply": true,
+      "replies": [
+        "based.money.17.r2.r1"
+      ],
+      "text": "Philosophy pays nothing."
+    },
+    {
+      "key": "based.money.17.r2.r1",
+      "reply": true,
+      "text": "Neither does the boss."
+    },
+    {
+      "key": "based.money.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "replies": [
+        "based.money.18.r1"
+      ],
+      "text": "{boss}, that wallet is just a flat pocket."
+    },
+    {
+      "key": "based.money.18.r1",
+      "reply": true,
+      "text": "A very pretty flat pocket."
+    },
+    {
+      "key": "based.money.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.19.r1",
+        "based.money.19.r2"
+      ],
+      "text": "Under a hundred on hand. Statistically, a bad day."
+    },
+    {
+      "key": "based.money.19.r1",
+      "reply": true,
+      "replies": [
+        "based.money.19.r1.r1"
+      ],
+      "text": "Statistically, a bad week."
+    },
+    {
+      "key": "based.money.19.r1.r1",
+      "reply": true,
+      "text": "Statistically, a bad boss."
+    },
+    {
+      "key": "based.money.19.r2",
+      "reply": true,
+      "text": "Don't tell him the odds."
+    },
+    {
+      "key": "based.money.20",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.20.r1",
+        "based.money.20.r2"
+      ],
+      "text": "Broke boss. I once lived on soup. Twice."
+    },
+    {
+      "key": "based.money.20.r1",
+      "reply": true,
+      "replies": [
+        "based.money.20.r1.r1"
+      ],
+      "text": "Which soup?"
+    },
+    {
+      "key": "based.money.20.r1.r1",
+      "reply": true,
+      "text": "Dishwater."
+    },
+    {
+      "key": "based.money.20.r2",
+      "reply": true,
+      "text": "Soup is a lifestyle."
+    },
+    {
+      "key": "based.money.21",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.21.r1",
+        "based.money.21.r2"
+      ],
+      "text": "{cash} on you. I have a bad feeling about Friday."
+    },
+    {
+      "key": "based.money.21.r1",
+      "reply": true,
+      "text": "Friday is a rumor."
+    },
+    {
+      "key": "based.money.21.r2",
+      "reply": true,
+      "replies": [
+        "based.money.21.r2.r1"
+      ],
+      "text": "It's not even Friday."
+    },
+    {
+      "key": "based.money.21.r2.r1",
+      "reply": true,
+      "text": "Exactly. Imagine Friday."
+    },
+    {
+      "key": "based.money.22",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.22.r1",
+        "based.money.22.r2"
+      ],
+      "text": "{cash} cash. Payroll math is not kind this week."
+    },
+    {
+      "key": "based.money.22.r1",
+      "reply": true,
+      "text": "Ban payroll math."
+    },
+    {
+      "key": "based.money.22.r2",
+      "reply": true,
+      "text": "Math is rude."
+    },
+    {
+      "key": "based.money.23",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.23.r1",
+        "based.money.23.r2"
+      ],
+      "text": "A bit thin, boss. Thin is fine."
+    },
+    {
+      "key": "based.money.23.r1",
+      "reply": true,
+      "text": "Thin is fine until Friday."
+    },
+    {
+      "key": "based.money.23.r2",
+      "reply": true,
+      "text": "Thin like my sandwich."
+    },
+    {
+      "key": "based.money.24",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.low",
+        "unpaid"
+      ],
+      "replies": [
+        "based.money.24.r1",
+        "based.money.24.r2"
+      ],
+      "text": "Is there enough in the locker for {wage}?"
+    },
+    {
+      "key": "based.money.24.r1",
+      "reply": true,
+      "replies": [
+        "based.money.24.r1.r1"
+      ],
+      "text": "Try the sofa cushions."
+    },
+    {
+      "key": "based.money.24.r1.r1",
+      "reply": true,
+      "text": "Did. Found gum."
+    },
+    {
+      "key": "based.money.24.r2",
+      "reply": true,
+      "text": "Check the other sofa."
+    },
+    {
+      "key": "based.money.25",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.25.r1",
+        "based.money.25.r2"
+      ],
+      "text": "I've seen thinner. I once worked for a mime."
+    },
+    {
+      "key": "based.money.25.r1",
+      "reply": true,
+      "replies": [
+        "based.money.25.r1.r1"
+      ],
+      "text": "What did the mime pay?"
+    },
+    {
+      "key": "based.money.25.r1.r1",
+      "reply": true,
+      "text": "Silence."
+    },
+    {
+      "key": "based.money.25.r2",
+      "reply": true,
+      "text": "Did he pay in applause?"
+    },
+    {
+      "key": "based.money.26",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.26.r1",
+        "based.money.26.r2"
+      ],
+      "text": "{colleague}, boss is counting coins again."
+    },
+    {
+      "key": "based.money.26.r1",
+      "reply": true,
+      "text": "Counting twice won't make more."
+    },
+    {
+      "key": "based.money.26.r2",
+      "reply": true,
+      "text": "Count them for him. Same result."
+    },
+    {
+      "key": "based.money.27",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "replies": [
+        "based.money.27.r1",
+        "based.money.27.r2"
+      ],
+      "text": "{colleague}, did you see {boss}'s pocket bulge?"
+    },
+    {
+      "key": "based.money.27.r1",
+      "reply": true,
+      "text": "That's a phone."
+    },
+    {
+      "key": "based.money.27.r2",
+      "reply": true,
+      "replies": [
+        "based.money.27.r2.r1"
+      ],
+      "text": "That's not a phone."
+    },
+    {
+      "key": "based.money.27.r2.r1",
+      "reply": true,
+      "text": "That's my wage, borrowed."
+    },
+    {
+      "key": "based.money.28",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.28.r1",
+        "based.money.28.r2"
+      ],
+      "text": "No money, no problem. We never had any."
+    },
+    {
+      "key": "based.money.28.r1",
+      "reply": true,
+      "text": "Your pockets, maybe."
+    },
+    {
+      "key": "based.money.28.r2",
+      "reply": true,
+      "text": "Cheers to that. With tap water."
+    },
+    {
+      "key": "based.money.29",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.29.r1",
+        "based.money.29.r2"
+      ],
+      "text": "{colleague}, cash flow looks healthy. Suspiciously."
+    },
+    {
+      "key": "based.money.29.r1",
+      "reply": true,
+      "replies": [
+        "based.money.29.r1.r1"
+      ],
+      "text": "Knock on wood."
+    },
+    {
+      "key": "based.money.29.r1.r1",
+      "reply": true,
+      "text": "Knock on {colleague}'s head."
+    },
+    {
+      "key": "based.money.29.r2",
+      "reply": true,
+      "text": "Healthy like my ficus."
+    },
+    {
+      "key": "based.money.30",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.30.r1",
+        "based.money.30.r2"
+      ],
+      "text": "We're rich. Well, I'm doing most of it."
+    },
+    {
+      "key": "based.money.30.r1",
+      "reply": true,
+      "replies": [
+        "based.money.30.r1.r1"
+      ],
+      "text": "We're rich?"
+    },
+    {
+      "key": "based.money.30.r1.r1",
+      "reply": true,
+      "text": "The boss is. We're adjacent."
+    },
+    {
+      "key": "based.money.30.r2",
+      "reply": true,
+      "text": "Doing what? Carrying your own bag?"
+    },
+    {
+      "key": "based.money.31",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "lifetime.huge"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.31.r1",
+        "based.money.31.r2"
+      ],
+      "text": "A million earned and we still share one mop."
+    },
+    {
+      "key": "based.money.31.r1",
+      "reply": true,
+      "text": "The mop has seniority."
+    },
+    {
+      "key": "based.money.31.r2",
+      "reply": true,
+      "text": "Which mop? I use a rag."
+    },
+    {
+      "key": "based.money.32",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "lifetime.huge"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.money.32.r1",
+        "based.money.32.r2"
+      ],
+      "text": "A million earned. I'm in the credits."
+    },
+    {
+      "key": "based.money.32.r1",
+      "reply": true,
+      "replies": [
+        "based.money.32.r1.r1"
+      ],
+      "text": "Credits? You're in the footnote."
+    },
+    {
+      "key": "based.money.32.r1.r1",
+      "reply": true,
+      "text": "Footnotes are for smart people."
+    },
+    {
+      "key": "based.money.32.r2",
+      "reply": true,
+      "text": "Which credits?"
+    },
+    {
+      "key": "based.money.33",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "lifetime.huge"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.money.33.r1",
+        "based.money.33.r2"
+      ],
+      "text": "Seven digits lifetime. Frame the invoice."
+    },
+    {
+      "key": "based.money.33.r1",
+      "reply": true,
+      "text": "Frame the first dollar instead."
+    },
+    {
+      "key": "based.money.33.r2",
+      "reply": true,
+      "text": "Frame the receipt for my chair."
+    },
+    {
+      "key": "based.money.34",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "lifetime.huge"
+      ],
+      "replies": [
+        "based.money.34.r1",
+        "based.money.34.r2"
+      ],
+      "text": "A millionaire enters. Everybody look busy."
+    },
+    {
+      "key": "based.money.34.r1",
+      "reply": true,
+      "replies": [
+        "based.money.34.r1.r1"
+      ],
+      "text": "We're caught."
+    },
+    {
+      "key": "based.money.34.r1.r1",
+      "reply": true,
+      "text": "We're always caught."
+    },
+    {
+      "key": "based.money.34.r2",
+      "reply": true,
+      "replies": [
+        "based.money.34.r2.r1"
+      ],
+      "text": "Busy is my middle name."
+    },
+    {
+      "key": "based.money.34.r2.r1",
+      "reply": true,
+      "text": "You're holding a sandwich."
+    },
+    {
+      "key": "based.money.35",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "lifetime.huge"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.money.35.r1",
+        "based.money.35.r2"
+      ],
+      "text": "A million, boss, and you still say hi. Sweet."
+    },
+    {
+      "key": "based.money.35.r1",
+      "reply": true,
+      "text": "He says hi to everyone."
+    },
+    {
+      "key": "based.money.35.r2",
+      "reply": true,
+      "text": "Hi is free. Perfect pricing."
+    },
+    {
+      "key": "based.money.36",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "lifetime.huge"
+      ],
+      "replies": [
+        "based.money.36.r1"
+      ],
+      "text": "{boss} is back. The cash register sighed."
+    },
+    {
+      "key": "based.money.36.r1",
+      "reply": true,
+      "replies": [
+        "based.money.36.r1.r1"
+      ],
+      "text": "Which register?"
+    },
+    {
+      "key": "based.money.36.r1.r1",
+      "reply": true,
+      "text": "The one in my head."
+    },
+    {
+      "key": "based.money.37",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "replies": [
+        "based.money.37.r1",
+        "based.money.37.r2"
+      ],
+      "text": "Back with {cash}. We missed you, {boss}."
+    },
+    {
+      "key": "based.money.37.r1",
+      "reply": true,
+      "text": "Missed the cash, you mean."
+    },
+    {
+      "key": "based.money.37.r2",
+      "reply": true,
+      "replies": [
+        "based.money.37.r2.r1"
+      ],
+      "text": "Missed the pay."
+    },
+    {
+      "key": "based.money.37.r2.r1",
+      "reply": true,
+      "text": "Pay missed you too."
+    },
+    {
+      "key": "based.money.38",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "replies": [
+        "based.money.38.r1"
+      ],
+      "text": "Morning, {boss}. Please don't ask me to chip in."
+    },
+    {
+      "key": "based.money.38.r1",
+      "reply": true,
+      "replies": [
+        "based.money.38.r1.r1"
+      ],
+      "text": "He's looking at you."
+    },
+    {
+      "key": "based.money.38.r1.r1",
+      "reply": true,
+      "text": "Don't look at me."
+    },
+    {
+      "key": "based.money.39",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.rich",
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.39.r1",
+        "based.money.39.r2"
+      ],
+      "text": "Rich boss, unpaid me. Poetic."
+    },
+    {
+      "key": "based.money.39.r1",
+      "reply": true,
+      "text": "Poetic is cheaper than pay."
+    },
+    {
+      "key": "based.money.39.r2",
+      "reply": true,
+      "replies": [
+        "based.money.39.r2.r1"
+      ],
+      "text": "Write him a poem."
+    },
+    {
+      "key": "based.money.39.r2.r1",
+      "reply": true,
+      "text": "Roses are red. My locker is blue."
+    },
+    {
+      "key": "based.money.40",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "cash.high",
+        "paid"
+      ],
+      "replies": [
+        "based.money.40.r1",
+        "based.money.40.r2"
+      ],
+      "text": "Thanks for the pay, {boss}. Pocket's warm."
+    },
+    {
+      "key": "based.money.40.r1",
+      "reply": true,
+      "text": "Warm and tiny."
+    },
+    {
+      "key": "based.money.40.r2",
+      "reply": true,
+      "text": "Spend it before it cools."
+    },
+    {
+      "key": "based.money.41",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.money.41.r1",
+        "based.money.41.r2"
+      ],
+      "text": "Stop staring at me with {cash}. Pay me."
+    },
+    {
+      "key": "based.money.41.r1",
+      "reply": true,
+      "replies": [
+        "based.money.41.r1.r1"
+      ],
+      "text": "Blink twice for a raise."
+    },
+    {
+      "key": "based.money.41.r1.r1",
+      "reply": true,
+      "text": "I'm blinking! I'm blinking!"
+    },
+    {
+      "key": "based.money.41.r2",
+      "reply": true,
+      "text": "He's not paying. He's browsing."
+    },
+    {
+      "key": "based.money.42",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "replies": [
+        "based.money.42.r1",
+        "based.money.42.r2"
+      ],
+      "text": "{boss} has {cash} and still sits on a crate."
+    },
+    {
+      "key": "based.money.42.r1",
+      "reply": true,
+      "text": "Crates are free."
+    },
+    {
+      "key": "based.money.42.r2",
+      "reply": true,
+      "text": "That's the secret to {cash}."
+    },
+    {
+      "key": "based.money.43",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "mood": "bragger",
+      "text": "Rich boss, fast hands. Coincidence? No."
+    },
+    {
+      "key": "based.money.44",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "mood": "nerd",
+      "text": "Every gram counts at this margin. Literally."
+    },
+    {
+      "key": "based.money.45",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "cash.broke"
+      ],
+      "mood": "grumbler",
+      "text": "Working for a broke boss is a hobby."
+    },
+    {
+      "key": "based.money.46",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "mood": "chiller",
+      "text": "Work, money, naps. The wheel turns."
+    },
+    {
+      "key": "based.money.47",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "bank.high"
+      ],
+      "mood": "nerd",
+      "text": "Interest accrues while I carry this box."
+    },
+    {
+      "key": "based.money.48",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "text": "Look sharp, the rich boss is watching."
+    }
+  ]
+}

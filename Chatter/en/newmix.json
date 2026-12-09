@@ -1,0 +1,382 @@
+{
+  "lines": [
+    {
+      "key": "based.newmix.1",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.newmix.1.r1"
+      ],
+      "text": "New mix! I called it. I called it last week."
+    },
+    {
+      "key": "based.newmix.1.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.1.r1.r1"
+      ],
+      "text": "You called it a disaster."
+    },
+    {
+      "key": "based.newmix.1.r1.r1",
+      "reply": true,
+      "text": "A glorious disaster."
+    },
+    {
+      "key": "based.newmix.2",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.newmix.2.r1"
+      ],
+      "text": "A new mix. Let me guess: the effects have opinions."
+    },
+    {
+      "key": "based.newmix.2.r1",
+      "reply": true,
+      "text": "Opinions depend on the dose."
+    },
+    {
+      "key": "based.newmix.3",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.newmix.3.r1"
+      ],
+      "text": "A new mix. Who's the guinea pig this time?"
+    },
+    {
+      "key": "based.newmix.3.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.3.r1.r1"
+      ],
+      "text": "Volunteers, step forward."
+    },
+    {
+      "key": "based.newmix.3.r1.r1",
+      "reply": true,
+      "text": "Everyone steps back."
+    },
+    {
+      "key": "based.newmix.4",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.newmix.4.r1"
+      ],
+      "text": "New mix, {boss}? I'll be in the back. Testing. Vigorously."
+    },
+    {
+      "key": "based.newmix.4.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.4.r1.r1"
+      ],
+      "text": "Take a sample for the team."
+    },
+    {
+      "key": "based.newmix.4.r1.r1",
+      "reply": true,
+      "text": "Team. Right. Sure."
+    },
+    {
+      "key": "based.newmix.5",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "replies": [
+        "based.newmix.5.r1"
+      ],
+      "text": "Did {boss} just invent something? Look at that face."
+    },
+    {
+      "key": "based.newmix.5.r1",
+      "reply": true,
+      "text": "That's the 'I invented something' face."
+    },
+    {
+      "key": "based.newmix.6",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.newmix.6.r1"
+      ],
+      "text": "I'd have mixed it better. With my eyes closed."
+    },
+    {
+      "key": "based.newmix.6.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.6.r1.r1"
+      ],
+      "text": "You do mix with your eyes closed."
+    },
+    {
+      "key": "based.newmix.6.r1.r1",
+      "reply": true,
+      "text": "Best results ever."
+    },
+    {
+      "key": "based.newmix.7",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.newmix.7.r1"
+      ],
+      "text": "Great. Another recipe to memorize. No notes allowed."
+    },
+    {
+      "key": "based.newmix.7.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.7.r1.r1"
+      ],
+      "text": "Take notes on a napkin."
+    },
+    {
+      "key": "based.newmix.7.r1.r1",
+      "reply": true,
+      "text": "I don't trust napkins."
+    },
+    {
+      "key": "based.newmix.8",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.newmix.8.r1"
+      ],
+      "text": "A new mix means a new flavor. I'm so ready."
+    },
+    {
+      "key": "based.newmix.8.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.8.r1.r1"
+      ],
+      "text": "Ready for what?"
+    },
+    {
+      "key": "based.newmix.8.r1.r1",
+      "reply": true,
+      "text": "For flavor."
+    },
+    {
+      "key": "based.newmix.9",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.newmix.9.r1"
+      ],
+      "text": "New mix, new cleanup. The vats won't scrub themselves."
+    },
+    {
+      "key": "based.newmix.9.r1",
+      "reply": true,
+      "text": "The vats will outlive us all."
+    },
+    {
+      "key": "based.newmix.10",
+      "on": [
+        "newmix"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "replies": [
+        "based.newmix.10.r1"
+      ],
+      "text": "Something new in the vats. Tell me it won't explode."
+    },
+    {
+      "key": "based.newmix.10.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.10.r1.r1"
+      ],
+      "text": "It won't explode."
+    },
+    {
+      "key": "based.newmix.10.r1.r1",
+      "reply": true,
+      "text": "You said that last time."
+    },
+    {
+      "key": "based.newmix.11",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.newmix.11.r1"
+      ],
+      "text": "Our new mix has a side effect. I'm not telling."
+    },
+    {
+      "key": "based.newmix.11.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.11.r1.r1"
+      ],
+      "text": "Tell."
+    },
+    {
+      "key": "based.newmix.11.r1.r1",
+      "reply": true,
+      "text": "It talks back."
+    },
+    {
+      "key": "based.newmix.12",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.newmix.12.r1"
+      ],
+      "text": "I tasted the new mix first. I'm a pioneer."
+    },
+    {
+      "key": "based.newmix.12.r1",
+      "reply": true,
+      "text": "You're a cautionary tale."
+    },
+    {
+      "key": "based.newmix.13",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.newmix.13.r1"
+      ],
+      "text": "Does the new mix have a name yet? I'll start a chant."
+    },
+    {
+      "key": "based.newmix.13.r1",
+      "reply": true,
+      "text": "No chants."
+    },
+    {
+      "key": "based.newmix.14",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.newmix.14.r1"
+      ],
+      "text": "New mix and the wage stays the same. Typical."
+    },
+    {
+      "key": "based.newmix.14.r1",
+      "reply": true,
+      "text": "Ask nicely, maybe."
+    },
+    {
+      "key": "based.newmix.15",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "replies": [
+        "based.newmix.15.r1",
+        "based.newmix.15.r2"
+      ],
+      "text": "{colleague}, {boss} made something new. Smell that?"
+    },
+    {
+      "key": "based.newmix.15.r1",
+      "reply": true,
+      "text": "That's the smell of overtime."
+    },
+    {
+      "key": "based.newmix.15.r2",
+      "reply": true,
+      "text": "That's the smell of profit."
+    },
+    {
+      "key": "based.newmix.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "mix.new"
+      ],
+      "replies": [
+        "based.newmix.16.r1"
+      ],
+      "text": "New product, same old pep talk. 'Pack faster.'"
+    },
+    {
+      "key": "based.newmix.16.r1",
+      "reply": true,
+      "replies": [
+        "based.newmix.16.r1.r1"
+      ],
+      "text": "Faster is my middle name."
+    },
+    {
+      "key": "based.newmix.16.r1.r1",
+      "reply": true,
+      "text": "Your middle name is Dave."
+    }
+  ]
+}

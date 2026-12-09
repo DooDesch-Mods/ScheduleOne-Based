@@ -14,7 +14,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
 {
     public override string CommandWord => "baseddiag";
     public override string CommandDescription => "Based construction state and isolated runtime diagnostics.";
-    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | limit <n> [check] | limit check | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | stuck [list|look <name>|open <name>|aim <name>|shove <name> dx dy dz|put <name> x y z|roofscan x1 z1 x2 z2 minY [maxY]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback]";
+    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | idle [status|fast|normal|start <name|all> <activity>|stop|on|off] | limit <n> [check] | limit check | advance | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | stuck [list|look <name>|open <name>|aim <name>|shove <name> dx dy dz|put <name> x y z|roofscan x1 z1 x2 z2 minY [maxY]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback]";
 
     // The site a command works on; "site=<id>" anywhere in the arguments picks it, without one it is the first site.
     private static SiteDefinition _site = null!;
@@ -216,6 +216,15 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "walkers":
                     Walkers();
+                    break;
+                case "chatter":
+                    Mod.Log("baseddiag chatter: " + ChatterDirector.Debug(args));
+                    break;
+                case "perf":
+                    Mod.Log("baseddiag perf: " + Mod.Perf(args));
+                    break;
+                case "idle":
+                    Mod.Log("baseddiag idle: " + StaffIdleLife.Debug(args));
                     break;
                 case "staff":
                     Staff();

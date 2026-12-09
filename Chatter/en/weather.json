@@ -1,0 +1,213 @@
+{
+  "lines": [
+    {
+      "key": "based.weather.1",
+      "when": [
+        "rain"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.weather.1.r1"
+      ],
+      "text": "Rain again. The roof's got a leak and a grudge."
+    },
+    {
+      "key": "based.weather.1.r1",
+      "reply": true,
+      "text": "Put a bucket under the grudge."
+    },
+    {
+      "key": "based.weather.2",
+      "when": [
+        "rain"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.weather.2.r1"
+      ],
+      "text": "Listen to that rain, man. Free background music."
+    },
+    {
+      "key": "based.weather.2.r1",
+      "reply": true,
+      "text": "Free and loud."
+    },
+    {
+      "key": "based.weather.3",
+      "when": [
+        "rain"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.weather.3.r1"
+      ],
+      "text": "Rain? I make the rain look dry."
+    },
+    {
+      "key": "based.weather.3.r1",
+      "reply": true,
+      "text": "Please don't let it hear that."
+    },
+    {
+      "key": "based.weather.4",
+      "when": [
+        "rain"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.weather.4.r1"
+      ],
+      "text": "Humidity's up nine points. Fungus rejoices."
+    },
+    {
+      "key": "based.weather.4.r1",
+      "reply": true,
+      "text": "Fungus always rejoices."
+    },
+    {
+      "key": "based.weather.5",
+      "when": [
+        "rain"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.weather.5.r1"
+      ],
+      "text": "My socks are wet. Who gets wet socks indoors?"
+    },
+    {
+      "key": "based.weather.5.r1",
+      "reply": true,
+      "replies": [
+        "based.weather.5.r1.r1"
+      ],
+      "text": "You stepped in the puddle by the door."
+    },
+    {
+      "key": "based.weather.5.r1.r1",
+      "reply": true,
+      "text": "That's a pond."
+    },
+    {
+      "key": "based.weather.6",
+      "when": [
+        "rain"
+      ],
+      "replies": [
+        "based.weather.6.r1"
+      ],
+      "text": "Rain makes everything smell like a basement."
+    },
+    {
+      "key": "based.weather.6.r1",
+      "reply": true,
+      "text": "It already smelled like a basement."
+    },
+    {
+      "key": "based.weather.7",
+      "when": [
+        "rain"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.weather.7.r1"
+      ],
+      "text": "Anyone got an umbrella? No? Then I'm staying in."
+    },
+    {
+      "key": "based.weather.7.r1",
+      "reply": true,
+      "text": "Staying in is the plan. Always."
+    },
+    {
+      "key": "based.weather.8",
+      "when": [
+        "rain"
+      ],
+      "replies": [
+        "based.weather.8.r1"
+      ],
+      "text": "Wet floor sign is out. Wet floor is also out. Everywhere."
+    },
+    {
+      "key": "based.weather.8.r1",
+      "reply": true,
+      "text": "We need a bigger sign."
+    },
+    {
+      "key": "based.weather.9",
+      "when": [
+        "rain"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "replies": [
+        "based.weather.9.r1"
+      ],
+      "text": "The {product} hates damp. Stay dry, buddy."
+    },
+    {
+      "key": "based.weather.9.r1",
+      "reply": true,
+      "text": "It's drier than you."
+    },
+    {
+      "key": "based.weather.10",
+      "when": [
+        "rain",
+        "time.night"
+      ],
+      "replies": [
+        "based.weather.10.r1"
+      ],
+      "text": "Rain at night. Cozy or creepy. Can't decide."
+    },
+    {
+      "key": "based.weather.10.r1",
+      "reply": true,
+      "replies": [
+        "based.weather.10.r1.r1"
+      ],
+      "text": "Creepy. Definitely."
+    },
+    {
+      "key": "based.weather.10.r1.r1",
+      "reply": true,
+      "text": "Cozy creepy."
+    },
+    {
+      "key": "based.weather.11",
+      "when": [
+        "rain",
+        "role.cleaner"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.weather.11.r1"
+      ],
+      "text": "Mud tracks everywhere. I mop, you track. Circle of life."
+    },
+    {
+      "key": "based.weather.11.r1",
+      "reply": true,
+      "text": "Circle of mop."
+    },
+    {
+      "key": "based.weather.12",
+      "when": [
+        "rain"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.weather.12.r1"
+      ],
+      "text": "Good weather for us. Cops hate rain. Fewer sirens."
+    },
+    {
+      "key": "based.weather.12.r1",
+      "reply": true,
+      "text": "More puddles, though. More splashing."
+    }
+  ]
+}

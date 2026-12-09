@@ -1,0 +1,454 @@
+{
+  "lines": [
+    {
+      "key": "based.build.1",
+      "on": [
+        "build"
+      ],
+      "replies": [
+        "based.build.1.r1",
+        "based.build.1.r2"
+      ],
+      "text": "Builders are gone. Finally, quiet."
+    },
+    {
+      "key": "based.build.1.r1",
+      "reply": true,
+      "text": "I miss the radio."
+    },
+    {
+      "key": "based.build.1.r2",
+      "reply": true,
+      "text": "I miss the donuts they left."
+    },
+    {
+      "key": "based.build.2",
+      "on": [
+        "build"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.build.2.r1",
+        "based.build.2.r2"
+      ],
+      "text": "Sawdust in my coffee. Hope it was worth it."
+    },
+    {
+      "key": "based.build.2.r1",
+      "reply": true,
+      "text": "It's an upgrade. Drink up."
+    },
+    {
+      "key": "based.build.2.r2",
+      "reply": true,
+      "text": "Sawdust has fiber."
+    },
+    {
+      "key": "based.build.3",
+      "on": [
+        "build"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.build.3.r1",
+        "based.build.3.r2"
+      ],
+      "text": "New walls, new vibes, man."
+    },
+    {
+      "key": "based.build.3.r1",
+      "reply": true,
+      "text": "Same old wage."
+    },
+    {
+      "key": "based.build.3.r2",
+      "reply": true,
+      "text": "Same old floor."
+    },
+    {
+      "key": "based.build.4",
+      "on": [
+        "build"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.build.4.r1",
+        "based.build.4.r2"
+      ],
+      "text": "Stage finished. I measured twice. They measured never."
+    },
+    {
+      "key": "based.build.4.r1",
+      "reply": true,
+      "text": "Mind the crooked shelf."
+    },
+    {
+      "key": "based.build.4.r2",
+      "reply": true,
+      "text": "Everything is crooked. It's rustic."
+    },
+    {
+      "key": "based.build.5",
+      "on": [
+        "build"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.build.5.r1",
+        "based.build.5.r2"
+      ],
+      "text": "I told the boss to build here. He listened."
+    },
+    {
+      "key": "based.build.5.r1",
+      "reply": true,
+      "text": "He didn't listen, {name}."
+    },
+    {
+      "key": "based.build.5.r2",
+      "reply": true,
+      "text": "He saw you wave at the carpenter."
+    },
+    {
+      "key": "based.build.6",
+      "on": [
+        "build"
+      ],
+      "replies": [
+        "based.build.6.r1",
+        "based.build.6.r2"
+      ],
+      "text": "Is the paint dry? Don't touch it. I touched it."
+    },
+    {
+      "key": "based.build.6.r1",
+      "reply": true,
+      "text": "Your hand is green."
+    },
+    {
+      "key": "based.build.6.r2",
+      "reply": true,
+      "text": "Wear the paint with pride."
+    },
+    {
+      "key": "based.build.7",
+      "on": [
+        "build"
+      ],
+      "replies": [
+        "based.build.7.r1",
+        "based.build.7.r2"
+      ],
+      "text": "{boss} upgraded {base}! Do we get raises?"
+    },
+    {
+      "key": "based.build.7.r1",
+      "reply": true,
+      "text": "We get dust."
+    },
+    {
+      "key": "based.build.7.r2",
+      "reply": true,
+      "text": "We get a thank you. Eventually."
+    },
+    {
+      "key": "based.build.8",
+      "on": [
+        "build"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.build.8.r1",
+        "based.build.8.r2"
+      ],
+      "text": "More space, same crew. Do the math."
+    },
+    {
+      "key": "based.build.8.r1",
+      "reply": true,
+      "text": "I did. It hurts."
+    },
+    {
+      "key": "based.build.8.r2",
+      "reply": true,
+      "text": "I did. Hire someone."
+    },
+    {
+      "key": "based.build.9",
+      "on": [
+        "build"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.build.9.r1",
+        "based.build.9.r2"
+      ],
+      "text": "Fresh build, fresh air. Smell the plywood."
+    },
+    {
+      "key": "based.build.9.r1",
+      "reply": true,
+      "text": "Plywood and paint. Good combo."
+    },
+    {
+      "key": "based.build.9.r2",
+      "reply": true,
+      "text": "Careful, it's making me sleepy."
+    },
+    {
+      "key": "based.build.10",
+      "on": [
+        "build"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.build.10.r1",
+        "based.build.10.r2"
+      ],
+      "text": "Floor load limit increased. I trust it a little."
+    },
+    {
+      "key": "based.build.10.r1",
+      "reply": true,
+      "text": "A little is a lot, then."
+    },
+    {
+      "key": "based.build.10.r2",
+      "reply": true,
+      "text": "Test it with {colleague}."
+    },
+    {
+      "key": "based.build.11",
+      "on": [
+        "build"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.build.11.r1",
+        "based.build.11.r2"
+      ],
+      "text": "Look at {base} now. Me, plus the carpenters."
+    },
+    {
+      "key": "based.build.11.r1",
+      "reply": true,
+      "text": "Carpenters did the rest."
+    },
+    {
+      "key": "based.build.11.r2",
+      "reply": true,
+      "text": "You carried one nail."
+    },
+    {
+      "key": "based.build.12",
+      "on": [
+        "build"
+      ],
+      "replies": [
+        "based.build.12.r1",
+        "based.build.12.r2"
+      ],
+      "text": "The builders left their lunch. Fair game?"
+    },
+    {
+      "key": "based.build.12.r1",
+      "reply": true,
+      "text": "It's three days old."
+    },
+    {
+      "key": "based.build.12.r2",
+      "reply": true,
+      "text": "Fair game."
+    },
+    {
+      "key": "based.build.13",
+      "on": [
+        "build"
+      ],
+      "replies": [
+        "based.build.13.r1",
+        "based.build.13.r2"
+      ],
+      "text": "Hammering stopped. My ears are crying with joy."
+    },
+    {
+      "key": "based.build.13.r1",
+      "reply": true,
+      "text": "Mine are still ringing."
+    },
+    {
+      "key": "based.build.13.r2",
+      "reply": true,
+      "text": "Say that louder."
+    },
+    {
+      "key": "based.build.14",
+      "on": [
+        "build"
+      ],
+      "replies": [
+        "based.build.14.r1",
+        "based.build.14.r2"
+      ],
+      "text": "Who left a hammer on my station?"
+    },
+    {
+      "key": "based.build.14.r1",
+      "reply": true,
+      "text": "That's your new tool."
+    },
+    {
+      "key": "based.build.14.r2",
+      "reply": true,
+      "text": "It's a free hammer. Use it."
+    },
+    {
+      "key": "based.build.15",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.build.15.r1",
+        "based.build.15.r2"
+      ],
+      "text": "The new part squeaks. Everything new squeaks."
+    },
+    {
+      "key": "based.build.15.r1",
+      "reply": true,
+      "text": "Even the boss."
+    },
+    {
+      "key": "based.build.15.r2",
+      "reply": true,
+      "text": "Oil it."
+    },
+    {
+      "key": "based.build.16",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.build.16.r1",
+        "based.build.16.r2"
+      ],
+      "text": "New room smell. Better than the old smell."
+    },
+    {
+      "key": "based.build.16.r1",
+      "reply": true,
+      "text": "Old smell was honest."
+    },
+    {
+      "key": "based.build.16.r2",
+      "reply": true,
+      "text": "Different smell, same stuff."
+    },
+    {
+      "key": "based.build.17",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.build.17.r1",
+        "based.build.17.r2"
+      ],
+      "text": "Walls are plumb. A beautiful thing."
+    },
+    {
+      "key": "based.build.17.r1",
+      "reply": true,
+      "text": "Don't lean on them."
+    },
+    {
+      "key": "based.build.17.r2",
+      "reply": true,
+      "text": "Plumb means straight, {name}."
+    },
+    {
+      "key": "based.build.18",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.build.18.r1",
+        "based.build.18.r2"
+      ],
+      "text": "Nice build. I picked the paint myself."
+    },
+    {
+      "key": "based.build.18.r1",
+      "reply": true,
+      "text": "It's gray."
+    },
+    {
+      "key": "based.build.18.r2",
+      "reply": true,
+      "text": "It's the only color left."
+    },
+    {
+      "key": "based.build.19",
+      "on": [
+        "look"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "replies": [
+        "based.build.19.r1",
+        "based.build.19.r2"
+      ],
+      "text": "Where did they put the stairs?"
+    },
+    {
+      "key": "based.build.19.r1",
+      "reply": true,
+      "text": "Behind the plant."
+    },
+    {
+      "key": "based.build.19.r2",
+      "reply": true,
+      "text": "Where the stairs ought to be."
+    },
+    {
+      "key": "based.build.20",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "replies": [
+        "based.build.20.r1",
+        "based.build.20.r2"
+      ],
+      "text": "Add one more room and I'm moving in."
+    },
+    {
+      "key": "based.build.20.r1",
+      "reply": true,
+      "text": "You already live here."
+    },
+    {
+      "key": "based.build.20.r2",
+      "reply": true,
+      "text": "We all do."
+    }
+  ]
+}

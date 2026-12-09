@@ -1,0 +1,475 @@
+{
+  "lines": [
+    {
+      "key": "based.stare.1",
+      "on": [
+        "stare"
+      ],
+      "replies": [
+        "based.stare.1.r1",
+        "based.stare.1.r2"
+      ],
+      "text": "Boss. Boss. You're doing the staring. Stop the staring."
+    },
+    {
+      "key": "based.stare.1.r1",
+      "reply": true,
+      "text": "He doesn't know how."
+    },
+    {
+      "key": "based.stare.1.r2",
+      "reply": true,
+      "text": "He's very good at it, though."
+    },
+    {
+      "key": "based.stare.2",
+      "on": [
+        "stare"
+      ],
+      "replies": [
+        "based.stare.2.r1"
+      ],
+      "text": "Is it the haircut? Say it's the haircut."
+    },
+    {
+      "key": "based.stare.2.r1",
+      "reply": true,
+      "replies": [
+        "based.stare.2.r1.r1"
+      ],
+      "text": "It's definitely the haircut."
+    },
+    {
+      "key": "based.stare.2.r1.r1",
+      "reply": true,
+      "text": "I'm going home."
+    },
+    {
+      "key": "based.stare.3",
+      "on": [
+        "stare"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.stare.3.r1",
+        "based.stare.3.r2"
+      ],
+      "text": "Yes, I'm the best employee. You can say it out loud."
+    },
+    {
+      "key": "based.stare.3.r1",
+      "reply": true,
+      "text": "He's reading your mistakes. Slowly."
+    },
+    {
+      "key": "based.stare.3.r2",
+      "reply": true,
+      "text": "He's counting your breaks."
+    },
+    {
+      "key": "based.stare.4",
+      "on": [
+        "stare"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.stare.4.r1"
+      ],
+      "text": "Staring is free. Wages are not. Think about that."
+    },
+    {
+      "key": "based.stare.4.r1",
+      "reply": true,
+      "replies": [
+        "based.stare.4.r1.r1"
+      ],
+      "text": "He's thinking. Look at his face."
+    },
+    {
+      "key": "based.stare.4.r1.r1",
+      "reply": true,
+      "text": "That's not thinking. That's lunch."
+    },
+    {
+      "key": "based.stare.5",
+      "on": [
+        "stare"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.stare.5.r1",
+        "based.stare.5.r2"
+      ],
+      "text": "We're having a moment, man. I love it."
+    },
+    {
+      "key": "based.stare.5.r1",
+      "reply": true,
+      "text": "Make it stop."
+    },
+    {
+      "key": "based.stare.5.r2",
+      "reply": true,
+      "text": "It's a weird moment, man."
+    },
+    {
+      "key": "based.stare.6",
+      "on": [
+        "stare"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.stare.6.r1"
+      ],
+      "text": "Eye contact at six seconds. Anxiety at ninety percent."
+    },
+    {
+      "key": "based.stare.6.r1",
+      "reply": true,
+      "text": "Breathe. In. Out. Not like that."
+    },
+    {
+      "key": "based.stare.7",
+      "on": [
+        "stare"
+      ],
+      "replies": [
+        "based.stare.7.r1",
+        "based.stare.7.r2"
+      ],
+      "text": "Did I forget something? Did I forget something big?"
+    },
+    {
+      "key": "based.stare.7.r1",
+      "reply": true,
+      "replies": [
+        "based.stare.7.r1.r1"
+      ],
+      "text": "Yes. Everything."
+    },
+    {
+      "key": "based.stare.7.r1.r1",
+      "reply": true,
+      "text": "Great."
+    },
+    {
+      "key": "based.stare.7.r2",
+      "reply": true,
+      "text": "You forgot the lunch order."
+    },
+    {
+      "key": "based.stare.8",
+      "on": [
+        "stare"
+      ],
+      "replies": [
+        "based.stare.8.r1"
+      ],
+      "text": "I'm working, I swear. Look. Working."
+    },
+    {
+      "key": "based.stare.8.r1",
+      "reply": true,
+      "text": "You've held the same thing for ten minutes."
+    },
+    {
+      "key": "based.stare.9",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "role.chemist"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.stare.9.r1"
+      ],
+      "text": "If you stare, the beaker knows. They sense fear."
+    },
+    {
+      "key": "based.stare.9.r1",
+      "reply": true,
+      "replies": [
+        "based.stare.9.r1.r1"
+      ],
+      "text": "The beaker senses nothing."
+    },
+    {
+      "key": "based.stare.9.r1.r1",
+      "reply": true,
+      "text": "The beaker is judging me."
+    },
+    {
+      "key": "based.stare.10",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "role.cleaner"
+      ],
+      "replies": [
+        "based.stare.10.r1"
+      ],
+      "text": "I mopped there. And there. Also over there. Look."
+    },
+    {
+      "key": "based.stare.10.r1",
+      "reply": true,
+      "text": "Show him the corner you skipped."
+    },
+    {
+      "key": "based.stare.11",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "role.botanist"
+      ],
+      "replies": [
+        "based.stare.11.r1"
+      ],
+      "text": "The plants are thriving. Don't look at me. Look at them."
+    },
+    {
+      "key": "based.stare.11.r1",
+      "reply": true,
+      "text": "The plants are staring back. It's a contest."
+    },
+    {
+      "key": "based.stare.12",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "role.packager"
+      ],
+      "replies": [
+        "based.stare.12.r1"
+      ],
+      "text": "Every bag sealed, boss. Don't make me recount."
+    },
+    {
+      "key": "based.stare.12.r1",
+      "reply": true,
+      "replies": [
+        "based.stare.12.r1.r1"
+      ],
+      "text": "Recount. I dare you."
+    },
+    {
+      "key": "based.stare.12.r1.r1",
+      "reply": true,
+      "text": "Fine. One, two..."
+    },
+    {
+      "key": "based.stare.13",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "role.handler"
+      ],
+      "replies": [
+        "based.stare.13.r1",
+        "based.stare.13.r2"
+      ],
+      "text": "I haul, I carry, I don't stare back. Policy."
+    },
+    {
+      "key": "based.stare.13.r1",
+      "reply": true,
+      "text": "Smart policy."
+    },
+    {
+      "key": "based.stare.13.r2",
+      "reply": true,
+      "text": "Best policy. Stolen from me."
+    },
+    {
+      "key": "based.stare.14",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.stare.14.r1",
+        "based.stare.14.r2"
+      ],
+      "text": "If you're staring at my wage, it's {wage}. Pay it."
+    },
+    {
+      "key": "based.stare.14.r1",
+      "reply": true,
+      "text": "Bold."
+    },
+    {
+      "key": "based.stare.14.r2",
+      "reply": true,
+      "text": "Subtle. Wow."
+    },
+    {
+      "key": "based.stare.15",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "paid"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.stare.15.r1"
+      ],
+      "text": "{wage} a day and I still look this good."
+    },
+    {
+      "key": "based.stare.15.r1",
+      "reply": true,
+      "text": "He's looking at your shoes."
+    },
+    {
+      "key": "based.stare.16",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "replies": [
+        "based.stare.16.r1"
+      ],
+      "text": "Midnight staring contest, boss? I'll win. I'm tired."
+    },
+    {
+      "key": "based.stare.16.r1",
+      "reply": true,
+      "text": "You'll win by sleeping."
+    },
+    {
+      "key": "based.stare.17",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "replies": [
+        "based.stare.17.r1"
+      ],
+      "text": "{cash} in your pocket and all you spend is looks?"
+    },
+    {
+      "key": "based.stare.17.r1",
+      "reply": true,
+      "text": "Looks are free. It's a bargain."
+    },
+    {
+      "key": "based.stare.18",
+      "on": [
+        "stare"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "replies": [
+        "based.stare.18.r1"
+      ],
+      "text": "Is it the {product}? I didn't touch it. Much."
+    },
+    {
+      "key": "based.stare.18.r1",
+      "reply": true,
+      "replies": [
+        "based.stare.18.r1.r1"
+      ],
+      "text": "Define much."
+    },
+    {
+      "key": "based.stare.18.r1.r1",
+      "reply": true,
+      "text": "Round numbers."
+    },
+    {
+      "key": "based.stare.19",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "player.item"
+      ],
+      "replies": [
+        "based.stare.19.r1"
+      ],
+      "text": "What's with the {item}? Is that for me?"
+    },
+    {
+      "key": "based.stare.19.r1",
+      "reply": true,
+      "text": "Don't ask what it's for."
+    },
+    {
+      "key": "based.stare.20",
+      "on": [
+        "stare"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.stare.20.r1",
+        "based.stare.20.r2"
+      ],
+      "text": "Take your time, boss. I'll stand here and be stared at."
+    },
+    {
+      "key": "based.stare.20.r1",
+      "reply": true,
+      "text": "That's a skill."
+    },
+    {
+      "key": "based.stare.20.r2",
+      "reply": true,
+      "text": "That's a career."
+    },
+    {
+      "key": "based.stare.21",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "replies": [
+        "based.stare.21.r1"
+      ],
+      "text": "Why me? {colleague} is right there. Stare at {colleague}."
+    },
+    {
+      "key": "based.stare.21.r1",
+      "reply": true,
+      "text": "Leave me out of it."
+    },
+    {
+      "key": "based.stare.22",
+      "on": [
+        "stare"
+      ],
+      "when": [
+        "quality.high"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.stare.22.r1"
+      ],
+      "text": "That {product} is my work. Take a bow, me."
+    },
+    {
+      "key": "based.stare.22.r1",
+      "reply": true,
+      "text": "You watched the bags do the work."
+    }
+  ]
+}

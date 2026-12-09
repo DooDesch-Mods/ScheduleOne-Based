@@ -1,0 +1,415 @@
+{
+  "lines": [
+    {
+      "key": "based.linger.1",
+      "on": [
+        "linger"
+      ],
+      "replies": [
+        "based.linger.1.r1",
+        "based.linger.1.r2"
+      ],
+      "text": "{boss}, five minutes now. Are you lost?"
+    },
+    {
+      "key": "based.linger.1.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.1.r1.r1"
+      ],
+      "text": "He's guarding the place."
+    },
+    {
+      "key": "based.linger.1.r1.r1",
+      "reply": true,
+      "text": "From us?"
+    },
+    {
+      "key": "based.linger.1.r2",
+      "reply": true,
+      "text": "He's waiting for the bus."
+    },
+    {
+      "key": "based.linger.2",
+      "on": [
+        "linger"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.linger.2.r1"
+      ],
+      "text": "He's still here. Don't touch your phone. Don't."
+    },
+    {
+      "key": "based.linger.2.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.2.r1.r1"
+      ],
+      "text": "I'm not touching it."
+    },
+    {
+      "key": "based.linger.2.r1.r1",
+      "reply": true,
+      "text": "It's buzzing. Against my will."
+    },
+    {
+      "key": "based.linger.3",
+      "on": [
+        "linger"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.linger.3.r1",
+        "based.linger.3.r2"
+      ],
+      "text": "Stay, {boss}. Watch a pro. Take notes."
+    },
+    {
+      "key": "based.linger.3.r1",
+      "reply": true,
+      "text": "He's taking notes. 'Pro: none.'"
+    },
+    {
+      "key": "based.linger.3.r2",
+      "reply": true,
+      "text": "Notes on how to nap."
+    },
+    {
+      "key": "based.linger.4",
+      "on": [
+        "linger"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.linger.4.r1"
+      ],
+      "text": "Take a seat, boss. Nobody's in a rush. Nobody."
+    },
+    {
+      "key": "based.linger.4.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.4.r1.r1"
+      ],
+      "text": "We should be in a rush."
+    },
+    {
+      "key": "based.linger.4.r1.r1",
+      "reply": true,
+      "text": "Why?"
+    },
+    {
+      "key": "based.linger.5",
+      "on": [
+        "linger"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.linger.5.r1"
+      ],
+      "text": "Boss dwell time: six minutes. Previous record: four."
+    },
+    {
+      "key": "based.linger.5.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.5.r1.r1"
+      ],
+      "text": "Do we get a prize?"
+    },
+    {
+      "key": "based.linger.5.r1.r1",
+      "reply": true,
+      "text": "The prize is more dwell time."
+    },
+    {
+      "key": "based.linger.6",
+      "on": [
+        "linger"
+      ],
+      "replies": [
+        "based.linger.6.r1",
+        "based.linger.6.r2"
+      ],
+      "text": "Want a chair, {boss}? Or a job? We have both."
+    },
+    {
+      "key": "based.linger.6.r1",
+      "reply": true,
+      "text": "Don't give him the chair. He'll never leave."
+    },
+    {
+      "key": "based.linger.6.r2",
+      "reply": true,
+      "text": "Give him the job. Keep the chair."
+    },
+    {
+      "key": "based.linger.7",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "time.evening"
+      ],
+      "not": [
+        "product.none"
+      ],
+      "replies": [
+        "based.linger.7.r1",
+        "based.linger.7.r2"
+      ],
+      "text": "It's late, {boss}. The {product} is asleep now."
+    },
+    {
+      "key": "based.linger.7.r1",
+      "reply": true,
+      "text": "It's the only one getting rest."
+    },
+    {
+      "key": "based.linger.7.r2",
+      "reply": true,
+      "text": "Lucky {product}."
+    },
+    {
+      "key": "based.linger.8",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "replies": [
+        "based.linger.8.r1"
+      ],
+      "text": "Hanging with us because you're broke, boss? Fair."
+    },
+    {
+      "key": "based.linger.8.r1",
+      "reply": true,
+      "text": "He can have half my sandwich."
+    },
+    {
+      "key": "based.linger.9",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.linger.9.r1"
+      ],
+      "text": "Standing there won't pay me. Just saying. Gently."
+    },
+    {
+      "key": "based.linger.9.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.9.r1.r1"
+      ],
+      "text": "That wasn't gentle."
+    },
+    {
+      "key": "based.linger.9.r1.r1",
+      "reply": true,
+      "text": "I used gentle eyes."
+    },
+    {
+      "key": "based.linger.10",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "replies": [
+        "based.linger.10.r1"
+      ],
+      "text": "{boss} is still here and I can't find my elbow room."
+    },
+    {
+      "key": "based.linger.10.r1",
+      "reply": true,
+      "text": "Your elbow's in my ribs."
+    },
+    {
+      "key": "based.linger.11",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "rain"
+      ],
+      "replies": [
+        "based.linger.11.r1"
+      ],
+      "text": "Waiting out the rain, {boss}? Same. Different pay."
+    },
+    {
+      "key": "based.linger.11.r1",
+      "reply": true,
+      "text": "Let's start a rain pool. Twenty bucks, I say Friday."
+    },
+    {
+      "key": "based.linger.12",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.linger.12.r1"
+      ],
+      "text": "Hiding here, {boss}? Please say hiding."
+    },
+    {
+      "key": "based.linger.12.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.12.r1.r1"
+      ],
+      "text": "The closet is free. Mostly."
+    },
+    {
+      "key": "based.linger.12.r1.r1",
+      "reply": true,
+      "text": "Mostly is the scary part."
+    },
+    {
+      "key": "based.linger.13",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "time.morning"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.linger.13.r1"
+      ],
+      "text": "Morning's slow, boss. Stay for the second coffee."
+    },
+    {
+      "key": "based.linger.13.r1",
+      "reply": true,
+      "replies": [
+        "based.linger.13.r1.r1"
+      ],
+      "text": "There's no second coffee."
+    },
+    {
+      "key": "based.linger.13.r1.r1",
+      "reply": true,
+      "text": "Then stay for the idea of one."
+    },
+    {
+      "key": "based.linger.14",
+      "on": [
+        "linger"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.linger.14.r1",
+        "based.linger.14.r2"
+      ],
+      "text": "At this duration, I must ask: is something wrong?"
+    },
+    {
+      "key": "based.linger.14.r1",
+      "reply": true,
+      "text": "Yes. He's hovering."
+    },
+    {
+      "key": "based.linger.14.r2",
+      "reply": true,
+      "text": "Yes. The wall is judging us too."
+    },
+    {
+      "key": "based.linger.15",
+      "on": [
+        "linger"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.linger.15.r1"
+      ],
+      "text": "A {rank} like you can learn from me, {boss}."
+    },
+    {
+      "key": "based.linger.15.r1",
+      "reply": true,
+      "text": "A {rank} learns how to ignore you. Lesson one."
+    },
+    {
+      "key": "based.linger.16",
+      "on": [
+        "linger"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.linger.16.r1"
+      ],
+      "text": "We started charging rent, {boss}. Kidding. Mostly."
+    },
+    {
+      "key": "based.linger.16.r1",
+      "reply": true,
+      "text": "Not kidding. The hat is by the door."
+    },
+    {
+      "key": "based.linger.17",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "day.weekend"
+      ],
+      "replies": [
+        "based.linger.17.r1"
+      ],
+      "text": "It's the weekend, boss. Even bosses have couches."
+    },
+    {
+      "key": "based.linger.17.r1",
+      "reply": true,
+      "text": "Don't give him ideas. He'll build a couch here."
+    },
+    {
+      "key": "based.linger.18",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "replies": [
+        "based.linger.18.r1"
+      ],
+      "text": "Still up, {boss}? We have a spare cot. Don't ask whose."
+    },
+    {
+      "key": "based.linger.18.r1",
+      "reply": true,
+      "text": "It's mine. Don't ask."
+    },
+    {
+      "key": "based.linger.19",
+      "on": [
+        "linger"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.linger.19.r1"
+      ],
+      "text": "Whole base to yourself, {boss}, and you stand here."
+    },
+    {
+      "key": "based.linger.19.r1",
+      "reply": true,
+      "text": "He likes the company. And the fumes."
+    }
+  ]
+}

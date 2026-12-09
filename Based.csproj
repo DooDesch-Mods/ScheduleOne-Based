@@ -116,6 +116,8 @@
       <LogicalName>Based.Assets.based.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Assets/quest-icon.png" LogicalName="Based.Assets.quest-icon.png" />
+    <!-- Staff chatter packs; the default manifest name is Based.Chatter.<lang>.<topic>.json. -->
+    <EmbeddedResource Include="Chatter/**/*.json" />
     <EmbeddedResource Include="Assets/folder-icon.png" LogicalName="Based.Assets.folder-icon.png" />
     <EmbeddedResource Include="Assets/sunroom-plaque.png" LogicalName="Based.Assets.sunroom-plaque.png" />
     <!-- Birthday cake from Kenney's Food Kit (CC0, Assets/cake/License.txt), converted from its GLB. -->

@@ -1,0 +1,1069 @@
+{
+  "lines": [
+    {
+      "key": "based.arrival.1",
+      "on": [
+        "enter"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.1.r1",
+        "based.arrival.1.r2"
+      ],
+      "text": "Boss is here! Hide the hammock!"
+    },
+    {
+      "key": "based.arrival.1.r1",
+      "reply": true,
+      "text": "What hammock?"
+    },
+    {
+      "key": "based.arrival.1.r2",
+      "reply": true,
+      "text": "Too late. He's looking right at it."
+    },
+    {
+      "key": "based.arrival.2",
+      "on": [
+        "enter"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.arrival.2.r1",
+        "based.arrival.2.r2"
+      ],
+      "text": "{boss}! Perfect timing. I just finished everything."
+    },
+    {
+      "key": "based.arrival.2.r1",
+      "reply": true,
+      "text": "You finished the biscuits."
+    },
+    {
+      "key": "based.arrival.2.r2",
+      "reply": true,
+      "text": "Everything is a strong word for a crossword."
+    },
+    {
+      "key": "based.arrival.3",
+      "on": [
+        "enter"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.3.r1",
+        "based.arrival.3.r2"
+      ],
+      "text": "Look who remembered {base} exists."
+    },
+    {
+      "key": "based.arrival.3.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.3.r1.r1"
+      ],
+      "text": "Be nice. He might pay us."
+    },
+    {
+      "key": "based.arrival.3.r1.r1",
+      "reply": true,
+      "text": "Might."
+    },
+    {
+      "key": "based.arrival.3.r2",
+      "reply": true,
+      "text": "Shh. He's holding the wage."
+    },
+    {
+      "key": "based.arrival.4",
+      "on": [
+        "enter"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.arrival.4.r1",
+        "based.arrival.4.r2"
+      ],
+      "text": "Hey boss. Door's open. It's always open."
+    },
+    {
+      "key": "based.arrival.4.r1",
+      "reply": true,
+      "text": "That's the problem, man."
+    },
+    {
+      "key": "based.arrival.4.r2",
+      "reply": true,
+      "text": "Close it. There's a draft."
+    },
+    {
+      "key": "based.arrival.5",
+      "on": [
+        "enter"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.arrival.5.r1"
+      ],
+      "text": "Boss arrival logged. Everyone adopt posture B."
+    },
+    {
+      "key": "based.arrival.5.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.5.r1.r1"
+      ],
+      "text": "Which one is B?"
+    },
+    {
+      "key": "based.arrival.5.r1.r1",
+      "reply": true,
+      "text": "The one where you look busy."
+    },
+    {
+      "key": "based.arrival.6",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "time.morning"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.6.r1",
+        "based.arrival.6.r2"
+      ],
+      "text": "Morning, {boss}. We saved you the good coffee."
+    },
+    {
+      "key": "based.arrival.6.r1",
+      "reply": true,
+      "text": "There is no good coffee."
+    },
+    {
+      "key": "based.arrival.6.r2",
+      "reply": true,
+      "text": "It's the same coffee. It's always the same coffee."
+    },
+    {
+      "key": "based.arrival.7",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.7.r1",
+        "based.arrival.7.r2"
+      ],
+      "text": "Night visit. Nobody panic. Everyone panic quietly."
+    },
+    {
+      "key": "based.arrival.7.r1",
+      "reply": true,
+      "text": "I'm panicking very quietly."
+    },
+    {
+      "key": "based.arrival.7.r2",
+      "reply": true,
+      "text": "I panic in silence. Professional."
+    },
+    {
+      "key": "based.arrival.8",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "time.evening"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.8.r1"
+      ],
+      "text": "Evening, {boss}. Dinner was a granola bar. Sorry."
+    },
+    {
+      "key": "based.arrival.8.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.8.r1.r1"
+      ],
+      "text": "It was my granola bar."
+    },
+    {
+      "key": "based.arrival.8.r1.r1",
+      "reply": true,
+      "text": "It's everyone's granola bar now."
+    },
+    {
+      "key": "based.arrival.9",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "text": "Boss! Finally. The plants stopped answering me."
+    },
+    {
+      "key": "based.arrival.10",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "player.vehicle"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.10.r1",
+        "based.arrival.10.r2"
+      ],
+      "text": "Nice parking, {boss}. Two spots. Bold."
+    },
+    {
+      "key": "based.arrival.10.r1",
+      "reply": true,
+      "text": "He's earned two."
+    },
+    {
+      "key": "based.arrival.10.r2",
+      "reply": true,
+      "text": "He's earned the lawn, too."
+    },
+    {
+      "key": "based.arrival.11",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "rain"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.11.r1"
+      ],
+      "text": "Boss is soaked. Somebody get the mop. Not me."
+    },
+    {
+      "key": "based.arrival.11.r1",
+      "reply": true,
+      "text": "I'm doing the thing where I don't hear you."
+    },
+    {
+      "key": "based.arrival.12",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "cash.rich"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.arrival.12.r1",
+        "based.arrival.12.r2"
+      ],
+      "text": "{boss} walks in and the room smells like {cash}."
+    },
+    {
+      "key": "based.arrival.12.r1",
+      "reply": true,
+      "text": "That's the cologne."
+    },
+    {
+      "key": "based.arrival.12.r2",
+      "reply": true,
+      "text": "Smells like a raise to me."
+    },
+    {
+      "key": "based.arrival.13",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.13.r1"
+      ],
+      "text": "Full house today, {boss}. Mind your elbows."
+    },
+    {
+      "key": "based.arrival.13.r1",
+      "reply": true,
+      "text": "Mind my sandwich."
+    },
+    {
+      "key": "based.arrival.14",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.14.r1",
+        "based.arrival.14.r2"
+      ],
+      "text": "Boss is here and my wage is late. Coincidence?"
+    },
+    {
+      "key": "based.arrival.14.r1",
+      "reply": true,
+      "text": "Don't start. He's got that look."
+    },
+    {
+      "key": "based.arrival.14.r2",
+      "reply": true,
+      "replies": [
+        "based.arrival.14.r2.r1"
+      ],
+      "text": "Is it the 'I forgot' look?"
+    },
+    {
+      "key": "based.arrival.14.r2.r1",
+      "reply": true,
+      "text": "It's the 'I remembered' look."
+    },
+    {
+      "key": "based.arrival.15",
+      "on": [
+        "enter"
+      ],
+      "when": [
+        "base.built"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.15.r1",
+        "based.arrival.15.r2"
+      ],
+      "text": "New walls, boss! Smells like a hardware store."
+    },
+    {
+      "key": "based.arrival.15.r1",
+      "reply": true,
+      "text": "I love it. I hate the dust."
+    },
+    {
+      "key": "based.arrival.15.r2",
+      "reply": true,
+      "text": "Don't touch the paint. I did. It's paint."
+    },
+    {
+      "key": "based.arrival.16",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.16.r1",
+        "based.arrival.16.r2"
+      ],
+      "text": "{boss}! We had a pool on when you'd come back."
+    },
+    {
+      "key": "based.arrival.16.r1",
+      "reply": true,
+      "text": "I had Thursday."
+    },
+    {
+      "key": "based.arrival.16.r2",
+      "reply": true,
+      "text": "I lost. I bet on never."
+    },
+    {
+      "key": "based.arrival.17",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.17.r1"
+      ],
+      "text": "Gone forever, back for payday. Classic."
+    },
+    {
+      "key": "based.arrival.17.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.17.r1.r1"
+      ],
+      "text": "Be glad he came back."
+    },
+    {
+      "key": "based.arrival.17.r1.r1",
+      "reply": true,
+      "text": "Am I?"
+    },
+    {
+      "key": "based.arrival.18",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.arrival.18.r1",
+        "based.arrival.18.r2"
+      ],
+      "text": "I held {base} together, {boss}. Single-handed."
+    },
+    {
+      "key": "based.arrival.18.r1",
+      "reply": true,
+      "text": "He held a sandwich. Single-handed."
+    },
+    {
+      "key": "based.arrival.18.r2",
+      "reply": true,
+      "text": "I held the actual stuff."
+    },
+    {
+      "key": "based.arrival.19",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.arrival.19.r1",
+        "based.arrival.19.r2"
+      ],
+      "text": "Oh hey, boss. Did you go somewhere?"
+    },
+    {
+      "key": "based.arrival.19.r1",
+      "reply": true,
+      "text": "Time's weird, man."
+    },
+    {
+      "key": "based.arrival.19.r2",
+      "reply": true,
+      "text": "Was he gone? I thought that was the lighting."
+    },
+    {
+      "key": "based.arrival.20",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.arrival.20.r1",
+        "based.arrival.20.r2"
+      ],
+      "text": "Absence logged. I kept notes. Twelve pages."
+    },
+    {
+      "key": "based.arrival.20.r1",
+      "reply": true,
+      "text": "Eleven pages are about the fridge."
+    },
+    {
+      "key": "based.arrival.20.r2",
+      "reply": true,
+      "text": "Page nine is just 'quiet'."
+    },
+    {
+      "key": "based.arrival.21",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit",
+        "product.none"
+      ],
+      "replies": [
+        "based.arrival.21.r1",
+        "based.arrival.21.r2"
+      ],
+      "text": "The {product} didn't sell itself while you were out."
+    },
+    {
+      "key": "based.arrival.21.r1",
+      "reply": true,
+      "text": "It didn't even try."
+    },
+    {
+      "key": "based.arrival.21.r2",
+      "reply": true,
+      "text": "It barely sat there. Lazy {product}."
+    },
+    {
+      "key": "based.arrival.22",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.22.r1"
+      ],
+      "text": "Shelves are bare, boss. We didn't touch a thing."
+    },
+    {
+      "key": "based.arrival.22.r1",
+      "reply": true,
+      "text": "Because there was nothing to touch."
+    },
+    {
+      "key": "based.arrival.23",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.23.r1",
+        "based.arrival.23.r2"
+      ],
+      "text": "Welcome back! Let's talk about my {wage}."
+    },
+    {
+      "key": "based.arrival.23.r1",
+      "reply": true,
+      "text": "That's what he's here for. Right, boss?"
+    },
+    {
+      "key": "based.arrival.23.r2",
+      "reply": true,
+      "text": "Let him sit first."
+    },
+    {
+      "key": "based.arrival.24",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "rain"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.24.r1"
+      ],
+      "text": "Wet boss, dry crew. We stayed inside."
+    },
+    {
+      "key": "based.arrival.24.r1",
+      "reply": true,
+      "text": "You stayed inside at work. Impressive."
+    },
+    {
+      "key": "based.arrival.25",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.25.r1",
+        "based.arrival.25.r2"
+      ],
+      "text": "Back at this hour? We were just closing... something."
+    },
+    {
+      "key": "based.arrival.25.r1",
+      "reply": true,
+      "text": "Our eyes."
+    },
+    {
+      "key": "based.arrival.25.r2",
+      "reply": true,
+      "text": "The fridge. We closed the fridge."
+    },
+    {
+      "key": "based.arrival.26",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "base.crowded"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.26.r1"
+      ],
+      "text": "Everyone's here, {boss}. Count heads. Please."
+    },
+    {
+      "key": "based.arrival.26.r1",
+      "reply": true,
+      "text": "Don't count. Last time there were fewer."
+    },
+    {
+      "key": "based.arrival.27",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "police.recentarrest"
+      ],
+      "replies": [
+        "based.arrival.27.r1"
+      ],
+      "text": "Welcome back, {boss}. We heard about the handcuffs."
+    },
+    {
+      "key": "based.arrival.27.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.27.r1.r1"
+      ],
+      "text": "Don't mention the handcuffs."
+    },
+    {
+      "key": "based.arrival.27.r1.r1",
+      "reply": true,
+      "text": "I said it nicely."
+    },
+    {
+      "key": "based.arrival.28",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "cash.low"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.28.r1",
+        "based.arrival.28.r2"
+      ],
+      "text": "Welcome back. Did you bring cash? Any cash?"
+    },
+    {
+      "key": "based.arrival.28.r1",
+      "reply": true,
+      "text": "He brought a sad face."
+    },
+    {
+      "key": "based.arrival.28.r2",
+      "reply": true,
+      "text": "He brought lint."
+    },
+    {
+      "key": "based.arrival.29",
+      "on": [
+        "return"
+      ],
+      "when": [
+        "base.alone"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "text": "Boss! You're back. I named the cobwebs."
+    },
+    {
+      "key": "based.arrival.30",
+      "on": [
+        "return"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.arrival.30.r1"
+      ],
+      "text": "Welcome back, man. I kept your chair warm."
+    },
+    {
+      "key": "based.arrival.30.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.30.r1.r1"
+      ],
+      "text": "It's my chair."
+    },
+    {
+      "key": "based.arrival.30.r1.r1",
+      "reply": true,
+      "text": "It's a shared warm."
+    },
+    {
+      "key": "based.arrival.31",
+      "on": [
+        "arrive"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.31.r1",
+        "based.arrival.31.r2"
+      ],
+      "text": "Straight from {otherbase}? You must be tired, {boss}."
+    },
+    {
+      "key": "based.arrival.31.r1",
+      "reply": true,
+      "text": "He's not tired. We're tired."
+    },
+    {
+      "key": "based.arrival.31.r2",
+      "reply": true,
+      "text": "He drove. We worked."
+    },
+    {
+      "key": "based.arrival.32",
+      "on": [
+        "arrive"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.32.r1"
+      ],
+      "text": "Mind the car, {boss}. The dumpster dented the last guy."
+    },
+    {
+      "key": "based.arrival.32.r1",
+      "reply": true,
+      "text": "The dumpster won, honestly."
+    },
+    {
+      "key": "based.arrival.33",
+      "on": [
+        "arrive"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.arrival.33.r1",
+        "based.arrival.33.r2"
+      ],
+      "text": "{boss} drove all the way from {otherbase} just for me."
+    },
+    {
+      "key": "based.arrival.33.r1",
+      "reply": true,
+      "text": "For the lunch menu, more likely."
+    },
+    {
+      "key": "based.arrival.33.r2",
+      "reply": true,
+      "text": "He came for the parking."
+    },
+    {
+      "key": "based.arrival.34",
+      "on": [
+        "arrive"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.34.r1",
+        "based.arrival.34.r2"
+      ],
+      "text": "From {otherbase}? Do they get a better coffee machine?"
+    },
+    {
+      "key": "based.arrival.34.r1",
+      "reply": true,
+      "text": "They get a coffee machine."
+    },
+    {
+      "key": "based.arrival.34.r2",
+      "reply": true,
+      "text": "They get a chair with a back."
+    },
+    {
+      "key": "based.arrival.35",
+      "on": [
+        "arrive"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.arrival.35.r1",
+        "based.arrival.35.r2"
+      ],
+      "text": "Smooth ride from {otherbase}, boss? Looked smooth."
+    },
+    {
+      "key": "based.arrival.35.r1",
+      "reply": true,
+      "text": "He parked in the flowerbed."
+    },
+    {
+      "key": "based.arrival.35.r2",
+      "reply": true,
+      "text": "Smooth into the flowerbed, yes."
+    },
+    {
+      "key": "based.arrival.36",
+      "on": [
+        "arrive"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.arrival.36.r1"
+      ],
+      "text": "{otherbase} to {base}: eleven minutes. I timed the engine."
+    },
+    {
+      "key": "based.arrival.36.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.36.r1.r1"
+      ],
+      "text": "You timed the engine? From where?"
+    },
+    {
+      "key": "based.arrival.36.r1.r1",
+      "reply": true,
+      "text": "From my desk. It's loud."
+    },
+    {
+      "key": "based.arrival.37",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "rain"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.37.r1"
+      ],
+      "text": "Hope you dodged the puddles, {boss}. We watched the window."
+    },
+    {
+      "key": "based.arrival.37.r1",
+      "reply": true,
+      "text": "He didn't dodge one."
+    },
+    {
+      "key": "based.arrival.38",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "time.night"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.38.r1"
+      ],
+      "text": "Night drive from {otherbase}. Brave. Or lost?"
+    },
+    {
+      "key": "based.arrival.38.r1",
+      "reply": true,
+      "text": "Both, usually."
+    },
+    {
+      "key": "based.arrival.39",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.39.r1"
+      ],
+      "text": "Sirens behind you, {boss}? Tell me it's the radio."
+    },
+    {
+      "key": "based.arrival.39.r1",
+      "reply": true,
+      "replies": [
+        "based.arrival.39.r1.r1"
+      ],
+      "text": "Everyone grab something heavy and look innocent."
+    },
+    {
+      "key": "based.arrival.39.r1.r1",
+      "reply": true,
+      "text": "Heavy and innocent. Hard to find."
+    },
+    {
+      "key": "based.arrival.40",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "unpaid"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.arrival.40.r1"
+      ],
+      "text": "{otherbase} gets the visits. We get the promises."
+    },
+    {
+      "key": "based.arrival.40.r1",
+      "reply": true,
+      "text": "We get a wave from the car."
+    },
+    {
+      "key": "based.arrival.41",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "cash.high"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.arrival.41.r1"
+      ],
+      "text": "Fresh from {otherbase} with {cash}. Subtle, {boss}."
+    },
+    {
+      "key": "based.arrival.41.r1",
+      "reply": true,
+      "text": "A bag that size isn't subtle."
+    },
+    {
+      "key": "based.arrival.42",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "player.vehicle"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.42.r1",
+        "based.arrival.42.r2"
+      ],
+      "text": "What's in the trunk, {boss}? Asking for science."
+    },
+    {
+      "key": "based.arrival.42.r1",
+      "reply": true,
+      "text": "Asking for free samples."
+    },
+    {
+      "key": "based.arrival.42.r2",
+      "reply": true,
+      "text": "Asking for a raise."
+    },
+    {
+      "key": "based.arrival.43",
+      "on": [
+        "arrive"
+      ],
+      "when": [
+        "player.vehicle"
+      ],
+      "not": [
+        "police.pursuit"
+      ],
+      "replies": [
+        "based.arrival.43.r1",
+        "based.arrival.43.r2"
+      ],
+      "text": "That engine again. I'd know it anywhere."
+    },
+    {
+      "key": "based.arrival.43.r1",
+      "reply": true,
+      "text": "It sounds like a dying goose."
+    },
+    {
+      "key": "based.arrival.43.r2",
+      "reply": true,
+      "text": "It sounds like my knee."
+    }
+  ]
+}

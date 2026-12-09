@@ -1,0 +1,308 @@
+{
+  "lines": [
+    {
+      "key": "based.harvest.1",
+      "on": [
+        "harvest"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.harvest.1.r1",
+        "based.harvest.1.r2"
+      ],
+      "text": "I harvested that. Eyes on the stem, boss."
+    },
+    {
+      "key": "based.harvest.1.r1",
+      "reply": true,
+      "text": "It was already ripe, {name}."
+    },
+    {
+      "key": "based.harvest.1.r2",
+      "reply": true,
+      "text": "The plant did the work."
+    },
+    {
+      "key": "based.harvest.2",
+      "on": [
+        "harvest"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.harvest.2.r1",
+        "based.harvest.2.r2"
+      ],
+      "text": "Harvest. More leaves to carry, same wage."
+    },
+    {
+      "key": "based.harvest.2.r1",
+      "reply": true,
+      "text": "It's a lot of leaves."
+    },
+    {
+      "key": "based.harvest.2.r2",
+      "reply": true,
+      "text": "Leaves don't pay."
+    },
+    {
+      "key": "based.harvest.3",
+      "on": [
+        "harvest"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.harvest.3.r1",
+        "based.harvest.3.r2"
+      ],
+      "text": "Harvest time. Take what the plant gives."
+    },
+    {
+      "key": "based.harvest.3.r1",
+      "reply": true,
+      "text": "It gives, we take. Fair deal."
+    },
+    {
+      "key": "based.harvest.3.r2",
+      "reply": true,
+      "text": "Plants always overshare."
+    },
+    {
+      "key": "based.harvest.4",
+      "on": [
+        "harvest"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.harvest.4.r1",
+        "based.harvest.4.r2"
+      ],
+      "text": "Yield looks right. Moisture's a hair off."
+    },
+    {
+      "key": "based.harvest.4.r1",
+      "reply": true,
+      "text": "Dry it, then."
+    },
+    {
+      "key": "based.harvest.4.r2",
+      "reply": true,
+      "text": "What's a hair?"
+    },
+    {
+      "key": "based.harvest.5",
+      "on": [
+        "harvest"
+      ],
+      "replies": [
+        "based.harvest.5.r1",
+        "based.harvest.5.r2"
+      ],
+      "text": "Look at that haul. The boss will cry."
+    },
+    {
+      "key": "based.harvest.5.r1",
+      "reply": true,
+      "text": "Happy tears."
+    },
+    {
+      "key": "based.harvest.5.r2",
+      "reply": true,
+      "text": "Boss counts it twice."
+    },
+    {
+      "key": "based.harvest.6",
+      "on": [
+        "harvest"
+      ],
+      "replies": [
+        "based.harvest.6.r1",
+        "based.harvest.6.r2"
+      ],
+      "text": "Plant down! Somebody pour one out."
+    },
+    {
+      "key": "based.harvest.6.r1",
+      "reply": true,
+      "text": "Pour water. It's a plant."
+    },
+    {
+      "key": "based.harvest.6.r2",
+      "reply": true,
+      "text": "Pour it on the next one."
+    },
+    {
+      "key": "based.harvest.7",
+      "on": [
+        "harvest"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.harvest.7.r1",
+        "based.harvest.7.r2"
+      ],
+      "text": "They grow. We cut. Repeat until retirement."
+    },
+    {
+      "key": "based.harvest.7.r1",
+      "reply": true,
+      "text": "Retirement is not in the plan."
+    },
+    {
+      "key": "based.harvest.7.r2",
+      "reply": true,
+      "text": "Plant retired first."
+    },
+    {
+      "key": "based.harvest.8",
+      "on": [
+        "harvest"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.harvest.8.r1",
+        "based.harvest.8.r2"
+      ],
+      "text": "Harvest smells like summer, man."
+    },
+    {
+      "key": "based.harvest.8.r1",
+      "reply": true,
+      "text": "Summer with a headache."
+    },
+    {
+      "key": "based.harvest.8.r2",
+      "reply": true,
+      "text": "Summer in a bag."
+    },
+    {
+      "key": "based.harvest.9",
+      "on": [
+        "harvest"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.harvest.9.r1",
+        "based.harvest.9.r2"
+      ],
+      "text": "My {product} just hit the table. Applause."
+    },
+    {
+      "key": "based.harvest.9.r1",
+      "reply": true,
+      "text": "It hit the floor."
+    },
+    {
+      "key": "based.harvest.9.r2",
+      "reply": true,
+      "text": "Sit down, {name}."
+    },
+    {
+      "key": "based.harvest.10",
+      "on": [
+        "harvest"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.harvest.10.r1",
+        "based.harvest.10.r2"
+      ],
+      "text": "Fresh {product} is wetter than it looks. Careful."
+    },
+    {
+      "key": "based.harvest.10.r1",
+      "reply": true,
+      "text": "Wetter than my sleeves."
+    },
+    {
+      "key": "based.harvest.10.r2",
+      "reply": true,
+      "text": "Careful, it's alive."
+    },
+    {
+      "key": "based.harvest.11",
+      "on": [
+        "harvest"
+      ],
+      "replies": [
+        "based.harvest.11.r1",
+        "based.harvest.11.r2"
+      ],
+      "text": "Another pot done. {colleague}, your turn."
+    },
+    {
+      "key": "based.harvest.11.r1",
+      "reply": true,
+      "text": "I'm on a break."
+    },
+    {
+      "key": "based.harvest.11.r2",
+      "reply": true,
+      "text": "My turn to watch."
+    },
+    {
+      "key": "based.harvest.12",
+      "on": [
+        "harvest"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.harvest.12.r1"
+      ],
+      "text": "Harvest ticket logged. Pot count: one less."
+    },
+    {
+      "key": "based.harvest.12.r1",
+      "reply": true,
+      "text": "The pot's grateful."
+    },
+    {
+      "key": "based.harvest.13",
+      "on": [
+        "harvest"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.harvest.13.r1",
+        "based.harvest.13.r2"
+      ],
+      "text": "Watch me snip it clean. Zero waste."
+    },
+    {
+      "key": "based.harvest.13.r1",
+      "reply": true,
+      "text": "Zero waste? Look at the floor."
+    },
+    {
+      "key": "based.harvest.13.r2",
+      "reply": true,
+      "text": "You snipped a thumb."
+    },
+    {
+      "key": "based.harvest.14",
+      "on": [
+        "harvest"
+      ],
+      "replies": [
+        "based.harvest.14.r1",
+        "based.harvest.14.r2"
+      ],
+      "text": "Boss, harvest's in. Are we on bonus yet?"
+    },
+    {
+      "key": "based.harvest.14.r1",
+      "reply": true,
+      "text": "Not even close."
+    },
+    {
+      "key": "based.harvest.14.r2",
+      "reply": true,
+      "text": "We could ask."
+    }
+  ]
+}

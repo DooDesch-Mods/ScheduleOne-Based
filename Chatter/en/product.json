@@ -1,0 +1,1389 @@
+{
+  "lines": [
+    {
+      "key": "based.product.2",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.2.r1",
+        "based.product.2.r2"
+      ],
+      "text": "Humidity's at 64 percent. The {product} is sulking."
+    },
+    {
+      "key": "based.product.2.r1",
+      "reply": true,
+      "text": "It sulks at everything."
+    },
+    {
+      "key": "based.product.2.r2",
+      "reply": true,
+      "replies": [
+        "based.product.2.r2.r1"
+      ],
+      "text": "Open a window."
+    },
+    {
+      "key": "based.product.2.r2.r1",
+      "reply": true,
+      "text": "Windows are a security risk."
+    },
+    {
+      "key": "based.product.3",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.3.r1",
+        "based.product.3.r2"
+      ],
+      "text": "My jacket reeks of {product}. Landlord asked."
+    },
+    {
+      "key": "based.product.3.r1",
+      "reply": true,
+      "replies": [
+        "based.product.3.r1.r1"
+      ],
+      "text": "What did you tell him?"
+    },
+    {
+      "key": "based.product.3.r1.r1",
+      "reply": true,
+      "text": "That I'm a very relaxed person."
+    },
+    {
+      "key": "based.product.3.r2",
+      "reply": true,
+      "text": "Mine got a police dog's attention."
+    },
+    {
+      "key": "based.product.4",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.4.r1",
+        "based.product.4.r2"
+      ],
+      "text": "My {product} cures faster than yours. Measure it."
+    },
+    {
+      "key": "based.product.4.r1",
+      "reply": true,
+      "replies": [
+        "based.product.4.r1.r1"
+      ],
+      "text": "Measure what, exactly?"
+    },
+    {
+      "key": "based.product.4.r1.r1",
+      "reply": true,
+      "text": "Everything."
+    },
+    {
+      "key": "based.product.4.r2",
+      "reply": true,
+      "text": "Cures faster, sells slower."
+    },
+    {
+      "key": "based.product.5",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.5.r1",
+        "based.product.5.r2"
+      ],
+      "text": "Slow day, slow breath, slow {product}. Perfect."
+    },
+    {
+      "key": "based.product.5.r1",
+      "reply": true,
+      "replies": [
+        "based.product.5.r1.r1"
+      ],
+      "text": "Define slow."
+    },
+    {
+      "key": "based.product.5.r1.r1",
+      "reply": true,
+      "text": "Is it still Tuesday?"
+    },
+    {
+      "key": "based.product.5.r2",
+      "reply": true,
+      "text": "Slow is just fast with feelings."
+    },
+    {
+      "key": "based.product.6",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "replies": [
+        "based.product.6.r1",
+        "based.product.6.r2"
+      ],
+      "text": "Pizza guy asked about the smell. I said basil."
+    },
+    {
+      "key": "based.product.6.r1",
+      "reply": true,
+      "text": "Did he tip extra?"
+    },
+    {
+      "key": "based.product.6.r2",
+      "reply": true,
+      "text": "Basil with a record."
+    },
+    {
+      "key": "based.product.7",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.7.r1",
+        "based.product.7.r2"
+      ],
+      "text": "{colleague} trims by vibes. I use a ruler."
+    },
+    {
+      "key": "based.product.7.r1",
+      "reply": true,
+      "text": "Vibes are faster."
+    },
+    {
+      "key": "based.product.7.r2",
+      "reply": true,
+      "replies": [
+        "based.product.7.r2.r1"
+      ],
+      "text": "My buds look better."
+    },
+    {
+      "key": "based.product.7.r2.r1",
+      "reply": true,
+      "text": "Your buds look like a ruler."
+    },
+    {
+      "key": "based.product.8",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.8.r1"
+      ],
+      "text": "Sticky hands, sticky doorknobs. Nobody ever cleans."
+    },
+    {
+      "key": "based.product.8.r1",
+      "reply": true,
+      "replies": [
+        "based.product.8.r1.r1"
+      ],
+      "text": "The cleaner quit Tuesday."
+    },
+    {
+      "key": "based.product.8.r1.r1",
+      "reply": true,
+      "text": "Smart cleaner."
+    },
+    {
+      "key": "based.product.9",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.9.r1",
+        "based.product.9.r2"
+      ],
+      "text": "{colleague}, do you ever just stare at a leaf?"
+    },
+    {
+      "key": "based.product.9.r1",
+      "reply": true,
+      "text": "All day. It's the job."
+    },
+    {
+      "key": "based.product.9.r2",
+      "reply": true,
+      "text": "Only when it stares first."
+    },
+    {
+      "key": "based.product.10",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "chiller",
+      "text": "Smells like a good decision in here."
+    },
+    {
+      "key": "based.product.11",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.weed"
+      ],
+      "mood": "grumbler",
+      "text": "Another day, another sticky glove."
+    },
+    {
+      "key": "based.product.12",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.12.r1",
+        "based.product.12.r2"
+      ],
+      "text": "Purity's at 99.1 percent. I want 99.2. Yes, I'm that guy."
+    },
+    {
+      "key": "based.product.12.r1",
+      "reply": true,
+      "text": "Everyone knows. Everyone."
+    },
+    {
+      "key": "based.product.12.r2",
+      "reply": true,
+      "replies": [
+        "based.product.12.r2.r1"
+      ],
+      "text": "Nobody can taste 0.1."
+    },
+    {
+      "key": "based.product.12.r2.r1",
+      "reply": true,
+      "text": "I can."
+    },
+    {
+      "key": "based.product.13",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.13.r1"
+      ],
+      "text": "I put chemistry on the map. Right next to this base."
+    },
+    {
+      "key": "based.product.13.r1",
+      "reply": true,
+      "replies": [
+        "based.product.13.r1.r1"
+      ],
+      "text": "Which map?"
+    },
+    {
+      "key": "based.product.13.r1.r1",
+      "reply": true,
+      "text": "The one the police have."
+    },
+    {
+      "key": "based.product.14",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.14.r1",
+        "based.product.14.r2"
+      ],
+      "text": "Fumes all day, and the mask is my own money."
+    },
+    {
+      "key": "based.product.14.r1",
+      "reply": true,
+      "text": "Mine has a flower print."
+    },
+    {
+      "key": "based.product.14.r2",
+      "reply": true,
+      "replies": [
+        "based.product.14.r2.r1"
+      ],
+      "text": "You paid for a mask?"
+    },
+    {
+      "key": "based.product.14.r2.r1",
+      "reply": true,
+      "text": "A good one. It has a filter."
+    },
+    {
+      "key": "based.product.15",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.15.r1",
+        "based.product.15.r2"
+      ],
+      "text": "The fumes make everything sparkle. Is that normal?"
+    },
+    {
+      "key": "based.product.15.r1",
+      "reply": true,
+      "replies": [
+        "based.product.15.r1.r1"
+      ],
+      "text": "No. Go outside."
+    },
+    {
+      "key": "based.product.15.r1.r1",
+      "reply": true,
+      "text": "It's sparkling out there too."
+    },
+    {
+      "key": "based.product.15.r2",
+      "reply": true,
+      "text": "Normal for you."
+    },
+    {
+      "key": "based.product.16",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.16.r1"
+      ],
+      "text": "I stirred that batch with love. And a long spoon."
+    },
+    {
+      "key": "based.product.16.r1",
+      "reply": true,
+      "replies": [
+        "based.product.16.r1.r1"
+      ],
+      "text": "Is that the sandwich spoon?"
+    },
+    {
+      "key": "based.product.16.r1.r1",
+      "reply": true,
+      "text": "It is now the lab spoon."
+    },
+    {
+      "key": "based.product.17",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.17.r1"
+      ],
+      "text": "Rule one: never mix the buckets. Rule two: see rule one."
+    },
+    {
+      "key": "based.product.17.r1",
+      "reply": true,
+      "replies": [
+        "based.product.17.r1.r1"
+      ],
+      "text": "Who mixed the buckets?"
+    },
+    {
+      "key": "based.product.17.r1.r1",
+      "reply": true,
+      "text": "Rule three: we don't talk about it."
+    },
+    {
+      "key": "based.product.18",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.18.r1",
+        "based.product.18.r2"
+      ],
+      "text": "{colleague}, your pot is smoking again."
+    },
+    {
+      "key": "based.product.18.r1",
+      "reply": true,
+      "text": "It's supposed to."
+    },
+    {
+      "key": "based.product.18.r2",
+      "reply": true,
+      "text": "It's not my pot. It's the boss's."
+    },
+    {
+      "key": "based.product.19",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.19.r1"
+      ],
+      "text": "Whoa. The {product} is the same color as my mood."
+    },
+    {
+      "key": "based.product.19.r1",
+      "reply": true,
+      "replies": [
+        "based.product.19.r1.r1"
+      ],
+      "text": "What color is that?"
+    },
+    {
+      "key": "based.product.19.r1.r1",
+      "reply": true,
+      "text": "Kind of blue."
+    },
+    {
+      "key": "based.product.20",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.20.r1"
+      ],
+      "text": "{colleague}, my batch has no smell. Yours does."
+    },
+    {
+      "key": "based.product.20.r1",
+      "reply": true,
+      "text": "That's your nose giving up."
+    },
+    {
+      "key": "based.product.21",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "replies": [
+        "based.product.21.r1",
+        "based.product.21.r2"
+      ],
+      "text": "Does anyone else's tongue taste like a battery?"
+    },
+    {
+      "key": "based.product.21.r1",
+      "reply": true,
+      "text": "Only on weekdays."
+    },
+    {
+      "key": "based.product.21.r2",
+      "reply": true,
+      "text": "That's the {product}. Stop licking things."
+    },
+    {
+      "key": "based.product.22",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "nerd",
+      "text": "Stir, stir, don't breathe. Stir, stir, don't breathe."
+    },
+    {
+      "key": "based.product.23",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.meth"
+      ],
+      "mood": "grumbler",
+      "text": "Eyes watering again. Occupational perk."
+    },
+    {
+      "key": "based.product.24",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.24.r1",
+        "based.product.24.r2"
+      ],
+      "text": "Our clients wear suits that cost more than my car."
+    },
+    {
+      "key": "based.product.24.r1",
+      "reply": true,
+      "replies": [
+        "based.product.24.r1.r1"
+      ],
+      "text": "You have a car?"
+    },
+    {
+      "key": "based.product.24.r1.r1",
+      "reply": true,
+      "text": "I have a bicycle."
+    },
+    {
+      "key": "based.product.24.r2",
+      "reply": true,
+      "text": "They pay more than they wear."
+    },
+    {
+      "key": "based.product.25",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.25.r1"
+      ],
+      "text": "Humidity ruins {product}. Don't breathe near it. Please."
+    },
+    {
+      "key": "based.product.25.r1",
+      "reply": true,
+      "replies": [
+        "based.product.25.r1.r1"
+      ],
+      "text": "I'm just breathing."
+    },
+    {
+      "key": "based.product.25.r1.r1",
+      "reply": true,
+      "text": "Quieter!"
+    },
+    {
+      "key": "based.product.26",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.26.r1"
+      ],
+      "text": "Client wants it 'artisanal'. It's powder."
+    },
+    {
+      "key": "based.product.26.r1",
+      "reply": true,
+      "replies": [
+        "based.product.26.r1.r1"
+      ],
+      "text": "Put it in a nicer bag."
+    },
+    {
+      "key": "based.product.26.r1.r1",
+      "reply": true,
+      "text": "Charge triple for the bag."
+    },
+    {
+      "key": "based.product.27",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.27.r1",
+        "based.product.27.r2"
+      ],
+      "text": "The last client said please and thank you. Twice."
+    },
+    {
+      "key": "based.product.27.r1",
+      "reply": true,
+      "text": "Polite and dangerous. Best combo."
+    },
+    {
+      "key": "based.product.27.r2",
+      "reply": true,
+      "replies": [
+        "based.product.27.r2.r1"
+      ],
+      "text": "Did he tip?"
+    },
+    {
+      "key": "based.product.27.r2.r1",
+      "reply": true,
+      "text": "In compliments."
+    },
+    {
+      "key": "based.product.28",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.28.r1"
+      ],
+      "text": "One sneeze costs us a thousand. I've stopped sneezing."
+    },
+    {
+      "key": "based.product.28.r1",
+      "reply": true,
+      "replies": [
+        "based.product.28.r1.r1"
+      ],
+      "text": "Doctors say that's bad."
+    },
+    {
+      "key": "based.product.28.r1.r1",
+      "reply": true,
+      "text": "Doctors don't pay the bills."
+    },
+    {
+      "key": "based.product.29",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.29.r1"
+      ],
+      "text": "I've never spilled a gram. Not one."
+    },
+    {
+      "key": "based.product.29.r1",
+      "reply": true,
+      "replies": [
+        "based.product.29.r1.r1"
+      ],
+      "text": "The floor says otherwise."
+    },
+    {
+      "key": "based.product.29.r1.r1",
+      "reply": true,
+      "text": "The floor lies."
+    },
+    {
+      "key": "based.product.30",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.30.r1",
+        "based.product.30.r2"
+      ],
+      "text": "Hands shaking again. Nerves, not the product."
+    },
+    {
+      "key": "based.product.30.r1",
+      "reply": true,
+      "text": "Sure."
+    },
+    {
+      "key": "based.product.30.r2",
+      "reply": true,
+      "text": "Have some tea. Calm tea."
+    },
+    {
+      "key": "based.product.31",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.31.r1"
+      ],
+      "text": "Smooth, white, light. Like a cloud with a lawyer."
+    },
+    {
+      "key": "based.product.31.r1",
+      "reply": true,
+      "replies": [
+        "based.product.31.r1.r1"
+      ],
+      "text": "A cloud with a lawyer?"
+    },
+    {
+      "key": "based.product.31.r1.r1",
+      "reply": true,
+      "text": "Poetry is hard."
+    },
+    {
+      "key": "based.product.32",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "replies": [
+        "based.product.32.r1"
+      ],
+      "text": "{colleague}, a client brought a cheese plate. For pickup."
+    },
+    {
+      "key": "based.product.32.r1",
+      "reply": true,
+      "replies": [
+        "based.product.32.r1.r1"
+      ],
+      "text": "Did you eat the cheese?"
+    },
+    {
+      "key": "based.product.32.r1.r1",
+      "reply": true,
+      "text": "Of course I ate the cheese."
+    },
+    {
+      "key": "based.product.33",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.33.r1"
+      ],
+      "text": "The rich ones ask for me by name. 'The tall one.'"
+    },
+    {
+      "key": "based.product.33.r1",
+      "reply": true,
+      "text": "You're the short one."
+    },
+    {
+      "key": "based.product.34",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "nerd",
+      "text": "Scale says 0.2 over. Back to the scale."
+    },
+    {
+      "key": "based.product.35",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.cocaine"
+      ],
+      "mood": "grumbler",
+      "text": "Don't breathe. Don't sneeze. Don't live."
+    },
+    {
+      "key": "based.product.36",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.36.r1",
+        "based.product.36.r2"
+      ],
+      "text": "The {product} winked at me. I winked back."
+    },
+    {
+      "key": "based.product.36.r1",
+      "reply": true,
+      "replies": [
+        "based.product.36.r1.r1"
+      ],
+      "text": "How long ago?"
+    },
+    {
+      "key": "based.product.36.r1.r1",
+      "reply": true,
+      "text": "Since last Thursday."
+    },
+    {
+      "key": "based.product.36.r2",
+      "reply": true,
+      "text": "Winking is how it starts."
+    },
+    {
+      "key": "based.product.37",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.37.r1"
+      ],
+      "text": "Dark, damp, 21 degrees. The crop's happier than me."
+    },
+    {
+      "key": "based.product.37.r1",
+      "reply": true,
+      "text": "Same room, different mood."
+    },
+    {
+      "key": "based.product.38",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.38.r1"
+      ],
+      "text": "I hear them growing at night. Nobody believes me."
+    },
+    {
+      "key": "based.product.38.r1",
+      "reply": true,
+      "replies": [
+        "based.product.38.r1.r1"
+      ],
+      "text": "I believe you."
+    },
+    {
+      "key": "based.product.38.r1.r1",
+      "reply": true,
+      "text": "That is not comforting."
+    },
+    {
+      "key": "based.product.39",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.39.r1"
+      ],
+      "text": "My {product} stands taller. Tallest in the county."
+    },
+    {
+      "key": "based.product.39.r1",
+      "reply": true,
+      "replies": [
+        "based.product.39.r1.r1"
+      ],
+      "text": "Tall, or leaning?"
+    },
+    {
+      "key": "based.product.39.r1.r1",
+      "reply": true,
+      "text": "Leaning with confidence."
+    },
+    {
+      "key": "based.product.40",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.40.r1",
+        "based.product.40.r2"
+      ],
+      "text": "I told the {product} about my week. Great listeners."
+    },
+    {
+      "key": "based.product.40.r1",
+      "reply": true,
+      "replies": [
+        "based.product.40.r1.r1"
+      ],
+      "text": "They're mushrooms."
+    },
+    {
+      "key": "based.product.40.r1.r1",
+      "reply": true,
+      "text": "And yet. Present."
+    },
+    {
+      "key": "based.product.40.r2",
+      "reply": true,
+      "replies": [
+        "based.product.40.r2.r1"
+      ],
+      "text": "Did they say anything?"
+    },
+    {
+      "key": "based.product.40.r2.r1",
+      "reply": true,
+      "text": "Only 'bloom'."
+    },
+    {
+      "key": "based.product.41",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.41.r1"
+      ],
+      "text": "Why do they glow when I'm not looking?"
+    },
+    {
+      "key": "based.product.41.r1",
+      "reply": true,
+      "replies": [
+        "based.product.41.r1.r1"
+      ],
+      "text": "They don't glow."
+    },
+    {
+      "key": "based.product.41.r1.r1",
+      "reply": true,
+      "text": "Then why does the wall breathe?"
+    },
+    {
+      "key": "based.product.42",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.42.r1"
+      ],
+      "text": "Spore count looks fine. Why is the ceiling smiling?"
+    },
+    {
+      "key": "based.product.42.r1",
+      "reply": true,
+      "text": "Stop counting. Go outside."
+    },
+    {
+      "key": "based.product.43",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.43.r1"
+      ],
+      "text": "I don't grow {product}. I negotiate with it."
+    },
+    {
+      "key": "based.product.43.r1",
+      "reply": true,
+      "replies": [
+        "based.product.43.r1.r1"
+      ],
+      "text": "Who's winning?"
+    },
+    {
+      "key": "based.product.43.r1.r1",
+      "reply": true,
+      "text": "The {product}. Narrowly."
+    },
+    {
+      "key": "based.product.44",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "replies": [
+        "based.product.44.r1",
+        "based.product.44.r2"
+      ],
+      "text": "{colleague}, did the floor just move?"
+    },
+    {
+      "key": "based.product.44.r1",
+      "reply": true,
+      "text": "Sit down. It's fine."
+    },
+    {
+      "key": "based.product.44.r2",
+      "reply": true,
+      "text": "That was me. Sorry."
+    },
+    {
+      "key": "based.product.45",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "chiller",
+      "text": "Everyone shush. The mushrooms are sleeping."
+    },
+    {
+      "key": "based.product.46",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.shrooms"
+      ],
+      "mood": "grumbler",
+      "text": "Damp socks, damp walls. Damp morale."
+    },
+    {
+      "key": "based.product.47",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.47.r1"
+      ],
+      "text": "Empty shelves. So what is my {wage} for?"
+    },
+    {
+      "key": "based.product.47.r1",
+      "reply": true,
+      "replies": [
+        "based.product.47.r1.r1"
+      ],
+      "text": "Standing nicely."
+    },
+    {
+      "key": "based.product.47.r1.r1",
+      "reply": true,
+      "text": "I'm very good at it."
+    },
+    {
+      "key": "based.product.48",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.48.r1"
+      ],
+      "text": "No stock means I'm too fast. Slow me down, boss."
+    },
+    {
+      "key": "based.product.48.r1",
+      "reply": true,
+      "replies": [
+        "based.product.48.r1.r1"
+      ],
+      "text": "Then rest. Nobody stops you."
+    },
+    {
+      "key": "based.product.48.r1.r1",
+      "reply": true,
+      "text": "I don't know how."
+    },
+    {
+      "key": "based.product.49",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.49.r1",
+        "based.product.49.r2"
+      ],
+      "text": "Empty shelves, empty mind. Nice and tidy."
+    },
+    {
+      "key": "based.product.49.r1",
+      "reply": true,
+      "text": "Tidy mind, tidy shelves."
+    },
+    {
+      "key": "based.product.49.r2",
+      "reply": true,
+      "text": "Rent it out as a meditation room."
+    },
+    {
+      "key": "based.product.50",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.product.50.r1"
+      ],
+      "text": "Stock: zero. Waste: zero. Profit: also zero."
+    },
+    {
+      "key": "based.product.50.r1",
+      "reply": true,
+      "text": "The math checks out."
+    },
+    {
+      "key": "based.product.51",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "replies": [
+        "based.product.51.r1"
+      ],
+      "text": "A customer came. The shelf was empty. We made eye contact."
+    },
+    {
+      "key": "based.product.51.r1",
+      "reply": true,
+      "replies": [
+        "based.product.51.r1.r1"
+      ],
+      "text": "Awkward."
+    },
+    {
+      "key": "based.product.51.r1.r1",
+      "reply": true,
+      "text": "I hummed a song."
+    },
+    {
+      "key": "based.product.52",
+      "on": [
+        "linger"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "replies": [
+        "based.product.52.r1",
+        "based.product.52.r2"
+      ],
+      "text": "Boss, the shelves are crying for product. Quietly."
+    },
+    {
+      "key": "based.product.52.r1",
+      "reply": true,
+      "text": "Shh. Don't give him ideas."
+    },
+    {
+      "key": "based.product.52.r2",
+      "reply": true,
+      "text": "Quiet crying. Respect."
+    },
+    {
+      "key": "based.product.53",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.product.53.r1",
+        "based.product.53.r2"
+      ],
+      "text": "{colleague}, we're polishing nothing again."
+    },
+    {
+      "key": "based.product.53.r1",
+      "reply": true,
+      "text": "Shiny nothing."
+    },
+    {
+      "key": "based.product.53.r2",
+      "reply": true,
+      "text": "Top-quality nothing."
+    },
+    {
+      "key": "based.product.54",
+      "on": [
+        "look",
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.product.54.r1"
+      ],
+      "text": "The echo's great with empty shelves. Hello!"
+    },
+    {
+      "key": "based.product.54.r1",
+      "reply": true,
+      "replies": [
+        "based.product.54.r1.r1"
+      ],
+      "text": "Hello!"
+    },
+    {
+      "key": "based.product.54.r1.r1",
+      "reply": true,
+      "text": "Stop it, both of you."
+    },
+    {
+      "key": "based.product.55",
+      "on": [
+        "pair"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.product.55.r1"
+      ],
+      "text": "{colleague}, with no stock I'd still outsell you."
+    },
+    {
+      "key": "based.product.55.r1",
+      "reply": true,
+      "text": "With no stock, so would I."
+    },
+    {
+      "key": "based.product.56",
+      "on": [
+        "work"
+      ],
+      "when": [
+        "product.none"
+      ],
+      "mood": "grumbler",
+      "text": "Walking to the empty shelf. Walking back."
+    }
+  ]
+}

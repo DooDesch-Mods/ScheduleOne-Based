@@ -1,0 +1,551 @@
+{
+  "lines": [
+    {
+      "key": "based.time.1",
+      "when": [
+        "time.morning"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.1.r1"
+      ],
+      "text": "It's morning. The sun is showing off."
+    },
+    {
+      "key": "based.time.1.r1",
+      "reply": true,
+      "replies": [
+        "based.time.1.r1.r1"
+      ],
+      "text": "At least it's quiet."
+    },
+    {
+      "key": "based.time.1.r1.r1",
+      "reply": true,
+      "text": "Not for long."
+    },
+    {
+      "key": "based.time.2",
+      "when": [
+        "time.morning"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.2.r1",
+        "based.time.2.r2"
+      ],
+      "text": "Fresh morning, man. Smells like possibility."
+    },
+    {
+      "key": "based.time.2.r1",
+      "reply": true,
+      "text": "It smells like the bins."
+    },
+    {
+      "key": "based.time.2.r2",
+      "reply": true,
+      "text": "Possibility smells like compost."
+    },
+    {
+      "key": "based.time.3",
+      "when": [
+        "time.morning"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.3.r1"
+      ],
+      "text": "Up first, working hardest. As usual."
+    },
+    {
+      "key": "based.time.3.r1",
+      "reply": true,
+      "text": "You were first because you slept here."
+    },
+    {
+      "key": "based.time.4",
+      "when": [
+        "time.morning"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.4.r1"
+      ],
+      "text": "Coffee intake: two cups. Target: five."
+    },
+    {
+      "key": "based.time.4.r1",
+      "reply": true,
+      "text": "Your hands are vibrating."
+    },
+    {
+      "key": "based.time.5",
+      "when": [
+        "time.day"
+      ],
+      "replies": [
+        "based.time.5.r1"
+      ],
+      "text": "Midday. Everything's slow. Even the clock."
+    },
+    {
+      "key": "based.time.5.r1",
+      "reply": true,
+      "text": "The clock's on break too."
+    },
+    {
+      "key": "based.time.6",
+      "when": [
+        "time.day"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.6.r1"
+      ],
+      "text": "Half the day gone, nothing to show for it."
+    },
+    {
+      "key": "based.time.6.r1",
+      "reply": true,
+      "text": "We have worn shoes to show."
+    },
+    {
+      "key": "based.time.7",
+      "when": [
+        "time.day"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.7.r1"
+      ],
+      "text": "Peak hours. My best hours. All hours, honestly."
+    },
+    {
+      "key": "based.time.7.r1",
+      "reply": true,
+      "text": "Peak confidence, low output."
+    },
+    {
+      "key": "based.time.8",
+      "when": [
+        "time.day"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.8.r1"
+      ],
+      "text": "The afternoon nap is calling, man. I'm screening."
+    },
+    {
+      "key": "based.time.8.r1",
+      "reply": true,
+      "text": "Pick up. It's your pillow."
+    },
+    {
+      "key": "based.time.9",
+      "when": [
+        "time.day"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.9.r1"
+      ],
+      "text": "Productivity peaks at two. Check your watches."
+    },
+    {
+      "key": "based.time.9.r1",
+      "reply": true,
+      "text": "My watch says lunch."
+    },
+    {
+      "key": "based.time.10",
+      "when": [
+        "time.evening"
+      ],
+      "replies": [
+        "based.time.10.r1"
+      ],
+      "text": "Evening already? The day ate itself."
+    },
+    {
+      "key": "based.time.10.r1",
+      "reply": true,
+      "text": "It ate my lunch, too."
+    },
+    {
+      "key": "based.time.11",
+      "when": [
+        "time.evening"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.11.r1"
+      ],
+      "text": "Evening. Still no break. A real shock."
+    },
+    {
+      "key": "based.time.11.r1",
+      "reply": true,
+      "replies": [
+        "based.time.11.r1.r1"
+      ],
+      "text": "You've had three."
+    },
+    {
+      "key": "based.time.11.r1.r1",
+      "reply": true,
+      "text": "Short ones."
+    },
+    {
+      "key": "based.time.12",
+      "when": [
+        "time.evening"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.12.r1"
+      ],
+      "text": "Dusk looks good on me. Everything does."
+    },
+    {
+      "key": "based.time.12.r1",
+      "reply": true,
+      "text": "Sunset is not a spotlight."
+    },
+    {
+      "key": "based.time.13",
+      "when": [
+        "time.evening"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.13.r1"
+      ],
+      "text": "Evening light is the best light. Just stand in it."
+    },
+    {
+      "key": "based.time.13.r1",
+      "reply": true,
+      "text": "I'm standing. I'm in it."
+    },
+    {
+      "key": "based.time.14",
+      "when": [
+        "time.evening"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.14.r1"
+      ],
+      "text": "Evening ledger: sixty bags, one mystery."
+    },
+    {
+      "key": "based.time.14.r1",
+      "reply": true,
+      "replies": [
+        "based.time.14.r1.r1"
+      ],
+      "text": "The mystery is {colleague}."
+    },
+    {
+      "key": "based.time.14.r1.r1",
+      "reply": true,
+      "text": "Of course it is."
+    },
+    {
+      "key": "based.time.15",
+      "when": [
+        "time.night"
+      ],
+      "replies": [
+        "based.time.15.r1"
+      ],
+      "text": "Night shift: where friendships and snacks go to die."
+    },
+    {
+      "key": "based.time.15.r1",
+      "reply": true,
+      "text": "I brought snacks. Friendship is pending."
+    },
+    {
+      "key": "based.time.16",
+      "when": [
+        "time.night"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.16.r1"
+      ],
+      "text": "Dark outside, dark inside, dark mood."
+    },
+    {
+      "key": "based.time.16.r1",
+      "reply": true,
+      "replies": [
+        "based.time.16.r1.r1"
+      ],
+      "text": "Turn on a light, then."
+    },
+    {
+      "key": "based.time.16.r1.r1",
+      "reply": true,
+      "text": "Light costs money."
+    },
+    {
+      "key": "based.time.17",
+      "when": [
+        "time.night"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.17.r1"
+      ],
+      "text": "Night suits me. Mysterious, stealthy, great hair."
+    },
+    {
+      "key": "based.time.17.r1",
+      "reply": true,
+      "text": "Your hair is a hat."
+    },
+    {
+      "key": "based.time.18",
+      "when": [
+        "time.night"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.18.r1"
+      ],
+      "text": "Quiet night, man. Even the pipes are sleeping."
+    },
+    {
+      "key": "based.time.18.r1",
+      "reply": true,
+      "text": "The pipes just woke up."
+    },
+    {
+      "key": "based.time.19",
+      "when": [
+        "time.night"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.19.r1"
+      ],
+      "text": "Bedtime was three hours ago. I'm very late."
+    },
+    {
+      "key": "based.time.19.r1",
+      "reply": true,
+      "replies": [
+        "based.time.19.r1.r1"
+      ],
+      "text": "Late for what?"
+    },
+    {
+      "key": "based.time.19.r1.r1",
+      "reply": true,
+      "text": "For being asleep."
+    },
+    {
+      "key": "based.time.20",
+      "when": [
+        "day.weekend"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.20.r1"
+      ],
+      "text": "Weekend, man. We should be on a couch."
+    },
+    {
+      "key": "based.time.20.r1",
+      "reply": true,
+      "text": "We should be on any couch."
+    },
+    {
+      "key": "based.time.21",
+      "when": [
+        "day.weekend"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.21.r1"
+      ],
+      "text": "Weekend and I'm here. Even the weekend has a shift."
+    },
+    {
+      "key": "based.time.21.r1",
+      "reply": true,
+      "text": "Congratulations."
+    },
+    {
+      "key": "based.time.22",
+      "when": [
+        "day.weekend"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.22.r1"
+      ],
+      "text": "Weekend warrior. That's me. With a mop."
+    },
+    {
+      "key": "based.time.22.r1",
+      "reply": true,
+      "text": "Warriors get weekends."
+    },
+    {
+      "key": "based.time.23",
+      "when": [
+        "day.weekend"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.23.r1"
+      ],
+      "text": "Weekend footfall is up eleven percent. Trust me."
+    },
+    {
+      "key": "based.time.23.r1",
+      "reply": true,
+      "text": "That's you walking in circles."
+    },
+    {
+      "key": "based.time.24",
+      "when": [
+        "day.monday"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.24.r1"
+      ],
+      "text": "Monday. Of course. The universe's cruel joke."
+    },
+    {
+      "key": "based.time.24.r1",
+      "reply": true,
+      "text": "It's not a joke if nobody laughs."
+    },
+    {
+      "key": "based.time.25",
+      "when": [
+        "day.monday"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.25.r1"
+      ],
+      "text": "Monday's a vibe, man. Low, slow, groaning."
+    },
+    {
+      "key": "based.time.25.r1",
+      "reply": true,
+      "text": "I'm doing the groaning."
+    },
+    {
+      "key": "based.time.26",
+      "when": [
+        "day.monday"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.26.r1"
+      ],
+      "text": "Monday is my strong day. Weak day for everyone else."
+    },
+    {
+      "key": "based.time.26.r1",
+      "reply": true,
+      "text": "You've been asleep since eight."
+    },
+    {
+      "key": "based.time.27",
+      "when": [
+        "day.monday"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.27.r1"
+      ],
+      "text": "Monday: sick calls up. I'm still here. Statistically brave."
+    },
+    {
+      "key": "based.time.27.r1",
+      "reply": true,
+      "text": "Statistically late."
+    },
+    {
+      "key": "based.time.28",
+      "when": [
+        "day.friday"
+      ],
+      "mood": "bragger",
+      "replies": [
+        "based.time.28.r1"
+      ],
+      "text": "Friday! The day I perform best, by far."
+    },
+    {
+      "key": "based.time.28.r1",
+      "reply": true,
+      "text": "It's the only day you perform."
+    },
+    {
+      "key": "based.time.29",
+      "when": [
+        "day.friday"
+      ],
+      "mood": "grumbler",
+      "replies": [
+        "based.time.29.r1"
+      ],
+      "text": "Friday. Everyone smiles. It's weird."
+    },
+    {
+      "key": "based.time.29.r1",
+      "reply": true,
+      "text": "I'm not smiling. That's just my face."
+    },
+    {
+      "key": "based.time.30",
+      "when": [
+        "day.friday"
+      ],
+      "mood": "chiller",
+      "replies": [
+        "based.time.30.r1"
+      ],
+      "text": "Friday, man. Plans: sit. Maybe lie."
+    },
+    {
+      "key": "based.time.30.r1",
+      "reply": true,
+      "replies": [
+        "based.time.30.r1.r1"
+      ],
+      "text": "Bold plans."
+    },
+    {
+      "key": "based.time.30.r1.r1",
+      "reply": true,
+      "text": "I'm a dreamer."
+    },
+    {
+      "key": "based.time.31",
+      "when": [
+        "day.friday"
+      ],
+      "mood": "nerd",
+      "replies": [
+        "based.time.31.r1"
+      ],
+      "text": "Friday has a thirty percent distraction rate."
+    },
+    {
+      "key": "based.time.31.r1",
+      "reply": true,
+      "text": "Only thirty? Rookie numbers."
+    }
+  ]
+}
