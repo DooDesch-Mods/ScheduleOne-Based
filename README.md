@@ -111,8 +111,8 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 
 | | |
 |---|---|
-| ![The crew notices the boss](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-chatter.jpg) | ![A bragger dances while the boss watches](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-dance.jpg) |
-| !["Don't turn around. He's here."](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-notice.jpg) | |
+| ![The crew stares back at the boss](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-chatter.jpg) | ![A bragger dances while the boss watches](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-dance.jpg) |
+| !["Boss in view. Heart rate up 20 percent."](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-notice.jpg) | |
 
 ### Motel Room
 
