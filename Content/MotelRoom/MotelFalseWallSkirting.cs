@@ -76,7 +76,8 @@ internal static class MotelFalseWallSkirting
         var boards = Boards.Select(n => GameObject.Find(n)?.GetComponent<MeshRenderer>()).Where(r => r != null).Cast<Renderer>().ToList();
         // Before the cellar stage the false wall does not stand; that is no fault.
         if (boards.Count == 0) return;
-        if (_board == null && !FindSideBoard()) return;
+        // A state change rebuilds the copied side wall, which destroys the anchor renderer even while its material lives on.
+        if ((_board == null || _anchor == null) && !FindSideBoard()) return;
         Done.Clear();
         foreach (var r in boards)
         {
