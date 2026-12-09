@@ -8,7 +8,7 @@
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 > - **MapExpansions:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3033) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-MapExpansions/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.5.5-blue)
+![Version](https://img.shields.io/badge/version-1.6.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -87,6 +87,13 @@ build at a time:
 The crew fells the pines on the day you order, then builds one stage per night. Once the annex stands, Manny offers
 the Motel Room when you hire. Keep the turning circle clear: a parked car blocks the dock.
 
+## Your crew has a life
+
+- Waiting employees smoke, drink coffee or Cuke and check their phone.
+- They chat in speech bubbles about your base, your product, the money, their wage and the police, in all 8 game languages.
+- Watch the waiting crew for a while and they react: they notice you, talk to you, act busy, show off and relax once you leave.
+- Settings in `MelonPreferences.cfg`, category `Based`: `StaffChatter` (off, rare, normal, chatty) and `IdleAnimations`.
+- Your own lines go into `UserData/Based/Chatter/` as JSON packs. Other mods add lines through `BasedApi`.
 ## You pick the next base
 
 The Sweatshop, the Storage Unit, the Bungalow and the Motel Room are done. The Discord votes on which property comes next:

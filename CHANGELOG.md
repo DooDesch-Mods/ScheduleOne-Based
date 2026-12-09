@@ -4,6 +4,19 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.0] - 2026-12-09
+
+### Added
+- Waiting employees smoke, drink coffee or Cuke and check their phone, each on their own timing. `IdleAnimations` turns it off.
+- Employees chat in speech bubbles about your base, product, money, wage and the police, in all 8 game languages.
+  - `StaffChatter`: off, rare, normal (default) or chatty
+- Keep watching the waiting crew and they react: they notice you, talk to you, act busy, show off a dance and relax once you leave.
+- Employees raise their hands when you watch them with a weapon out, and turn their heads to whoever they answer.
+- Your own lines: drop a JSON pack into `UserData/Based/Chatter/`.
+
+### For mod authors
+- `BasedApi.RegisterPack(json)` adds lines; `RegisterFact` and `RegisterPlaceholder` add conditions and text slots.
+- `BasedApi.Raise(propertyCode, trigger)` sends an event employees talk about; `RegisterIdleActivity` adds an idle animation.
 ## [1.5.5] - 2026-12-09
 
 ### Fixed
