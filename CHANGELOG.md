@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.5] - 2026-12-09
+
+### Fixed
+- Employees beyond the Bungalow's first five wait outside beside the others instead of in the middle of the first room.
+
 ## [1.5.4] - 2026-12-09
 
 ### Fixed
