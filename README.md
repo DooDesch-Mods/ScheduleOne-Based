@@ -9,7 +9,7 @@
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
 
-[![MLVScan Based.dll](https://mlvscan.com/attestations/att_Msj59zEzXe47WhbtJY_6H27y/badge.svg)](https://mlvscan.com/attestations/att_Msj59zEzXe47WhbtJY_6H27y)
+[![MLVScan Based.dll](https://mlvscan.com/attestations/att_U-iPNwpp7u9Vi_nvV6UI9R08/badge.svg)](https://mlvscan.com/attestations/att_U-iPNwpp7u9Vi_nvV6UI9R08)
 
 ![Based](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/header.jpg)
 
