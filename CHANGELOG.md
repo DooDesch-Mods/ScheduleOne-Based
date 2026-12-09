@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.5.3] - 2026-12-09
+
+### Fixed
+- The motel cellar's last night ("Walls and stairs") no longer pauses when furniture stands in the annex. Only the north wall row has to stay clear. Needs MapExpansions 1.8.2.
+- The false wall's skirting board matches the side walls again after a later construction night in the annex.
+
 ## [1.5.2] - 2026-12-08
 
 ### Fixed
