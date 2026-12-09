@@ -340,6 +340,7 @@ public sealed class Mod : MelonMod
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
+            Timed("Based.StaffLimit", "employee limit", StaffRoom.Guard);
             Timed("Based.StorageEffects", "storage site effects", TickStorageEffects);
             Timed("Based.Hold", "blocking items", TickHold);
             Timed("Based.Journal", "journal", TickJournal);
