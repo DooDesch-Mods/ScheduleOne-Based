@@ -42,6 +42,10 @@ internal static partial class ChatterDirector
     /// <summary>The watch ladder for one player. True when the ladder owns this tick (the normal path stays quiet).</summary>
     private static bool TickWatch(Base place, Watcher watcher, Player player, float now, float scale, Employee? best, bool busy)
     {
+#if DEBUG
+        // "watch off" makes every employee count as watched to test the normal path; the ladder stays out of it.
+        if (DebugIgnoreWatch) return false;
+#endif
         bool watching = _crewSeen.Count > 0;
         // A watch whose last sight is older than the grace (the player left the base in between) is over.
         if (watcher.WatchSince >= 0f && now - watcher.WatchSeen > WatchGrace)

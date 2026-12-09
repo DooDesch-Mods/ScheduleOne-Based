@@ -103,6 +103,7 @@ def main():
         r.g.world("teleport", {"x": px - 25, "y": y + 0.1, "z": pz, "yaw": yaw + 180}, 8000)
         time.sleep(6)
         count = len(r.said())
+        watch_start = count
         r.g.world("teleport", {"x": px, "y": y + 0.1, "z": pz, "yaw": yaw}, 8000)
         first = None
         end = time.time() + 25
@@ -119,7 +120,8 @@ def main():
     # The boss is watching: keep looking at the waiting crew and expect the ladder step by step, then look away and
     # expect the relief. Each step is a line with its trigger; reactions show up as "Reaction:" log lines.
     if target and args.watch_seconds > 0:
-        count = len(r.said())
+        # The ladder starts with the look above, so its steps count from there.
+        count = watch_start
         watch_log = len(r.g.log(grep="Chatter: ", lines=4000))
         shots = {}
         end = time.time() + args.watch_seconds
@@ -191,15 +193,18 @@ def main():
     r.run("baseddiag chatter setting off")
     walked(30)
     quiet = busy = 0.0
-    for _ in range(2):
-        r.run("baseddiag chatter setting off")
-        quiet += walked(block)
-        r.run("baseddiag chatter setting chatty")
-        r.run("baseddiag chatter fast")
-        r.run("baseddiag chatter watch off")
-        busy += walked(block)
-        r.run("baseddiag chatter watch on")
-        r.run("baseddiag chatter normal")
+    # Off, on, on, off: work runs out over the run, so this order cancels the trend between the phases.
+    for phase in ("off", "on", "on", "off"):
+        if phase == "off":
+            r.run("baseddiag chatter setting off")
+            quiet += walked(block)
+        else:
+            r.run("baseddiag chatter setting chatty")
+            r.run("baseddiag chatter fast")
+            r.run("baseddiag chatter watch off")
+            busy += walked(block)
+            r.run("baseddiag chatter watch on")
+            r.run("baseddiag chatter normal")
     r.run("baseddiag chatter setting normal")
     ratio = busy / quiet if quiet > 1 else float("nan")
     r.check("staff walks as far with chatter as without (0.7-1.3)", quiet > 1 and 0.7 <= ratio <= 1.3,
@@ -253,7 +258,8 @@ def main():
         r.check("client shows bubbles", len(shown) > 0, "%d shown" % len(shown))
         r.check("client renders in " + args.client_lang, lang_ok, shown[-1][:200] if shown else "")
 
-    errors = [l for l in r.g.log(grep="Chatter", lines=4000) if "rror" in str(l) or "failed" in str(l)]
+    # Spoken lines (" says ") can contain the word "error"; only the mod's own failure lines count.
+    errors = [l for l in r.g.log(grep="Chatter", lines=4000) if (" says " not in str(l)) and ("rror" in str(l) or "failed" in str(l))]
     r.check("no chatter errors in the log", not errors, str(errors[:3]))
 
     failed = sum(1 for _, v, _ in r.results if v == "FAIL")
