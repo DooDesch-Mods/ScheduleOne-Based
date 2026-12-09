@@ -85,14 +85,16 @@ internal static class BungalowSite
             new(PlanRoomKind.Existing, -176f, 115.5f, -170f, 121.5f),
             new(PlanRoomKind.Existing, -170f, 115.5f, -163.85f, 121.5f, "Bungalow")
         },
-        // In the west room, clear of the carport bays south of the house.
+        // Outside beside the game's own five places (x -168.8 .. -167.3, z 107.3 .. 110.9), on the grass along the
+        // west room's south wall (z 109.35), west of the carport bays and east of the blocks from x -173.6. They face
+        // east as the game's do. Inside the west room they stood in the middle of the first room.
         StaffPlaces = new StaffPlace[]
         {
-            new UnityEngine.Vector3(-174.5f, -3.7f, 110.5f),
-            new UnityEngine.Vector3(-173.5f, -3.7f, 110.5f),
-            new UnityEngine.Vector3(-172.5f, -3.7f, 110.5f),
-            new UnityEngine.Vector3(-174.5f, -3.7f, 111.5f),
-            new UnityEngine.Vector3(-173.5f, -3.7f, 111.5f)
+            new(new(-170.0f, -3.95f, 108.2f), new(-165.0f, -3.95f, 108.2f)),
+            new(new(-171.2f, -3.95f, 108.3f), new(-166.2f, -3.95f, 108.3f)),
+            new(new(-172.4f, -3.95f, 108.3f), new(-167.4f, -3.95f, 108.3f)),
+            new(new(-170.6f, -3.95f, 107.0f), new(-165.6f, -3.95f, 107.0f)),
+            new(new(-171.8f, -3.95f, 107.0f), new(-166.8f, -3.95f, 107.0f))
         },
         RegisterWorld = () =>
         {
