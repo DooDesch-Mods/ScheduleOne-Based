@@ -4,6 +4,15 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.2] - 2026-12-11
+
+### Fixed
+- Construction no longer stops on every site when one site is blocked by items on its marked walls; the blocked site
+  keeps showing what to move.
+
+### Changed
+- Needs Personnel 2.9.4 and Sideload 1.38.1 or newer.
+
 ## [1.6.1] - 2026-12-10
 
 ### Fixed
