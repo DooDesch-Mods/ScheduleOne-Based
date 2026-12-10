@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.1] - 2026-12-10
+
+### Fixed
+- Mr. Vance's wares look like their icons in your hand, on shelves and in the mixing station, instead of rainbow stripes, a brown block and a plain pink donut.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added
