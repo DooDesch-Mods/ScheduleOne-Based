@@ -28,6 +28,7 @@ var checks = new (string Name, Action Run)[]
     ("purchase version moves on changes and stays on retransmits", PurchaseVersion),
     ("snapshot carries no purchase records", SnapshotWithoutPurchases),
     ("construction limit applies per base", ConstructionPerBase),
+    ("a held base keeps its build for the night while the other bases move on", HeldBasePerSite),
     ("saved reservations and construction are validated per base", RestorePerBase),
     ("unknown saved upgrade is dropped with a warning", MigrateUnknownUpgrade),
     ("changed cycle counts adapt with a warning", MigrateCycleCount),
@@ -482,6 +483,30 @@ static void ConstructionPerBase()
     Equal(1, engine.GetUpgrade("second", "A").CompletedCycles);
     engine.RestoreState(engine.ExportState());
     Equal(UpgradeStage.Constructing, engine.GetUpgrade("second", "A").Stage);
+}
+static void HeldBasePerSite()
+{
+    var engine = TwoBases();
+    foreach (string baseId in new[] { "fixture", "second" })
+    {
+        var rights = engine.BeginPurchase(Command("r-" + baseId, "A", PurchaseKind.Rights, baseId: baseId));
+        engine.AcknowledgePayment("r-" + baseId, new(true, "receipt-r-" + baseId, "buyer", rights.Payment!.Amount));
+        engine.BeginPurchase(Command("c-" + baseId, "A", PurchaseKind.Construction, baseId: baseId));
+        engine.AcknowledgePayment("c-" + baseId, new(true, "receipt-c-" + baseId, "buyer", 500));
+    }
+    // Nights with the first base held: only the second base builds.
+    Equal(true, engine.AdvanceSleep(1, new[] { "fixture" }).Applied);
+    Equal(true, engine.AdvanceSleep(2, new[] { "fixture" }).Applied);
+    Equal(0, engine.GetUpgrade("fixture", "A").CompletedCycles);
+    Equal(UpgradeStage.Constructing, engine.GetUpgrade("fixture", "A").Stage);
+    Equal(2, engine.GetUpgrade("second", "A").CompletedCycles);
+    // A held night is still processed: it cannot be replayed.
+    Equal("cycle-already-processed", engine.AdvanceSleep(2).Reason);
+    // The hold is lifted: the first base picks up where it stood.
+    engine.AdvanceSleep(3);
+    Equal(1, engine.GetUpgrade("fixture", "A").CompletedCycles);
+    engine.RestoreState(engine.ExportState());
+    Equal(1, engine.GetUpgrade("fixture", "A").CompletedCycles);
 }
 static void RestorePerBase()
 {

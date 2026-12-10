@@ -117,12 +117,12 @@ internal static class ConstructionJournal
 
     private static string ActiveTitle(SiteDefinition site, SiteQuest page, UpgradeDefinition upgrade, UpgradeState state, int active)
     {
-        if (Mod.HeldBy.Length > 0 && state.Stage == UpgradeStage.Constructing) return Hold();
+        if (Mod.HeldAt(site).Length > 0 && state.Stage == UpgradeStage.Constructing) return Hold(site);
         if (active == 0) return Text.T(page.OrderEntry);
         return Progress(Text.T(site.PhaseTitles[upgrade.Phases[active - 1].Id]), upgrade.ConstructionCycles - state.CompletedCycles);
     }
 
-    private static string Hold() => Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldBy));
+    private static string Hold(SiteDefinition site) => Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldAt(site)));
 
     private static string Progress(string title, int nights) =>
         nights == 1 ? Text.T("{0}, one night left", title) : Text.T("{0}, {1} nights left", title, nights);
@@ -172,7 +172,7 @@ internal static class ConstructionJournal
         var state = Mod.Engine.GetUpgrade(site.Base.Id, page.UpgradeId);
         var upgrade = site.UpgradeOf(page.UpgradeId);
         // A hold belongs to the build under construction.
-        var now = new Seen(state.Stage, state.CompletedCycles, state.Stage == UpgradeStage.Constructing ? Mod.HeldBy : "",
+        var now = new Seen(state.Stage, state.CompletedCycles, state.Stage == UpgradeStage.Constructing ? Mod.HeldAt(site) : "",
             state.Stage == UpgradeStage.Constructing && state.WasRainedOut());
         var key = (site, page.UpgradeId);
         if (!Last.TryGetValue(key, out var before))

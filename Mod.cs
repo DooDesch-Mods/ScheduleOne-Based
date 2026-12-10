@@ -58,8 +58,10 @@ public sealed class Mod : MelonMod
     internal static UpgradeEngine Engine { get; private set; } = null!;
     // Set when the world and the saved state no longer match; only this blocks saving.
     internal static string Failure { get; private set; } = "";
-    // Name of the item that held construction back last night, or empty.
-    internal static string HeldBy { get; private set; } = "";
+    // Per base id: the names of the items that held that site's build back last night. A hold stops only its own site.
+    private static Dictionary<string, string> _holds = new(StringComparer.Ordinal);
+    internal static IReadOnlyDictionary<string, string> Holds => _holds;
+    internal static string HeldAt(SiteDefinition site) => _holds.TryGetValue(site.Base.Id, out string? names) ? names : "";
 
     private sealed class Vendor
     {
@@ -216,7 +218,8 @@ public sealed class Mod : MelonMod
             ChatterDirector.Reset();
             StaffReactions.Reset();
             _planRequest = null;
-            _lastWorld = _lastAck = Failure = HeldBy = "";
+            _lastWorld = _lastAck = Failure = "";
+            _holds = new(StringComparer.Ordinal);
             _snapshotReceived = _saveWarningShown = false;
             _nextRequest = _nextProgress = 0;
             _loadedAt = -1;
@@ -419,16 +422,20 @@ public sealed class Mod : MelonMod
         catch (Exception error) { Contain("bungalow site effects", error); }
     }
 
-    // The quest names what still stands on the walls, so the list shrinks while the player clears them.
+    // The quest names what still stands on each held site's walls, so the list shrinks while the player clears them.
+    // Every held site is checked against its own build, so one cleared site does not end the hold of another.
     private static void TickHold()
     {
-        if (!NativeBus.IsHost || HeldBy.Length == 0 || Time.unscaledTime < _nextHoldCheck) return;
+        if (!NativeBus.IsHost || _holds.Count == 0 || Time.unscaledTime < _nextHoldCheck) return;
 #if DEBUG
         if (DebugHoldPinned) return;
 #endif
         _nextHoldCheck = Time.unscaledTime + HoldCheckInterval;
-        var site = Sites.FirstOrDefault(s => Constructing(s) != null);
-        SetHeld(site == null ? "" : BlockerNames(BlockingItems(site, Constructing(site)!)));
+        foreach (var site in Sites.Where(s => _holds.ContainsKey(s.Base.Id)).ToArray())
+        {
+            string? upgradeId = Constructing(site);
+            SetHeld(site, upgradeId == null ? "" : BlockerNames(BlockingItems(site, upgradeId)));
+        }
     }
 
     internal static UpgradeStage StageOf(SiteDefinition site, string upgradeId) => Engine.GetUpgrade(site.Base.Id, upgradeId).Stage;
@@ -834,7 +841,7 @@ public sealed class Mod : MelonMod
     // The outlines end with the plan, so the text names every blocker at once.
     private static string BlockedText(BuildableItem[] items) => Text.T("Move {0} off the red walls.", Text.Items(BlockerNames(items)));
 
-    // The game's own item names, unchanged, joined with Text.ItemSeparator. HeldBy carries this raw list to the clients,
+    // The game's own item names, unchanged, joined with Text.ItemSeparator. Holds carry this raw list to the clients,
     // so each peer quotes and joins it in its own language.
     private static string BlockerNames(BuildableItem[] items) => string.Join(Text.ItemSeparator, items.Select(i => i.GetManagementName()).Distinct());
 
@@ -890,18 +897,21 @@ public sealed class Mod : MelonMod
     internal static void PlanOpened(SiteDefinition site, string upgradeId)
     {
         PlanShows(site, upgradeId);
-        // The hold only names last night's blocker, so it ends as soon as the player has moved the item.
+        // The hold only names last night's blocker, so it ends as soon as the player has moved the item. Only the plan
+        // of the held build itself can tell: the list of builds or another build outlines nothing on these walls.
 #if DEBUG
         if (DebugHoldPinned) return;
 #endif
-        if (NativeBus.IsHost && HeldBy.Length > 0 && Outlined.Count == 0) SetHeld("");
+        if (NativeBus.IsHost && HeldAt(site).Length > 0 && upgradeId.Length > 0 && upgradeId == Constructing(site) && Outlined.Count == 0)
+            SetHeld(site, "");
     }
 
-    private static void SetHeld(string item)
+    private static void SetHeld(SiteDefinition site, string items)
     {
-        if (HeldBy == item) return;
-        HeldBy = item;
-        Log(item.Length > 0 ? "Construction hold names: " + item + "." : "Construction hold cleared.");
+        if (HeldAt(site) == items) return;
+        if (items.Length > 0) _holds[site.Base.Id] = items;
+        else _holds.Remove(site.Base.Id);
+        Log(items.Length > 0 ? "Construction hold of " + site.Base.Id + " names: " + items + "." : "Construction hold of " + site.Base.Id + " cleared.");
         BroadcastSnapshot();
     }
 
@@ -920,11 +930,11 @@ public sealed class Mod : MelonMod
     // A test names the hold itself, so the hold check and the plan leave the names alone until it is cleared.
     internal static bool DebugHoldPinned;
 
-    internal static void DebugHeld(string names)
+    internal static void DebugHeld(SiteDefinition site, string names)
     {
         if (!NativeBus.IsHost) throw new InvalidOperationException("Only the host names the construction hold.");
         DebugHoldPinned = names.Length > 0;
-        SetHeld(names);
+        SetHeld(site, names);
     }
 
     internal static void DebugBlockers(SiteDefinition site, string upgradeId)
@@ -1004,23 +1014,26 @@ public sealed class Mod : MelonMod
 
     private static void AdvanceCycle(long cycle)
     {
-        foreach (var site in Sites.Where(s => Constructing(s) != null))
+        // A blocked site keeps its own build where it is; the builds on every other site go on.
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var site in Sites)
         {
-            var items = BlockingItems(site, Constructing(site)!);
-            if (items.Length == 0) continue;
-            string name = BlockerNames(items);
-            Warn("Construction of " + site.Base.Id + " held in sleep cycle " + cycle + ": " + name + " stands on a marked wall.");
-            SetHeld(name);
-            return;
+            string? upgradeId = Constructing(site);
+            string name = upgradeId == null ? "" : BlockerNames(BlockingItems(site, upgradeId));
+            if (name.Length > 0)
+            {
+                Warn("Construction of " + site.Base.Id + " held in sleep cycle " + cycle + ": " + name + " stands on a marked wall.");
+                held.Add(site.Base.Id);
+            }
+            SetHeld(site, name);
         }
-        SetHeld("");
         var before = Engine.ExportState();
         var finishedBefore = Finished();
         // The night's weather is read once and serves both the rain delay and the hidden builds.
         bool rained = NightRain.Take(out string source);
         var waiting = Secrets.WaitingTonight();
-        DelayForRain(cycle, rained, source);
-        var result = Engine.AdvanceSleep(cycle);
+        DelayForRain(cycle, rained, source, held);
+        var result = Engine.AdvanceSleep(cycle, held);
         if (!result.Applied) { Log("Sleep skipped: " + result.Reason); return; }
         _worldDirty = true;
         if (!ApplyWorld())
@@ -1049,13 +1062,15 @@ public sealed class Mod : MelonMod
 
     // Rain on a night spent without a roof costs a running build one night, once per build. The delay is recorded
     // before AdvanceSleep, which then leaves that build where it is and moves the others on.
-    private static void DelayForRain(long cycle, bool rained, string source)
+    private static void DelayForRain(long cycle, bool rained, string source, IReadOnlyCollection<string> held)
     {
         foreach (var site in Sites)
         {
             string? upgradeId = Constructing(site);
             if (upgradeId == null) continue;
             string name = site.Base.Id + "/" + upgradeId;
+            // A held build does not move tonight anyway, so rain must not use up its one delay.
+            if (held.Contains(site.Base.Id)) continue;
             if (Engine.GetUpgrade(site.Base.Id, upgradeId).RainDelayed)
             {
                 Log("No rain delay for " + name + " in sleep cycle " + cycle + ": rain already cost this build a night (rain " + (rained ? "seen" : "not seen") + ", " + source + ").");
@@ -1168,7 +1183,8 @@ public sealed class Mod : MelonMod
     }
 
     private static string Snapshot() => Wire + JsonConvert.SerializeObject(new StatePacket
-        { Kind = "snapshot", SaveId = BasedSave.SaveId, Revision = Engine.Revision, State = Engine.ExportSnapshot(), HeldBy = HeldBy });
+        { Kind = "snapshot", SaveId = BasedSave.SaveId, Revision = Engine.Revision, State = Engine.ExportSnapshot(),
+          Holds = new Dictionary<string, string>(_holds, StringComparer.Ordinal), HeldBy = _holds.Values.FirstOrDefault() ?? "" });
 
     private static bool WorldApplied() => DesiredWorld().Keys.All(MapExpansionsApi.IsWorldStateApplied);
 
@@ -1235,7 +1251,10 @@ public sealed class Mod : MelonMod
             }
             BasedSave.AdoptSession(packet.SaveId);
             Restore(packet.State);
-            HeldBy = packet.HeldBy;
+            _holds = new Dictionary<string, string>(packet.Holds ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+            // A host of 1.6.1 or older sends one hold without its site; it was the first site under construction.
+            if (packet.Holds == null && packet.HeldBy.Length > 0 && Sites.FirstOrDefault(s => Constructing(s) != null) is { } oldHeld)
+                _holds[oldHeld.Base.Id] = packet.HeldBy;
             _snapshotReceived = true;
             _lastAck = "";
         }
@@ -1248,6 +1267,8 @@ public sealed class Mod : MelonMod
         public string SaveId { get; set; } = "";
         public long Revision { get; set; }
         public BasedState? State { get; set; }
+        // Per base id: what holds that site's build. HeldBy stays for clients of 1.6.1 and older, which read one hold.
+        public Dictionary<string, string>? Holds { get; set; }
         public string HeldBy { get; set; } = "";
     }
 
