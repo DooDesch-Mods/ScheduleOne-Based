@@ -1076,12 +1076,14 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
     // secret [status] = the hidden builds of the site with their reveal state; secret light on|off|auto forces the motel's
     // light or leaves it to night, rain and readiness; secret find <upgradeId> finds a build as the look through the vent would;
     // secret story <upgradeId> <step> sets a build's story step on the host; secret vance and secret wares describe Mr. Vance
-    // and his wares, secret deaddrop [close] reports (and closes) the motel dead drop, secret supplier opens his trade at once, secret scare now [seconds] replays the cellar scare without
+    // and his wares (secret wares rack fills the nearest storage with them, secret wares station swaps the nearest Mk2 for a
+    // basic mixing station, secret wares mix <id> starts the nearest basic
+    // station with one, secret wares end stops that task), secret deaddrop [close] reports (and closes) the motel dead drop, secret supplier opens his trade at once, secret scare now [seconds] replays the cellar scare without
     // recording it and secret scare reset lets it fire again for this player.
     private static void Secret(List<string> args)
     {
         string mode = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
-        const string usage = "baseddiag secret [status|light on|off|auto|find <upgradeId>|story <upgradeId> <step>|vance|deaddrop [close]|supplier|wares|scare [now [seconds]|reset]]";
+        const string usage = "baseddiag secret [status|light on|off|auto|find <upgradeId>|story <upgradeId> <step>|vance|deaddrop [close]|supplier|wares [rack|station|mix <id>|end]|scare [now [seconds]|reset]]";
         switch (mode)
         {
             case "status":
@@ -1131,6 +1133,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 Content.MotelRoom.MotelVance.UnlockSupplier("debug command");
                 break;
             case "wares":
+                if (args.Count > 2) Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceWares.Show(args[2].ToLowerInvariant(), args.Count > 3 ? args[3] : "") + ".");
                 Mod.Log("baseddiag: " + Content.MotelRoom.MotelVanceWares.Describe() + ".");
                 break;
             case "scare":

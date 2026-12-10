@@ -127,6 +127,10 @@
     <EmbeddedResource Include="Assets/wares/*.png">
       <LogicalName>Based.Assets.wares.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Their model textures, made from the vanilla model textures by Art/SecretD/icons/make_model_textures.py. -->
+    <EmbeddedResource Include="Assets/wares/models/*.png">
+      <LogicalName>Based.Assets.wares.models.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <!-- Prebuilt cursed-look shader bundle (Runtime/CursedShaders.cs). Built by Unity/CursedShaders/build.ps1 in a

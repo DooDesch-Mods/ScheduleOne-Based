@@ -217,8 +217,9 @@ def main():
 
     text = run.lines("baseddiag %s secret wares" % SITE, r"vance wares|Exception")
     # The command's lines come back from the bridge and from the log, so each ware shows up twice.
-    mixing = {m.group(1) for m in re.finditer(r"(based_\w+) \([^)]*\): cursed \w+ on (\d+)/\2 parts, (?:own|vanilla) icon, mixes", text)}
+    mixing = {m.group(1) for m in re.finditer(r"(based_\w+) \([^)]*\): retextured [1-9]\d*/\d+ material slots[^;]*?, (?:own|vanilla) icon, mixes", text)}
     run.check("three wares mix", len(mixing) == 3, text)
+    run.check("wall sweat pours its own colour", re.search(r"based_wallsweat \([^)]*\): [^;]*liquid tinted on [1-9]", text) is not None, text)
     icons = {m.group(1) for m in re.finditer(r"(based_\w+) \([^)]*\): [^;]*own icon", text)}
     run.check("three wares have their own icon", len(icons) == 3, text)
 
