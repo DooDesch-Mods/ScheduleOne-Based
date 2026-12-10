@@ -129,7 +129,8 @@ def main():
     names = held(slot, MING)
     report(bool(names), "sweatshop hold survives the storage unit plan", names or "")
     hold_line = notice(slot, MING)
-    report(hold_line.startswith("On hold: move"), "sweatshop plan says on hold", hold_line)
+    # The plan answers in the game's language: English or German.
+    report(hold_line.startswith(("On hold: move", "Baustopp:")), "sweatshop plan says on hold", hold_line)
     open_plan(slot, MING)
     shot(slot, a.out, "sweatshop-plan-held")
     close_plan(slot, MING)
