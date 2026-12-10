@@ -186,7 +186,9 @@ public sealed class UpgradeEngine
         }
     }
 
-    public TransitionResult AdvanceSleep(long cycle)
+    // A base in heldBases keeps its build where it is for this night (something stands in the way on that site);
+    // the builds of every other base move on.
+    public TransitionResult AdvanceSleep(long cycle, IReadOnlyCollection<string>? heldBases = null)
     {
         lock (_gate)
         {
@@ -197,8 +199,9 @@ public sealed class UpgradeEngine
             foreach (var state in _state.Upgrades.Where(s => s.Stage == UpgradeStage.Constructing))
             {
                 state.LastSleepCycle = cycle;
-                // Rain took this night: the build stays where it was.
+                // Rain took this night, or the site is held: the build stays where it was.
                 if (state.RainDelayed && state.RainDelayedCycle == cycle) continue;
+                if (heldBases != null && heldBases.Contains(state.BaseId)) continue;
                 state.CompletedCycles++;
                 if (state.CompletedCycles >= FindDefinition(state.BaseId, state.UpgradeId).ConstructionCycles)
                 {

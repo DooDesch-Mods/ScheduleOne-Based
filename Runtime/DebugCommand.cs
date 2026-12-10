@@ -109,10 +109,10 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "heldby":
                     // heldby Small Storage Rack|Wall Clock = the hold names these items (host), heldby off clears it,
                     // heldby alone only reports. Logs the hold line and the order line in this peer's language.
-                    if (args.Count > 1) Mod.DebugHeld(args[1] == "off" ? "" : string.Join(" ", args.Skip(1)));
-                    Mod.Log("baseddiag held: language " + DooDesch.Localization.L10n.Language + "; names '" + Mod.HeldBy
-                        + "'; hold line '" + Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldBy))
-                        + "'; order line '" + Text.T("Move {0} off the red walls.", Text.Items(Mod.HeldBy)) + "'.");
+                    if (args.Count > 1) Mod.DebugHeld(_site, args[1] == "off" ? "" : string.Join(" ", args.Skip(1)));
+                    Mod.Log("baseddiag held: language " + DooDesch.Localization.L10n.Language + "; names '" + Mod.HeldAt(_site)
+                        + "'; hold line '" + Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldAt(_site)))
+                        + "'; order line '" + Text.T("Move {0} off the red walls.", Text.Items(Mod.HeldAt(_site))) + "'.");
                     break;
                 case "lang":
                     SetLanguage(args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag lang <en|de>"));
@@ -1535,7 +1535,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         {
             var site = Mod.Sites[i];
             var expansion = Mod.Engine.GetUpgrade(site.Base.Id, site.UpgradeId);
-            string followUps = string.Join(", ", site.FollowUps.Select(f => f.UpgradeId + "=" + Mod.Engine.GetUpgrade(site.Base.Id, f.UpgradeId).Stage));
+            string followUps = string.Join(", ", site.FollowUps.Select(f =>
+            {
+                var state = Mod.Engine.GetUpgrade(site.Base.Id, f.UpgradeId);
+                return f.UpgradeId + "=" + state.Stage + " (" + state.CompletedCycles + "/" + site.UpgradeOf(f.UpgradeId).ConstructionCycles + ")";
+            }));
             Mod.Log($"baseddiag sites: {i} {site.Base.Id} property {site.Base.PropertyId}, owned {Mod.Owns(site)}, {site.UpgradeId} {expansion.Stage} "
                 + $"({expansion.CompletedCycles}/{site.Upgrade.ConstructionCycles} nights), follow-ups [{followUps}], plan centre {PlanCentre(site)}, "
                 + $"staff places {site.StaffPlaces.Count}, crew {(site.Crew == null ? "none" : site.Crew.ActiveCount + " visible")}, folder {site.FolderItemId}.");
