@@ -1,5 +1,6 @@
-# Rain under the bungalow's new roofs: inside the sunroom and under the carport the rain stops around the camera, above
-# them it falls. Completes both upgrades and leaves heavy rain on. Prints PASS/FAIL per check.
+# Rain under the bungalow's new roofs: inside the sunroom and under the carport the camera is under a roof and the rain
+# renderers stay on, since the rain mask holds those roofs (MapExpansions newer than 1.8.2). Completes both upgrades and
+# leaves heavy rain on. Prints PASS/FAIL per check.
 # Usage: bash Tests/bungalow-rain.sh [slot]
 SLOT="${1:-mptest2}"
 cd "$(dirname "$0")/../.." || exit 1
@@ -27,7 +28,7 @@ spot() {
 line=$(spot sunroom -180 -3.6 114); echo "sunroom: $line"
 check "sunroom: world state area" "$line" "in a world state area"
 check "sunroom: under a roof" "$line" ", under a roof;"
-check "sunroom: rain off around the camera" "$line" "camera effects off"
+check "sunroom: rain stays on, the mask keeps it out" "$line" "camera effects on"
 p=$($S shot 2>/dev/null | grep -o "[A-Z]:[^\"]*png" | tail -1); [ -n "$p" ] && cp "$p" "$OUT/rain-sunroom.png" && echo "$OUT/rain-sunroom.png"
 
 line=$(spot sunroom-above -180 3 114); echo "above sunroom: $line"
@@ -36,7 +37,7 @@ check "above the sunroom: rain on" "$line" "camera effects on"
 
 line=$(spot carport -163.8 -3.6 107.5); echo "carport: $line"
 check "carport: under a roof" "$line" ", under a roof;"
-check "carport: rain off around the camera" "$line" "camera effects off"
+check "carport: rain stays on, the mask keeps it out" "$line" "camera effects on"
 p=$($S shot 2>/dev/null | grep -o "[A-Z]:[^\"]*png" | tail -1); [ -n "$p" ] && cp "$p" "$OUT/rain-carport.png" && echo "$OUT/rain-carport.png"
 
 $S run "setweather clear" >/dev/null 2>&1
