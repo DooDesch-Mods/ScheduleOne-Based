@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.5] - 2026-12-11
+
+### Fixed
+- Walking in and out of the expanded Bungalow no longer toggles the rain; needs MapExpansions 1.8.3.
+
 ## [1.6.4] - 2026-12-11
 
 ### Fixed
