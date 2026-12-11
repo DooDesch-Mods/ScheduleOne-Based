@@ -146,7 +146,7 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
 - [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.9.4 or newer
 - [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.38.1 or newer
-- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.8.3 or newer
+- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.8.6 or newer
 
 ## Installation
 
