@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.3] - 2026-12-11
+
+### Fixed
+- Construction no longer gets stuck when a save's construction state is ahead of the game's sleep count; every night counts
+  again.
+
 ## [1.6.2] - 2026-12-11
 
 ### Fixed
