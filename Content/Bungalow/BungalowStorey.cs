@@ -540,13 +540,13 @@ public static class BungalowStorey
         Railing(geometry, "landing-south", true, LandingSouth + .03f, LandingWest, LandingEast);
         StairRail(state, geometry, "south", LandingSouth + .03f);
         StairRail(state, geometry, "north", LandingNorth - .03f);
-        StairSoffit(state);
+        StairSoffit(state, geometry);
     }
 
     // The docks stair's treads are open between the stringers; seen from above or from the side through the open risers
     // one looked into the dark under them. A steel plate under the treads, between the stringers and parallel to the
     // nosings, closes the stair from below. Its foot lies in the ground, its top end behind the landing's header.
-    private static void StairSoffit(WorldStateDefinition state)
+    private static void StairSoffit(WorldStateDefinition state, CopyDefinition geometry)
     {
         const float drop = .32f;
         float slope = Mathf.Atan2(StairRise, StairRun) * Mathf.Rad2Deg;
@@ -558,11 +558,23 @@ public static class BungalowStorey
         plate.Exclude.Add("Colliders");
         float half = (LandingNorth - LandingSouth) * .5f - .07f;
         Face(plate, "plate", Metal, source.x - length, source.y - .02f, source.z - half, source.x, source.y, source.z + half);
-        // Under the run the headroom falls below a player's eye; one who walked in there had the camera inside the
-        // treads. An unseen block 2.2 m deep under the plate keeps anyone out from the foot to the landing, under which
-        // there is room to stand.
-        Block(plate, "keep-out", source.x - length, source.y - 2.2f, source.z - half - .05f, source.x, source.y - .02f, source.z + half + .05f);
+        // Under the lower run the headroom falls below a player's eye; one who walked in there had the camera inside the
+        // treads. An unseen block 2.2 m deep under the plate keeps anyone out from the foot up to where the plate is
+        // high enough to walk under; from there to the landing and below it the way through stays open.
+        const float headroom = 2.1f;
+        float tangent = StairRise / StairRun, cosine = StairRun / length;
+        // How far west of the foot the plate's underside is that high. The block's end leans with the slope, reaching
+        // furthest at the ground, so its length is taken from where that end meets the ground.
+        float clear = (headroom + drop + .02f / cosine) / tangent;
+        float blocked = (clear + drop * tangent) * cosine;
+        Block(plate, "keep-out", source.x - blocked, source.y - 2.2f, source.z - half - .05f, source.x, source.y - .02f, source.z + half + .05f);
         state.Copies.Add(plate);
+        // A capsule slides around the tip of the leaning end, so an upright block closes it off. Its top stays under the
+        // plate at its east end.
+        const float depth = 1.2f;
+        float ground = UpperFloor - StairRise, centre = (LandingSouth + LandingNorth) * .5f, west = StairFoot - clear;
+        Block(geometry, "keep-out-end", west, ground - .1f, centre - half - .05f, west + depth, ground + headroom - depth * tangent,
+            centre + half + .05f);
     }
 
     // The game has no sloped railing at this pitch: upright posts, and rails in copies tilted to the slope of the
