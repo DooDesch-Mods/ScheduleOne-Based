@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.4] - 2026-12-11
+
+### Fixed
+- Bungalow: you can walk under the upper part of the outside stair and its landing; an unseen wall blocked the way.
+
 ## [1.6.3] - 2026-12-11
 
 ### Fixed
