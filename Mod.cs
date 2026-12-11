@@ -221,6 +221,8 @@ public sealed class Mod : MelonMod
             _lastWorld = _lastAck = Failure = "";
             _holds = new(StringComparer.Ordinal);
             _snapshotReceived = _saveWarningShown = false;
+            _lastSleepCount = -1;
+            _lastSleepEndAt = -1;
             _nextRequest = _nextProgress = 0;
             _loadedAt = -1;
             _worldDirty = true;
@@ -1000,9 +1002,29 @@ public sealed class Mod : MelonMod
         if (!NativeBus.IsHost) { Log("Sleep ended; the host advances construction."); return; }
         if (!_main) { Log("Sleep ended outside the main scene; construction unchanged."); return; }
         if (Failure.Length > 0) { Warn("Sleep ended; construction unchanged because of an earlier failure: " + Failure); return; }
-        try { AdvanceCycle((long)VariableDatabase.Instance.GetValue<float>("Sleep_Count")); }
+        try { AdvanceCycle(NightCycle((long)VariableDatabase.Instance.GetValue<float>("Sleep_Count"))); }
         catch (Exception error) { Fail("sleep transition", error); }
         Morning();
+    }
+
+    // The game's sleep count of the last night seen in this session and when it ended; a second end of the same sleep
+    // repeats the count within moments, a real next night comes minutes later.
+    private static long _lastSleepCount = -1;
+    private static float _lastSleepEndAt = -1;
+    private const float SameSleepWindow = 30f;
+
+    // The night's construction cycle. Normally the game's sleep count; but a save whose Based state is ahead of the
+    // game's count (a restored or copied game save, a reset count) would otherwise skip every night as already
+    // processed, so a new night that the count does not cover is taken as the cycle after the last one processed.
+    private static long NightCycle(long sleepCount)
+    {
+        bool repeated = sleepCount == _lastSleepCount && _lastSleepEndAt >= 0 && Time.unscaledTime - _lastSleepEndAt < SameSleepWindow;
+        _lastSleepCount = sleepCount;
+        _lastSleepEndAt = Time.unscaledTime;
+        long last = Engine.ExportState().LastSleepCycle;
+        if (repeated || sleepCount > last) return sleepCount;
+        Warn("The game's sleep count " + sleepCount + " is not past the last construction cycle " + last + "; this night counts as cycle " + (last + 1) + ".");
+        return last + 1;
     }
 
     // Host, after the night's construction cycle.
