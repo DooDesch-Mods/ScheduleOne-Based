@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.7] - 2026-12-12
+
+### Fixed
+- Bungalow: employees no longer get stuck under the outside stair or against the carport posts.
+
 ## [1.6.6] - 2026-12-11
 
 ### Fixed
