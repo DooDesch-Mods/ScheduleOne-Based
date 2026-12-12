@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.8] - 2026-12-12
+
+### Fixed
+- Mr. Vance works again when another mod's supplier has the dead drop behind the motel: his stash moves to a free one nearby.
+
 ## [1.6.7] - 2026-12-12
 
 ### Fixed
