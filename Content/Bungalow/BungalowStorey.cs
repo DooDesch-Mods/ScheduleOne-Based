@@ -537,6 +537,9 @@ public static class BungalowStorey
         Block(geometry, "landing-lip", LandingEast, BalconyBottom, LandingSouth, LandingEast + .3f, UpperFloor - .02f, LandingNorth);
         Post(geometry, "landing-post-south", LandingEast - .07f, LandingSouth + .07f, -4.2f, BalconyBottom);
         Post(geometry, "landing-post-north", LandingEast - .07f, LandingNorth - .07f, -4.2f, BalconyBottom);
+        // Only the posts' feet carve the walking map, so the cut stays far below the landing's own walk.
+        foreach (var (side, z) in new[] { ("south", LandingSouth + .07f), ("north", LandingNorth - .07f) })
+            NavBlock(state, "landing-post-" + side + "-nav", LandingEast - .12f, -4.2f, z - .05f, LandingEast - .02f, -3f, z + .05f);
         Railing(geometry, "landing-south", true, LandingSouth + .03f, LandingWest, LandingEast);
         StairRail(state, geometry, "south", LandingSouth + .03f);
         StairRail(state, geometry, "north", LandingNorth - .03f);
@@ -575,6 +578,28 @@ public static class BungalowStorey
         float ground = UpperFloor - StairRise, centre = (LandingSouth + LandingNorth) * .5f, west = StairFoot - clear;
         Block(geometry, "keep-out-end", west, ground - .1f, centre - half - .05f, west + depth, ground + headroom - depth * tangent,
             centre + half + .05f);
+        // The ground under the stair keeps the world's walking map, which was made without the stair: employees were sent
+        // under the low run and stood against the keep-out blocks. A low box inside them cuts that ground out of the
+        // walking map. It starts where the treads are high enough above it that the cut leaves the walk on the stair
+        // itself alone.
+        const float low = .3f, treadsClear = 1.3f;
+        NavBlock(state, "stair-keep-out-nav", west, ground - low, centre - half - .05f, StairFoot - treadsClear, ground + low,
+            centre + half + .05f);
+    }
+
+    // An unseen block that carves its outline out of the NavMesh, for ground the state's own bake leaves to the world's
+    // walking map. Each stands as a copy of its own: one obstacle around several blocks would carve all ground between
+    // them. The box lies inside an existing block or post, so the player meets nothing new.
+    private static void NavBlock(WorldStateDefinition state, string id, float x1, float y1, float z1, float x2, float y2, float z2)
+    {
+        var copy = new CopyDefinition
+        {
+            Id = id, Template = Anchor, Frame = Property, OwnMesh = false, Obstacle = true,
+            Exclude = { "Colliders" },
+            At = new LocalPoint(PropertyPivot, PropertyYaw)
+        };
+        Block(copy, "nav", x1, y1, z1, x2, y2, z2);
+        state.Copies.Add(copy);
     }
 
     // The game has no sloped railing at this pitch: upright posts, and rails in copies tilted to the slope of the
@@ -697,9 +722,10 @@ public static class BungalowStorey
 
     // The game's first waiting place for the Bungalow's employees stands against the east wall where the landing now
     // stands; an employee sent there walks into the gap under the landing and the stair. From the first build on, the
-    // place moves out to the open gravel south of the stair, beside the other four and clear of the loading bay.
+    // place moves out to the open gravel south of the stair, beside the other four and clear of the loading bay. It
+    // stands 0.85 m south of the carport's north-west post, outside the ground that post cuts out of the walking map.
     private const string IdlePointPath = "@Properties/Bungalow/EmployeeIdlePoints/GameObject";
-    private static readonly Vector3 IdlePointShift = new(1.57f, 0f, -.84f);
+    private static readonly Vector3 IdlePointShift = new(1.57f, 0f, -1.32f);
 
     private static void IdlePoint(WorldStateDefinition state) =>
         // Optional: another mod may have removed or renamed the place; the storey stands without it.
