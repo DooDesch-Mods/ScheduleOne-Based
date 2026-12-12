@@ -269,6 +269,16 @@ public static class BungalowCarport
     // The posts stand at the long sides, so the vans drive in and out along the bays.
     private static void Posts(WorldStateDefinition state, bool finished)
     {
+        float centreY = (PostBottom + PostTop) * .5f;
+        for (int i = 0; i < PostX.Length; i++)
+        {
+            float x = PostX[i];
+            state.Copies.Add(Copy("post-south-" + i, Post, PostPivot, new Vector3(x, centreY, SouthEave + PostFromEnd), 0));
+            state.Copies.Add(Copy("post-north-" + i, Post, PostPivot, new Vector3(x, centreY, NorthEave - PostFromEnd), 180));
+            state.Copies.Add(PostBlock("south-" + i, x, SouthEave));
+            state.Copies.Add(PostBlock("north-" + i, x, NorthEave));
+        }
+        if (!finished) return;
         var blocks = new CopyDefinition
         {
             Id = "carport-blocks", Template = Post, Frame = Property, OwnMesh = false, Obstacle = false,
@@ -276,20 +286,26 @@ public static class BungalowCarport
             Exclude = { "Colliders" },
             At = new LocalPoint(PropertyPivot, PropertyYaw)
         };
-        float centreY = (PostBottom + PostTop) * .5f;
-        for (int i = 0; i < PostX.Length; i++)
-        {
-            float x = PostX[i];
-            state.Copies.Add(Copy("post-south-" + i, Post, PostPivot, new Vector3(x, centreY, SouthEave + PostFromEnd), 0));
-            state.Copies.Add(Copy("post-north-" + i, Post, PostPivot, new Vector3(x, centreY, NorthEave - PostFromEnd), 180));
-            blocks.Boxes.Add(new BoxDefinition { Id = "post-south-" + i, Kind = BoxKind.Block, Box = BoundsOf(x - .1f, PostBottom, SouthEave - .1f, x + .1f, PostTop, SouthEave + .1f) });
-            blocks.Boxes.Add(new BoxDefinition { Id = "post-north-" + i, Kind = BoxKind.Block, Box = BoundsOf(x - .1f, PostBottom, NorthEave - .1f, x + .1f, PostTop, NorthEave + .1f) });
-        }
         // The roof sheets are copies without a collider; this slab under them is what the rain cover's raycast hits.
         float slabHalfX = 3.5f * RoofScale;
-        if (finished)
-            blocks.Boxes.Add(new BoxDefinition { Id = "roof", Kind = BoxKind.Block, Box = BoundsOf(RoofCentreX - slabHalfX, PostTop, SouthEave, RoofCentreX + slabHalfX, PostTop + .1f, NorthEave) });
+        blocks.Boxes.Add(new BoxDefinition { Id = "roof", Kind = BoxKind.Block, Box = BoundsOf(RoofCentreX - slabHalfX, PostTop, SouthEave, RoofCentreX + slabHalfX, PostTop + .1f, NorthEave) });
         state.Copies.Add(blocks);
+    }
+
+    // The carport bakes no NavMesh of its own, so without an obstacle the world's walking map runs straight through the
+    // posts and employees on their way to the wait places beside the stair walk into one and stand against it until they
+    // slide past. Each post's unseen block is a copy of its own that carves its outline out of the NavMesh; one obstacle
+    // around all blocks would carve the whole carport.
+    private static CopyDefinition PostBlock(string id, float x, float z)
+    {
+        var block = new CopyDefinition
+        {
+            Id = "post-block-" + id, Template = Post, Frame = Property, OwnMesh = false, Obstacle = true,
+            Exclude = { "Colliders" },
+            At = new LocalPoint(PropertyPivot, PropertyYaw)
+        };
+        block.Boxes.Add(new BoxDefinition { Id = "post", Kind = BoxKind.Block, Box = BoundsOf(x - .1f, PostBottom, z - .1f, x + .1f, PostTop, z + .1f) });
+        return block;
     }
 
     // Places a copy so that the source point lands on the target, turned by yaw and scaled around it. The frame is the
