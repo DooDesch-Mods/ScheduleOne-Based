@@ -240,6 +240,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "room":
                     RoomProbe.Execute(_site, args.Skip(1).ToArray());
                     break;
+                case "hatch":
+                    // hatch [open|shut|bay]: hold it open or shut, or let the bay drive it again; no argument only reports.
+                    if (args.Count > 1) Content.Sewer.SewerHatch.Force(args[1] == "open" ? true : args[1] == "shut" ? false : null);
+                    Mod.Log("baseddiag: " + Content.Sewer.SewerHatch.Describe());
+                    break;
                 case "dockroute":
                     if (args.Count > 3 && args[1] == "deliver") DockDeliver(int.Parse(args[2]), args[3], args.Count > 4 ? int.Parse(args[4]) : 0);
                     else if (args.Count > 1 && args[1] == "route") SetDockRoute();

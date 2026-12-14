@@ -211,6 +211,7 @@ public sealed class Mod : MelonMod
             RayMenu.Reset();
             JenDesk.Reset();
             Content.Sewer.SewerCover.Reset();
+            Content.Sewer.SewerHatch.Reset();
             StaffRoom.Reset();
             foreach (var site in Sites) site.Crew?.Cleanup();
             Payments.ResetForMenu();
@@ -383,6 +384,7 @@ public sealed class Mod : MelonMod
 #if DEBUG
             Timed("Based.MotelDockSign", "motel dock sign", Content.MotelRoom.MotelDockSign.Tick);
 #endif
+            Timed("Based.SewerHatch", "sewer loading hatch", Content.Sewer.SewerHatch.Tick);
             Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
             Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
             Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);

@@ -38,7 +38,11 @@ public static class SewerDefinition
                 OrderDayWorldState: SewerChamber.OrderState),
             // The loading hatch over the mushroom room takes one night.
             new UpgradeDefinition(SewerDock.UpgradeId, 0, SewerDock.Price, 1, new[] { PermitId, RoomId },
-                Array.Empty<ConstructionPhase>(), new[] { new UpgradeEffect("world-state", SewerDock.ExpansionId, SewerDock.CompleteState) },
+                Array.Empty<ConstructionPhase>(), new[]
+                {
+                    new UpgradeEffect("world-state", SewerDock.ExpansionId, SewerDock.CompleteState),
+                    new UpgradeEffect("world-state", RoomExpansionId, SewerDock.RoomState)
+                },
                 OrderDayWorldState: SewerDock.OrderState)
         });
 }

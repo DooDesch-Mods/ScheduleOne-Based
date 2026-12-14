@@ -73,11 +73,15 @@ public static class SewerChamber
         definition.WorldStates.Add(BuildState(OrderState, 0));
         definition.WorldStates.Add(BuildState(BreachState, 1));
         definition.WorldStates.Add(BuildState(CompleteState, 2));
+        // The loading hatch's order day keeps the finished room; its completion cuts the shaft through the ceiling.
+        definition.WorldStates.Add(BuildState(SewerDock.OrderState, 2));
+        definition.WorldStates.Add(BuildState(SewerDock.RoomState, 2, hatch: true));
         return definition;
     }
 
-    // Stage 0 is the order day, 1 the breakthrough with the dug room, 2 the finished room.
-    private static WorldStateDefinition BuildState(string id, int stage)
+    // Stage 0 is the order day, 1 the breakthrough with the dug room, 2 the finished room, with the loading hatch's shaft
+    // through its ceiling when hatch is set.
+    private static WorldStateDefinition BuildState(string id, int stage, bool hatch = false)
     {
         var state = new WorldStateDefinition { Id = id };
         if (stage < 2) SiteTable(state);
@@ -93,7 +97,7 @@ public static class SewerChamber
             RoughOpening(state, geometry);
             Dug(state, geometry);
         }
-        else Finished(state, geometry);
+        else Finished(state, geometry, hatch);
         Navigation(state);
         state.Copies.Add(geometry);
         return state;
@@ -149,7 +153,7 @@ public static class SewerChamber
 
     // Night 2: the office's brick, floor and ceiling, a narrow steel trim round the door and two of the office's bars
     // on its switch. The room joins the office as floor space for furniture and two employees.
-    private static void Finished(WorldStateDefinition state, CopyDefinition geometry)
+    private static void Finished(WorldStateDefinition state, CopyDefinition geometry, bool hatch)
     {
         float west = RoomWest - WallThickness, north = RoomNorth + WallThickness, south = RoomSouth - WallThickness;
         Solid(geometry, "room-wall-west", Brick, west, Floor, south, RoomWest, Ceiling, north);
@@ -159,7 +163,16 @@ public static class SewerChamber
         Solid(geometry, "room-wall-east", Brick, RoomEast, Floor, DoorNorth, WallOuter, Ceiling, RoomNorth);
         Solid(geometry, "room-wall-east-head", Brick, RoomEast, DoorTop, DoorSouth, WallOuter, Ceiling, DoorNorth);
         Solid(geometry, "room-floor", OfficeFloor, west, Floor - .2f, south, RoomEast, Floor, north);
-        Solid(geometry, "room-ceiling", OfficeCeiling, west, Ceiling, south, WallOuter, Ceiling + .2f, north);
+        if (hatch)
+        {
+            // The ceiling round the shaft's mouth: its largest part keeps the id the roof surface is built on.
+            Solid(geometry, "room-ceiling", OfficeCeiling, west, Ceiling, south, SewerDock.HoleWest, Ceiling + .2f, north);
+            Solid(geometry, "room-ceiling-east", OfficeCeiling, SewerDock.HoleEast, Ceiling, south, WallOuter, Ceiling + .2f, north);
+            Solid(geometry, "room-ceiling-south", OfficeCeiling, SewerDock.HoleWest, Ceiling, south, SewerDock.HoleEast, Ceiling + .2f, SewerDock.HoleSouth);
+            Solid(geometry, "room-ceiling-north", OfficeCeiling, SewerDock.HoleWest, Ceiling, SewerDock.HoleNorth, SewerDock.HoleEast, Ceiling + .2f, north);
+            SewerDock.Below(state, geometry, Ceiling + .2f);
+        }
+        else Solid(geometry, "room-ceiling", OfficeCeiling, west, Ceiling, south, WallOuter, Ceiling + .2f, north);
         Frame(geometry);
         foreach (var (name, z) in new[] { ("s", 74f), ("n", 78.2f) })
         {
