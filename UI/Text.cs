@@ -289,5 +289,9 @@ internal static class Text
         ["You smell like outside. Stand closer. Closer."] = "Du riechst nach draußen. Komm näher. Näher.",
         ["I dug all this with a spoon. You got a bigger spoon?"] = "Das hier hab ich alles mit einem Löffel gegraben. Hast du einen größeren Löffel?",
         ["The last guy who came down here left. He left. Most of him."] = "Der Letzte, der hier runterkam, ist gegangen. Gegangen. Das meiste von ihm.",
+        ["Shit."] = "Scheiße.",
+        ["Damn it, landlord."] = "Verdammt, Vermieter.",
+        ["Hey. Hey. Not the teeth."] = "Hey. Hey. Nicht die Zähne.",
+        ["That's rent. That's not a fee."] = "Das ist Miete. Das ist keine Gebühr.",
     });
 }
