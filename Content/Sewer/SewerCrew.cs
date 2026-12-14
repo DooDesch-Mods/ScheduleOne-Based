@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace Based.Content.Sewer;
 
-// Jen's crew at the Sewer Office: a foreman at the table by the west wall and two diggers who work the rock on the first
-// night and lay brick on the second. On the order day only the foreman is on site.
+// Jen's crew at the Sewer Office: a foreman at the table in the south-east corner and two diggers who work the rock on the
+// first night and lay brick on the second; the mushroom room needs only one of them. On the order day only the foreman is
+// on site.
 internal sealed class SewerCrew : ConstructionCrew
 {
     internal const string ForemanId = "based_sewer_foreman";
@@ -25,6 +26,9 @@ internal sealed class SewerCrew : ConstructionCrew
         St(52.35f, 71.35f, 51.1f, 1.2f, 75.05f)
     };
 
+    // On the mushroom room the foreman turns to the old west door instead.
+    private static readonly Station ForemanToWest = St(52.35f, 71.35f, 47.15f, 1.2f, 72.3f);
+
     private static readonly Dictionary<string, Station[][]> Phases = new(StringComparer.Ordinal)
     {
         // The adit: both at the rock face, then each at a side wall between the timber sets.
@@ -38,6 +42,12 @@ internal sealed class SewerCrew : ConstructionCrew
         {
             new[] { St(47.75f, 82.5f, 47.15f, 1.2f, 82.5f), St(48.2f, 89.4f, 48.2f, 1.6f, 90.05f) },
             new[] { St(53.55f, 81.3f, 54.15f, 1.4f, 81.3f), St(51.4f, 89.4f, 51.4f, .9f, 90.05f) }
+        },
+        // The mushroom room needs one digger, at the rock of its west wall and then at its north wall.
+        ["room-breach"] = new[]
+        {
+            new[] { St(40.75f, 75.6f, 40.15f, 1.1f, 75.6f), St(43.4f, 79.95f, 43.4f, 1.2f, 80.55f) },
+            new[] { St(40.75f, 75.6f, 40.15f, 1.1f, 75.6f) }
         }
     };
 
@@ -55,7 +65,7 @@ internal sealed class SewerCrew : ConstructionCrew
 
     // The foreman is at the table from the order day on; the diggers come with the first night.
     protected override bool WorksOn(Core.UpgradeStage stage, string? phase) => stage == Core.UpgradeStage.Constructing;
-    protected override bool OnJob(int index, string? phase) => index == 0 || phase != null;
+    protected override bool OnJob(int index, string? phase) => index == 0 || (phase != null && (index == 1 || phase != "room-breach"));
     protected override bool WantsHammer(int index, bool secondary, string? phase) => index != 0;
 
     protected override NpcAppearance CreateAppearance(int index)
@@ -102,6 +112,7 @@ internal sealed class SewerCrew : ConstructionCrew
         {
             "hall-breach" => "We're breaking through the north wall today.",
             "hall-shell" => "We're walling the hall today.",
+            "room-breach" => "We're opening the old door today.",
             null => "We start digging tonight.",
             _ => "Talk to Jen about the builds."
         })
@@ -113,7 +124,7 @@ internal sealed class SewerCrew : ConstructionCrew
 
     private static Station StationOf(int index, bool secondary, string? phase)
     {
-        if (index == 0) return Foreman[secondary ? 1 : 0];
+        if (index == 0) return secondary ? (phase != null && phase.StartsWith("room-", StringComparison.Ordinal) ? ForemanToWest : Foreman[1]) : Foreman[0];
         if (phase == null || !Phases.TryGetValue(phase, out var stations))
         {
             // The first night's stations stand in for a phase this crew has no stations for.

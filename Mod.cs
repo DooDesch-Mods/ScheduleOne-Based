@@ -364,7 +364,7 @@ public sealed class Mod : MelonMod
                 try { JenDesk.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("sewer office builds at Jen", error); }
                 try { Content.Sewer.SewerCover.Tick(); }
-                catch (Exception error) { Contain("sky cover of the sewer office hall", error); }
+                catch (Exception error) { Contain("sky cover of the sewer office rooms", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));

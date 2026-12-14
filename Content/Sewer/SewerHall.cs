@@ -18,17 +18,17 @@ public static class SewerHall
     public const string CompleteState = "complete";
     public const string ExtensionId = "sewer-hall";
 
-    private const string Property = "@Properties/Sewer office";
+    internal const string Property = "@Properties/Sewer office";
     // An empty transform of the office; the boxes of every state hang on copies of it.
     private const string Anchor = Property + "/InteriorSpawnPoint";
     private static readonly Vector3 PropertyPivot = new(53f, -9f, 66f);
-    private static readonly SiteKit Kit = new(Property, Anchor, PropertyPivot, 0f);
+    internal static readonly SiteKit Kit = new(Property, Anchor, PropertyPivot, 0f);
 
     // The office's own materials. The rock of the cliffs that line the sewer stands for the ground the crew digs through.
-    private const string Brick = "sewer property walls", OfficeFloor = "sewer property floor", OfficeCeiling = "sewer property roof";
-    private const string Rock = "cliff_bottom", Concrete = "concrete_grey2", Steel = "metal_darkgrey_mat";
+    internal const string Brick = "sewer property walls", OfficeFloor = "sewer property floor", OfficeCeiling = "sewer property roof";
+    internal const string Rock = "cliff_bottom", Concrete = "concrete_grey2", Steel = "metal_darkgrey_mat";
     // The lintel is older, darker timber than the fresh timber sets.
-    private const string Lintel = "wood_mediumbrown";
+    internal const string Lintel = "wood_mediumbrown";
 
     internal const float Floor = -9f, Ceiling = -6.4f;
     // The office's inner faces; its north wall is 1 m thick, the drawn part of it half a metre.
@@ -37,10 +37,10 @@ public static class SewerHall
     // The opening in the middle of the north wall and its head, half a metre under the ceiling. While the site is open a
     // timber lintel sits in the head of the cut, up to LintelTop, with the brick over it standing.
     internal const float DoorWest = 49.6f, DoorEast = 52.6f;
-    private const float DoorTop = -6.9f, LintelTop = -6.62f;
+    internal const float DoorTop = -6.9f, LintelTop = -6.62f;
     // The hall continues the office's width and grid: its columns are the office's columns.
     internal const float HallWest = OfficeWest, HallEast = OfficeEast, HallSouth = WallBack, HallNorth = 90.05f;
-    private const float WallThickness = .3f;
+    internal const float WallThickness = .3f;
     // The adit of the first night: as wide as the opening, so its rock sides run on from the opening's jambs, 3 m into the
     // rock, its roof at the office ceiling's height. The rock boxes reach a quarter metre past their faces.
     private const float AditWest = DoorWest - .25f, AditEast = DoorEast + .25f, AditEnd = 79.05f, AditRoof = Ceiling;
@@ -75,9 +75,9 @@ public static class SewerHall
     private const string WorkLamp = "Map/Hyland Point/Region_Downtown/Gas Station/gas station/Bodyshop/Interior/Industrial Hanging Light";
     private static readonly Vector3 WorkLampTop = new(6.12f, 4.08f, -14.47f);
     // The office's own fluorescent bar and its switch beside the door.
-    private const string Bar = Property + "/Contents/Lights/FluroBar";
-    private static readonly Vector3 BarPivot = new(53f, -6.43f, 72f);
-    private const string RoomSwitch = Property + "/Contents/ModularSwitch";
+    internal const string Bar = Property + "/Contents/Lights/FluroBar";
+    internal static readonly Vector3 BarPivot = new(53f, -6.43f, 72f);
+    internal const string RoomSwitch = Property + "/Contents/ModularSwitch";
 
     // The office's wall surface for hanging items still spans the opening; from the breakthrough on nothing may hang
     // there or overhang it.
@@ -143,7 +143,7 @@ public static class SewerHall
         return state;
     }
 
-    private static void SiteTable(WorldStateDefinition state)
+    internal static void SiteTable(WorldStateDefinition state)
     {
         Kit.Table(state, "hall-kit", TableAt, 0f);
         Kit.Bucket(state, "hall-kit-bucket", new Vector3(54.6f, Floor, 69.45f), 25f);
@@ -270,7 +270,7 @@ public static class SewerHall
 
     // A timber set: two posts against the sides and a cap across under the roof. With a span given, the cap reaches
     // from wall to wall and the posts stand at the given lines.
-    private static void TimberSet(CopyDefinition geometry, string id, float west, float east, float z, float roof, float capWest = float.NaN, float capEast = float.NaN)
+    internal static void TimberSet(CopyDefinition geometry, string id, float west, float east, float z, float roof, float capWest = float.NaN, float capEast = float.NaN)
     {
         // The posts are a centimetre thinner than the cap, so the faces where they meet do not share a plane.
         const float half = .06f, post = .055f, cap = .15f;
@@ -297,7 +297,7 @@ public static class SewerHall
 
     // A hanging work lamp whose shade hangs from the rock at the given height. Its light stays short and soft: the
     // office's walls cast no shadow, so a long reach would paint the office through its north wall.
-    private static void WorkLight(WorldStateDefinition state, string id, float x, float z, float roof, float range = 3.2f)
+    internal static void WorkLight(WorldStateDefinition state, string id, float x, float z, float roof, float range = 3.2f)
     {
         var lamp = Kit.Copy(id, WorkLamp, WorkLampTop, new Vector3(x, roof - .02f, z), 0f);
         lamp.Exclude.Add("Cable");
@@ -326,7 +326,7 @@ public static class SewerHall
         return extension;
     }
 
-    private static void Surface(PropertyExtensionDefinition extension, string id, string box, PropertySurfaceKind kind, PropertySurfaceFace face)
+    internal static void Surface(PropertyExtensionDefinition extension, string id, string box, PropertySurfaceKind kind, PropertySurfaceFace face)
     {
         var surface = new PropertySurfaceDefinition { Id = id, CopyId = "sewer-hall", BoxId = box, SurfaceType = kind };
         surface.ValidFaces.Clear();
@@ -353,6 +353,6 @@ public static class SewerHall
         }
     }
 
-    private static ObjectRule Rule(string id, string name, string parent, ObjectEffect effect, Bounds area) =>
+    internal static ObjectRule Rule(string id, string name, string parent, ObjectEffect effect, Bounds area) =>
         new() { Id = id, Name = name, Parent = parent, Side = WorldSide.Main, Effect = effect, Area = area };
 }

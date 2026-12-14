@@ -14,6 +14,9 @@ public static class SewerDefinition
     public const string HallExpansionId = "based_sewer_hall";
     public const int PermitPrice = 1000;
     public const int HallPrice = 7000;
+    public const string RoomId = "jen.seweroffice-room";
+    public const string RoomExpansionId = "based_sewer_room";
+    public const int RoomPrice = 4000;
 
     public static BaseDefinition Create() =>
         new(BaseId, "seweroffice", new[]
@@ -26,7 +29,13 @@ public static class SewerDefinition
                 new ConstructionPhase("hall-breach", 1, SewerHall.BreachState),
                 new ConstructionPhase("hall-shell", 2, SewerHall.ShellState)
             }, new[] { new UpgradeEffect("world-state", HallExpansionId, SewerHall.CompleteState) },
-                OrderDayWorldState: SewerHall.OrderState)
+                OrderDayWorldState: SewerHall.OrderState),
+            // The mushroom room: the first night breaks the old west door open and digs the room, the second finishes it.
+            new UpgradeDefinition(RoomId, 0, RoomPrice, 2, new[] { PermitId }, new[]
+            {
+                new ConstructionPhase("room-breach", 1, SewerChamber.BreachState)
+            }, new[] { new UpgradeEffect("world-state", RoomExpansionId, SewerChamber.CompleteState) },
+                OrderDayWorldState: SewerChamber.OrderState)
         });
 }
 
@@ -54,21 +63,20 @@ internal static class SewerSite
         PhaseTitles = new Dictionary<string, string>
         {
             ["hall-breach"] = "Breakthrough",
-            ["hall-shell"] = "Shell"
+            ["hall-shell"] = "Shell",
+            ["room-breach"] = "Breakthrough"
         },
         Plan = new PlanRoom[]
         {
             new(PlanRoomKind.Existing, SewerHall.OfficeWest, SewerHall.OfficeSouth, SewerHall.OfficeEast, SewerHall.OfficeNorth, "Sewer Office")
         },
-        // The hall's four places along its north wall, facing the door; the office has no places of its own.
-        StaffPlaces = new StaffPlace[]
+        // The office has no places of its own; each room brings its own.
+        StaffPlaces = HallPlaces.Concat(RoomPlaces).ToArray(),
+        RegisterWorld = () =>
         {
-            new(new(48.4f, SewerHall.Floor, 88.6f), new(48.4f, SewerHall.Floor, 80f)),
-            new(new(49.9f, SewerHall.Floor, 88.6f), new(49.9f, SewerHall.Floor, 80f)),
-            new(new(52.3f, SewerHall.Floor, 88.6f), new(52.3f, SewerHall.Floor, 80f)),
-            new(new(53.8f, SewerHall.Floor, 88.6f), new(53.8f, SewerHall.Floor, 80f))
+            SewerHall.Register();
+            SewerChamber.Register();
         },
-        RegisterWorld = SewerHall.Register,
         Crew = SewerCrew.Instance,
         FollowUps = new[]
         {
@@ -81,14 +89,48 @@ internal static class SewerSite
                 Staff = 4,
                 Floor = SewerHall.Floor,
                 KeepClear = SewerHall.KeepClear,
+                Places = HallPlaces,
                 Plan = new PlanRoom[]
                 {
                     new(PlanRoomKind.Existing, SewerHall.OfficeWest, SewerHall.OfficeSouth, SewerHall.OfficeEast, SewerHall.OfficeNorth, "Sewer Office"),
                     new(PlanRoomKind.Opening, SewerHall.DoorWest, SewerHall.OfficeNorth, SewerHall.DoorEast, SewerHall.HallSouth),
                     new(PlanRoomKind.New, SewerHall.HallWest, SewerHall.HallSouth, SewerHall.HallEast, SewerHall.HallNorth, "North hall")
                 }
+            },
+            new SiteFollowUp(SewerDefinition.RoomId, "Mushroom room: Sewer Office", "Ready to move in",
+                new[] { "Two more employees can work here.", "It stays as cool as the office, so mushrooms grow without an air conditioner." })
+            {
+                Name = "Mushroom room",
+                QuestType = typeof(SewerRoomQuest),
+                OrderEntry = "Order the mushroom room from Jen",
+                Staff = 2,
+                Floor = SewerHall.Floor,
+                KeepClear = SewerChamber.KeepClear,
+                Places = RoomPlaces,
+                Plan = new PlanRoom[]
+                {
+                    new(PlanRoomKind.Existing, SewerHall.OfficeWest, SewerHall.OfficeSouth, SewerHall.OfficeEast, SewerHall.OfficeNorth, "Sewer Office"),
+                    new(PlanRoomKind.Opening, SewerChamber.RoomEast, SewerChamber.DoorSouth, SewerChamber.WallInner, SewerChamber.DoorNorth),
+                    new(PlanRoomKind.New, SewerChamber.RoomWest, SewerChamber.RoomSouth, SewerChamber.RoomEast, SewerChamber.RoomNorth, "Mushroom room")
+                }
             }
         }
+    };
+
+    // The hall's four places along its north wall, facing the door.
+    private static readonly StaffPlace[] HallPlaces =
+    {
+        new(new(48.4f, SewerHall.Floor, 88.6f), new(48.4f, SewerHall.Floor, 80f)),
+        new(new(49.9f, SewerHall.Floor, 88.6f), new(49.9f, SewerHall.Floor, 80f)),
+        new(new(52.3f, SewerHall.Floor, 88.6f), new(52.3f, SewerHall.Floor, 80f)),
+        new(new(53.8f, SewerHall.Floor, 88.6f), new(53.8f, SewerHall.Floor, 80f))
+    };
+
+    // The mushroom room's two places at its west wall, facing the room.
+    private static readonly StaffPlace[] RoomPlaces =
+    {
+        new(new(40.8f, SewerHall.Floor, 74.8f), new(44f, SewerHall.Floor, 74.8f)),
+        new(new(40.8f, SewerHall.Floor, 78.3f), new(44f, SewerHall.Floor, 78.3f))
     };
 
     // The host saves the King's defeat; a client sees it as the King's body switched off, which the game sends to every
@@ -120,4 +162,10 @@ public sealed class SewerHallQuest : Based.Runtime.ConstructionQuest
 {
     protected override string BaseId => SewerDefinition.BaseId;
     protected override string? UpgradeId => SewerDefinition.HallId;
+}
+
+public sealed class SewerRoomQuest : Based.Runtime.ConstructionQuest
+{
+    protected override string BaseId => SewerDefinition.BaseId;
+    protected override string? UpgradeId => SewerDefinition.RoomId;
 }

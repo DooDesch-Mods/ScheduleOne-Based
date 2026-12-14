@@ -21,6 +21,8 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
     public int Staff { get; init; }
     // The story step of this build from which its Staff count; 0 counts them as soon as it is finished.
     public int StaffAfterStory { get; init; }
+    // Where the Staff of this build wait; a site whose builds can be finished in any order gives each its own.
+    public IReadOnlyList<StaffPlace> Places { get; init; } = Array.Empty<StaffPlace>();
     // The plan drawing of this build; the site's plan when empty.
     public IReadOnlyList<PlanRoom> Plan { get; init; } = Array.Empty<PlanRoom>();
     // Height of the new rooms' floor, where the crew's trash lands; NaN takes the site's first staff place.
@@ -171,6 +173,16 @@ internal sealed class SiteDefinition
                 (followUp.StaffAfterStory == 0 || (storyOf?.Invoke(followUp.UpgradeId) ?? 0) >= followUp.StaffAfterStory))
                 limit += followUp.Staff;
         return limit;
+    }
+
+    // The places in the order employees take them: when the builds bring places of their own, the finished builds'
+    // places first, in the folder's order, then the rest; otherwise the site's.
+    public IReadOnlyList<StaffPlace> PlacesInOrder(Func<string, UpgradeStage> stageOf)
+    {
+        if (FollowUps.All(f => f.Places.Count == 0)) return StaffPlaces;
+        var finished = FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete);
+        var open = FollowUps.Where(f => stageOf(f.UpgradeId) != UpgradeStage.Complete);
+        return finished.Concat(open).SelectMany(f => f.Places).ToArray();
     }
 
     // The most the site can ever hold, for places a joining client needs before the host's state arrives.
