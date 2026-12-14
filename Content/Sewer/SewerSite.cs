@@ -35,7 +35,11 @@ public static class SewerDefinition
             {
                 new ConstructionPhase("room-breach", 1, SewerChamber.BreachState)
             }, new[] { new UpgradeEffect("world-state", RoomExpansionId, SewerChamber.CompleteState) },
-                OrderDayWorldState: SewerChamber.OrderState)
+                OrderDayWorldState: SewerChamber.OrderState),
+            // The loading hatch over the mushroom room takes one night.
+            new UpgradeDefinition(SewerDock.UpgradeId, 0, SewerDock.Price, 1, new[] { PermitId, RoomId },
+                Array.Empty<ConstructionPhase>(), new[] { new UpgradeEffect("world-state", SewerDock.ExpansionId, SewerDock.CompleteState) },
+                OrderDayWorldState: SewerDock.OrderState)
         });
 }
 
@@ -76,6 +80,7 @@ internal static class SewerSite
         {
             SewerHall.Register();
             SewerChamber.Register();
+            SewerDock.Register();
         },
         Crew = SewerCrew.Instance,
         FollowUps = new[]
@@ -113,6 +118,22 @@ internal static class SewerSite
                     new(PlanRoomKind.Opening, SewerChamber.RoomEast, SewerChamber.DoorSouth, SewerChamber.WallInner, SewerChamber.DoorNorth),
                     new(PlanRoomKind.New, SewerChamber.RoomWest, SewerChamber.RoomSouth, SewerChamber.RoomEast, SewerChamber.RoomNorth, "Mushroom room")
                 }
+            },
+            new SiteFollowUp(SewerDock.UpgradeId, "Loading hatch: Sewer Office", "Ready for deliveries",
+                new[] { "Deliveries park in the alley behind the restaurant.", "Employees take the goods at the pallet in the mushroom room." })
+            {
+                Name = "Loading hatch",
+                Floor = SewerHall.Floor,
+                KeepClear = SewerDock.KeepClear,
+                Plan = new PlanRoom[]
+                {
+                    new(PlanRoomKind.Existing, SewerHall.OfficeWest, SewerHall.OfficeSouth, SewerHall.OfficeEast, SewerHall.OfficeNorth, "Sewer Office"),
+                    new(PlanRoomKind.Existing, SewerChamber.RoomWest, SewerChamber.RoomSouth, SewerChamber.RoomEast, SewerChamber.RoomNorth, "Mushroom room"),
+                    new(PlanRoomKind.New, SewerDock.HatchWest, SewerDock.HatchSouth, SewerDock.HatchEast, SewerDock.HatchNorth, "Hatch")
+                },
+                PurchaseLine = "Keep the alley clear, or the van can't back in.",
+                VehicleClear = new[] { SewerDock.Bay },
+                VehicleBlocked = "Move {0} out of the alley."
             }
         }
     };

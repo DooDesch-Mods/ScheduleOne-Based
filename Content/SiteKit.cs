@@ -19,6 +19,9 @@ internal sealed class SiteKit
     private static readonly Vector3 FoldingTablePivot = new(-142.02f, -3.9f, 50.01f);
     internal const float TableScale = .9f;
     private const string Camp = "Map/Hyland Point/Region_Westville/Encampment/";
+    // The camp's wooden crate: a 1 m cube standing on its pivot.
+    private static readonly Vector3 CratePivot = new(-91.51f, -4.00f, 57.01f);
+    private const float CrateScale = .55f;
     private static readonly Vector3 BucketPivot = new(-95.43f, -3.28f, 58.37f);
     private const float BucketUprightDrop = .20f;
     private static readonly Vector3 JerryCanPivot = new(-95.21f, -4.05f, 58.92f);
@@ -116,6 +119,24 @@ internal sealed class SiteKit
                    + new Vector3(0f, PalletDeck + .002f + PlankThickness * (.5f + i / 4) + (i / 4) * .002f + (i % 4) * .005f, 0f),
                 90 + yaw));
     }
+
+    // A pallet with three wooden crates side by side, as goods waiting to be taken. The crates are the camp's crate at a
+    // reduced size; a block keeps people out of the stack.
+    internal void Crates(WorldStateDefinition state, string prefix, Vector3 at, float yaw, float crateYaw = 0f)
+    {
+        state.Copies.Add(Copy(prefix + "-pallet", Pallet, PalletPivot, at, yaw));
+        var turn = Quaternion.Euler(0, yaw, 0);
+        var deck = new Vector3(0f, PalletDeck + .002f, 0f);
+        state.Copies.Add(Copy(prefix + "-crate-a", Camp + "Wood Crate Prop (1)", CratePivot, at + deck + turn * new Vector3(-.36f, 0f, -.2f), crateYaw, CrateScale));
+        state.Copies.Add(Copy(prefix + "-crate-b", Camp + "Wood Crate Prop (1)", CratePivot, at + deck + turn * new Vector3(.37f, .003f, -.17f), crateYaw + 4f, CrateScale));
+        state.Copies.Add(Copy(prefix + "-crate-c", Camp + "Wood Crate Prop (1)", CratePivot, at + deck + turn * new Vector3(-.02f, .006f, .47f), crateYaw - 7f, CrateScale * .8f));
+        var stack = Turned(prefix + "-crates-boxes", at, yaw);
+        Block(stack, prefix + "-crates-block", at.x - .78f, at.y, at.z - .78f, at.x + .78f, at.y + CratesTop, at.z + .78f);
+        state.Copies.Add(stack);
+    }
+
+    // Height of the crates' tops above the floor the pallet stands on.
+    internal const float CratesTop = PalletDeck + .002f + CrateScale + .003f;
 
     // floor: the ground the bucket stands on.
     internal void Bucket(WorldStateDefinition state, string id, Vector3 floor, float yaw) =>
