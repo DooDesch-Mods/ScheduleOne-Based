@@ -4,6 +4,14 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.6.9] - 2026-12-14
+
+### Fixed
+- Mr. Vance stays in his corner when you hit him: no more running off or calling the police, he just mutters a line.
+- The "LOADING DOCK" test sign no longer shows on the motel office wall.
+- The construction crew sign at the Sweatshop faces the pavement.
+- Bungalow: trash and other items no longer bounce off an invisible wall above the deck railing.
+
 ## [1.6.8] - 2026-12-12
 
 ### Fixed
