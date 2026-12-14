@@ -264,8 +264,9 @@ public static class SewerHall
             Face(geometry, "frame-" + face + "-east", Steel, DoorEast - over, Floor, from, DoorEast + onto, DoorTop - over, to);
             Face(geometry, "frame-" + face + "-head", Steel, DoorWest - onto, DoorTop - over, from, DoorEast + onto, DoorTop + onto, to);
         }
-        // The threshold: the office's floor ends under the wall, the hall's starts behind it.
-        Face(geometry, "frame-sill", Steel, DoorWest, Floor - .02f, OfficeNorth - .01f, DoorEast, Floor + .006f, WallBack + .01f);
+        // The threshold: the office's floor ends under the wall, the hall's starts behind it. It stands over the lowest
+        // centimetre of wall that the cut leaves in the opening.
+        Face(geometry, "frame-sill", Steel, DoorWest, Floor - .02f, OfficeNorth - .01f, DoorEast, Floor + .016f, WallBack + .01f);
     }
 
     // A timber set: two posts against the sides and a cap across under the roof. With a span given, the cap reaches

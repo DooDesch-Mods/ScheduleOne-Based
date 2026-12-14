@@ -105,6 +105,7 @@ def main():
         shot(r, a.slot, "room-" + name + "-door-close", (48.4, -7.6, 72.3), (45.0, -7.8, 72.3), 80)
         shot(r, a.slot, "room-" + name + "-jamb-south", (46.4, -7.7, 72.8), (46.4, -7.9, 70.8), 80)
         shot(r, a.slot, "room-" + name + "-jamb-north", (46.4, -7.7, 71.8), (46.4, -7.9, 73.8), 80)
+        shot(r, a.slot, "room-" + name + "-sill", (48.2, -7.5, 72.3), (46.4, -9.0, 72.3), 60)
         shot(r, a.slot, "room-" + name + "-head", (47.5, -8.3, 72.3), (46.2, -6.6, 72.3), 80)
         shot(r, a.slot, "room-" + name + "-north", (42.9, -7.3, 72.2), (42.9, -7.8, 80.5), 85)
         shot(r, a.slot, "room-" + name + "-south", (42.9, -7.3, 80.0), (42.9, -7.8, 71.6), 85)

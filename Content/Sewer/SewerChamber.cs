@@ -37,6 +37,8 @@ public static class SewerChamber
     };
 
     // The way through the door, from 1.15 m inside the office to 1.15 m inside the room.
+    // Top of the passage floor: 2 mm above the 1 cm of wall the cut leaves standing.
+    private const float PassageTop = Floor + .012f;
     private static readonly Bounds Doorway = BoundsOf(RoomEast - 1.15f, Floor + .02f, DoorSouth, WallInner + 1.15f, Floor + 2f, DoorNorth);
     private static readonly Bounds OpeningSpace = BoundsOf(WallInner - .35f, Floor - .1f, DoorSouth - .06f, WallInner + .35f, DoorTop + .06f, DoorNorth + .06f);
 
@@ -109,8 +111,9 @@ public static class SewerChamber
         Face(geometry, "reveal-south", Brick, RoomEast + inset, Floor, DoorSouth - skin, WallInner - inset, top, DoorSouth - inset);
         Face(geometry, "reveal-north", Brick, RoomEast + inset, Floor, DoorNorth + inset, WallInner - inset, top, DoorNorth + skin);
         Face(geometry, "reveal-head", Brick, RoomEast + inset, top + inset, DoorSouth, WallInner - inset, top + skin, DoorNorth);
-        // The passage's floor through the wall, flush with the office's.
-        Solid(geometry, "passage-floor", OfficeFloor, RoomEast, Floor - .2f, DoorSouth, WallInner, Floor, DoorNorth);
+        // The passage's floor through the wall. The cut leaves the wall's lowest centimetre, so the passage stands a
+        // little proud of both floors and covers that strip.
+        Solid(geometry, "passage-floor", OfficeFloor, RoomEast - .005f, Floor - .2f, DoorSouth, WallInner + .005f, PassageTop, DoorNorth);
     }
 
     // Until the frame goes in, the brick stands torn at both sides of the old door, a lintel carries the head, and the
@@ -179,7 +182,7 @@ public static class SewerChamber
             Face(geometry, "frame-" + face + "-north", Steel, from, Floor, DoorNorth - over, to, DoorTop - over, DoorNorth + onto);
             Face(geometry, "frame-" + face + "-head", Steel, from, DoorTop - over, DoorSouth - onto, to, DoorTop + onto, DoorNorth + onto);
         }
-        Face(geometry, "frame-sill", Steel, RoomEast - .01f, Floor - .02f, DoorSouth, WallInner + .01f, Floor + .006f, DoorNorth);
+        Face(geometry, "frame-sill", Steel, RoomEast - .01f, PassageTop - .01f, DoorSouth, WallInner + .01f, PassageTop + .006f, DoorNorth);
     }
 
     // The office's grid runs on through the door's middle row and over the room.
