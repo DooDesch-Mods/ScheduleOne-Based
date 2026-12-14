@@ -8,8 +8,8 @@ namespace Based.Runtime;
 // Decides whether a choice list is the first menu of Ray's estate agent conversation, the menu his work schedule
 // shows at the realty office, where the controller's own choices stay hidden. Every reason to refuse a list of
 // Ray's is logged once per load, so a player log shows which check stopped the entry.
-// The menu is matched by name or as the conversation one of Ray's schedule events opens, so a schedule or another
-// mod that swaps in a copy of the estate agent conversation still gets the entry.
+// The menu is matched by name, as the conversation one of Ray's schedule events opens, or as a copy of the estate
+// agent conversation, so a schedule or another mod that swaps in such a copy still gets the entry.
 internal static class RayAgentMenu
 {
     private static readonly HashSet<string> Reported = new();
@@ -39,7 +39,7 @@ internal static class RayAgentMenu
             return false;
         }
         if (active.name == PlanCopies.AgentConversation) return true;
-        if (IsScheduleOverride(controller, active))
+        if (IsScheduleOverride(controller, active) || IsAgentCopy(active))
         {
             Once(owner + ":copy:" + active.name, owner + ": Ray's office menu is the conversation '" + active.name + "' instead of "
                 + PlanCopies.AgentConversation + "; the entry goes there.", false);
@@ -71,6 +71,23 @@ internal static class RayAgentMenu
         foreach (var location in npc.GetComponentsInChildren<NPCEvent_LocationDialogue>(true))
             if (location.DialogueOverride != null && location.DialogueOverride.Pointer == active.Pointer) return true;
         return false;
+    }
+
+    // A mod that adds its own listing to Ray's office menu can hand his controller a renamed copy of the estate agent
+    // conversation (seen: 'Realtor_SellProperty Hyland listing') without touching his work event. Such a copy keeps the
+    // vanilla name as prefix or the agent's own nodes for buying a business, which no other conversation of Ray's has.
+    private static bool IsAgentCopy(Conversation active)
+    {
+        if (active.name.StartsWith(PlanCopies.AgentConversation, StringComparison.Ordinal)) return true;
+        try
+        {
+            return active.GetDialogueNodeByLabel("BUSINESS_CHOICE") != null && active.GetDialogueNodeByLabel("CONFIRM_BUSINESS") != null;
+        }
+        catch (Exception error)
+        {
+            Once("copy-nodes:" + active.name, "The nodes of Ray's conversation '" + active.name + "' could not be read: " + error.Message, true);
+            return false;
+        }
     }
 
     private static void Once(string key, string line, bool warn)
