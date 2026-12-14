@@ -113,12 +113,12 @@ def suite(r, where):
         r.check("the vanilla estate agent menu is still there", any("purchase a property" in c for c in shown), shown)
         ordered = order(shown)
         r.check("the farewell stays last", bool(ordered) and re.search(BYE, ordered[-1]) is not None, ordered)
-    if where == "thief":
-        # A put-back entry must also be selectable: the handler follows a choice by its index in CurrentChoices.
+    if where in ("thief", "listing"):
+        # An added or put-back entry must also be selectable: the handler follows a choice by its index in CurrentChoices.
         mark = r.mark()
         r.click(EXPAND)
         opened = r.wait_line(mark, r"Ray opened the expansion entry\.", timeout=5)
-        r.check("the put-back expansion entry opens when chosen", bool(opened), opened or r.lines(mark, r"\[Based\]")[-3:])
+        r.check("the expansion entry opens when chosen", bool(opened), opened or r.lines(mark, r"\[Based\]")[-3:])
     r.close_dialog()
 
 
