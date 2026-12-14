@@ -69,6 +69,16 @@ def copies(slot, state_part):
     return [o for o in objs if state_part in (o.get("path") or "")], res.get("matched", 0)
 
 
+def crew_items(lines):
+    """baseddiag crewitems lines: guid -> name, position, grid spot or wall, hash of the game's save data."""
+    found = {}
+    for l in lines:
+        m = re.search(r"baseddiag crewitem (\S+) present name='([^']*)' pos=(\S+) (.*?) sha=(\w+)", l)
+        if m:
+            found[m.group(1)] = {"name": m.group(2), "pos": m.group(3), "spot": m.group(4), "sha": m.group(5)}
+    return found
+
+
 def errors_since(r, mark):
     # A crew move that finds another spot logs "its own spot failed" at info level; that is a result, not an error.
     return [l for l in r.lines(mark) if re.search(r"\[(Based|MapExpansions)\].*(error|fail|exception)|Exception", l, re.I)
@@ -105,6 +115,16 @@ def main():
     r.check("the rights are bought", r.wait_line(mark, r"buy rights for jen\.seweroffice-permit: accepted", 4) is not None)
     r.check("the rights cost $1000", abs(r.cash() - 19000) < 1, r.cash())
 
+    # Every object the crew will take, as it stands before the order: position, grid spot and rotation, save data.
+    mark = r.mark()
+    r.cmd("baseddiag %s crewitems %s" % (SITE, HALL), wait=1.5)
+    before = crew_items(r.lines(mark))
+    r.note("objects at the north wall before the order: %s" % ", ".join(v["name"] for v in before.values()))
+    mark = r.mark()
+    r.cmd("baseddiag %s crewitems all" % SITE, wait=2.0)
+    everything = crew_items(r.lines(mark))
+    r.note("objects in the office before the order: %d" % len(everything))
+
     mark = r.mark()
     # The office's own furniture at the north wall goes with the crew's move, as a player would order it.
     r.cmd("baseddiag %s buy movers %s" % (SITE, HALL), wait=2.0)
@@ -127,6 +147,12 @@ def main():
         r.cmd("settime 1200", wait=1.0)
         time.sleep(6.0)
         name = STAGES[stage]
+        # Nothing the crew left standing may vanish over a night.
+        nmark = r.mark()
+        r.cmd("baseddiag %s crewitems all" % SITE, wait=2.0)
+        now = crew_items(r.lines(nmark))
+        gone = [v["name"] + " " + v["spot"] for g, v in everything.items() if g not in before and g not in now]
+        r.check("%s: every object the crew left stands" % name, not gone, gone)
         parts, matched = copies(a.slot, MARKS[name])
         r.check("%s: the hall's boxes stand" % name, len(parts) > 0, "%d of %d" % (len(parts), matched))
         bad = errors_since(r, mark)
@@ -153,12 +179,35 @@ def main():
             spans = [(o["bounds"]["min"][0], o["bounds"]["max"][0], o["bounds"]["min"][2]) for o in clocks]
             free = all(mx < 49.54 or mn > 52.66 or z < 74.9 for mn, mx, z in spans)
             r.check("complete: the office's wall clock hangs on a wall, clear of the opening", bool(spans) and free, spans or "no clock in the office")
-            # The footprint tiles are the build helper's hidden grid marks, not the object.
-            things = [o for o in (s1(a.slot, "find", "", "--under", "Sewer Office Contents Container", "--kind", "renderer", "-n", "400").get("objects") or [])
-                      if "FootprintTiles" not in (o.get("path") or "") and o["bounds"]["min"][1] < -8.0 and o["bounds"]["max"][0] > 49.62 and o["bounds"]["min"][0] < 52.58
-                      and o["bounds"]["max"][2] > 73.92 and o["bounds"]["min"][2] < 77.18]
-            r.check("complete: nothing of the office stands in the way through the opening", not things,
-                    sorted({(o.get("path") or "").split("/")[1] for o in things}))
+            # Every object the crew did not take stands exactly where it stood. What the crew took comes back to its own
+            # spot, or, when that spot is in the way through the opening or on the removed wall, to the nearest spot
+            # outside it.
+            imark = r.mark()
+            r.cmd("baseddiag %s crewitems all" % SITE, wait=2.0)
+            after = crew_items(r.lines(imark))
+            moved = []
+            for guid, old in everything.items():
+                new = after.get(guid)
+                if new is None:
+                    r.check("complete: %s stands again" % old["name"], False, "absent")
+                    continue
+                same = new["pos"] == old["pos"] and new["spot"] == old["spot"]
+                if guid not in before:
+                    r.check("complete: %s, untouched by the crew, stands exactly as before" % old["name"], same,
+                            "%s %s -> %s %s" % (old["pos"], old["spot"], new["pos"], new["spot"]))
+                    if same and new["sha"] != old["sha"]:
+                        r.note("%s changed its contents over the nights (sha %s -> %s)" % (old["name"], old["sha"], new["sha"]))
+                    continue
+                if same:
+                    r.check("complete: %s is back on its own spot" % old["name"], new["sha"] == old["sha"], "sha %s -> %s" % (old["sha"], new["sha"]))
+                    continue
+                x, _, z = (float(v) for v in new["pos"].split(","))
+                in_way = 49.62 < x < 52.58 and 73.92 < z < 77.18
+                moved.append(old["name"])
+                r.check("complete: %s left the opening for the nearest free spot, outside the way through" % old["name"], not in_way,
+                        "%s %s -> %s %s" % (old["pos"], old["spot"], new["pos"], new["spot"]))
+            r.note("moved by the crew: %s" % (", ".join(moved) or "nothing"))
+            r.check("complete: only objects the crew took have moved", set(moved) <= {v["name"] for v in before.values()}, moved)
         if stage == 1:
             shot(r, a.slot, name + "-adit-south", (51.1, -7.4, 78.7), (51.1, -7.8, 72.0), 85)
             shot(r, a.slot, name + "-adit-face", (51.1, -7.4, 76.3), (51.1, -8.2, 79.05), 85)

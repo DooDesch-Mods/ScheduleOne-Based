@@ -32,6 +32,8 @@ internal static class CrewMoves
     private const float RoomMargin = 1f;
     // How far from its old spot a wall object may go back onto another wall.
     private const float SurfaceSearch = 8f;
+    // Metres a turned spot counts as farther than one in the item's own facing.
+    private const float RotationCost = 1f;
     private static float _nextTick, _nextLockNotice = -1;
     private static long _lockRevision = -1;
     private static readonly HashSet<string> Locked = new(StringComparer.Ordinal);
@@ -367,21 +369,25 @@ internal static class CrewMoves
             foreach (var grid in property.Grids)
                 if (grid != null && (own == null || grid.Pointer != own.Pointer)) grids.Add(grid);
             int[] rotations = { rotation, (rotation + 90) % 360, (rotation + 180) % 360, (rotation + 270) % 360 };
-            foreach (var grid in grids)
+            // The nearest spot wins; a turned item counts as RotationCost metres farther, so it keeps its own facing
+            // unless that costs a long way. Grids other than its own come after every spot on its own grid.
+            var candidates = new List<(Grid Grid, Tile Tile, int Rotation, float Cost)>();
+            for (int g = 0; g < grids.Count; g++)
+                foreach (var tile in grids[g].Tiles)
+                {
+                    if (tile == null) continue;
+                    float distance = Vector3.Distance(tile.transform.position, at) + g * 1000f;
+                    foreach (int r in rotations) candidates.Add((grids[g], tile, r, distance + (r == rotation ? 0f : RotationCost)));
+                }
+            foreach (var (grid, tile, r, _) in candidates.OrderBy(c => c.Cost))
             {
-                var tiles = new List<Tile>();
-                foreach (var tile in grid.Tiles) if (tile != null) tiles.Add(tile);
-                foreach (var tile in tiles.OrderBy(t => (t.transform.position - at).sqrMagnitude))
-                    foreach (int r in rotations)
-                    {
-                        if (!GridSpotValid(handler, grid, tile.x, tile.y, r, out _)) continue;
-                        item["GridGUID"] = grid.GUID.ToString();
-                        origin["x"] = tile.x;
-                        origin["y"] = tile.y;
-                        item["Rotation"] = r;
-                        where = "on grid " + grid.name + " at [" + tile.x + "," + tile.y + "] rotation " + r + ", its own spot failed: " + first;
-                        return true;
-                    }
+                if (!GridSpotValid(handler, grid, tile.x, tile.y, r, out _)) continue;
+                item["GridGUID"] = grid.GUID.ToString();
+                origin["x"] = tile.x;
+                origin["y"] = tile.y;
+                item["Rotation"] = r;
+                where = "on grid " + grid.name + " at [" + tile.x + "," + tile.y + "] rotation " + r + ", its own spot failed: " + first;
+                return true;
             }
             where = "its own spot failed (" + first + ") and no grid of the property has room";
             return false;
@@ -540,9 +546,14 @@ internal static class CrewMoves
 #if DEBUG
     internal static void DebugItems(SiteDefinition site, IReadOnlyList<string> guids)
     {
-        var items = guids.Count > 0
+        // No argument or a build id: what blocks that build. GUIDs: those objects.
+        bool byGuid = guids.Count > 0 && Guid.TryParse(guids[0], out _);
+        string upgradeId = !byGuid && guids.Count > 0 ? guids[0] : Mod.Constructing(site) ?? site.UpgradeId;
+        var items = byGuid
             ? guids.Select(g => (Guid: g, Item: Il2Cpp.GUIDManager.GetObject<BuildableItem>(new Il2CppSystem.Guid(g)))).ToList()
-            : Mod.BlockingItems(site, Mod.Constructing(site) ?? site.UpgradeId).Select(i => (Guid: i.GUID.ToString(), Item: i)).ToList();
+            : upgradeId == "all"
+            ? EveryObject(site).Select(i => (Guid: i.GUID.ToString(), Item: i)).ToList()
+            : Mod.BlockingItems(site, upgradeId).Select(i => (Guid: i.GUID.ToString(), Item: i)).ToList();
         foreach (var (guid, item) in items)
         {
             if (item == null || item.IsDestroyed) { Mod.Log("baseddiag crewitem " + guid + " absent."); continue; }
@@ -555,6 +566,14 @@ internal static class CrewMoves
             Mod.Log(FormattableString.Invariant($"baseddiag crewitem {guid} present name='{item.GetManagementName()}' pos={at.x:0.00},{at.y:0.00},{at.z:0.00} {spot} sha={hash} bytes={json.Length}."));
         }
         Mod.Log("baseddiag crewitems listed: " + items.Count + ".");
+    }
+
+    private static List<BuildableItem> EveryObject(SiteDefinition site)
+    {
+        var property = PropertyOf(site) ?? throw new InvalidOperationException("the property " + site.Base.PropertyId + " is not in the scene");
+        var list = new List<BuildableItem>();
+        foreach (var item in property.BuildableItems) if (item != null) list.Add(item);
+        return list;
     }
 
     // crewlock [itemId]: the game's build check on every tile of every grid the crew closed, once as a player meets it
