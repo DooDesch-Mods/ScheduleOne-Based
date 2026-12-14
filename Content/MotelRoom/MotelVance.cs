@@ -230,6 +230,7 @@ internal static class MotelVance
             _hooked = true;
         }
         RefreshDialogue();
+        MotelVanceHurt.Apply(native);
         MotelVanceModel.Attach(native);
         BuildLamp();
         BuildFlies();
