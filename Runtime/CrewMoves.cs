@@ -220,7 +220,8 @@ internal static class CrewMoves
         Restoring = true;
         try
         {
-            foreach (var item in job.Items)
+            // Objects that hang from another one (grow lights on a suspension rack) need their holder back first.
+            foreach (var item in job.Items.OrderBy(i => i.Json.Contains("ProceduralGridItemData", StringComparison.Ordinal) ? 1 : 0).ToList())
             {
                 try
                 {
@@ -414,7 +415,7 @@ internal static class CrewMoves
             var tile = grid.GetTile(pair.coord2);
             var footprint = ghost.GetFootprintTile(pair.coord1);
             if (tile == null) { reason = $"footprint [{pair.coord2.x},{pair.coord2.y}] has no tile"; return false; }
-            if (tile.BuildableOccupants.Count > 0 || tile.OccupantTiles.Count > 0) { reason = $"footprint [{tile.x},{tile.y}] is occupied"; return false; }
+            // The game's own tile check judges occupants: a pot may stand under a suspension rack.
             if (footprint == null || footprint.AreCornerObstaclesBlocked(tile) || !grid.IsTileValidAtCoordinate(pair.coord2, footprint, ghost))
             { reason = $"the game rejects [{tile.x},{tile.y}]"; return false; }
         }

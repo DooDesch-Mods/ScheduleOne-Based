@@ -170,9 +170,28 @@ def finish(slot, state_path):
             same += ok
             report(ok, "%s back on its spot with the same save data" % old["name"], "%s sha %s -> %s" % (old["spot"], old["sha"], new["sha"]))
         else:
-            print("INFO %s moved from %s to %s" % (old["name"], old["spot"], new["spot"]), flush=True)
+            report(False, "%s back on its own spot" % old["name"], "moved from %s to %s" % (old["spot"], new["spot"]))
     grids, _ = lock(slot)
     report(not grids, "the room is open again")
+
+
+def client(slot, state_path, when):
+    """The joined client's view: 'held' while the crew holds the objects, 'back' after the host's finish."""
+    before = json.load(open(state_path, encoding="utf-8"))["before"]
+    found, absent, text = items(slot, list(before))
+    if when == "held":
+        report(len(absent) == len(before), "client: the objects are gone", "%d of %d absent" % (len(absent), len(before)))
+        job, text = moves(slot)
+        report(job is not None, "client: the crew's record arrived", "" if job else text[-300:])
+        check_lock(slot, "client")
+    else:
+        report(len(found) == len(before), "client: every object stands again", "%d of %d, absent %s" % (len(found), len(before), absent))
+        for guid, old in before.items():
+            new = found.get(guid)
+            if new:
+                report(new["pos"] == old["pos"], "client: %s at its old position" % old["name"], "%s -> %s" % (old["pos"], new["pos"]))
+        grids, _ = lock(slot)
+        report(not grids, "client: the room is open again")
 
 
 def bungalow(slot):
@@ -186,11 +205,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", required=True)
     ap.add_argument("--state", required=True)
-    ap.add_argument("phase", choices=["order", "held", "finish", "bungalow"])
+    ap.add_argument("phase", choices=["order", "held", "finish", "bungalow", "client-held", "client-back"])
     a = ap.parse_args()
     os.makedirs(os.path.dirname(os.path.abspath(a.state)), exist_ok=True)
     {"order": lambda: order(a.slot, a.state), "held": lambda: held(a.slot, a.state),
-     "finish": lambda: finish(a.slot, a.state), "bungalow": lambda: bungalow(a.slot)}[a.phase]()
+     "finish": lambda: finish(a.slot, a.state), "bungalow": lambda: bungalow(a.slot),
+     "client-held": lambda: client(a.slot, a.state, "held"),
+     "client-back": lambda: client(a.slot, a.state, "back")}[a.phase]()
     print("crew-move %s: %d failed" % (a.phase, failed), flush=True)
     sys.exit(1 if failed else 0)
 
