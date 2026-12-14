@@ -37,7 +37,9 @@ public static class BungalowDeck
     private static readonly float[] PostBottom = { -6.95f, -5.5f, -4.6f };
     // The step to the gravel runs where the ground lies at -4.0 to -4.15; beside it a fascia closes the deck's side.
     private const float StepOut = .4f, StepSouth = 110f, StepNorth = 116f, StepY = -3.85f, FasciaBottom = -4.6f;
-    private const float GuardHeight = 2f;
+    // The invisible walls behind the railings end at the tops of the railing posts (1.14 m above the boards). A jump
+    // reaches 1.0 m, so nobody gets over them, and items thrown or dropped above the railing no longer meet a wall.
+    private const float GuardHeight = 1.14f;
     private const float RockX = -191.68f, RockZ = 117.07f;
     private static readonly Vector2 Tree = new(-191.03f, 112.67f);
 
