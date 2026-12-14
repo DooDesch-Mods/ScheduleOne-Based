@@ -343,6 +343,7 @@ internal static class BuildPlan
         // The crew's move is offered while something stands on the walls this order would open.
         bool offerMovers = !locked && !permit && !buyRights && ordering && owned && !broken && reason.Length == 0
             && Mod.BlockingItems(site, upgradeId).Length > 0;
+        var heldByCrew = state.Stage == UpgradeStage.Constructing ? CrewMoves.HeldNames(site, upgradeId) : Array.Empty<string>();
         return JsonConvert.SerializeObject(new
         {
             mode = "plan",
@@ -377,10 +378,13 @@ internal static class BuildPlan
             constructionPaid = state.Stage >= UpgradeStage.Constructing,
             duration = permit ? "" : totalNights == 1 ? Text.T("One night of work") : Text.T("{0} nights of work", totalNights),
             cash = Text.T("Cash only"),
-            notes = Notes(site, followUp, upgrade, state.Stage, state.RainDelayed)
+            notes = (heldByCrew.Length > 0
+                    // The crew holds the room: the site's own rules about using it and clearing walls no longer apply.
+                    ? Notes(null, null, upgrade, state.Stage, state.RainDelayed)
+                    : Notes(site, followUp, upgrade, state.Stage, state.RainDelayed))
                 .Concat(offerMovers ? new[] { Text.T("For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.", Price(CrewMove.Fee)) } : Array.Empty<string>())
-                .Concat(state.Stage == UpgradeStage.Constructing && CrewMoves.HeldNames(site, upgradeId) is { Length: > 0 } held
-                    ? new[] { Text.T("The crew holds {0} until the build is done.", Text.Items(string.Join(Text.ItemSeparator, held))) } : Array.Empty<string>())
+                .Concat(heldByCrew.Length > 0
+                    ? new[] { Text.T("The crew holds {0} until the build is done.", Text.Items(string.Join(Text.ItemSeparator, heldByCrew))) } : Array.Empty<string>())
                 .ToArray(),
             notice = broken ? Text.T("Construction paused because the expansion could not be applied.")
                 : !owned ? Text.T(site.BuyFirst)
@@ -396,10 +400,11 @@ internal static class BuildPlan
         });
     }
 
-    private static string[] Notes(SiteDefinition site, SiteFollowUp? followUp, UpgradeDefinition upgrade, UpgradeStage stage, bool rainDelayed)
+    // Without a site, only the crew's own notes: used while the crew holds the room.
+    private static string[] Notes(SiteDefinition? site, SiteFollowUp? followUp, UpgradeDefinition upgrade, UpgradeStage stage, bool rainDelayed)
     {
         if (stage == UpgradeStage.Complete) return Array.Empty<string>();
-        var notes = (followUp?.Notes ?? site.Restrictions).Select(r => Text.T(r)).ToList();
+        var notes = (followUp?.Notes ?? site?.Restrictions ?? Array.Empty<string>()).Select(r => Text.T(r)).ToList();
         if (stage == UpgradeStage.Constructing)
             notes.Add(Text.T(upgrade.Phases.Count > 0 ? "The crew finishes one stage each night you sleep." : "The crew builds it the night you sleep."));
         if (stage == UpgradeStage.Constructing && rainDelayed) notes.Add(Text.T("Rain cost this build one night."));

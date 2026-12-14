@@ -126,6 +126,7 @@ def order(slot, state_path):
     report(bool(re.search(r"blockers=;", blockers)), "the marked walls are clear", blockers[-200:])
     status = run(slot, r"baseddiag: \{|rror", "baseddiag", "site=" + MING, "status")
     report("The crew holds" in status or "Die Crew verwahrt" in status, "the plan names what the crew holds", re.search(r'"notes":\[[^\]]*\]', status).group(0)[:300] if '"notes"' in status else status[-200:])
+    report("Keep the red walls clear" not in status and "Halte die roten" not in status, "the plan drops the red-wall rule while the crew holds the room")
     check_lock(slot, "order")
     with open(state_path, "w", encoding="utf-8") as f:
         json.dump({"before": before, "paid": round(cash_before - cash_after) if cash_before and cash_after else None}, f, indent=2)
