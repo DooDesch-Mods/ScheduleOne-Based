@@ -70,7 +70,7 @@ internal static class BuildPlan
             })
             .OnCall("plan.buy", kind =>
             {
-                if (kind != "rights" && kind != "construction")
+                if (kind != "rights" && kind != "construction" && kind != "movers")
                 {
                     Mod.Warn("Construction plan sent an unknown purchase: " + kind);
                     return "invalid-purchase";
@@ -82,7 +82,7 @@ internal static class BuildPlan
                     Mod.Warn("Construction plan sent a purchase while it shows the list of builds.");
                     return "invalid-purchase";
                 }
-                _notice = Mod.Purchase(site, upgradeId, kind == "rights" ? PurchaseKind.Rights : PurchaseKind.Construction);
+                _notice = Mod.Purchase(site, upgradeId, kind == "rights" ? PurchaseKind.Rights : PurchaseKind.Construction, kind == "movers");
                 if (kind == "rights" && upgradeId == site.UpgradeId && _notice.Length == 0) ProjectFolder.GiveAfterPayment(site);
                 return _notice;
             })
@@ -340,6 +340,10 @@ internal static class BuildPlan
         // A build with its own drawing marks its own openings; the others mark the first upgrade's.
         bool ownPlan = followUp is { Plan.Count: > 0 };
         var missing = SkippedBuilds.Of(site, upgradeId);
+        // The crew's move is offered while something stands on the walls this order would open.
+        bool offerMovers = !locked && !permit && !buyRights && ordering && owned && !broken && reason.Length == 0
+            && Mod.BlockingItems(site, upgradeId).Length > 0;
+        var heldByCrew = state.Stage == UpgradeStage.Constructing ? CrewMoves.HeldNames(site, upgradeId) : Array.Empty<string>();
         return JsonConvert.SerializeObject(new
         {
             mode = "plan",
@@ -363,6 +367,7 @@ internal static class BuildPlan
             buy = permit ? Text.T("Buy permit") + " - " + Price(upgrade.RightsPrice)
                 : buyRights ? Text.T("Buy rights") + " - " + Price(upgrade.RightsPrice)
                 : Text.T("Order construction") + " - " + Price(upgrade.ConstructionPrice),
+            movers = offerMovers ? Text.T("With the crew's move") + " - " + Price(upgrade.ConstructionPrice + CrewMove.Fee) : "",
             rightsShown = rightsSold,
             rightsLabel = Text.T(permit ? "Building permit" : "Expansion rights"),
             rights = Price(upgrade.RightsPrice),
@@ -373,7 +378,14 @@ internal static class BuildPlan
             constructionPaid = state.Stage >= UpgradeStage.Constructing,
             duration = permit ? "" : totalNights == 1 ? Text.T("One night of work") : Text.T("{0} nights of work", totalNights),
             cash = Text.T("Cash only"),
-            notes = Notes(site, followUp, upgrade, state.Stage, state.RainDelayed),
+            notes = (heldByCrew.Length > 0
+                    // The crew holds the room: the site's own rules about using it and clearing walls no longer apply.
+                    ? Notes(null, null, upgrade, state.Stage, state.RainDelayed)
+                    : Notes(site, followUp, upgrade, state.Stage, state.RainDelayed))
+                .Concat(offerMovers ? new[] { Text.T("For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.", Price(CrewMove.Fee)) } : Array.Empty<string>())
+                .Concat(heldByCrew.Length > 0
+                    ? new[] { Text.T("The crew holds {0} until the build is done.", Text.Items(string.Join(Text.ItemSeparator, heldByCrew))) } : Array.Empty<string>())
+                .ToArray(),
             notice = broken ? Text.T("Construction paused because the expansion could not be applied.")
                 : !owned ? Text.T(site.BuyFirst)
                 : Mod.HeldAt(site).Length > 0 && Mod.Constructing(site) != null ? Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldAt(site)))
@@ -388,10 +400,11 @@ internal static class BuildPlan
         });
     }
 
-    private static string[] Notes(SiteDefinition site, SiteFollowUp? followUp, UpgradeDefinition upgrade, UpgradeStage stage, bool rainDelayed)
+    // Without a site, only the crew's own notes: used while the crew holds the room.
+    private static string[] Notes(SiteDefinition? site, SiteFollowUp? followUp, UpgradeDefinition upgrade, UpgradeStage stage, bool rainDelayed)
     {
         if (stage == UpgradeStage.Complete) return Array.Empty<string>();
-        var notes = (followUp?.Notes ?? site.Restrictions).Select(r => Text.T(r)).ToList();
+        var notes = (followUp?.Notes ?? site?.Restrictions ?? Array.Empty<string>()).Select(r => Text.T(r)).ToList();
         if (stage == UpgradeStage.Constructing)
             notes.Add(Text.T(upgrade.Phases.Count > 0 ? "The crew finishes one stage each night you sleep." : "The crew builds it the night you sleep."));
         if (stage == UpgradeStage.Constructing && rainDelayed) notes.Add(Text.T("Rain cost this build one night."));

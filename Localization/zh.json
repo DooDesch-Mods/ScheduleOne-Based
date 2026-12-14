@@ -266,5 +266,12 @@
   "Shit.": "该死。",
   "Damn it, landlord.": "见鬼，房东。",
   "Hey. Hey. Not the teeth.": "喂。喂。别打牙。",
-  "That's rent. That's not a fee.": "那是房租。不是手续费。"
+  "That's rent. That's not a fee.": "那是房租。不是手续费。",
+  "Nothing stands on the red walls.": "红色墙边没有任何东西。",
+  "With the crew's move": "由施工队搬运",
+  "For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.": "多付{0}，施工队会搬走红色墙边的东西，并在施工后放回原处。在此之前，房间里不能放置任何东西。",
+  "The crew holds {0} until the build is done.": "施工队会保管{0}，直到施工完成。",
+  "The crew found no room for {0} and tries again tomorrow.": "施工队没有为{0}找到位置，明天会再试一次。",
+  "The crew put everything back.": "施工队已把所有东西放回原处。",
+  "The crew works in this room until the build is done.": "施工完成前，施工队正在这个房间里工作。"
 }

@@ -185,11 +185,31 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     // buy rights|construction = the plan page's purchase for the site's main build, for runs whose
                     // Sideload is a Release build without the page probe (the mod set of a player's install).
                     // An upgrade id after the kind buys a follow-up build of the site instead.
-                    string kind = args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag buy <rights|construction> [upgradeId]");
-                    if (kind != "rights" && kind != "construction") throw new ArgumentException("baseddiag buy <rights|construction> [upgradeId]");
+                    // "movers" orders the construction with the crew's move.
+                    string kind = args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag buy <rights|construction|movers> [upgradeId]");
+                    if (kind != "rights" && kind != "construction" && kind != "movers") throw new ArgumentException("baseddiag buy <rights|construction|movers> [upgradeId]");
                     string buyId = args.Count > 2 ? args[2] : _site.UpgradeId;
-                    string answer = Mod.Purchase(_site, buyId, kind == "rights" ? PurchaseKind.Rights : PurchaseKind.Construction);
+                    string answer = Mod.Purchase(_site, buyId, kind == "rights" ? PurchaseKind.Rights : PurchaseKind.Construction, kind == "movers");
                     Mod.Log("baseddiag: buy " + kind + " for " + buyId + ": " + (answer.Length == 0 ? "accepted" : answer) + ".");
+                    break;
+                case "crewitems":
+                    // crewitems = the build's blockers, crewitems <guid>... = those objects: position and a hash of the
+                    // game's save data, so a check can compare an object before the crew's move and after it.
+                    CrewMoves.DebugItems(_site, args.Skip(1).ToList());
+                    break;
+                case "cash":
+                    Mod.Log("baseddiag cash " + S1API.Money.Money.GetCashBalance().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ".");
+                    break;
+                case "crewlock":
+                    CrewMoves.DebugLock(args.Count > 1 ? args[1] : "smallstoragerack");
+                    break;
+                case "moves":
+                    // moves = what the crew holds per build: objects, links, closed grids and walls.
+                    foreach (var job in Mod.Engine.MoveJobs())
+                        Mod.Log("baseddiag: crew move " + job.BaseId + "/" + job.UpgradeId + " packed=" + job.Packed + " items=" + job.Items.Count
+                            + " [" + string.Join(", ", job.Items.Select(i => i.Name + "=" + i.Guid)) + "] refs=" + job.Refs.Count
+                            + " grids=" + job.Grids.Count + " walls=" + job.Surfaces.Count + ".");
+                    Mod.Log("baseddiag: crew moves listed: " + Mod.Engine.MoveJobs().Count + ".");
                     break;
                 case "undo":
                     string undoId = args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag undo <upgradeId>");

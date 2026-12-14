@@ -266,5 +266,12 @@
   "Shit.": "Mierda.",
   "Damn it, landlord.": "Maldita sea, casero.",
   "Hey. Hey. Not the teeth.": "Eh. Eh. Los dientes no.",
-  "That's rent. That's not a fee.": "Eso es alquiler. No es una tarifa."
+  "That's rent. That's not a fee.": "Eso es alquiler. No es una tarifa.",
+  "Nothing stands on the red walls.": "No hay nada en las paredes rojas.",
+  "With the crew's move": "Con la mudanza de la cuadrilla",
+  "For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.": "Por {0} más, la cuadrilla retira lo que hay en las paredes rojas y lo vuelve a colocar tras la obra. Hasta entonces no se puede colocar nada en la habitación.",
+  "The crew holds {0} until the build is done.": "La cuadrilla guarda {0} hasta que termine la obra.",
+  "The crew found no room for {0} and tries again tomorrow.": "La cuadrilla no encontró sitio para {0} y lo intentará mañana.",
+  "The crew put everything back.": "La cuadrilla lo ha vuelto a colocar todo.",
+  "The crew works in this room until the build is done.": "La cuadrilla trabaja en esta habitación hasta que termine la obra."
 }

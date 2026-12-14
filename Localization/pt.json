@@ -266,5 +266,12 @@
   "Shit.": "Merda.",
   "Damn it, landlord.": "Droga, senhorio.",
   "Hey. Hey. Not the teeth.": "Ei. Ei. Os dentes não.",
-  "That's rent. That's not a fee.": "Isso é aluguel. Não é taxa."
+  "That's rent. That's not a fee.": "Isso é aluguel. Não é taxa.",
+  "Nothing stands on the red walls.": "Não há nada nas paredes vermelhas.",
+  "With the crew's move": "Com a mudança da equipe",
+  "For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.": "Por mais {0}, a equipe tira o que está nas paredes vermelhas e devolve tudo depois da obra. Até lá, nada pode ser colocado no cômodo.",
+  "The crew holds {0} until the build is done.": "A equipe guarda {0} até a obra terminar.",
+  "The crew found no room for {0} and tries again tomorrow.": "A equipe não achou lugar para {0} e tenta de novo amanhã.",
+  "The crew put everything back.": "A equipe devolveu tudo ao lugar.",
+  "The crew works in this room until the build is done.": "A equipe trabalha neste cômodo até a obra terminar."
 }
