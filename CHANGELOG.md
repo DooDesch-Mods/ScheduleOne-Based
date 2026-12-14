@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.7.0] - 2026-12-14
+
+### Added
+- Construction orders can include the crew's move for $2,000 more: the crew takes everything off the red walls and puts it back once the build is done, contents and settings included. Until then nothing new can be placed in that room.
+
 ## [1.6.9] - 2026-12-14
 
 ### Fixed

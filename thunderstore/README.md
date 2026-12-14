@@ -8,7 +8,7 @@
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 > - **MapExpansions:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3033) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-MapExpansions/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.6.9-blue)
+![Version](https://img.shields.io/badge/version-1.7.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -31,6 +31,7 @@ Own the Sweatshop and ask Mrs. Ming to expand it. The plan opens as a clipboard 
    like in the old room, and hire 3 employees instead of 1.
 
 You can keep using the room during construction. Keep the red walls clear, or the work goes on hold.
+Or pay the crew $2,000 more to move what stands on the red walls and put it back after the build.
 
 The rights come with a project folder. Left click it to read the plan, or hang it on a wall to follow the build.
 Lost it? Ray at Ray's Realty sells a copy of the plans for $200.
