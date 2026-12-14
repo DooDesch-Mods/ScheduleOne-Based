@@ -52,6 +52,15 @@ def shot(r, slot, name, eye, target, fov=75):
     dest = os.path.join(OUT, "sewer-" + name + ".png")
     shutil.copyfile(path, dest)
     r.note("shot: " + dest)
+    return dest
+
+
+def middle_brightness(path):
+    # Mean grey value of the picture's middle third, 0 to 255.
+    from PIL import Image, ImageStat
+    im = Image.open(path).convert("L")
+    w, h = im.size
+    return ImageStat.Stat(im.crop((w // 3, h // 3, 2 * w // 3, 2 * h // 3))).mean[0]
 
 
 def copies(slot, state_part):
@@ -61,8 +70,9 @@ def copies(slot, state_part):
 
 
 def errors_since(r, mark):
+    # A crew move that finds another spot logs "its own spot failed" at info level; that is a result, not an error.
     return [l for l in r.lines(mark) if re.search(r"\[(Based|MapExpansions)\].*(error|fail|exception)|Exception", l, re.I)
-            and re.search(r"sewer|Sewer|seweroffice|jen", l)]
+            and re.search(r"sewer|Sewer|seweroffice|jen", l) and "its own spot failed" not in l]
 
 
 def main():
@@ -80,6 +90,9 @@ def main():
     r.check("Jen holds the builds back while the King stands",
             any("Jen holds back the builds of jen.seweroffice: the Sewer King still holds the office" in l for l in log))
 
+    r.check("the north hall joined the office's sky enclosure",
+            r.wait_line((start[0], 0), r"The Sewer Office north hall joined the sky enclosure", timeout=40) is not None)
+
     mark = r.mark()
     r.cmd("setowned seweroffice", wait=1.0)
     r.cmd("baseddiag sewerking", wait=0.6)
@@ -93,16 +106,19 @@ def main():
     r.check("the rights cost $1000", abs(r.cash() - 19000) < 1, r.cash())
 
     mark = r.mark()
-    r.cmd("baseddiag %s blockers clear %s" % (SITE, HALL), wait=1.5)
-    r.cmd("baseddiag %s buy construction %s" % (SITE, HALL), wait=2.0)
-    r.check("the north hall is ordered", r.wait_line(mark, r"buy construction for jen\.seweroffice-hall: accepted", 4) is not None)
-    r.check("the hall costs $7000", abs(r.cash() - 12000) < 1, r.cash())
+    # The office's own furniture at the north wall goes with the crew's move, as a player would order it.
+    r.cmd("baseddiag %s buy movers %s" % (SITE, HALL), wait=2.0)
+    if r.wait_line(mark, r"Nothing stands on the red walls|nothing stands on the marked walls", 2) is not None:
+        r.note("nothing stood at the north wall; ordered without the crew's move")
+        r.cmd("baseddiag %s buy construction %s" % (SITE, HALL), wait=2.0)
+    r.check("the north hall is ordered", r.wait_line(mark, r"buy (construction|movers) for jen\.seweroffice-hall: accepted", 4) is not None)
+    r.check("the hall costs $7000, with the crew's move $9000", any(abs(r.cash() - left) < 1 for left in (12000, 10000)), r.cash())
     time.sleep(3.0)
     r.cmd("settime 1200", wait=1.0)
     time.sleep(4.0)
     table, matched = copies(a.slot, "hall-kit")
     r.check("order day: the foreman's table stands", len(table) > 0, "%d parts of %d" % (len(table), matched))
-    shot(r, a.slot, "order-table", (50.6, -7.4, 72.6), (48.2, -8.6, 70.3))
+    shot(r, a.slot, "order-table", (51.4, -7.4, 72.6), (54.0, -8.6, 69.7))
 
     for stage in range(1, last + 1):
         mark = r.mark()
@@ -114,16 +130,47 @@ def main():
         parts, matched = copies(a.slot, MARKS[name])
         r.check("%s: the hall's boxes stand" % name, len(parts) > 0, "%d of %d" % (len(parts), matched))
         bad = errors_since(r, mark)
+        r.check("%s: the hall's boxes take their probe light inside the hall" % name,
+                r.wait_line(mark, r"The Sewer Office north hall: \d+ box\(es\) take their probe light", 5) is not None)
         r.check("%s: no sewer errors in the log" % name, not bad, bad[:3])
+        wmark = r.mark()
         r.cmd("baseddiag %s workers" % SITE, wait=1.0)
+        if stage < 3:
+            stuck = [re.search(r'"id":"([^"]+)".*"failure":"([^"]*)"', l) for l in r.lines(wmark) if "worker diagnostics" in l]
+            stuck = ["%s: %s" % m.groups() for m in stuck if m]
+            r.check("%s: every worker reaches a work station" % name, not stuck, stuck[:3])
         shot(r, a.slot, name + "-office-north", (51.1, -7.3, 70.2), (51.1, -7.8, 78.5))
         shot(r, a.slot, name + "-opening-close", (51.1, -7.6, 73.2), (51.1, -7.8, 76.5), 80)
+        shot(r, a.slot, name + "-jamb-west", (51.6, -7.7, 75.3), (49.0, -7.9, 75.3), 80)
+        shot(r, a.slot, name + "-jamb-east", (50.6, -7.7, 75.3), (53.2, -7.9, 75.3), 80)
+        shot(r, a.slot, name + "-head", (51.1, -8.3, 74.2), (51.1, -6.6, 75.6), 80)
+        shot(r, a.slot, name + "-clock", (50.2, -7.6, 72.4), (48.4, -7.3, 75.0), 70)
+        if stage == 3:
+            # The crew puts the office's things back once the hall is done; nothing may hang in the opening.
+            r.wait_line(mark, r"Crew move of jen\.seweroffice/jen\.seweroffice-hall done", 20)
+            clocks = [o for o in (s1(a.slot, "find", "Clock", "--kind", "renderer", "-n", "40").get("objects") or [])
+                      if "sewer office" in (o.get("path") or "").lower()]
+            spans = [(o["bounds"]["min"][0], o["bounds"]["max"][0], o["bounds"]["min"][2]) for o in clocks]
+            free = all(mx < 49.54 or mn > 52.66 or z < 74.9 for mn, mx, z in spans)
+            r.check("complete: the office's wall clock hangs on a wall, clear of the opening", bool(spans) and free, spans or "no clock in the office")
+            # The footprint tiles are the build helper's hidden grid marks, not the object.
+            things = [o for o in (s1(a.slot, "find", "", "--under", "Sewer Office Contents Container", "--kind", "renderer", "-n", "400").get("objects") or [])
+                      if "FootprintTiles" not in (o.get("path") or "") and o["bounds"]["min"][1] < -8.0 and o["bounds"]["max"][0] > 49.62 and o["bounds"]["min"][0] < 52.58
+                      and o["bounds"]["max"][2] > 73.92 and o["bounds"]["min"][2] < 77.18]
+            r.check("complete: nothing of the office stands in the way through the opening", not things,
+                    sorted({(o.get("path") or "").split("/")[1] for o in things}))
         if stage == 1:
             shot(r, a.slot, name + "-adit-south", (51.1, -7.4, 78.7), (51.1, -7.8, 72.0), 85)
             shot(r, a.slot, name + "-adit-face", (51.1, -7.4, 76.3), (51.1, -8.2, 79.05), 85)
         else:
             shot(r, a.slot, name + "-hall-north", (51.1, -7.3, 76.6), (51.1, -7.8, 90.0), 85)
             shot(r, a.slot, name + "-hall-south", (51.1, -7.3, 89.5), (51.1, -7.8, 75.0), 85)
+            shot(r, a.slot, name + "-hall-southwest", (54.2, -7.3, 86.0), (47.6, -7.9, 76.6), 85)
+            wall = shot(r, a.slot, name + "-north-wall", (51.1, -7.7, 86.8), (51.1, -7.7, 90.05), 75)
+            seen = middle_brightness(wall) if wall else 0.0
+            r.check("%s: the hall's far wall is drawn and lit" % name, seen > 12.0, "mean grey %.1f" % seen)
+            if stage == 2:
+                shot(r, a.slot, name + "-scaffold", (52.2, -7.5, 80.2), (54.7, -7.9, 83.6), 75)
     s1(a.slot, "cam", "release")
     sys.exit(r.summary())
 

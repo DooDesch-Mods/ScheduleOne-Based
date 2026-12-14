@@ -6,7 +6,7 @@ namespace Based.Content;
 // One wall that a breakthrough has cut open. The wall runs along world X (AlongX; its thickness lies in Z, from Low to
 // High) or along world Z (thickness in X). RoomOnHigh says which face the room is on: the room's wood panelling stays on
 // that face. HighSkin and LowSkin are the materials of the plaster on the face at High and at Low, each with the metres
-// one texture repeat covers. Core is the masonry under the plaster. Panel is the wainscot up to PanelTop, Timber the
+// one texture repeat covers; an empty skin leaves that face bare, for masonry that was never plastered. Core is the masonry under the plaster. Panel is the wainscot up to PanelTop, Timber the
 // beams and posts. Floor is the level the stumps and offcuts stand on. Course is the height of one masonry course.
 internal readonly record struct WallSpec(
     bool AlongX, float Low, float High, bool RoomOnHigh, float Floor,
@@ -59,9 +59,9 @@ internal static class Breakthrough
             // The edge only falls towards the tear, so no plaster shows as a slit inside standing plaster.
             float highSkin = highEdge = Math.Min(highEdge, top - height * tear[i]);
             float lowSkin = lowEdge = Math.Min(lowEdge, top - height * tear[Math.Min(i + 1 + seed % 2, tear.Length - 1)]);
-            if (highSkin > floor + .03f)
+            if (highSkin > floor + .03f && wall.HighSkin.Length > 0)
                 Part(geometry, part + "-room", wall.HighSkin, wall.HighTile, wall, wall.High, wall.High + SkinOffset, a, b, floor, highSkin, false);
-            if (lowSkin > floor + .03f)
+            if (lowSkin > floor + .03f && wall.LowSkin.Length > 0)
                 Part(geometry, part + "-outer", wall.LowSkin, wall.LowTile, wall, wall.Low - SkinOffset, wall.Low, a, b, floor, lowSkin, false);
             // The room's wood panelling stays on its plaster.
             float panel = Math.Min(wall.RoomOnHigh ? highSkin : lowSkin, wall.PanelTop);
@@ -131,7 +131,7 @@ internal static class Breakthrough
                 float angle = Between(0f, Mathf.PI * 2f), distance = radius * Mathf.Sqrt(Between(0f, 1f));
                 float px = x + Mathf.Cos(angle) * distance, pz = z + Mathf.Sin(angle) * distance;
                 float bottom = wall.Floor + Between(0f, (1f - distance / radius) * radius * .5f);
-                bool shard = random.Next(4) == 0;
+                bool shard = random.Next(4) == 0 && wall.HighSkin.Length > 0 && wall.LowSkin.Length > 0;
                 bool high = shard && random.Next(2) == 0;
                 string material = !shard ? wall.Core : high ? wall.HighSkin : wall.LowSkin;
                 float tile = !shard ? wall.CoreTile : high ? wall.HighTile : wall.LowTile;

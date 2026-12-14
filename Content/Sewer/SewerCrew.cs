@@ -21,8 +21,8 @@ internal sealed class SewerCrew : ConstructionCrew
     // The foreman reads the plan at the table and turns to the north wall; the diggers' two stations per phase.
     private static readonly Station[] Foreman =
     {
-        St(48.35f, 71.35f, 48.35f, .7f, 70.45f),
-        St(49.2f, 71.6f, 51.1f, 1.2f, 75.05f)
+        St(53.6f, 70.75f, 53.6f, .7f, 69.65f),
+        St(52.35f, 71.35f, 51.1f, 1.2f, 75.05f)
     };
 
     private static readonly Dictionary<string, Station[][]> Phases = new(StringComparer.Ordinal)
@@ -30,8 +30,8 @@ internal sealed class SewerCrew : ConstructionCrew
         // The adit: both at the rock face, then each at a side wall between the timber sets.
         ["hall-breach"] = new[]
         {
-            new[] { St(50.45f, 78.45f, 50.45f, .9f, 79.05f), St(50.1f, 77.1f, 49.6f, 1.1f, 77.1f) },
-            new[] { St(51.85f, 78.45f, 51.85f, 1.3f, 79.05f), St(52.1f, 77.1f, 52.6f, .8f, 77.1f) }
+            new[] { St(50.7f, 78.45f, 50.7f, .9f, 79.05f), St(50.1f, 77.1f, 49.6f, 1.1f, 77.1f) },
+            new[] { St(51.85f, 78.45f, 51.85f, 1.3f, 79.05f), St(52.1f, 77.75f, 52.6f, .8f, 77.75f) }
         },
         // The walled hall: the masons point the brick of the west and north walls; the scaffold stands at the east wall.
         ["hall-shell"] = new[]

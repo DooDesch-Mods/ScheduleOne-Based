@@ -210,6 +210,7 @@ public sealed class Mod : MelonMod
             Content.StorageUnit.StorageLadder.Reset();
             RayMenu.Reset();
             JenDesk.Reset();
+            Content.Sewer.SewerCover.Reset();
             StaffRoom.Reset();
             foreach (var site in Sites) site.Crew?.Cleanup();
             Payments.ResetForMenu();
@@ -362,6 +363,8 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
                 try { JenDesk.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("sewer office builds at Jen", error); }
+                try { Content.Sewer.SewerCover.Tick(); }
+                catch (Exception error) { Contain("sky cover of the sewer office hall", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
