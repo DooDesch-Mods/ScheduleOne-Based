@@ -123,6 +123,10 @@ internal sealed class SiteDefinition
     // The folder lists every follow-up to pick from, instead of showing the next one in line. Needs a permit as the
     // first upgrade; the vendor's single entry then serves all of his menu sites.
     public bool Menu { get; init; }
+    // A condition of the vendor's beyond owning the property (Jen sells the Sewer Office builds only once the Sewer King
+    // is beaten); null offers the builds as soon as the property is owned. It returns an empty string when met, else the
+    // reason for the log.
+    public Func<string>? Withheld { get; init; }
     // Stories that follow finished builds of this site.
     public IReadOnlyList<SiteStory> Stories { get; init; } = Array.Empty<SiteStory>();
 

@@ -47,7 +47,8 @@ public sealed class Mod : MelonMod
     // run first so a missing S1API still reaches the player.
     private static IReadOnlyList<SiteDefinition>? _sites;
     internal static IReadOnlyList<SiteDefinition> Sites => _sites ??= new[]
-        { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create() };
+        { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create(),
+          Content.Sewer.SewerSite.Create() };
     // The vendors that name missing mods, without building the sites.
     private static readonly (string NpcId, string ContainerId, string Choice)[] NoticeVendors =
     {
@@ -129,8 +130,10 @@ public sealed class Mod : MelonMod
     private void InitializeWithRequiredMods()
     {
         SiteDefinition.ValidateAll(Sites);
-        var foreignMenu = Sites.FirstOrDefault(s => s.Menu && s.VendorNpcId != PlanCopies.RayId);
-        if (foreignMenu != null) throw new InvalidOperationException(foreignMenu.Base.Id + ": only Ray offers a menu of builds.");
+        var foreignMenu = Sites.FirstOrDefault(s => s.Menu && s.VendorNpcId != PlanCopies.RayId && s.VendorNpcId != JenDesk.JenId);
+        if (foreignMenu != null) throw new InvalidOperationException(foreignMenu.Base.Id + ": only Ray and Jen offer a menu of builds.");
+        var plainJen = Sites.FirstOrDefault(s => !s.Menu && s.VendorNpcId == JenDesk.JenId);
+        if (plainJen != null) throw new InvalidOperationException(plainJen.Base.Id + ": Jen only serves menu sites.");
         Engine = new UpgradeEngine(Sites.Select(s => s.Base), new HostAuthority());
         foreach (var site in Sites) site.RegisterWorld();
 #if DEBUG
@@ -206,6 +209,7 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelDoors.Reset();
             Content.StorageUnit.StorageLadder.Reset();
             RayMenu.Reset();
+            JenDesk.Reset();
             StaffRoom.Reset();
             foreach (var site in Sites) site.Crew?.Cleanup();
             Payments.ResetForMenu();
@@ -356,6 +360,8 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("plan copies at Ray", error); }
                 try { RayMenu.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
+                try { JenDesk.Tick(Time.unscaledTime - _loadedAt); }
+                catch (Exception error) { Contain("sewer office builds at Jen", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
