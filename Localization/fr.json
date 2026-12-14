@@ -266,5 +266,12 @@
   "Shit.": "Merde.",
   "Damn it, landlord.": "Bon sang, proprio.",
   "Hey. Hey. Not the teeth.": "Hé. Hé. Pas les dents.",
-  "That's rent. That's not a fee.": "C'est le loyer. Ce ne sont pas des frais."
+  "That's rent. That's not a fee.": "C'est le loyer. Ce ne sont pas des frais.",
+  "Nothing stands on the red walls.": "Rien ne se trouve contre les murs rouges.",
+  "With the crew's move": "Avec le déménagement de l'équipe",
+  "For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.": "Pour {0} de plus, l'équipe déplace ce qui se trouve contre les murs rouges et le remet en place après les travaux. D'ici là, rien ne peut être posé dans la pièce.",
+  "The crew holds {0} until the build is done.": "L'équipe garde {0} jusqu'à la fin des travaux.",
+  "The crew found no room for {0} and tries again tomorrow.": "L'équipe n'a pas trouvé de place pour {0} et réessaie demain.",
+  "The crew put everything back.": "L'équipe a tout remis en place.",
+  "The crew works in this room until the build is done.": "L'équipe travaille dans cette pièce jusqu'à la fin des travaux."
 }

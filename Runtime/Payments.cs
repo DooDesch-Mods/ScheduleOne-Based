@@ -76,7 +76,7 @@ public static class Payments
     }
 
     // Every refusal is an InvalidOperationException with player text, which the plan shows as its notice.
-    public static string Request(PurchaseKind kind, string baseId, string upgradeId)
+    public static string Request(PurchaseKind kind, string baseId, string upgradeId, bool movers = false)
     {
         try
         {
@@ -87,7 +87,7 @@ public static class Payments
             if (_journal.Any(e => e.SessionId == _session && e.Command.PayerId == payer && e.Command.BaseId == baseId &&
                 e.Command.UpgradeId == upgradeId && e.Command.Kind == kind && IsOpen(e)))
                 throw Refuse("an open payment exists for " + baseId + "/" + upgradeId, "This purchase already has an open payment.");
-            var command = new PurchaseCommand(Guid.NewGuid().ToString("N"), baseId, upgradeId, kind, payer);
+            var command = new PurchaseCommand(Guid.NewGuid().ToString("N"), baseId, upgradeId, kind, payer, movers);
             var entry = new PaymentJournalEntry { SessionId = _session, Command = command, State = LocalPaymentState.Requested, CreatedUtc = Clock() };
             _journal.Add(entry);
             if (!PersistJournal())

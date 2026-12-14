@@ -82,7 +82,7 @@ function renderMenu(data) {
   $('take').textContent = data.take;
   show('menu', true);
   show('back', false);
-  for (const id of ['report', 'costs', 'steps', 'notes', 'payment', 'buy', 'undo']) show(id, false);
+  for (const id of ['report', 'costs', 'steps', 'notes', 'payment', 'buy', 'undo', 'movers']) show(id, false);
   show('take', data.take.length > 0);
   show('notice', data.notice.length > 0);
 }
@@ -122,6 +122,8 @@ function render(raw) {
     show('take', data.take.length > 0);
     $('undo').textContent = data.undo;
     show('undo', data.undo.length > 0);
+    $('movers').textContent = data.movers;
+    show('movers', data.movers.length > 0);
     show('report', !data.ordering);
     // Once the bills are paid, the page gives their room to the progress, which also counts the nights.
     show('costs', data.ordering);
@@ -138,6 +140,12 @@ $('buy').addEventListener('click', () => {
   if (!current || !current.canBuy) return;
   const answer = s1.call('plan.buy', current.buyKind);
   if (answer === null || answer === undefined) console.error('The purchase request returned no acknowledgement.');
+  render(s1.call('plan.state'));
+});
+$('movers').addEventListener('click', () => {
+  if (!current || !current.movers) return;
+  const answer = s1.call('plan.buy', 'movers');
+  if (answer === null || answer === undefined) console.error('The order with the crew move returned no acknowledgement.');
   render(s1.call('plan.state'));
 });
 $('take').addEventListener('click', () => {

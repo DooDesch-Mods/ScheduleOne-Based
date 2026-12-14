@@ -80,6 +80,8 @@ public sealed class Mod : MelonMod
     private static SiteDefinition? _planRequest;
     private static float _planRequestedAt, _nextBind, _nextRequest, _nextProgress, _nextHoldCheck, _loadedAt = -1;
     private static bool _main, _snapshotReceived, _worldDirty = true, _initialized, _waitingNetwork, _saveWarningShown;
+    // The world shows the current construction state and nothing failed.
+    internal static bool WorldSettled => !_worldDirty && Failure.Length == 0;
 
     /// <summary>False until Based started (it stays off for a missing or outdated required mod, or when its start
     /// failed); patches then leave the game alone.</summary>
@@ -176,6 +178,7 @@ public sealed class Mod : MelonMod
 #endif
             BuildPlan.Close("the game returned to the menu");
             ConstructionJournal.Reset();
+            CrewMoves.ResetForMenu();
             ProjectFolder.Reset();
             PlanCopies.Reset();
             Tips.Reset();
@@ -362,6 +365,7 @@ public sealed class Mod : MelonMod
             Timed("Based.Reactions", "staff reactions", StaffReactions.Tick);
             Timed("Based.StorageEffects", "storage site effects", TickStorageEffects);
             Timed("Based.Hold", "blocking items", TickHold);
+            Timed("Based.CrewMoves", "crew moves", CrewMoves.Tick);
             Timed("Based.Journal", "journal", TickJournal);
             Timed("Based.BungalowDoors", "bungalow doors", Content.Bungalow.BungalowDoors.Tick);
             Timed("Based.MotelDoors", "motel doors", Content.MotelRoom.MotelDoors.Tick);
@@ -690,7 +694,8 @@ public sealed class Mod : MelonMod
         // Only a build with marked walls needs them free; the Sweatshop's dock stands outside the room.
         if (command.Kind != PurchaseKind.Construction) return null;
         var items = BlockingItems(site, command.UpgradeId);
-        if (items.Length > 0) return BlockedText(items);
+        // With the crew's move bought, the crew clears the walls itself once the order applies.
+        if (items.Length > 0 && !command.Movers) return BlockedText(items);
         var vehicles = BlockingVehicles(site, command.UpgradeId);
         if (vehicles.Length > 0)
         {
@@ -763,19 +768,30 @@ public sealed class Mod : MelonMod
     internal static bool Shown(SiteDefinition site, string upgradeId) =>
         site.Shown(upgradeId, id => Engine.GetUpgrade(site.Base.Id, id).Discovered);
 
-    internal static string Purchase(SiteDefinition site, string upgradeId, PurchaseKind kind)
+    internal static string Purchase(SiteDefinition site, string upgradeId, PurchaseKind kind, bool movers = false)
     {
         if (Failure.Length > 0) return Text.T("Construction paused because the expansion could not be applied.");
         if (!Owns(site)) return Text.T(site.BuyFirst);
         if (!NativeBus.IsHost && !_snapshotReceived) return Text.T("Waiting for the host's construction plan.");
+        if (movers && kind != PurchaseKind.Construction)
+        {
+            Warn("Purchase refused: the crew's move comes only with a construction order (" + site.Base.Id + "/" + upgradeId + ").");
+            return Text.T("The purchase could not be started.");
+        }
         if (kind == PurchaseKind.Construction)
         {
             var items = OutlineBlocking(site, upgradeId);
-            if (items.Length > 0)
+            if (movers && items.Length == 0)
+            {
+                Log("Construction order with the crew's move refused: nothing stands on the marked walls of " + site.Base.Id + "/" + upgradeId + ".");
+                return Text.T("Nothing stands on the red walls.");
+            }
+            if (items.Length > 0 && !movers)
             {
                 Log("Construction order refused, on the marked walls: " + BlockerNames(items) + ".");
                 return BlockedText(items);
             }
+            if (movers) Log("Construction order with the crew's move for " + site.Base.Id + "/" + upgradeId + "; the crew takes " + BlockerNames(items) + ".");
             var vehicles = BlockingVehicles(site, upgradeId);
             if (vehicles.Length > 0)
             {
@@ -785,8 +801,8 @@ public sealed class Mod : MelonMod
         }
         try
         {
-            Payments.Request(kind, site.Base.Id, upgradeId);
-            Log("Purchase requested: " + kind + " of " + site.Base.Id + "/" + upgradeId + ".");
+            Payments.Request(kind, site.Base.Id, upgradeId, movers);
+            Log("Purchase requested: " + kind + (movers ? " with the crew's move" : "") + " of " + site.Base.Id + "/" + upgradeId + ".");
             return "";
         }
         catch (InvalidOperationException error)
@@ -1120,6 +1136,8 @@ public sealed class Mod : MelonMod
 
     internal static void Changed()
     {
+        // A build ordered with the crew's move is cleared before the world shows its construction.
+        CrewMoves.PackDue();
         _worldDirty = true;
         if (!ApplyWorld()) return;
         BasedSave.Capture(Engine.ExportState());

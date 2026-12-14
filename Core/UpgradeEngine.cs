@@ -67,7 +67,7 @@ public sealed class UpgradeEngine
             // A rejection reserves nothing and is evaluated again on retry, so it is not stored.
             if (reason != null) return Reject(reason);
             var definition = FindDefinition(command.BaseId, command.UpgradeId);
-            int amount = command.Kind == PurchaseKind.Rights ? definition.RightsPrice : definition.ConstructionPrice;
+            int amount = command.Kind == PurchaseKind.Rights ? definition.RightsPrice : definition.ConstructionPrice + (command.Movers ? CrewMove.Fee : 0);
             var result = new PurchaseResult(PurchaseStatus.PaymentPending, "payment-required", _state.Revision,
                 new PaymentRequest(command.CommandId, command.PayerId, amount));
             _state.Purchases.Add(new PurchaseRecord { Command = command, Result = result });
@@ -116,6 +116,7 @@ public sealed class UpgradeEngine
             else
             {
                 state.ConstructionPaid = request.Amount;
+                state.Movers = record.Command.Movers;
                 state.Stage = UpgradeStage.Constructing;
                 state.LastSleepCycle = _state.LastSleepCycle;
                 state.RainDelayed = false;
@@ -439,6 +440,12 @@ public sealed class UpgradeEngine
         {
             var snapshot = Copy(_state);
             snapshot.Purchases.Clear();
+            // Clients only need to know where nobody may build; the objects' save data stays on the host.
+            foreach (var job in snapshot.Moves)
+            {
+                job.Items = job.Items.Select(i => i with { Json = "" }).ToList();
+                job.Refs.Clear();
+            }
             return snapshot;
         }
     }
@@ -458,6 +465,36 @@ public sealed class UpgradeEngine
         foreach (string warning in warnings) MigrationWarning?.Invoke(warning);
     }
 
+    public IReadOnlyList<MoveJob> MoveJobs()
+    {
+        lock (_gate) return _state.Moves.Select(m => m.Copy()).ToArray();
+    }
+
+    // Stores the crew's move of a build, replacing an earlier one of the same build. Host only.
+    public TransitionResult PutMoveJob(MoveJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            _state.Moves.RemoveAll(m => m.BaseId == job.BaseId && m.UpgradeId == job.UpgradeId);
+            _state.Moves.Add(job.Copy());
+            _state.Revision++;
+            return new(true, "stored", _state.Revision);
+        }
+    }
+
+    public TransitionResult RemoveMoveJob(string baseId, string upgradeId)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (_state.Moves.RemoveAll(m => m.BaseId == baseId && m.UpgradeId == upgradeId) == 0) return new(false, "unknown-move", _state.Revision);
+            _state.Revision++;
+            return new(true, "removed", _state.Revision);
+        }
+    }
+
     public void Reset()
     {
         lock (_gate)
@@ -473,6 +510,7 @@ public sealed class UpgradeEngine
         var definition = baseDefinition.Upgrades.FirstOrDefault(u => u.Id == command.UpgradeId);
         if (definition == null) return "unknown-upgrade";
         if (!Enum.IsDefined(typeof(PurchaseKind), command.Kind)) return "invalid-purchase-kind";
+        if (command.Movers && command.Kind != PurchaseKind.Construction) return "movers-need-construction";
         var state = FindState(command.BaseId, command.UpgradeId);
         if (definition.Hidden && !state.Discovered) return "not-discovered";
         if (definition.Prerequisites.Any(p => FindState(command.BaseId, p).Stage != UpgradeStage.Complete)) return "prerequisite-incomplete";
@@ -515,7 +553,8 @@ public sealed class UpgradeEngine
         {
             SchemaVersion = state.SchemaVersion, Revision = state.Revision, LastSleepCycle = state.LastSleepCycle,
             Upgrades = state.Upgrades.Select(s => s.Copy()).ToList(), Purchases = state.Purchases.Select(p => p.Copy()).ToList(),
-            TipIds = (state.TipIds ?? new List<string>()).ToList()
+            TipIds = (state.TipIds ?? new List<string>()).ToList(),
+            Moves = (state.Moves ?? new List<MoveJob>()).Select(m => m?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList()
         };
     }
 
@@ -562,6 +601,16 @@ public sealed class UpgradeEngine
                 upgrade.RainDelayed = false;
                 upgrade.RainDelayedCycle = 0;
             }
+        }
+        foreach (var job in state.Moves.ToArray())
+        {
+            if (string.IsNullOrWhiteSpace(job.BaseId) || string.IsNullOrWhiteSpace(job.UpgradeId) || job.Items.Any(i => i == null || string.IsNullOrWhiteSpace(i.Guid)) ||
+                job.Refs.Any(r => r == null) || job.Grids.Any(string.IsNullOrWhiteSpace) || job.Surfaces.Any(string.IsNullOrWhiteSpace))
+                throw new ArgumentException("Invalid saved crew move.");
+            if (state.Moves.Count(m => m.BaseId == job.BaseId && m.UpgradeId == job.UpgradeId) > 1) throw new ArgumentException("Duplicate saved crew move.");
+            // The objects stay even when their build is gone from the mod: the host puts them back as for a finished build.
+            if (!keys.Contains((job.BaseId, job.UpgradeId)))
+                warnings.Add("Saved crew move of " + job.BaseId + "/" + job.UpgradeId + " has no build any more; its " + job.Items.Count + " object(s) go back at once.");
         }
         foreach (var b in _definitions.Values)
             foreach (var definition in b.Upgrades)

@@ -7,6 +7,7 @@ var checks = new (string Name, Action Run)[]
     ("sequential upgrades retain geometry and dock effects across save/load", Sequential),
     ("four sleep events produce three phases then completion", FourMornings),
     ("duplicate commands and acknowledgements never pay or start twice", DuplicateCommands),
+    ("crew move adds its fee, marks the build and survives save/load; snapshots carry no object data", CrewMoves),
     ("payment decline leaves rights absent and permits a new command", DeclinedPayment),
     ("bad payment amount requires acknowledged refund", Refund),
     ("client cannot mutate host state", Authority),
@@ -240,6 +241,33 @@ static void DuplicateCommands()
     Equal(1L, engine.Revision);
     engine = RoundTrip(engine);
     Equal(applied, engine.BeginPurchase(command));
+}
+static void CrewMoves()
+{
+    var engine = Engine();
+    Equal("movers-need-construction", engine.BeginPurchase(Command("rights-movers", "A", PurchaseKind.Rights) with { Movers = true }).Reason);
+    Equal(PurchaseStatus.Applied, Pay(engine, "a-rights", "A", PurchaseKind.Rights).Status);
+    var pending = engine.BeginPurchase(Command("a-order", "A", PurchaseKind.Construction) with { Movers = true });
+    Equal(500 + CrewMove.Fee, pending.Payment!.Amount);
+    Equal(PurchaseStatus.Applied, engine.AcknowledgePayment("a-order", new(true, "r-order", "buyer", pending.Payment.Amount)).Status);
+    Equal(true, engine.GetUpgrade("fixture", "A").Movers);
+    Equal(500 + CrewMove.Fee, engine.GetUpgrade("fixture", "A").ConstructionPaid);
+    var job = new MoveJob { BaseId = "fixture", UpgradeId = "A", Packed = true, Grids = { "grid-1" } };
+    job.Items.Add(new MovedItem("item-1", "Rack", "{\"DataType\":\"PlaceableStorageData\"}"));
+    job.Refs.Add(new MovedRef("botanist-1", 2, "ObjectList", "{\"ObjectGUIDs\":[\"item-1\"]}"));
+    Equal(true, engine.PutMoveJob(job).Applied);
+    engine = RoundTrip(engine);
+    var saved = engine.MoveJobs().Single();
+    Equal("{\"DataType\":\"PlaceableStorageData\"}", saved.Items[0].Json);
+    Equal(1, saved.Refs.Count);
+    Equal("grid-1", saved.Grids[0]);
+    var snapshot = engine.ExportSnapshot().Moves.Single();
+    Equal("", snapshot.Items[0].Json);
+    Equal(0, snapshot.Refs.Count);
+    Equal("grid-1", snapshot.Grids[0]);
+    Equal(false, Engine(host: false).PutMoveJob(job).Applied);
+    Equal(true, engine.RemoveMoveJob("fixture", "A").Applied);
+    Equal(0, engine.MoveJobs().Count);
 }
 static void DeclinedPayment()
 {

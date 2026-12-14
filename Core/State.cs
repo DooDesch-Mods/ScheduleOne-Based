@@ -9,8 +9,15 @@ public enum UpgradeStage { RightsMissing, RightsOwned, Constructing, Complete }
 public enum PurchaseKind { Rights, Construction }
 public enum PurchaseStatus { PaymentPending, Applied, Rejected, RefundRequired }
 
+// Movers: the construction order includes the crew moving what stands on the marked walls (CrewMove.Fee on top).
 public sealed record PurchaseCommand(string CommandId, string BaseId, string UpgradeId,
-    PurchaseKind Kind, string PayerId);
+    PurchaseKind Kind, string PayerId, bool Movers = false);
+
+public static class CrewMove
+{
+    // The price of the crew clearing the marked walls before a build and putting everything back after it.
+    public const int Fee = 2000;
+}
 public sealed record PaymentRequest(string CommandId, string PayerId, int Amount);
 public sealed record PaymentAcknowledgement(bool Succeeded, string ReceiptId, string PayerId, int Amount);
 public sealed record PurchaseResult(PurchaseStatus Status, string Reason, long Revision,
@@ -28,7 +35,39 @@ public sealed class BasedState
     public List<PurchaseRecord> Purchases { get; set; } = new();
     // The ids of the latest tips, so a tip a client sends again after a lost answer counts once.
     public List<string> TipIds { get; set; } = new();
+    // What the crew took off the marked walls for a build, until it is back in the room.
+    public List<MoveJob> Moves { get; set; } = new();
 }
+
+// The crew's move for one build. Items hold each moved object's own game save data, Refs the links other objects had to
+// them (a botanist's pots, a route's station), and Grids and Surfaces the placement areas nobody may build on until the
+// items are back. Packed is set once the walls were cleared, also when nothing stood there.
+public sealed class MoveJob
+{
+    public string BaseId { get; set; } = "";
+    public string UpgradeId { get; set; } = "";
+    public bool Packed { get; set; }
+    public List<MovedItem> Items { get; set; } = new();
+    public List<MovedRef> Refs { get; set; } = new();
+    public List<string> Grids { get; set; } = new();
+    public List<string> Surfaces { get; set; } = new();
+
+    public MoveJob Copy() => new()
+    {
+        BaseId = BaseId, UpgradeId = UpgradeId, Packed = Packed,
+        Items = (Items ?? new()).Select(i => i with { }).ToList(),
+        Refs = (Refs ?? new()).Select(r => r with { }).ToList(),
+        Grids = (Grids ?? new()).ToList(), Surfaces = (Surfaces ?? new()).ToList()
+    };
+}
+
+// Json is the game's DynamicSaveData of the object, as the game writes it into a property's save. X, Y, Z is where it
+// stood, the start of the search for a free spot when its own spot is gone.
+public sealed record MovedItem(string Guid, string Name, string Json, float X = 0, float Y = 0, float Z = 0);
+
+// One configuration field of an object that stays (Owner: a placed object's or an employee's GUID), saved before the moved
+// objects left. Kind names the field type, Json its game data.
+public sealed record MovedRef(string Owner, int Field, string Kind, string Json);
 
 public sealed class UpgradeState
 {
@@ -38,6 +77,8 @@ public sealed class UpgradeState
     public int CompletedCycles { get; set; }
     public int RightsPaid { get; set; }
     public int ConstructionPaid { get; set; }
+    // The construction order included the crew moving what stood on the marked walls.
+    public bool Movers { get; set; }
     public long LastSleepCycle { get; set; } = -1;
     // Dollars the crew got as tips during this build, cash and product value together.
     public int Tips { get; set; }

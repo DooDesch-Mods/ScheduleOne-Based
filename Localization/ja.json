@@ -266,5 +266,12 @@
   "Shit.": "くそ。",
   "Damn it, landlord.": "ちくしょう、大家さん。",
   "Hey. Hey. Not the teeth.": "おい。おい。歯はやめろ。",
-  "That's rent. That's not a fee.": "それは家賃だ。手数料じゃない。"
+  "That's rent. That's not a fee.": "それは家賃だ。手数料じゃない。",
+  "Nothing stands on the red walls.": "赤い壁には何もありません。",
+  "With the crew's move": "作業員による移動付き",
+  "For {0} more, the crew moves what stands on the red walls and puts it back after the build. Nothing can be placed in the room until then.": "追加{0}で、作業員が赤い壁にある物を移動し、工事後に元に戻します。それまで部屋には何も置けません。",
+  "The crew holds {0} until the build is done.": "工事が終わるまで作業員が{0}を預かります。",
+  "The crew found no room for {0} and tries again tomorrow.": "作業員は{0}を置く場所が見つからず、明日もう一度試します。",
+  "The crew put everything back.": "作業員がすべて元に戻しました。",
+  "The crew works in this room until the build is done.": "工事が終わるまで、作業員がこの部屋で作業しています。"
 }
