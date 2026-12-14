@@ -1,3 +1,4 @@
+#if DEBUG
 using Il2CppTMPro;
 using MapExpansions;
 using UnityEngine;
@@ -5,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace Based.Content.MotelRoom;
 
-// A "LOADING DOCK" sign on the office's north wall, behind the bay's unloading spot, once the dock is complete. It is the
+// Debug builds only, so a Release build never shows it: a "LOADING DOCK" test sign on the office's north wall, behind the bay's unloading spot, once the dock is complete. It is the
 // game's own metal sign (the placeable decoration), built twice its size from the prefab's plate and text: the prefab's
 // root is a networked build item, so only those two children are copied. Every peer places its own: it has no
 // collider, no interaction and nothing to sync.
@@ -91,3 +92,4 @@ internal static class MotelDockSign
     internal static string Describe() =>
         _sign == null ? "dock sign absent" : "dock sign at " + _sign.transform.position + " text '" + (_sign.GetComponentInChildren<TMP_Text>(true)?.text ?? "none") + "'";
 }
+#endif

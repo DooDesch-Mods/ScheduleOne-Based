@@ -193,7 +193,9 @@ public sealed class Mod : MelonMod
             Content.Bungalow.BungalowVfx.Reset();
             Content.Bungalow.BungalowPlaque.Reset();
             Content.Bungalow.BungalowCake.Reset();
+#if DEBUG
             Content.MotelRoom.MotelDockSign.Reset();
+#endif
             Content.MotelRoom.MotelCurtains.Reset();
             Content.MotelRoom.MotelBackRoomCeiling.Reset();
             Content.MotelRoom.MotelFalseWallSkirting.Reset();
@@ -365,7 +367,9 @@ public sealed class Mod : MelonMod
             Timed("Based.MotelDoors", "motel doors", Content.MotelRoom.MotelDoors.Tick);
             Timed("Based.BungalowPlaque", "sunroom plaque", Content.Bungalow.BungalowPlaque.Tick);
             Timed("Based.BungalowCake", "birthday cake", Content.Bungalow.BungalowCake.Tick);
+#if DEBUG
             Timed("Based.MotelDockSign", "motel dock sign", Content.MotelRoom.MotelDockSign.Tick);
+#endif
             Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
             Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
             Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);

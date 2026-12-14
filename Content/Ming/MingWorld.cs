@@ -65,6 +65,9 @@ public static class MingWorld
     private const float RoofCollisionTop = 3.02f;
     private const float WallBase = -.4f;
     private const float StreetY = -3.9f;
+    // The copy's yaw adds to the template's own world yaw of 195 degrees, so -25 leaves the sign at 170 degrees: its face
+    // looks south, to the pavement the pedestrians come along, and not into the site.
+    private const float SignYaw = -25f;
 
     private static readonly Vector3 PropertyPivot = new(-62.5f, -.25f, 138f);
     private static readonly Vector3 AnchorPoint = new(-63.949f, FloorY, 140.19f);
@@ -342,7 +345,7 @@ public static class MingWorld
             Id = "construction-van", Resource = "vehicles/van/Van", VisualOnly = true,
             At = new LocalPoint(VanPosition, 0), Obstacle = true
         });
-        state.Copies.Add(Copy("site-sign", BuildSite + "CS_sign_02", SignPivot, new Vector3(-66.3f, StreetY - .1f, 133.6f), 170));
+        state.Copies.Add(Copy("site-sign", BuildSite + "CS_sign_02", SignPivot, new Vector3(-66.3f, StreetY - .1f, 133.6f), SignYaw));
         var cones = new[] { new Vector2(-65.9f, 133.8f), new Vector2(-65.9f, 141.2f), new Vector2(-67.5f, 134f), new Vector2(-67.5f, 141f) };
         for (int i = 0; i < cones.Length; i++)
             state.Copies.Add(Copy("site-cone-" + i, BuildSite + "TrafficCone/trafficcone", ConePivot, new Vector3(cones[i].x, StreetY - .1f + ConeCentre, cones[i].y)));
