@@ -4,6 +4,11 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.7.1] - 2026-12-14
+
+### Fixed
+- Ray offers expansions and lost building plans again when another mod adds its own listing to his office menu, so permits can be bought.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added
