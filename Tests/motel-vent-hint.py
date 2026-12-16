@@ -25,7 +25,9 @@ LOOK = "Based_MotelSecretLook"
 STAND = (-75.4, 77.8)
 SLEPT = "one sleep cycle requested|Sleep skipped|Exception"
 STATUS = "secret actions waiting|Exception"
-MISSED = "That little vent by the ladder behind your annex was glowing all night in the rain again"
+# The text follows the game language; English and German are checked.
+MISSED = r"(That little vent by the ladder behind your annex was glowing all night in the rain again" \
+         r"|Die kleine Lüftung an der Leiter hinter deinem Anbau hat im Regen wieder die ganze Nacht geglüht)"
 
 
 class Run:
@@ -124,7 +126,7 @@ def main():
         text = g.lines("baseddiag advance", SLEPT)
         g.check("rainy night is missed", "Hidden build " + NAME + " was missed in the rainy night" in text, text)
         g.check("Donna's text names ladder, rain and hour",
-                g.wait_line(start, r"texted by " + VENDOR + r": " + re.escape(MISSED), 10) is not None, g.since(start))
+                g.wait_line(start, r"texted by " + VENDOR + r": " + MISSED, 10) is not None, g.since(start))
         g.check("find page opens after the missed night",
                 g.wait_line(start, r"Find page of " + re.escape(NAME) + r" started", 10) is not None, g.since(start))
 
@@ -137,6 +139,9 @@ def main():
         g.check("glowing vent finds the cellar", g.wait_line(start, r"discovered by the host", 10) is not None, g.since(start))
         g.check("find page completes with the find",
                 g.wait_line(start, r"Find page of " + re.escape(NAME) + r" completed", 10) is not None, g.since(start))
+        # A forced light keeps the vent ready; the find is judged with the light left to the night.
+        g.lines("baseddiag %s secret light auto" % SITE, "secret light auto set|Exception")
+        time.sleep(1.5)
         text = g.status()
         g.check("look gone after the find", re.search(r"look (not built|inactive)", text) is not None, text)
     finally:
