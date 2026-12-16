@@ -31,6 +31,8 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
     // once the player found it. Nothing when empty.
     public string MissedLine { get; init; } = "";
     public string DiscoveredLine { get; init; } = "";
+    // A hidden build's journal page from the first night the player missed it until the find; none when null.
+    public SiteFind? Find { get; init; }
     // Ground areas that must hold no vehicle when the build is ordered, and the refusal that names the vehicles in
     // them ({0} is the list).
     public IReadOnlyList<Bounds> VehicleClear { get; init; } = Array.Empty<Bounds>();
@@ -56,6 +58,10 @@ internal sealed record SiteStory(string UpgradeId, Type QuestType, string Title,
     public int StartAt { get; init; } = 1;
     public StoryPayment? Payment { get; init; }
 }
+
+// The journal page that points at a hidden build: the saved quest class, its texts and the one entry, marked at the
+// place where the build is found. Text fields hold the English key.
+internal sealed record SiteFind(Type QuestType, string Title, string Description, string Entry, Vector3 Marker);
 
 // Money a story asks for at the vendor: a permit of the base (no work, no page, not in the folder) that the vendor's
 // choice sells while the story stands at OpenAt. Once the host sees it paid, the story moves to SetsTo and the vendor
