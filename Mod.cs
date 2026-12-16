@@ -184,6 +184,7 @@ public sealed class Mod : MelonMod
             Tips.Reset();
             Secrets.Reset();
             StoryQuests.Reset();
+            FindQuests.Reset();
             Content.MotelRoom.MotelSecret.Reset();
             Content.MotelRoom.MotelCellarLights.Reset();
             Content.MotelRoom.MotelCellarTrash.Reset();
@@ -340,6 +341,7 @@ public sealed class Mod : MelonMod
             Timed("Based.Tips", "tips", Tips.Tick);
             Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
             Timed("Based.StoryQuests", "story pages", () => StoryQuests.Tick(Sites));
+            Timed("Based.FindQuests", "find pages", () => FindQuests.Tick(Sites));
             TickClientSync();
             if (_worldDirty) ApplyWorld();
             if (Failure.Length > 0) return;
