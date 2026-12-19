@@ -78,6 +78,7 @@ public sealed class Mod : MelonMod
     private static readonly HashSet<string> ContainedErrors = new();
     private static readonly HashSet<string> NoticeBound = new(), NoticeMissing = new();
     private static SiteDefinition? _planRequest;
+    private const float SaveLoadGrace = 3f;
     private static float _planRequestedAt, _nextBind, _nextRequest, _nextProgress, _nextHoldCheck, _loadedAt = -1;
     private static bool _main, _snapshotReceived, _worldDirty = true, _initialized, _waitingNetwork, _saveWarningShown;
     // The world shows the current construction state and nothing failed.
@@ -348,6 +349,12 @@ public sealed class Mod : MelonMod
             var load = LoadManager.Instance;
             if (load == null || !load.IsGameLoaded) return;
             if (_loadedAt < 0) _loadedAt = Time.unscaledTime;
+            // OnCreated runs on the load-complete event, so the check waits a moment past it.
+            if (NativeBus.IsHost && !BasedSave.SaveIdKnown && Time.unscaledTime - _loadedAt > SaveLoadGrace)
+            {
+                try { BasedSave.EnsureLoaded(load.LoadedGameFolderPath); }
+                catch (Exception error) { Fail("loading Based save", error); return; }
+            }
             try { SkippedBuilds.Tick(); }
             catch (Exception error) { Contain("missing part report", error); }
             if (Time.unscaledTime >= _nextBind)
