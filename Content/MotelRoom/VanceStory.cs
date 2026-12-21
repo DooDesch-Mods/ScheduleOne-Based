@@ -443,28 +443,29 @@ internal static class VanceStory
     // baseddiag site=motelroom story [status | chapter <0-5> | mark <milestone> | clear <milestone> | choice <none|wake|sleep> | talkreset | morning]
     internal static string Debug(List<string> args)
     {
-        string sub = args.Count > 2 ? args[2].ToLowerInvariant() : "status";
+        // args[0] is "story"; the debug command drops the "site=" token.
+        string sub = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
         if (sub == "status") return Describe();
         if (!NativeBus.IsHost) throw new InvalidOperationException("Only the host can change the story.");
         switch (sub)
         {
             case "chapter":
             {
-                if (args.Count < 4 || !int.TryParse(args[3], out int chapter) || chapter < 0 || chapter >= Chapters) throw new ArgumentException("story chapter <0-5>");
+                if (args.Count < 3 || !int.TryParse(args[2], out int chapter) || chapter < 0 || chapter >= Chapters) throw new ArgumentException("story chapter <0-5>");
                 HostSet(KeyChapter, chapter, "console");
                 return "story chapter set: " + Describe();
             }
             case "mark":
             case "clear":
             {
-                if (args.Count < 4 || !Enum.TryParse(args[3], true, out Milestone milestone) || milestone == Milestone.None) throw new ArgumentException("story " + sub + " <" + string.Join("|", Enum.GetNames(typeof(Milestone)).Skip(1)) + ">");
+                if (args.Count < 3 || !Enum.TryParse(args[2], true, out Milestone milestone) || milestone == Milestone.None) throw new ArgumentException("story " + sub + " <" + string.Join("|", Enum.GetNames(typeof(Milestone)).Skip(1)) + ">");
                 var next = sub == "mark" ? Done | milestone : Done & ~milestone;
                 HostSet(KeyMilestones, (int)next, "console " + sub);
                 return "story " + sub + " " + milestone + ": " + Describe();
             }
             case "choice":
             {
-                string what = args.Count > 3 ? args[3].ToLowerInvariant() : "";
+                string what = args.Count > 2 ? args[2].ToLowerInvariant() : "";
                 var choice = what switch { "none" => Choice.None, "wake" => Choice.WakeThem, "sleep" => Choice.LetThemSleep, _ => throw new ArgumentException("story choice <none|wake|sleep>") };
                 HostSet(KeyChoice, (int)choice, "console");
                 return "story choice: " + Describe();

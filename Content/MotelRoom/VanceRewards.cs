@@ -95,33 +95,33 @@ internal static class VanceRewards
     // baseddiag site=motelroom reward [status | price [productId] | text [npcId] | took <productId> [npcId] | robe [give|status] | discount]
     internal static string Debug(List<string> args)
     {
-        string sub = args.Count > 2 ? args[2].ToLowerInvariant() : "status";
+        string sub = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
         switch (sub)
         {
             case "status":
                 return Describe();
             case "price":
-                return PriceOf(args.Count > 3 ? args[3] : null);
+                return PriceOf(args.Count > 2 ? args[2] : null);
             case "text":
             {
-                string? npc = args.Count > 3 ? args[3] : VanceVigil.AnyCustomer();
+                string? npc = args.Count > 2 ? args[2] : VanceVigil.AnyCustomer();
                 if (npc == null) throw new InvalidOperationException("No unlocked customer to text as; pass an NPC id.");
                 return "reward text: " + VanceVigil.Send(npc, null);
             }
             case "took":
             {
                 // took <productId> [npcId]: a customer consumes the product as after a handover, with the chance and delay skipped.
-                if (args.Count < 4) throw new ArgumentException("reward took <productId> [npcId]");
-                var item = Il2CppScheduleOne.Registry.GetItem(args[3])?.GetDefaultInstance(1) ?? throw new InvalidOperationException("No product " + args[3] + ".");
-                string? npcId = args.Count > 4 ? args[4] : VanceVigil.AnyCustomer();
+                if (args.Count < 3) throw new ArgumentException("reward took <productId> [npcId]");
+                var item = Il2CppScheduleOne.Registry.GetItem(args[2])?.GetDefaultInstance(1) ?? throw new InvalidOperationException("No product " + args[2] + ".");
+                string? npcId = args.Count > 3 ? args[3] : VanceVigil.AnyCustomer();
                 var customer = Customer.UnlockedCustomers.ToArray().FirstOrDefault(c => c != null && c.NPC != null && c.NPC.ID == npcId)
                     ?? throw new InvalidOperationException("No unlocked customer " + npcId + ".");
                 VanceVigil.CustomerTook(customer, item, force: true);
-                return "reward took: " + customer.NPC.ID + " consumed " + args[3];
+                return "reward took: " + customer.NPC.ID + " consumed " + args[2];
             }
             case "robe":
             {
-                string what = args.Count > 3 ? args[3].ToLowerInvariant() : "status";
+                string what = args.Count > 2 ? args[2].ToLowerInvariant() : "status";
                 if (what == "status") return VanceRobe.Describe();
                 if (what != "give") throw new ArgumentException("reward robe [give|status]");
                 GiveRobe((ok, reason) => Mod.Log("baseddiag: reward robe: " + (ok ? "yes" : "no") + ", " + reason + "."));
