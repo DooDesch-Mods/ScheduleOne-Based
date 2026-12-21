@@ -104,7 +104,9 @@ internal static class VanceHangouts
 
     internal sealed record Offer(string Choice, string Text, string Node, string Reply, Action Chosen);
 
-    internal const string ChoiceGiftId = "VANCE_GIFT";
+    internal const string ChoiceGiftId = "VANCE_GIFT", ChoiceRobeId = "VANCE_ROBE";
+    internal const string ChoiceRobe = "Do you have something to wear?";
+    internal const string LineRobe = "They left them by the pipes. Empty. This one fits you. It was Hester's. She won't mind. She's up.";
 
     private static GameObject? _seat;
     private static InteractableObject? _seatTalk;
@@ -361,6 +363,8 @@ internal static class VanceHangouts
             return offers;
         }
         if (GiftAvailable()) offers.Add(new Offer(ChoiceGiftId, ChoiceGift, "GIFT", GiftLine(), AskGift));
+        // The finale's reward for waking the congregation: one robe per player.
+        if (VanceRobe.Earned && !VanceRobe.GivenTo(Me)) offers.Add(new Offer(ChoiceRobeId, ChoiceRobe, "ROBE", Text.T(LineRobe), AskRobe));
         offers.AddRange(VanceFavours.Offers());
         _offers = offers;
         return offers;
@@ -378,7 +382,13 @@ internal static class VanceHangouts
         catch (Exception error) { Mod.Error("Vance hangouts: the choice " + choice + " failed: " + error); }
     }
 
-    internal static IEnumerable<string> ChoiceIds => new[] { ChoiceGiftId }.Concat(VanceFavours.ChoiceIds);
+    internal static IEnumerable<string> ChoiceIds => new[] { ChoiceGiftId, ChoiceRobeId }.Concat(VanceFavours.ChoiceIds);
+
+    private static void AskRobe() => VanceRewards.GiveRobe((ok, reason) =>
+    {
+        if (ok) Mod.Log("Vance hangouts: he handed over a congregation robe.");
+        else Mod.Warn("Vance hangouts: no robe handed over (" + reason + ").");
+    });
 
     private static bool GiftAvailable() =>
         VanceStory.RentTold && !VanceStory.Asleep && VanceStory.Day >= 0 && Mod.Engine.GetFact(VanceStory.KeyGift(Me)).Value != VanceStory.Day + 1;
