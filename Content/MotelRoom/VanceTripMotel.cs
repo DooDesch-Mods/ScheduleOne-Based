@@ -316,7 +316,10 @@ internal static class VanceTripMotel
     private static void Office(Transform room)
     {
         var counter = VanceTripKit.GameMat("wood_mediumbrown", () => VanceTripKit.Mat("office-counter", new Color(.38f, .26f, .16f), .3f));
-        VanceTripKit.Box(room, "Counter", new Vector3(-.6f, .5f, 1.7f), new Vector3(2.6f, 1f, .5f), counter);
+        // The old reception counter (Bob model, origin on the floor, front towards the door); a plain box when it is missing.
+        var desk = VanceTripKit.Model("29_reception_counter", room, new Vector3(-.6f, 0f, 1.7f), Quaternion.identity);
+        if (desk != null) VanceTripKit.Box(room, "CounterBlock", new Vector3(-.6f, .5f, 1.7f), new Vector3(2.6f, 1f, .5f), counter).GetComponent<MeshRenderer>().enabled = false;
+        else VanceTripKit.Box(room, "Counter", new Vector3(-.6f, .5f, 1.7f), new Vector3(2.6f, 1f, .5f), counter);
         var donna = VanceTripFigures.Donna(room, new Vector3(-.8f, 0f, 2.7f), 4.2f);
         _donna = donna;
         if (donna != null)
