@@ -538,7 +538,17 @@ internal static class Text
             "Die Stromrechnung ist schon wieder gestiegen. Auf der Westseite deines Anbaus hat die halbe Nacht was geleuchtet. Was auch immer es ist, es läuft über meinen Strom.",
         ["Rained again, and your annex lit up like a jukebox. Down low on the slope side, by that bush. You're the tenant. Go look."] =
             "Wieder Regen, und dein Anbau hat geleuchtet wie eine Jukebox. Unten an der Hangseite, bei dem Busch. Du bist der Mieter. Schau nach.",
-        ["Last time I say it. The little vent at the bottom of your annex wall, between the bush and the roof ladder. Wet night, after dark. Take a peek through it. I'm not crawling around in the mud for you."] =
-            "Das sag ich zum letzten Mal. Die kleine Lüftung unten an der Wand deines Anbaus, zwischen dem Busch und der Dachleiter. Nasse Nacht, nach Einbruch der Dunkelheit. Wirf einen Blick hindurch. Ich krieche nicht für dich durch den Schlamm.",
+        ["Sewer King"] = "Kanalkönig",
+        ["Who sat in my chair?"] = "Wer hat auf meinem Stuhl gesessen?",
+        ["I can smell your pockets."] = "Ich rieche deine Taschen.",
+        ["Got you. Your pockets stay on my throne."] = "Hab dich. Deine Taschen bleiben auf meinem Thron.",
+        ["Run, then. Your pockets stay on my throne."] = "Dann lauf. Deine Taschen bleiben auf meinem Thron.",
+        ["From the King"] = "Vom König",
+        ["THIS CHAIR IS MINE.\nI emptied your pockets onto it.\nCount them. I did.\nSit again and I keep the teeth.\n\n- K."] = "DIESER STUHL GEHÖRT MIR.\nIch hab deine Taschen draufgekippt.\nZähl nach. Ich hab's getan.\nSetz dich noch mal hin, und ich behalte die Zähne.\n\n- K.",
+        ["Take your things"] = "Deine Sachen nehmen",
+        ["Your pockets are full"] = "Deine Taschen sind voll",
+        ["KING"] = "KÖNIG",
+        ["Note from the King"] = "Zettel vom König",
+        ["A greasy note from the throne. Left click to read."] = "Ein fettiger Zettel vom Thron. Linksklick zum Lesen.",
     });
 }
