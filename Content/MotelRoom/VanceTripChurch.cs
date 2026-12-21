@@ -1,0 +1,262 @@
+using Based.Core;
+using Il2CppScheduleOne.DevUtilities;
+using Il2CppScheduleOne.PlayerScripts;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Text = Based.UI.Text;
+
+namespace Based.Content.MotelRoom;
+
+// Trip 3 (chapter 5, the finale): a church in the sewer. Pews of the congregation in robes, the Sewer King and the goblin as
+// deacons at the altar, Mr. Vance preaching from the pulpit. At the altar the chalice: taking the sacrament, he says the
+// line, and two things to choose from light up, a bell (Wake them) and a candle snuffer (Let them sleep). The host keeps the
+// first choice for the world; every tripper in the church sees it play out from the stored fact: the congregation rises
+// into the pipes, or Mr. Vance lies down and snores. Then the player wakes at the crawl hatch.
+internal static class VanceTripChurch
+{
+    internal const string LineSermon1 = "Brothers. Sisters. Tenant.";
+    internal const string LineSermon2 = "We sang in the pipes for thirty years. Tonight the landlord came.";
+    internal const string LineSacrament = "Landlord. You decide who sleeps.";
+    internal const string TakeSacrament = "Take the sacrament";
+    internal const string ChoiceWake = "Wake them", ChoiceSleep = "Let them sleep";
+    internal const string LineWoken = "Up they go. Mind the pipes.";
+    internal const string LineAsleep = "Finally.";
+
+    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.1f, .12f, .1f), Fog = new Color(.01f, .015f, .012f) };
+
+    private enum Stage { Sermon, Offered, Waiting, Playing, Done }
+
+    private static Transform? _root;
+    private static Stage _stage;
+    private static float _stageAt;
+    private static bool _preached;
+    private static GameObject? _choices, _vance;
+    private static readonly List<Transform> Congregation = new();
+    private static VanceStory.Choice _played;
+    private static AudioSource? _snore;
+
+    internal static (Vector3 At, float Yaw) Build(Transform root, System.Random rng)
+    {
+        _root = root;
+        _stage = Stage.Sermon;
+        _preached = false;
+        _played = VanceStory.Choice.None;
+        Congregation.Clear();
+        const float w = 10f, l = 22f, h = 6f;
+        var brick = VanceTripKit.Mat("church-brick", Color.white, .25f, VanceTripKit.Cached("church-brick", () => VanceTripKit.Wallpaper("church-brick", new Color(.3f, .27f, .22f), new Color(.22f, .22f, .18f), 61)), new Vector2(6f, 3f));
+        var wet = VanceTripKit.Mat("church-floor", Color.white, .7f, VanceTripKit.Cached("church-floor", () => VanceTripKit.Speckle("church-floor", new Color(.2f, .21f, .18f), new Color(.1f, .11f, .09f), .1f, 67)), new Vector2(5f, 10f));
+        var pipe = VanceTripKit.Mat("church-pipe", new Color(.32f, .3f, .24f), .5f);
+        var water = VanceTripKit.Mat("church-water", new Color(.12f, .16f, .1f), .9f);
+
+        VanceTripKit.Box(root, "Floor", new Vector3(0f, -.1f, l / 2f), new Vector3(w, .2f, l), wet);
+        VanceTripKit.Box(root, "Vault", new Vector3(0f, h + .1f, l / 2f), new Vector3(w, .2f, l), brick);
+        VanceTripKit.Box(root, "WallL", new Vector3(-w / 2f - .1f, h / 2f, l / 2f), new Vector3(.2f, h, l), brick);
+        VanceTripKit.Box(root, "WallR", new Vector3(w / 2f + .1f, h / 2f, l / 2f), new Vector3(.2f, h, l), brick);
+        VanceTripKit.Box(root, "WallEnd", new Vector3(0f, h / 2f, l + .1f), new Vector3(w, h, .2f), brick);
+        VanceTripKit.Box(root, "WallStart", new Vector3(0f, h / 2f, -.1f), new Vector3(w, h, .2f), brick);
+        VanceTripKit.Box(root, "ChannelL", new Vector3(-4.2f, .005f, l / 2f), new Vector3(.8f, .02f, l), water, false);
+        VanceTripKit.Box(root, "ChannelR", new Vector3(4.2f, .005f, l / 2f), new Vector3(.8f, .02f, l), water, false);
+        // Pipes along the walls and up through the vault: the way the congregation goes.
+        for (int i = 0; i < 5; i++)
+        {
+            float z = 3f + i * 4f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var up = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.Destroy(up.GetComponent<Collider>());
+                up.transform.SetParent(root, false);
+                up.transform.localPosition = new Vector3(side * 4.7f, h / 2f, z);
+                up.transform.localScale = new Vector3(.45f, h / 2f, .45f);
+                up.GetComponent<MeshRenderer>().sharedMaterial = pipe;
+            }
+        }
+        var run = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Object.Destroy(run.GetComponent<Collider>());
+        run.transform.SetParent(root, false);
+        run.transform.localPosition = new Vector3(0f, h - .4f, l / 2f);
+        run.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        run.transform.localScale = new Vector3(.7f, l / 2f, .7f);
+        run.GetComponent<MeshRenderer>().sharedMaterial = pipe;
+
+        // Pews in two blocks, the congregation in them, facing the altar at the far end.
+        var faces = VanceTripFigures.Pick(rng, 8);
+        int seat = 0;
+        for (int row = 0; row < 5; row++)
+        {
+            float z = 4f + row * 2.1f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var pew = VanceTripKit.Model("26_chapel", root, new Vector3(side * 2f, 0f, z), Quaternion.Euler(0f, 180f, 0f), 1f, "pew");
+                if (pew != null) pew.transform.localPosition -= Quaternion.Euler(0f, 180f, 0f) * PartOffset(pew, "pew");
+                else VanceTripKit.Box(root, "Pew", new Vector3(side * 2f, .25f, z), new Vector3(2.6f, .5f, .5f), VanceTripKit.Mat("pew-standin", new Color(.3f, .2f, .12f), .3f));
+                if (row < 4)
+                {
+                    var figure = VanceTripFigures.Robed(seat < faces.Count ? faces[seat] : null, root, new Vector3(side * 2f + (seat % 2 == 0 ? -.5f : .5f), 0f, z + .1f), 0f, "Member " + seat, sitting: true);
+                    Congregation.Add(figure.transform);
+                    seat++;
+                }
+            }
+        }
+
+        // The altar, the pulpit, the deacons and the preacher.
+        var altarAt = new Vector3(0f, 0f, 19f);
+        var altar = VanceTripKit.Model("26_chapel", root, altarAt, Quaternion.Euler(0f, 180f, 0f), 1f, "altar");
+        if (altar != null) altar.transform.localPosition -= Quaternion.Euler(0f, 180f, 0f) * PartOffset(altar, "altar");
+        else VanceTripKit.Box(root, "Altar", altarAt + new Vector3(0f, .5f, 0f), new Vector3(2f, 1f, .8f), VanceTripKit.Mat("altar-standin", new Color(.32f, .22f, .14f), .3f));
+        var cloth = VanceTripKit.Model("26_chapel", root, altarAt, Quaternion.Euler(0f, 180f, 0f), 1f, "altar_cloth");
+        if (cloth != null) cloth.transform.localPosition -= Quaternion.Euler(0f, 180f, 0f) * PartOffset(cloth, "altar_cloth");
+        var pulpitAt = new Vector3(3f, 0f, 20f);
+        var pulpit = VanceTripKit.Model("26_chapel", root, pulpitAt, Quaternion.Euler(0f, 200f, 0f), 1f, "pulpit");
+        if (pulpit != null) pulpit.transform.localPosition -= Quaternion.Euler(0f, 200f, 0f) * PartOffset(pulpit, "pulpit");
+        // He preaches from a step behind the pulpit, so his head and shoulders show over it.
+        var stepAt = pulpitAt + new Vector3(.25f, 0f, .75f);
+        VanceTripKit.Box(root, "PulpitStep", stepAt + new Vector3(0f, .2f, 0f), new Vector3(1.1f, .4f, .9f), VanceTripKit.Mat("pulpit-step", new Color(.26f, .18f, .12f), .3f));
+        _vance = VanceTripFigures.Standing(MotelVance.Native?.Avatar, root, stepAt + new Vector3(0f, .4f, 0f), 200f, "Vance");
+        VanceTripKit.Lamp(root, "PulpitLight", pulpitAt + new Vector3(-.3f, 2.3f, -.5f), new Color(1f, .75f, .45f), 3.5f, 1.2f);
+        var king = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerKing>();
+        var goblin = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerGoblin>();
+        if (VanceTripFigures.Standing(king?.Avatar, root, new Vector3(-2.6f, 0f, 19.6f), 160f, "King") == null)
+        {
+            VanceTripFigures.Robed(null, root, new Vector3(-2.6f, 0f, 19.6f), 160f, "King", sitting: false, scale: 1.25f);
+            Mod.Log("Vance trips: the Sewer King is not in the scene; a tall robed deacon stands in.");
+        }
+        if (VanceTripFigures.Standing(goblin?.Avatar, root, new Vector3(-1.4f, 0f, 20.4f), 170f, "Goblin", .8f) == null)
+        {
+            VanceTripFigures.Robed(null, root, new Vector3(-1.4f, 0f, 20.4f), 170f, "Goblin", sitting: false, scale: .7f);
+            Mod.Log("Vance trips: the goblin is not in the scene; a small robed deacon stands in.");
+        }
+        var chaliceAt = altarAt + new Vector3(0f, 1.02f, -.05f);
+        if (VanceTripKit.Model("24_chalice", root, chaliceAt, Quaternion.identity, 1.6f) == null)
+            VanceTripKit.Box(root, "Chalice", chaliceAt + new Vector3(0f, .1f, 0f), new Vector3(.12f, .2f, .12f), VanceTripKit.Mat("chalice-standin", new Color(.7f, .62f, .4f), .8f), false);
+        foreach (float x in new[] { -.75f, .75f })
+            VanceTripKit.Model("23_candles", root, altarAt + new Vector3(x, 1.02f, .1f), Quaternion.Euler(0f, x > 0 ? 200f : -20f, 0f), 1.2f);
+        VanceTripKit.Lamp(root, "AltarLight", altarAt + new Vector3(0f, 1.8f, -.4f), new Color(1f, .7f, .4f), 7f, 1.8f);
+        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 4.5f, 10f), new Color(.6f, .8f, .6f), 14f, .7f);
+        // Pale light over the pews, enough to make out the hoods.
+        foreach (float z in new[] { 6f, 12f })
+            VanceTripKit.Lamp(root, "PewLight", new Vector3(0f, 3.6f, z), new Color(.55f, .75f, .6f), 7f, .9f);
+        VanceTripKit.Interact(root, "Sacrament", chaliceAt + new Vector3(0f, .1f, -.3f), new Vector3(.6f, .6f, .6f), () => Text.T(TakeSacrament), Offer, () => _stage == Stage.Sermon);
+
+        // The two choices, dark until the sacrament is taken.
+        _choices = new GameObject("Choices");
+        _choices.transform.SetParent(root, false);
+        var bellAt = altarAt + new Vector3(-1.6f, 0f, -1.2f);
+        var snuffAt = altarAt + new Vector3(1.6f, 0f, -1.2f);
+        VanceTripKit.Box(_choices.transform, "BellStand", bellAt + new Vector3(0f, .5f, 0f), new Vector3(.3f, 1f, .3f), pipe);
+        var bell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        Object.Destroy(bell.GetComponent<Collider>());
+        bell.transform.SetParent(_choices.transform, false);
+        bell.transform.localPosition = bellAt + new Vector3(0f, 1.15f, 0f);
+        bell.transform.localScale = new Vector3(.3f, .32f, .3f);
+        bell.GetComponent<MeshRenderer>().sharedMaterial = VanceTripKit.Glow("bell", new Color(.9f, .75f, .35f), 1.2f);
+        VanceTripKit.Box(_choices.transform, "SnuffStand", snuffAt + new Vector3(0f, .5f, 0f), new Vector3(.3f, 1f, .3f), pipe);
+        VanceTripKit.Model("23_candles", _choices.transform, snuffAt + new Vector3(0f, 1f, 0f), Quaternion.identity, 1.4f);
+        VanceTripKit.Lamp(_choices.transform, "BellLight", bellAt + new Vector3(0f, 1.6f, -.3f), new Color(1f, .85f, .5f), 3f, 1.4f);
+        VanceTripKit.Lamp(_choices.transform, "SnuffLight", snuffAt + new Vector3(0f, 1.6f, -.3f), new Color(.6f, .7f, 1f), 3f, 1.4f);
+        VanceTripKit.Interact(_choices.transform, "ChooseWake", bellAt + new Vector3(0f, 1f, 0f), new Vector3(.6f, 1.6f, .6f), () => Text.T(ChoiceWake), () => Choose(1, "the bell"), () => _stage == Stage.Offered);
+        VanceTripKit.Interact(_choices.transform, "ChooseSleep", snuffAt + new Vector3(0f, 1f, 0f), new Vector3(.6f, 1.6f, .6f), () => Text.T(ChoiceSleep), () => Choose(2, "the snuffer"), () => _stage == Stage.Offered);
+        _choices.SetActive(false);
+
+        VanceTrips.Animate(Step);
+        Mod.Log("Vance trips: trip 3 built: " + Congregation.Count + " robed members, deacons " + (king != null ? "King" : "stand-in") + "/" + (goblin != null ? "goblin" : "stand-in") + ", Mr. Vance " + (_vance != null ? "at the pulpit" : "missing") + ".");
+        return (new Vector3(0f, 0f, 1.5f), 0f);
+    }
+
+    // The chapel set holds the pew, the altar and the pulpit side by side; a part shown alone is moved back to the origin.
+    private static Vector3 PartOffset(GameObject model, string part)
+    {
+        foreach (var r in model.GetComponentsInChildren<MeshRenderer>(false))
+            if (r.name.StartsWith(part, StringComparison.Ordinal))
+            {
+                var local = model.transform.InverseTransformPoint(r.bounds.center);
+                return new Vector3(local.x, 0f, local.z);
+            }
+        return Vector3.zero;
+    }
+
+    private static void Offer()
+    {
+        if (_stage != Stage.Sermon) return;
+        _stage = Stage.Offered;
+        _stageAt = Time.unscaledTime;
+        if (_choices != null) _choices.SetActive(true);
+        VanceTripUi.ClearLines();
+        VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(LineSacrament), 5f);
+        VanceQuestUi.Whisper();
+        Mod.Log("Vance trips: the sacrament is taken; the bell and the snuffer light up.");
+    }
+
+    /// <summary>A choice from this tripper: asks the host, which keeps the first one for the world.</summary>
+    internal static void Choose(int choice, string how)
+    {
+        // Once the world's choice plays (or played), nothing interrupts it; the console may skip only the sacrament.
+        if (_stage == Stage.Playing || _stage == Stage.Done || (_stage != Stage.Offered && how != "console"))
+        {
+            Mod.Log("Vance trips: choice " + choice + " ignored (" + how + "), the stage is " + _stage + ".");
+            return;
+        }
+        _stage = Stage.Waiting;
+        _stageAt = Time.unscaledTime;
+        Mod.Log("Vance trips: this tripper chooses " + (choice == 1 ? "Wake them" : "Let them sleep") + " (" + how + ").");
+        VanceStory.Request("choice", choice, (ok, reason) =>
+        {
+            if (ok) Mod.Log("Vance trips: the host answered the choice: " + reason + ".");
+            else
+            {
+                Mod.Warn("Vance trips: the host refused the choice: " + reason + ".");
+                if (_stage == Stage.Waiting) _stage = Stage.Offered;
+            }
+        });
+    }
+
+    // Per frame: the sermon as the player comes near, and the stored choice playing out for everyone in the church.
+    private static void Step()
+    {
+        if (_root == null || !PlayerSingleton<PlayerMovement>.InstanceExists) return;
+        var feet = _root.InverseTransformPoint(PlayerSingleton<PlayerMovement>.Instance.transform.position);
+        if (!_preached && feet.z > 3f)
+        {
+            _preached = true;
+            VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(LineSermon1), 3f);
+            VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(LineSermon2), 4.5f);
+        }
+        var chosen = VanceStory.Chosen;
+        if (chosen != VanceStory.Choice.None && _played == VanceStory.Choice.None && _stage != Stage.Done)
+        {
+            _played = chosen;
+            _stage = Stage.Playing;
+            _stageAt = Time.unscaledTime;
+            if (_choices != null) _choices.SetActive(false);
+            VanceTripUi.ClearLines();
+            VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(chosen == VanceStory.Choice.WakeThem ? LineWoken : LineAsleep), 3.5f);
+            if (chosen == VanceStory.Choice.LetThemSleep && _vance != null) _snore = VanceTripKit.Play("snore", _vance.transform, new Vector3(0f, 1.2f, 0f), .9f, true);
+            Mod.Log("Vance trips: the church plays the choice " + chosen + ".");
+        }
+        if (_stage != Stage.Playing) return;
+        float age = Time.unscaledTime - _stageAt;
+        if (_played == VanceStory.Choice.WakeThem)
+        {
+            for (int i = 0; i < Congregation.Count; i++)
+            {
+                var member = Congregation[i];
+                if (member == null) continue;
+                float t = Mathf.Clamp01((age - i * .35f) / 3.5f);
+                var p = member.localPosition;
+                member.localPosition = new Vector3(p.x, Mathf.Lerp(0f, 6.5f, t * t), p.z);
+                member.localRotation = Quaternion.Euler(0f, t * 540f, 0f);
+                if (t >= 1f) member.gameObject.SetActive(false);
+            }
+        }
+        else if (_vance != null)
+        {
+            // He lies down where he preached: a slow topple onto his back.
+            float t = Mathf.Clamp01(age / 2.5f);
+            _vance.transform.localRotation = Quaternion.Euler(-88f * t * t, 200f, 0f);
+        }
+        if (age > 8f)
+        {
+            _stage = Stage.Done;
+            VanceTrips.Finish("the choice was played");
+        }
+    }
+}
