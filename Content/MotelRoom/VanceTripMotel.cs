@@ -60,10 +60,11 @@ internal static class VanceTripMotel
         _paid = _greeted = false;
         _mouth = null;
         _donna = null;
-        var wall = VanceTripKit.Mat("motel-wall", Color.white, .05f, VanceTripKit.Cached("motel-wall", () => VanceTripKit.Wallpaper("motel-wall", new Color(.46f, .44f, .3f), new Color(.38f, .4f, .28f), 3)), new Vector2(2f, 1f));
-        var carpet = VanceTripKit.Mat("motel-carpet", Color.white, .02f, VanceTripKit.Cached("motel-carpet", () => VanceTripKit.Speckle("motel-carpet", new Color(.28f, .07f, .06f), new Color(.14f, .04f, .04f), .12f, 5)), new Vector2(8f, 1f));
+        // The real motel rooms' wallpaper and carpet: their world-space UVs keep the pattern even on boxes of any length.
+        var wall = VanceTripKit.GameMat("wallpaper light yellow", () => VanceTripKit.Mat("motel-wall", Color.white, .05f, VanceTripKit.Cached("motel-wall", () => VanceTripKit.Wallpaper("motel-wall", new Color(.46f, .44f, .3f), new Color(.38f, .4f, .28f), 3)), new Vector2(2f, 1f)));
+        var carpet = VanceTripKit.GameMat("carpet green mat", () => VanceTripKit.Mat("motel-carpet", Color.white, .02f, VanceTripKit.Cached("motel-carpet", () => VanceTripKit.Speckle("motel-carpet", new Color(.28f, .07f, .06f), new Color(.14f, .04f, .04f), .12f, 5)), new Vector2(8f, 1f)));
         var ceiling = VanceTripKit.Mat("motel-ceiling", Color.white, .02f, VanceTripKit.Cached("motel-ceiling", () => VanceTripKit.Speckle("motel-ceiling", new Color(.62f, .58f, .48f), new Color(.42f, .38f, .3f), .05f, 9)), new Vector2(8f, 1f));
-        var trim = VanceTripKit.Mat("motel-trim", new Color(.22f, .14f, .09f), .2f);
+        var trim = VanceTripKit.GameMat("wood_mediumbrown", () => VanceTripKit.Mat("motel-trim", new Color(.22f, .14f, .09f), .2f));
 
         var corridor = new GameObject("Corridor").transform;
         corridor.SetParent(root, false);
@@ -314,7 +315,7 @@ internal static class VanceTripMotel
     // The rent till: a counter, Donna's head behind it, as big as the room, and a mouth in the back wall that eats money.
     private static void Office(Transform room)
     {
-        var counter = VanceTripKit.Mat("office-counter", new Color(.38f, .26f, .16f), .3f);
+        var counter = VanceTripKit.GameMat("wood_mediumbrown", () => VanceTripKit.Mat("office-counter", new Color(.38f, .26f, .16f), .3f));
         VanceTripKit.Box(room, "Counter", new Vector3(-.6f, .5f, 1.7f), new Vector3(2.6f, 1f, .5f), counter);
         var donna = VanceTripFigures.Donna(room, new Vector3(-.8f, 0f, 2.7f), 4.2f);
         _donna = donna;

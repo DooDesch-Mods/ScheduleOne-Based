@@ -46,6 +46,24 @@ internal static class VanceTripKit
     }
 
     /// <summary>A URP Lit material, cached by name for the session.</summary>
+    /// <summary>
+    /// A loaded game material by its exact name (the motel's wallpaper, carpet and wood use world-space UVs, so they tile on
+    /// any box size without stretching), or the fallback with a warning when the game has no such material loaded.
+    /// </summary>
+    internal static Material GameMat(string gameName, Func<Material> fallback)
+    {
+        string key = "game:" + gameName;
+        if (Materials.TryGetValue(key, out var cached) && cached != null) return cached;
+        foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
+        {
+            if (material == null || material.name != gameName) continue;
+            Materials[key] = material;
+            return material;
+        }
+        WarnOnce(key, "Vance trips: the game material '" + gameName + "' is not loaded; a drawn stand-in is used.");
+        return fallback();
+    }
+
     internal static Material Mat(string name, Color colour, float smoothness = .1f, Texture2D? map = null, Vector2? tiling = null)
     {
         if (Materials.TryGetValue(name, out var cached) && cached != null) return cached;
