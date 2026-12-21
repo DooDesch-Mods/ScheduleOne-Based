@@ -43,7 +43,7 @@ internal static class VanceThroneTrip
     private const string Note = "#note", Cash = "#cash:";
     private const int MaxEntries = 40, MaxEntryLength = 16000;
 
-    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.2f, .21f, .16f), Fog = new Color(.012f, .014f, .008f) };
+    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.33f, .34f, .27f), Fog = new Color(.012f, .014f, .008f) };
 
     // The skip bin behind Hyland Medical, 47 m east of the throne on the surface (scene dump 2026-12-21): open at the top,
     // floor at y .14. The player lies inside, then stands on its north side, away from the building.
@@ -410,23 +410,47 @@ internal static class VanceThroneTrip
     // The cathedral (pocket world)
     // ---------------------------------------------------------------------------------------------------------------
 
-    // The walkable rooms in the world's local space, x0, z0, x1, z1 and the ceiling height: the nave with the King's throne
-    // and a ring of pipes round a solid core. The bounds sit on half metres, so the grid's cell centres are whole metres.
-    private static readonly (float X0, float Z0, float X1, float Z1, float H)[] Rooms =
-    {
-        (-12.5f, -8.5f, 12.5f, 8.5f, 12f),
-        (-33.5f, -3.5f, 33.5f, 3.5f, 7f),
-        (26.5f, -3.5f, 33.5f, 73.5f, 7f),
-        (-33.5f, 66.5f, 33.5f, 73.5f, 7f),
-        (-33.5f, -3.5f, -26.5f, 73.5f, 7f),
-    };
+    // The nave is the sewer's round room at twice its size round the origin, with a mouth on both sides (x). A ring of the
+    // sewer's own tunnels, also doubled, leads from the one mouth to the other: its centre line runs along x and z = 70 and
+    // x = 30 on both sides, with a quarter circle at each corner.
+    private const float NaveRadius = 12f, NaveHeight = 12f, Mouth = 16f, RingX = 30f, RingZ = 70f, Bend = 10f;
+    private const float PipeHalf = 4f, PipeHeight = 6.5f, CurbInner = 2.9f, CurbHeight = .5f;
+    private const string TunnelStraight = "Sewer/Tunnels/B Tunnel Straight (1)/B tunnels/Straight";
+    private const string TunnelBend = "Sewer/Tunnels/B Tunnel Bend (1)/B tunnels/Bend";
+    private const string RoundRoom = "Sewer/Round Room/Round room/Main";
 
-    private const float GridX0 = -36.5f, GridZ0 = -10.5f;
-    private const int GridNX = 73, GridNZ = 87, Chunk = 8;
+    // The ring's centre line in short pieces; Centre is the middle of the circle a piece belongs to, null on the straights.
+    private static List<(Vector3 A, Vector3 B, Vector3? Centre)> Ring()
+    {
+        var ring = new List<(Vector3, Vector3, Vector3?)>();
+        const int steps = 8;
+        foreach (int side in new[] { -1, 1 })
+        {
+            Vector3 P(float x, float z) => new(side * x, 0f, z);
+            void Arc(float centreZ, bool far)
+            {
+                var centre = P(RingX - Bend, centreZ);
+                Vector3 On(int k)
+                {
+                    float a = k * Mathf.PI / 2f / steps;
+                    return far ? P(RingX - Bend + Bend * Mathf.Cos(a), centreZ + Bend * Mathf.Sin(a)) : P(RingX - Bend + Bend * Mathf.Sin(a), centreZ - Bend * Mathf.Cos(a));
+                }
+                for (int k = 0; k < steps; k++) ring.Add((On(k), On(k + 1), centre));
+            }
+            ring.Add((P(Mouth, 0f), P(RingX - Bend, 0f), null));
+            Arc(Bend, far: false);
+            ring.Add((P(RingX, Bend), P(RingX, RingZ - Bend), null));
+            Arc(RingZ - Bend, far: true);
+            ring.Add((P(RingX - Bend, RingZ), P(0f, RingZ), null));
+        }
+        return ring;
+    }
 
     internal static (Vector3 At, float Yaw) Build(Transform root, System.Random rng)
     {
         _root = root;
+        VanceTripKit.Play("cave_ambience_02_loop", root, null, .8f, true);
+        _heart = null;
         _stage = Stage.Intro;
         _stageAt = Time.time;
         _chaseTime = 0f;
@@ -434,177 +458,137 @@ internal static class VanceThroneTrip
         Trail.Clear();
         _trailIndex = 0;
 
-        var h = new float[GridNX, GridNZ];
-        for (int i = 0; i < GridNX; i++)
-        for (int j = 0; j < GridNZ; j++)
-        {
-            float cx = GridX0 + i + .5f, cz = GridZ0 + j + .5f;
-            foreach (var r in Rooms)
-                if (cx > r.X0 && cx < r.X1 && cz > r.Z0 && cz < r.Z1) h[i, j] = Math.Max(h[i, j], r.H);
-        }
         var sludge = VanceTripKit.GameMat("A tunnels walkway", () => VanceTripKit.Mat("throne-floor", Color.white, .65f, VanceTripKit.Cached("throne-floor", () => VanceTripKit.Speckle("throne-floor", new Color(.2f, .19f, .13f), new Color(.09f, .1f, .06f), .14f, 401)), new Vector2(2f, 2f)));
         var pipeWall = VanceTripKit.GameMat("B tunnels walls", () => VanceTripKit.Mat("throne-pipe", Color.white, .35f, VanceTripKit.Cached("throne-pipe", () => VanceTripKit.Speckle("throne-pipe", new Color(.3f, .27f, .21f), new Color(.2f, .14f, .09f), .08f, 403)), new Vector2(2f, 1f)));
         var naveWall = VanceTripKit.GameMat("C tunnels walls", () => VanceTripKit.Mat("throne-nave", Color.white, .2f, VanceTripKit.Cached("throne-nave", () => VanceTripKit.Wallpaper("throne-nave", new Color(.24f, .2f, .15f), new Color(.17f, .17f, .12f), 409)), new Vector2(3f, 3f)));
-        int floors = Rects(h, (a, b) => a > 0 && b > 0, (x0, z0, w, d, _) => VanceTripKit.Box(root, "Floor", new Vector3(x0 + w / 2f, -.15f, z0 + d / 2f), new Vector3(w, .3f, d), sludge));
-        int ceilings = Rects(h, (a, b) => a > 0 && a == b, (x0, z0, w, d, height) => VanceTripKit.Box(root, "Ceiling", new Vector3(x0 + w / 2f, height + .15f, z0 + d / 2f), new Vector3(w, .3f, d), height > 8f ? naveWall : pipeWall));
-        int walls = Walls(root, h, pipeWall, naveWall);
+        var ring = Ring();
+        int tunnels = Tunnels(root);
+        bool nave = VanceTripPieces.Take(VanceTripPieces.Frame(root, "Nave", new Vector3(40f, -9.25f, 36f), Vector3.zero, 0f, 2f), RoundRoom) != null;
+        int walls = Shell(root, ring, tunnels == TunnelPieces, nave, sludge, pipeWall, naveWall);
 
-        DressPipes(root, rng);
+        DressPipes(root, ring);
         DressNave(root, rng);
-        int trash = Trash(root, rng);
+        int trash = Trash(root, rng, ring);
         BuildKing(root);
         VanceTrips.Animate(Step);
         var spawn = new Vector3(0f, 0f, 5.5f);
         Trail.Add(spawn);
-        _state = "built: " + floors + " floors, " + ceilings + " ceilings, " + walls + " walls, " + trash + " pieces of trash, King " + (_kingStandIn ? "stand-in" : "baked");
+        _state = "built: " + (nave ? "round room" : "box nave") + ", " + tunnels + " of " + TunnelPieces + " tunnels, " + walls + " walls, " + trash + " pieces of trash, King " + (_kingStandIn ? "stand-in" : "baked");
         Mod.Log("Vance throne: the trash cathedral is " + _state + ".");
         return (spawn, 180f);
     }
 
-    // Greedy rectangles over the grid, at most Chunk cells a side (so no box gets more lights than URP gives one object).
-    // same(a, b) says whether cell b joins a rectangle started on a cell of value a.
-    private static int Rects(float[,] h, Func<float, float, bool> same, Action<float, float, float, float, float> make)
+    private const int TunnelPieces = 14;
+
+    // The ring from the game's tunnel pieces, stretched along their run where a straight is longer or shorter than one piece.
+    private static int Tunnels(Transform root)
     {
-        var used = new bool[GridNX, GridNZ];
-        int count = 0;
-        for (int j = 0; j < GridNZ; j++)
-        for (int i = 0; i < GridNX; i++)
+        int placed = 0;
+        void Straight(Vector3 centre, float yaw, float length)
         {
-            if (used[i, j] || h[i, j] <= 0f) continue;
-            float v = h[i, j];
-            int w = 1;
-            while (i + w < GridNX && w < Chunk && !used[i + w, j] && same(v, h[i + w, j])) w++;
-            int d = 1;
-            while (j + d < GridNZ && d < Chunk)
-            {
-                bool row = true;
-                for (int k = 0; k < w && row; k++) row = !used[i + k, j + d] && same(v, h[i + k, j + d]);
-                if (!row) break;
-                d++;
-            }
-            for (int a = 0; a < w; a++)
-            for (int b = 0; b < d; b++) used[i + a, j + b] = true;
-            make(GridX0 + i, GridZ0 + j, w, d, v);
+            // One piece is 10 m long.
+            var frame = VanceTripPieces.Frame(root, "Tunnel", new Vector3(27f, -9.25f, 56f), centre, yaw, new Vector3(2f, 2f, length / 10f));
+            if (VanceTripPieces.Take(frame, TunnelStraight) != null) placed++;
+        }
+        void Corner(Vector3 corner, float yaw)
+        {
+            if (VanceTripPieces.Take(VanceTripPieces.Frame(root, "Bend", new Vector3(27f, -9.25f, 66f), corner, yaw, 2f), TunnelBend) != null) placed++;
+        }
+        foreach (int side in new[] { -1, 1 })
+        {
+            Straight(new Vector3(side * (Mouth + RingX - Bend) / 2f, 0f, 0f), 90f, RingX - Bend - Mouth);
+            const int parts = 3;
+            float part = (RingZ - 2f * Bend) / parts;
+            for (int k = 0; k < parts; k++) Straight(new Vector3(side * RingX, 0f, Bend + part * (k + .5f)), 0f, part);
+            Straight(new Vector3(side * (RingX - Bend) / 2f, 0f, RingZ), 90f, RingX - Bend);
+        }
+        Corner(new Vector3(-RingX, 0f, RingZ), 0f);
+        Corner(new Vector3(RingX, 0f, RingZ), 90f);
+        Corner(new Vector3(RingX, 0f, 0f), 180f);
+        Corner(new Vector3(-RingX, 0f, 0f), 270f);
+        return placed;
+    }
+
+    // What stops the player, the King's eyes and the thrown light: walls and curbs along the ring and round the nave. They
+    // are invisible under the game's pieces and stand for themselves where those are missing.
+    private static int Shell(Transform root, List<(Vector3 A, Vector3 B, Vector3? Centre)> ring, bool tunnels, bool nave, Material sludge, Material pipeWall, Material naveWall)
+    {
+        int count = 0;
+        void Solid(string name, Vector3 at, Vector3 size, float yaw, bool hidden, Material material)
+        {
+            if (hidden) VanceTripKit.Blocker(root, name, at, size, yaw);
+            else VanceTripKit.Box(root, name, at, size, material, true, Quaternion.Euler(0f, yaw, 0f));
             count++;
         }
-        return count;
-    }
-
-    // A wall on every cell edge where the heights on both sides differ, from the lower ceiling (or the floor) up to the
-    // higher; equal runs along a line are merged, at most Chunk cells long.
-    private static int Walls(Transform root, float[,] h, Material pipe, Material nave)
-    {
-        float At(int i, int j) => i < 0 || j < 0 || i >= GridNX || j >= GridNZ ? 0f : h[i, j];
-        int count = 0;
-        for (int line = 0; line <= GridNX; line++)
+        const float thick = .4f;
+        VanceTripKit.Blocker(root, "Ground", new Vector3(0f, -.25f, 29f), new Vector3(76f, .5f, 96f));
+        foreach (var (a, b, centre) in ring)
         {
-            int start = -1;
-            (float, float) key = default;
-            for (int j = 0; j <= GridNZ; j++)
-            {
-                float a = j < GridNZ ? At(line - 1, j) : 0f, b = j < GridNZ ? At(line, j) : 0f;
-                var k = a == b ? (0f, 0f) : (Math.Min(a, b), Math.Max(a, b));
-                if (start >= 0 && (k != key || j - start >= Chunk))
-                {
-                    float len = j - start;
-                    VanceTripKit.Box(root, "Wall", new Vector3(GridX0 + line, (key.Item1 + key.Item2) / 2f, GridZ0 + start + len / 2f), new Vector3(.4f, key.Item2 - key.Item1, len), key.Item2 > 8f ? nave : pipe);
-                    count++;
-                    start = -1;
-                }
-                if (start < 0 && k.Item2 > 0f) { start = j; key = k; }
-            }
-        }
-        for (int line = 0; line <= GridNZ; line++)
-        {
-            int start = -1;
-            (float, float) key = default;
-            for (int i = 0; i <= GridNX; i++)
-            {
-                float a = i < GridNX ? At(i, line - 1) : 0f, b = i < GridNX ? At(i, line) : 0f;
-                var k = a == b ? (0f, 0f) : (Math.Min(a, b), Math.Max(a, b));
-                if (start >= 0 && (k != key || i - start >= Chunk))
-                {
-                    float len = i - start;
-                    VanceTripKit.Box(root, "Wall", new Vector3(GridX0 + start + len / 2f, (key.Item1 + key.Item2) / 2f, GridZ0 + line), new Vector3(len, key.Item2 - key.Item1, .4f), key.Item2 > 8f ? nave : pipe);
-                    count++;
-                    start = -1;
-                }
-                if (start < 0 && k.Item2 > 0f) { start = i; key = k; }
-            }
-        }
-        return count;
-    }
-
-    // The ring's look: rusted ribs every five metres so the square tunnels read as pipes, a gutter of black water, small
-    // pipes along the walls and a green lamp every ten metres.
-    private static void DressPipes(Transform root, System.Random rng)
-    {
-        var rib = VanceTripKit.GameMat("A tunnels trim", () => VanceTripKit.Mat("throne-rib", new Color(.26f, .17f, .1f), .5f));
-        var water = VanceTripKit.GameMat("A tunnels canal", () => VanceTripKit.Mat("throne-water", new Color(.08f, .1f, .05f), .95f));
-        var small = VanceTripKit.Mat("throne-smallpipe", new Color(.33f, .31f, .25f), .55f);
-        // Each run: start, end (centre line), and the axis across it.
-        var runs = new (Vector3 A, Vector3 B)[]
-        {
-            (new Vector3(12.5f, 0f, 0f), new Vector3(30f, 0f, 0f)), (new Vector3(-30f, 0f, 0f), new Vector3(-12.5f, 0f, 0f)),
-            (new Vector3(30f, 0f, 0f), new Vector3(30f, 0f, 70f)), (new Vector3(30f, 0f, 70f), new Vector3(-30f, 0f, 70f)),
-            (new Vector3(-30f, 0f, 70f), new Vector3(-30f, 0f, 0f)),
-        };
-        int lamp = 0;
-        foreach (var (a, b) in runs)
-        {
+            var middle = (a + b) / 2f;
             var along = (b - a).normalized;
             var across = Vector3.Cross(Vector3.up, along);
-            float length = (b - a).magnitude;
-            var yaw = Quaternion.LookRotation(along);
-            VanceTripKit.Box(root, "Gutter", (a + b) / 2f + Vector3.up * .01f, new Vector3(1.1f, .02f, length), water, false, yaw);
+            float yaw = Quaternion.LookRotation(along).eulerAngles.y, length = (b - a).magnitude;
             foreach (int side in new[] { -1, 1 })
             {
-                // Flanged 2 m segments (Bob model) along the wall; one plain cylinder when they are missing.
-                var pipeHeight = Vector3.up * ((side > 0 ? .6f : 5.4f) - .225f);
-                int count = Mathf.Max(1, Mathf.RoundToInt(length / 2f)), laid = 0;
-                for (int k = 0; k < count; k++)
-                {
-                    var centre = a + along * (length * (k + .5f) / count) + across * side * 3.1f + pipeHeight;
-                    if (VanceTripKit.Part("32_sewer_props", "pipe_seg_small", root, centre, yaw) != null) laid++;
-                }
-                if (laid > 0) continue;
-                var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.Destroy(pipe.GetComponent<Collider>());
-                pipe.name = "WallPipe";
-                pipe.transform.SetParent(root, false);
-                pipe.transform.localPosition = (a + b) / 2f + across * side * 3.1f + Vector3.up * (side > 0 ? .6f : 5.4f);
-                pipe.transform.localRotation = yaw * Quaternion.Euler(90f, 0f, 0f);
-                pipe.transform.localScale = new Vector3(.45f, length / 2f, .45f);
-                pipe.GetComponent<MeshRenderer>().sharedMaterial = small;
+                // In a bend the inner wall is shorter than the centre line, the outer one longer.
+                float Long(float offset) => centre is { } c ? length * (Vector3.Dot(across * side, c - middle) > 0f ? 1f - offset / Bend : 1f + offset / Bend) + .1f : length;
+                Solid("Wall", middle + across * side * (PipeHalf + thick / 2f) + Vector3.up * PipeHeight / 2f, new Vector3(thick, PipeHeight, Long(PipeHalf + thick)), yaw, tunnels, pipeWall);
+                Solid("Curb", middle + across * side * (CurbInner + PipeHalf) / 2f + Vector3.up * CurbHeight / 2f, new Vector3(PipeHalf - CurbInner, CurbHeight, Long(PipeHalf)), yaw, tunnels, pipeWall);
             }
-            for (float s = 2.5f; s < length; s += 5f)
+            if (tunnels) continue;
+            VanceTripKit.Box(root, "Floor", middle + Vector3.down * .14f, new Vector3(PipeHalf * 2f, .3f, length * 1.45f), sludge, false, Quaternion.Euler(0f, yaw, 0f));
+            VanceTripKit.Box(root, "Ceiling", middle + Vector3.up * (PipeHeight + .15f), new Vector3(PipeHalf * 2f + .8f, .3f, length * 1.45f), pipeWall, false, Quaternion.Euler(0f, yaw, 0f));
+        }
+
+        // The round room has a deep basin in its middle: the nave gets a floor over it, a step into both mouths included.
+        VanceTripKit.Box(root, "NaveFloor", new Vector3(0f, -.15f, 0f), new Vector3(23f, .3f, 24.4f), sludge, false);
+        const int steps = 12;
+        float gap = Mathf.Asin(PipeHalf / NaveRadius), arc = (Mathf.PI - 2f * gap) / steps;
+        foreach (int side in new[] { -1, 1 })
+        {
+            VanceTripKit.Box(root, "MouthFloor", new Vector3(side * 13.75f, -.17f, 0f), new Vector3(4.5f, .3f, PipeHalf * 2f), sludge, false);
+            for (int k = 0; k < steps; k++)
             {
-                var at = a + along * s;
-                foreach (int side in new[] { -1, 1 })
-                    VanceTripKit.Box(root, "Rib", at + across * side * 3.3f + Vector3.up * 3.5f, new Vector3(.35f, 7f, .5f), rib, false, yaw);
-                VanceTripKit.Box(root, "Rib", at + Vector3.up * 6.8f, new Vector3(6.6f, .35f, .5f), rib, false, yaw);
-                if (lamp++ % 2 == 0)
-                {
-                    var light = VanceTripKit.Lamp(root, "PipeLamp", at + Vector3.up * 6.2f, new Color(.55f, .85f, .45f), 11f, 1.25f);
-                    light.renderMode = LightRenderMode.ForcePixel;
-                }
+                float angle = gap + arc * (k + .5f);
+                var outward = new Vector3(Mathf.Cos(angle), 0f, side * Mathf.Sin(angle));
+                Solid("NaveWall", outward * (NaveRadius + thick / 2f) + Vector3.up * NaveHeight / 2f, new Vector3(2f * NaveRadius * Mathf.Tan(arc / 2f) + .2f, NaveHeight, thick), Quaternion.LookRotation(outward).eulerAngles.y, nave, naveWall);
             }
+            foreach (int half in new[] { -1, 1 })
+                Solid("MouthWall", new Vector3(side * 13.7f, NaveHeight / 2f, half * (PipeHalf + thick / 2f)), new Vector3(4.8f, NaveHeight, thick), 0f, nave, naveWall);
+        }
+        if (!nave) VanceTripKit.Box(root, "NaveCeiling", new Vector3(0f, NaveHeight + .15f, 0f), new Vector3(Mouth * 2f, .3f, 25f), naveWall, false);
+        return count;
+    }
+
+    // The ring's light: a sick green tube under the vault every ten metres.
+    private static void DressPipes(Transform root, List<(Vector3 A, Vector3 B, Vector3? Centre)> ring)
+    {
+        float next = 3f;
+        foreach (var (a, b, _) in ring)
+        {
+            float length = (b - a).magnitude;
+            var along = (b - a) / length;
+            for (; next < length; next += 10f)
+                VanceTripPieces.Tube(root, a + along * next + Vector3.up * (PipeHeight - .05f), Quaternion.LookRotation(along).eulerAngles.y, 2.2f, new Color(.68f, .88f, .58f), 12f, 3.2f).renderMode = LightRenderMode.ForcePixel;
+            next -= length;
         }
     }
 
     // The nave: the King's throne against the south wall, pews facing it, candles, tall glowing windows of trash glass and
     // his name over the throne.
+    private const float PewScale = 1.6f;
+
     private static void DressNave(Transform root, System.Random rng)
     {
-        var throneAt = new Vector3(0f, 0f, -7.2f);
+        var throneAt = new Vector3(0f, 0f, -8.6f);
         var source = GameObject.Find("Sewer Office Contents Container/GarbageThrone_Built(Clone)");
         GameObject? throne = source != null ? VanceTripKit.CopyVisual(source, root, "KingThrone", colliders: false) : null;
         if (throne != null)
         {
-            // The real throne faces west; turned to face north (+z) and made fit for a giant.
+            // Unturned, the seat faces north (+z) down the nave; made fit for a giant.
             throne.transform.localPosition = throneAt;
-            throne.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            throne.transform.localScale = Vector3.one * 2.6f;
+            throne.transform.localRotation = Quaternion.identity;
+            throne.transform.localScale = Vector3.one * 3.2f;
         }
         else
         {
@@ -614,9 +598,9 @@ internal static class VanceThroneTrip
             VanceTripKit.Box(root, "ThroneBack", throneAt + new Vector3(0f, 3.4f, -1f), new Vector3(3.2f, 4.6f, .6f), heap, false, Quaternion.Euler(-6f, 0f, 0f));
         }
         var gold = new Color(1f, .8f, .35f);
-        var word = VanceTripKit.Words(root, "KingWord", new Vector3(0f, 9.2f, -8.25f), Vector3.forward, Text.T(KingWord), 9f, gold, 12f);
+        var word = VanceTripKit.Words(root, "KingWord", new Vector3(0f, 9.4f, -10.4f), Vector3.forward, Text.T(KingWord), 9f, gold, 12f);
         word.fontStyle = Il2CppTMPro.FontStyles.Bold;
-        VanceTripKit.Lamp(root, "ThroneLight", throneAt + new Vector3(0f, 6f, 3f), new Color(1f, .75f, .4f), 12f, 1.6f);
+        VanceTripKit.Lamp(root, "ThroneLight", throneAt + new Vector3(0f, 6f, 3f), new Color(1f, .8f, .52f), 15f, 5f);
         for (int k = 0; k < 6; k++)
         {
             float x = -3.6f + k * 1.45f;
@@ -625,26 +609,30 @@ internal static class VanceThroneTrip
         foreach (int side in new[] { -1, 1 })
         for (int row = 0; row < 3; row++)
         {
-            var at = new Vector3(side * 4.2f, 0f, -2.6f + row * 2.4f);
-            var pew = VanceTripKit.Model("26_chapel", root, at, Quaternion.identity, 1f, "pew");
-            if (pew != null) pew.transform.localPosition -= VanceTripChurch.PartOffset(pew, "pew");
+            var at = new Vector3(side * 5.2f, 0f, -2.4f + row * 2.8f);
+            var pew = VanceTripKit.Model("26_chapel", root, at, Quaternion.identity, PewScale, "pew");
+            if (pew != null) pew.transform.localPosition -= VanceTripChurch.PartOffset(pew, "pew") * PewScale;
             else VanceTripKit.Box(root, "Pew", at + new Vector3(0f, .25f, 0f), new Vector3(2.6f, .5f, .5f), VanceTripKit.Mat("pew-standin", new Color(.3f, .2f, .12f), .3f), false);
         }
-        // Windows of trash glass high on the north wall and over the pipe mouths.
-        var tints = new[] { new Color(.9f, .55f, .2f), new Color(.35f, .8f, .35f), new Color(.75f, .2f, .18f) };
+        // Windows of trash glass high on the wall across from the throne: a tooth, a crown, a bottle.
+        var tints = new[] { new Color(.78f, .4f, .1f), new Color(.16f, .5f, .2f), new Color(.62f, .12f, .08f) };
+        var seconds = new[] { new Color(.2f, .42f, .16f), new Color(.72f, .5f, .12f), new Color(.7f, .42f, .12f) };
+        var signs = new[] { new Color(.9f, .84f, .66f), new Color(.95f, .72f, .2f), new Color(.35f, .75f, .4f) };
         for (int k = 0; k < 3; k++)
         {
-            var glass = VanceTripKit.Glow("throne-glass-" + k, tints[k], 1.4f, VanceTripKit.Cached("throne-glass-" + k, () => VanceTripKit.Speckle("throne-glass-" + k, tints[k], tints[k] * .35f, .25f, 420 + k)));
-            VanceTripKit.Panel(root, "Window", new Vector3(-7f + k * 7f, 6.8f, 8.25f), Vector3.back, new Vector2(2.4f, 6.5f), glass);
+            var glass = VanceTripKit.Glow("throne-glass-" + k, Color.white, 1.1f, VanceTripKit.Cached("throne-glass-" + k, () => VanceTripKit.StainedGlass("throne-glass-" + k, tints[k], seconds[k], signs[k], k, 420 + k)));
+            float angle = (90f - (k - 1) * 32f) * Mathf.Deg2Rad;
+            var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            VanceTripKit.Panel(root, "Window", outward * (NaveRadius - .35f) + Vector3.up * 6.8f, -outward, new Vector2(2.4f, 6.5f), glass);
         }
-        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 9f, 2f), new Color(.6f, .75f, .5f), 22f, 1.7f);
-        VanceTripKit.Lamp(root, "NaveLightE", new Vector3(9f, 5f, 0f), new Color(.8f, .6f, .35f), 11f, 1.4f);
-        VanceTripKit.Lamp(root, "NaveLightW", new Vector3(-9f, 5f, 0f), new Color(.8f, .6f, .35f), 11f, 1.4f);
+        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 9f, 2f), new Color(.75f, .82f, .62f), 26f, 5f);
+        VanceTripKit.Lamp(root, "NaveLightE", new Vector3(9f, 5f, 0f), new Color(.95f, .76f, .5f), 14f, 4f);
+        VanceTripKit.Lamp(root, "NaveLightW", new Vector3(-9f, 5f, 0f), new Color(.95f, .76f, .5f), 14f, 4f);
     }
 
     // The trash: copies of the game's own litter and bags, small along the pipes, giant in the nave, heaped into pillars
     // by the walls. Without the trash manager the heaps are boxes.
-    private static int Trash(Transform root, System.Random rng)
+    private static int Trash(Transform root, System.Random rng, List<(Vector3 A, Vector3 B, Vector3? Centre)> ring)
     {
         var sources = new List<GameObject>();
         GameObject? bag = null;
@@ -667,57 +655,95 @@ internal static class VanceThroneTrip
             if (templates.TryGetValue(index, out var t)) return t;
             var src = index < 0 ? bag : sources[index];
             t = src != null ? VanceTripKit.CopyVisual(src, holder, "Template", colliders: false) : null;
-            if (t != null) t.SetActive(false);
+            if (t != null)
+            {
+                // The copy is made in the prefab's own space: a prefab scaled at its root needs that scale again.
+                t.transform.localScale = src!.transform.localScale;
+                t.SetActive(false);
+            }
             templates[index] = t;
             return t;
         }
         int placed = 0;
-        void Put(Vector3 at, float scale, bool useBag)
+        // Puts one piece down and tells how high it reaches over at.
+        float Put(Vector3 at, float scale, bool useBag)
         {
             var template = useBag ? Copy(-1) : sources.Count > 0 ? Copy(rng.Next(sources.Count)) : null;
             if (template == null)
             {
                 VanceTripKit.Box(holder, "Heap", at + Vector3.up * .25f * scale, new Vector3(.6f, .5f, .5f) * scale, heapMat, false, Quaternion.Euler(0f, rng.Next(360), rng.Next(-15, 15)));
                 placed++;
-                return;
+                return .5f * scale;
             }
             var copy = Object.Instantiate(template, holder);
             copy.name = useBag ? "Bag" : "Litter";
             copy.transform.localPosition = at;
-            copy.transform.localRotation = Quaternion.Euler(rng.Next(-20, 20), rng.Next(360), rng.Next(-20, 20));
-            copy.transform.localScale = Vector3.one * scale;
+            copy.transform.localScale = template.transform.localScale * scale;
             copy.SetActive(true);
+            // Only quarter turns away from upright: the bounds of a piece at a slant are bigger than the piece, and it would
+            // float by the difference. Tall litter like bottles lies on its side half of the time.
+            copy.transform.localRotation = Quaternion.identity;
+            bool tall = Extent() is { } upright && upright.size.y > 1.3f * Mathf.Max(upright.size.x, upright.size.z);
+            copy.transform.localRotation = Quaternion.Euler(0f, rng.Next(360), 0f) * (tall && rng.Next(2) == 0 ? Quaternion.Euler(0f, 0f, 90f) : Quaternion.identity);
             placed++;
+            // Many litter pivots sit in the middle of the item: its lowest point goes onto the floor.
+            if (Extent() is not { } lies) return 0f;
+            copy.transform.position += Vector3.up * (holder.position.y + at.y - lies.min.y - .01f * scale);
+            return lies.size.y;
+
+            Bounds? Extent()
+            {
+                Bounds? all = null;
+                foreach (var r in copy.GetComponentsInChildren<MeshRenderer>(false))
+                {
+                    var b = r.bounds;
+                    if (all is { } so) b.Encapsulate(so);
+                    all = b;
+                }
+                return all;
+            }
         }
-        // Along the pipe ring: litter by the walls.
+        // Along the pipe ring: litter in the trench by the curbs.
+        float total = ring.Sum(r => (r.B - r.A).magnitude);
         for (int k = 0; k < 90; k++)
         {
-            int side = rng.Next(4);
-            float s = (float)rng.NextDouble();
-            float off = (rng.Next(2) == 0 ? -1f : 1f) * (2.2f + (float)rng.NextDouble() * .9f);
-            var at = side switch
+            float s = (float)rng.NextDouble() * total;
+            foreach (var (a, b, _) in ring)
             {
-                0 => new Vector3(Mathf.Lerp(-33f, 33f, s), 0f, off),
-                1 => new Vector3(30f + off, 0f, Mathf.Lerp(0f, 70f, s)),
-                2 => new Vector3(Mathf.Lerp(-30f, 30f, s), 0f, 70f + off),
-                _ => new Vector3(-30f + off, 0f, Mathf.Lerp(0f, 70f, s)),
-            };
-            if (Mathf.Abs(at.x) < 12f && Mathf.Abs(at.z) < 8f) continue;
-            Put(at, 1.2f + (float)rng.NextDouble() * 1.4f, rng.Next(4) == 0);
+                float length = (b - a).magnitude;
+                if (s > length)
+                {
+                    s -= length;
+                    continue;
+                }
+                var along = (b - a) / length;
+                float off = (rng.Next(2) == 0 ? -1f : 1f) * (1.6f + (float)rng.NextDouble() * .9f);
+                Put(a + along * s + Vector3.Cross(Vector3.up, along) * off, 1f + (float)rng.NextDouble(), rng.Next(4) == 0);
+                break;
+            }
         }
-        // The nave: giant litter and pillars of bags in the corners.
+        // The nave: giant litter along the wall, away from the throne and the mouths, and four pillars of bags.
         for (int k = 0; k < 18; k++)
-            Put(new Vector3(((float)rng.NextDouble() - .5f) * 22f, 0f, rng.Next(2) == 0 ? -6.6f - (float)rng.NextDouble() : 6.6f + (float)rng.NextDouble()), 3f + (float)rng.NextDouble() * 3f, false);
-        foreach (var corner in new[] { new Vector3(-10.8f, 0f, -6.8f), new Vector3(10.8f, 0f, -6.8f), new Vector3(-10.8f, 0f, 6.8f), new Vector3(10.8f, 0f, 6.8f) })
-            for (int level = 0; level < 5; level++)
-                Put(corner + Vector3.up * level * 1.7f, 3.2f, true);
+        {
+            float angle = (30f + (float)rng.NextDouble() * 120f) * Mathf.Deg2Rad, r = 9.4f + (float)rng.NextDouble();
+            var at = new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+            if (Mathf.Abs(at.x) > 4.5f && rng.Next(2) == 0) at.z = -at.z;
+            Put(at, 2f + (float)rng.NextDouble() * 2f, false);
+        }
+        foreach (var corner in new[] { new Vector3(-7.4f, 0f, -6.8f), new Vector3(7.4f, 0f, -6.8f), new Vector3(-7.4f, 0f, 6.8f), new Vector3(7.4f, 0f, 6.8f) })
+        {
+            // Each bag sinks a little into the one below.
+            float height = 0f;
+            for (int level = 0; level < 6; level++) height += Put(corner + Vector3.up * height, 3.2f, true) * .82f;
+        }
         return placed;
     }
 
     private static void BuildKing(Transform root)
     {
         var king = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerKing>();
-        var start = new Vector3(0f, 0f, -4.6f);
+        // Beside his throne, so the player sees both when the trip begins.
+        var start = new Vector3(-2.5f, 0f, -4.4f);
         var figure = VanceTripFigures.Standing(king?.Avatar, root, start, 0f, "King", KingScale);
         _kingStandIn = figure == null;
         if (figure == null)
@@ -763,6 +789,7 @@ internal static class VanceThroneTrip
                 if (age >= IntroSeconds && !Hold)
                 {
                     _stage = Stage.Chase;
+                    if (_root != null) _heart = VanceTripKit.Play("heartbeat-02-225103", _root, null, .45f, true);
                     _stageAt = Time.time;
                     Mod.Log("Vance throne: the King gets up and gives chase.");
                 }
@@ -847,12 +874,16 @@ internal static class VanceThroneTrip
         if (Math.Sign(before) != Math.Sign(now)) VanceTripKit.Play("stomp", _king, Vector3.zero, 1f, false);
     }
 
+    // The player's own heart, beating while the King is after them.
+    private static AudioSource? _heart;
+
     private static void End(bool caught)
     {
         if (_stage != Stage.Chase) return;
         _stage = Stage.Ending;
         _stageAt = Time.time;
         _caught = caught;
+        if (_heart != null) Object.Destroy(_heart.gameObject);
         _state =(caught ? "caught" : "ran out of time") + " after " + _chaseTime.ToString("0") + " s";
         VanceTripUi.ClearLines();
         VanceTripUi.Say(Text.T(SpeakerKing), Text.T(caught ? LineCaught : LineTimeout), 3.4f);

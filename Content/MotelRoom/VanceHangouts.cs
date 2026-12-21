@@ -673,7 +673,7 @@ internal static class VanceHangouts
                 if (args.Count > 2 && args[2] == "all")
                 {
                     // Back to a story that has not started: no milestones, chapter 0, nothing fed, no nails.
-                    foreach (string key in new[] { VanceStory.KeyMilestones, VanceStory.KeyChapter, VanceStory.KeyTrash, VanceStory.KeyAsleep, VanceFavours.KeyNailsDay })
+                    foreach (string key in new[] { VanceStory.KeyMilestones, VanceStory.KeyChapter, VanceStory.KeyTrash, VanceStory.KeyAsleep, VanceFavours.KeyNailsDay, VanceStory.KeyChoice, VanceTrips.KeyRobesDay })
                         VanceStory.HostSet(key, 0, "console reset all");
                 }
                 Mod.Changed();

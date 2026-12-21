@@ -187,7 +187,9 @@ internal static class VanceTripPath
         _markFor = e.Trip;
         _entranceMark = new GameObject("Based_TripEntrance_" + e.Trip);
         var t = _entranceMark.transform;
-        t.position = e.Mark + e.Normal * .04f;
+        var along = Vector3.Cross(Vector3.up, e.Normal).normalized;
+        float slide = Room(e, along, out float lift);
+        t.position = e.Mark + along * slide + e.Normal * (.04f + lift);
         t.rotation = Quaternion.LookRotation(e.Normal, Vector3.up);
         var glow = new Color(.62f, 1f, .55f);
         var words = VanceTripKit.Words(t, "Landlord", new Vector3(0f, .75f, 0f), Vector3.forward, Text.T(Landlord), 3.2f, glow, 3f);
@@ -196,7 +198,29 @@ internal static class VanceTripPath
         VanceTripKit.Panel(t, "Tally", new Vector3(0f, .05f, 0f), Vector3.forward, new Vector2(1.6f, .2f), VanceTripKit.Glow("tally-green", glow, 2.2f, tally));
         var light = VanceTripKit.Lamp(t, "Glow", new Vector3(0f, .4f, .5f), glow, 3f, .8f);
         light.renderMode = LightRenderMode.ForcePixel;
-        Mod.Log("Vance trips: the entrance mark of trip " + e.Trip + " glows at " + e.Mark + ".");
+        Mod.Log("Vance trips: the entrance mark of trip " + e.Trip + " glows at " + e.Mark + ", moved " + slide.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m along the wall and " + lift.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m off it.");
+    }
+
+    // The word is about 1.9 m wide and flat, the walls are rough and end in corners: how far it moves along the wall to clear
+    // a corner on one side, and how far off the wall so the bumps behind it stay behind.
+    private static float Room(Entrance e, Vector3 along, out float lift)
+    {
+        const float half = 1f, off = .3f;
+        var front = e.Mark + e.Normal * off + Vector3.up * .4f;
+        float Free(Vector3 way) => Physics.Raycast(front, way, out RaycastHit side, half * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? side.distance : half * 2f;
+        float right = Free(along), left = Free(-along);
+        float slide = 0f;
+        if (right < half && left > half) slide = -Mathf.Min(half - right, left - half);
+        else if (left < half && right > half) slide = Mathf.Min(half - left, right - half);
+        lift = 0f;
+        for (int i = -2; i <= 2; i++)
+        foreach (float dy in new[] { 0f, .75f })
+        {
+            var from = e.Mark + along * (slide + i * half * .45f) + e.Normal * off + Vector3.up * dy;
+            if (Physics.Raycast(from, -e.Normal, out RaycastHit hit, off, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                lift = Mathf.Max(lift, off - hit.distance);
+        }
+        return slide;
     }
 
     // One mark on a surface round the player, picked from rays that fan out towards the entrance; far from the entrance it
@@ -358,7 +382,7 @@ internal static class VanceTripPath
             pile.transform.position = at;
             pile.transform.rotation = Quaternion.Euler(0f, i * 53f, 0f);
             // A robe collapsed where its wearer stood: a flat heap, the hood fallen to one side, the cord across.
-            if (VanceTripKit.Part("31_trip_props", "robe_", pile.transform, Vector3.zero, Quaternion.identity) != null)
+            if (VanceTripKit.Part("33_robes", i % 2 == 0 ? "robe_a" : "robe_b", pile.transform, Vector3.zero, Quaternion.identity) != null)
             {
                 placed++;
                 continue;

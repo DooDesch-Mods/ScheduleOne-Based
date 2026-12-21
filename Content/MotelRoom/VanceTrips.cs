@@ -154,6 +154,7 @@ internal static class VanceTrips
         VanceTripPath.Tick(_phase == Phase.Idle && PathWanted());
         VanceTripSleepwalkers.Tick();
         VanceTripGags.Tick();
+        VanceBadTrip.Tick();
         VanceThroneTrip.Tick();
         PollPolaroid();
         CountMinutes();
@@ -191,7 +192,16 @@ internal static class VanceTrips
         VanceTripWake.Tick();
     }
 
-    internal static void LateTick() => VanceTripWorld.LateTick();
+    internal static void LateTick()
+    {
+        VanceTripWorld.LateTick();
+        // Before the gags: a head hidden inside Mr. Vance's stays hidden.
+        VanceBadTrip.LateTick();
+        VanceTripGags.LateTick();
+    }
+
+    /// <summary>True while the eyes close or open between two worlds.</summary>
+    internal static bool Fading => _phase is Phase.Closing or Phase.Waking;
 
     /// <summary>Whether the tally path shows for this peer's player now, and so whether an entrance can take them.</summary>
     internal static bool PathWanted()
@@ -536,6 +546,7 @@ internal static class VanceTrips
         VanceTripKit.Reset();
         VanceThroneTrip.Reset();
         VanceTripGags.Reset();
+        VanceBadTrip.Reset();
         ScreenTransition.ForceReset(TransitionKey);
         Animations.Clear();
         _phase = Phase.Idle;
@@ -550,7 +561,7 @@ internal static class VanceTrips
         return "trip: phase " + _phase + (_rearm ? " (entrances shut until the player walks away)" : "") + (_trip > 0 ? ", trip " + _trip + (_replay ? " replay" : " story") + ", " + _minutes.ToString("0") + " min in, wake " + _wake : "")
             + ", planned " + plan.Trip + (plan.Replay ? " replay" : "") + " via entrance " + PlannedEntrance() + ", path " + (PathWanted() ? "wanted" : "off")
             + " (vigil " + Vigil() + ", night " + VanceStory.Night() + "), tooth " + CarriesTooth() + ", choice " + VanceStory.Chosen
-            + " | " + VanceTripWorld.Describe() + " | " + VanceTripPath.Describe() + " | " + VanceTripWake.Describe() + " | " + VanceTripSleepwalkers.Describe() + " | " + VanceThroneTrip.Describe() + " | " + VanceTripGags.Describe() + " | " + VanceTripKit.Describe();
+            + " | " + VanceTripWorld.Describe() + " | " + VanceTripPath.Describe() + " | " + VanceTripWake.Describe() + " | " + VanceTripSleepwalkers.Describe() + " | " + VanceThroneTrip.Describe() + " | " + VanceTripGags.Describe() + " | " + VanceBadTrip.Describe() + " | " + VanceTripKit.Describe();
     }
 
 #if DEBUG
@@ -564,6 +575,8 @@ internal static class VanceTrips
         {
             case "status":
                 return Describe();
+            case "sounds":
+                return "trip sounds: " + Based.Runtime.GameSound.Report();
             case "go":
             {
                 int trip = args.Count > 2 && int.TryParse(args[2], out int t) ? t : 1;
@@ -595,6 +608,8 @@ internal static class VanceTrips
                 Out("console", slow: true);
                 return "trip wake at " + wake;
             }
+            case "bad":
+                return VanceBadTrip.Debug(args.Skip(2).ToArray());
             case "finish":
                 Finish("console");
                 return "trip finish: " + Describe();
@@ -622,6 +637,15 @@ internal static class VanceTrips
                 VanceStory.HostSet(KeyRobesDay, Math.Max(1, VanceStory.Day - 1), "console: the robes are due now");
                 VanceTripPath.Refresh("console robes");
                 return "trip robes due: " + VanceTripPath.Describe();
+            case "show":
+                // show <path below Map/Hyland Point | item:id | clear>: a piece of the game alone in the dark, to look at.
+                return "trip show: " + VanceTripPieces.Show(string.Join(" ", args.Skip(2)));
+            case "look":
+            {
+                // look <r> <g> <b> [lamp factor]: tries a world's ambient light and scales its lamps, for setting the light by eye.
+                float Number(int i, float fallback) => args.Count > i && float.TryParse(args[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f) ? f : fallback;
+                return VanceTripWorld.TryLook(new Color(Number(2, .2f), Number(3, .2f), Number(4, .2f)), Number(5, 1f));
+            }
             case "vigil":
                 ForceVigil = args.Count > 2 && args[2] == "on";
                 return "trip vigil forced " + ForceVigil;
@@ -704,10 +728,13 @@ internal static class VanceTrips
                 VanceThroneTrip.Hold = false;
                 VanceTripGags.Hold = false;
                 ForceVigil = false;
+                VanceBadTrip.Force = false;
+                VanceScene.Reset();
+                if (Player.Local != null) Player.Local.ClearProduct();
                 VanceTripPath.Refresh("console reset");
                 return "trip reset: " + Describe();
             default:
-                throw new ArgumentException("trip [status | go <1|2|3> [replay] | path [on|off] | at <1|2|3> | wake <spot> | finish | choose <1|2> | pay | hall | mattress [story] | polaroid | vigil <on|off> | robes | sleepwalker <on|off> | throne <sub> | gags [on|off] | reset]");
+                throw new ArgumentException("trip [status | bad <sub> | go <1|2|3> [replay] | path [on|off] | at <1|2|3> | wake <spot> | finish | choose <1|2> | pay | hall | mattress [story] | polaroid | vigil <on|off> | robes | sleepwalker <on|off> | throne <sub> | gags [on|off] | reset]");
         }
     }
 #endif

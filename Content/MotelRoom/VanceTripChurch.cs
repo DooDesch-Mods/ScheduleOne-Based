@@ -22,7 +22,7 @@ internal static class VanceTripChurch
     internal const string LineWoken = "Up they go. Mind the pipes.";
     internal const string LineAsleep = "Finally.";
 
-    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.21f, .24f, .21f), Fog = new Color(.01f, .015f, .012f) };
+    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.33f, .35f, .31f), Fog = new Color(.01f, .015f, .012f) };
 
     private enum Stage { Sermon, Offered, Waiting, Playing, Done }
 
@@ -38,83 +38,74 @@ internal static class VanceTripChurch
     internal static (Vector3 At, float Yaw) Build(Transform root, System.Random rng)
     {
         _root = root;
+        VanceTripKit.Play("Late_Night_Ambience_Quiet_Distant_Rumble_01", root, null, .7f, true);
+        VanceTripKit.Play("SFX_FireSmall_L", root, new Vector3(0f, 1.4f, 17f), 1f, true);
         _stage = Stage.Sermon;
         _preached = false;
         _played = VanceStory.Choice.None;
         Congregation.Clear();
-        const float w = 10f, l = 22f, h = 6f;
         var brick = VanceTripKit.GameMat("A tunnels walls", () => VanceTripKit.Mat("church-brick", Color.white, .25f, VanceTripKit.Cached("church-brick", () => VanceTripKit.Wallpaper("church-brick", new Color(.3f, .27f, .22f), new Color(.22f, .22f, .18f), 61)), new Vector2(6f, 3f)));
         var wet = VanceTripKit.GameMat("A tunnels walkway", () => VanceTripKit.Mat("church-floor", Color.white, .7f, VanceTripKit.Cached("church-floor", () => VanceTripKit.Speckle("church-floor", new Color(.2f, .21f, .18f), new Color(.1f, .11f, .09f), .1f, 67)), new Vector2(5f, 10f)));
         var pipe = VanceTripKit.GameMat("sewer pipe material", () => VanceTripKit.Mat("church-pipe", new Color(.32f, .3f, .24f), .5f));
-        var water = VanceTripKit.GameMat("A tunnels canal", () => VanceTripKit.Mat("church-water", new Color(.12f, .16f, .1f), .9f));
 
-        VanceTripKit.Box(root, "Floor", new Vector3(0f, -.1f, l / 2f), new Vector3(w, .2f, l), wet);
-        VanceTripKit.Box(root, "Vault", new Vector3(0f, h + .1f, l / 2f), new Vector3(w, .2f, l), brick);
-        VanceTripKit.Box(root, "WallL", new Vector3(-w / 2f - .1f, h / 2f, l / 2f), new Vector3(.2f, h, l), brick);
-        VanceTripKit.Box(root, "WallR", new Vector3(w / 2f + .1f, h / 2f, l / 2f), new Vector3(.2f, h, l), brick);
-        VanceTripKit.Box(root, "WallEnd", new Vector3(0f, h / 2f, l + .1f), new Vector3(w, h, .2f), brick);
-        VanceTripKit.Box(root, "WallStart", new Vector3(0f, h / 2f, -.1f), new Vector3(w, h, .2f), brick);
-        VanceTripKit.Box(root, "ChannelL", new Vector3(-4.2f, .005f, l / 2f), new Vector3(.8f, .02f, l), water, false);
-        VanceTripKit.Box(root, "ChannelR", new Vector3(4.2f, .005f, l / 2f), new Vector3(.8f, .02f, l), water, false);
-        // Pipes along the walls and up through the vault: the way the congregation goes.
-        for (int i = 0; i < 5; i++)
+        // The nave is the sewer's market hall at almost twice its size: a passage at the bottom of a wide stair, the platform
+        // the congregation sits on, and four great pipes at the far end like an organ.
+        const float side1 = 18f, side2 = 10.8f, stairs = 2.7f, low = -1.8f, front = 7.2f, top = 10.8f, end = 21.6f, high = 9f;
+        var frame = VanceTripPieces.Frame(root, "Market hall", new Vector3(82f, -5.5f, 31f), Vector3.zero, 90f, 1.8f);
+        bool real = VanceTripPieces.Take(frame, "Sewer/Market Room/market room") != null;
+        void Solid(string name, Vector3 at, Vector3 size, Material material)
         {
-            float z = 3f + i * 4f;
-            foreach (int side in new[] { -1, 1 })
-            {
-                // An upright sewer pipe (Bob model) clamped to the wall it stands at; a plain cylinder when it is missing.
-                if (VanceTripKit.Part("32_sewer_props", "pipe_column", root, new Vector3(side * 4.7f, 0f, z), Quaternion.Euler(0f, side > 0 ? 0f : 180f, 0f)) != null) continue;
-                var up = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.Destroy(up.GetComponent<Collider>());
-                up.transform.SetParent(root, false);
-                up.transform.localPosition = new Vector3(side * 4.7f, h / 2f, z);
-                up.transform.localScale = new Vector3(.45f, h / 2f, .45f);
-                up.GetComponent<MeshRenderer>().sharedMaterial = pipe;
-            }
+            if (real) VanceTripKit.Blocker(root, name, at, size);
+            else VanceTripKit.Box(root, name, at, size, material);
         }
-        // The main under the vault: flanged 2 m segments (Bob model) end to end; one plain cylinder when they are missing.
-        int segments = 0;
-        for (float z = 1f; z < l; z += 2f)
-            if (VanceTripKit.Part("32_sewer_props", "pipe_seg_big", root, new Vector3(0f, h - .75f, z), Quaternion.identity) != null) segments++;
-        if (segments == 0)
+        Solid("Passage", new Vector3(0f, low - .1f, front / 2f), new Vector3(side1 * 2f, .2f, front), wet);
+        Solid("Platform", new Vector3(0f, low / 2f, (top + end) / 2f), new Vector3(side2 * 2f, -low, end - top), wet);
+        Solid("WallStart", new Vector3(0f, (low + high) / 2f, -.1f), new Vector3(side1 * 2f, high - low, .2f), brick);
+        Solid("WallEnd", new Vector3(0f, high / 2f, end - 1.8f), new Vector3(side2 * 2f, high, .2f), brick);
+        foreach (int side in new[] { -1, 1 })
         {
-            var run = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(run.GetComponent<Collider>());
-            run.transform.SetParent(root, false);
-            run.transform.localPosition = new Vector3(0f, h - .4f, l / 2f);
-            run.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            run.transform.localScale = new Vector3(.7f, l / 2f, .7f);
-            run.GetComponent<MeshRenderer>().sharedMaterial = pipe;
+            Solid("PlatformFront", new Vector3(side * (stairs + side2) / 2f, low / 2f, (front + top) / 2f), new Vector3(side2 - stairs, -low, top - front), wet);
+            Solid("PassageEnd", new Vector3(side * (side1 + .1f), (low + high) / 2f, front / 2f), new Vector3(.2f, high - low, front), brick);
+            Solid("PassageSide", new Vector3(side * (side1 + side2) / 2f, (low + high) / 2f, front + .1f), new Vector3(side1 - side2, high - low, .2f), brick);
+            Solid("Wall", new Vector3(side * (side2 + .1f), high / 2f, (front + end) / 2f), new Vector3(.2f, high, end - front), brick);
         }
+        if (!real) VanceTripKit.Box(root, "Vault", new Vector3(0f, high + .1f, end / 2f), new Vector3(side1 * 2f, .2f, end), brick, false);
+        // The stair is walked on a ramp under its steps.
+        float rise = Mathf.Atan2(-low, top - front);
+        var under = new Vector3(0f, low / 2f, (front + top) / 2f) + new Vector3(0f, -Mathf.Cos(rise), Mathf.Sin(rise)) * .1f;
+        var ramp = VanceTripKit.Blocker(root, "Ramp", under, new Vector3(stairs * 2f, .2f, new Vector2(low, top - front).magnitude));
+        ramp.transform.localRotation = Quaternion.Euler(-rise * Mathf.Rad2Deg, 0f, 0f);
+        if (!real) VanceTripKit.Box(root, "Stair", under, new Vector3(stairs * 2f, .19f, new Vector2(low, top - front).magnitude), wet, false, ramp.transform.localRotation);
 
-        // Pews in two blocks, the congregation in them, facing the altar at the far end.
+        // Pews in four blocks, the congregation in the front ones and beside the aisle, facing the altar at the far end.
         var faces = VanceTripFigures.Pick(rng, 8);
         int seat = 0;
-        for (int row = 0; row < 5; row++)
+        for (int row = 0; row < 3; row++)
         {
-            float z = 4f + row * 2.1f;
-            foreach (int side in new[] { -1, 1 })
+            float z = 11.9f + row * 1.5f;
+            foreach (float x in new[] { -2.5f, 2.5f, -5.4f, 5.4f })
             {
-                var pew = VanceTripKit.Model("26_chapel", root, new Vector3(side * 2f, 0f, z), Quaternion.Euler(0f, 180f, 0f), 1f, "pew");
+                var pew = VanceTripKit.Model("26_chapel", root, new Vector3(x, 0f, z), Quaternion.Euler(0f, 180f, 0f), 1f, "pew");
                 if (pew != null) pew.transform.localPosition -= Quaternion.Euler(0f, 180f, 0f) * PartOffset(pew, "pew");
-                else VanceTripKit.Box(root, "Pew", new Vector3(side * 2f, .25f, z), new Vector3(2.6f, .5f, .5f), VanceTripKit.Mat("pew-standin", new Color(.3f, .2f, .12f), .3f));
-                if (row < 4)
-                {
-                    var figure = VanceTripFigures.Robed(seat < faces.Count ? faces[seat] : null, root, new Vector3(side * 2f + (seat % 2 == 0 ? -.5f : .5f), 0f, z + .1f), 0f, "Member " + seat, sitting: true);
-                    Congregation.Add(figure.transform);
-                    seat++;
-                }
+                else VanceTripKit.Box(root, "Pew", new Vector3(x, .25f, z), new Vector3(2.6f, .5f, .5f), VanceTripKit.Mat("pew-standin", new Color(.3f, .2f, .12f), .3f));
+                if (Mathf.Abs(x) > 3f && row != 2) continue;
+                var figure = VanceTripFigures.Robed(faces.Count > 0 ? faces[seat % faces.Count] : null, root, new Vector3(x + (seat % 2 == 0 ? -.5f : .5f), 0f, z + .1f), 0f, "Member " + seat, sitting: true);
+                Congregation.Add(figure.transform);
+                seat++;
             }
         }
+        // Candles mark the edge of the platform on both sides of the stair.
+        for (int i = 0; i < 6; i++)
+            VanceTripKit.Model("23_candles", root, new Vector3((i % 2 == 0 ? -1f : 1f) * (3.3f + i / 2 * 2.2f), 0f, 7.75f), Quaternion.Euler(0f, i * 53f, 0f), 1.7f);
 
         // The altar, the pulpit, the deacons and the preacher.
-        var altarAt = new Vector3(0f, 0f, 19f);
+        var altarAt = new Vector3(0f, 0f, 17.2f);
         var altar = VanceTripKit.Model("26_chapel", root, altarAt, Quaternion.Euler(0f, 180f, 0f), 1f, "altar");
         if (altar != null) altar.transform.localPosition -= Quaternion.Euler(0f, 180f, 0f) * PartOffset(altar, "altar");
         else VanceTripKit.Box(root, "Altar", altarAt + new Vector3(0f, .5f, 0f), new Vector3(2f, 1f, .8f), VanceTripKit.Mat("altar-standin", new Color(.32f, .22f, .14f), .3f));
         var cloth = VanceTripKit.Model("26_chapel", root, altarAt, Quaternion.Euler(0f, 180f, 0f), 1f, "altar_cloth");
         if (cloth != null) cloth.transform.localPosition -= Quaternion.Euler(0f, 180f, 0f) * PartOffset(cloth, "altar_cloth");
-        var pulpitAt = new Vector3(3f, 0f, 20f);
+        var pulpitAt = new Vector3(3f, 0f, 17.6f);
         var pulpit = VanceTripKit.Model("26_chapel", root, pulpitAt, Quaternion.Euler(0f, 200f, 0f), 1f, "pulpit");
         if (pulpit != null) pulpit.transform.localPosition -= Quaternion.Euler(0f, 200f, 0f) * PartOffset(pulpit, "pulpit");
         // He preaches from a step behind the pulpit, so his head and shoulders show over it.
@@ -122,17 +113,17 @@ internal static class VanceTripChurch
         if (VanceTripKit.Part("31_trip_props", "pulpit_step", root, stepAt, Quaternion.identity) == null)
             VanceTripKit.Box(root, "PulpitStep", stepAt + new Vector3(0f, .2f, 0f), new Vector3(1.1f, .4f, .9f), VanceTripKit.Mat("pulpit-step", new Color(.26f, .18f, .12f), .3f));
         _vance = VanceTripFigures.Standing(MotelVance.Native?.Avatar, root, stepAt + new Vector3(0f, .4f, 0f), 200f, "Vance");
-        VanceTripKit.Lamp(root, "PulpitLight", pulpitAt + new Vector3(-.3f, 2.3f, -.5f), new Color(1f, .75f, .45f), 3.5f, 1.2f);
+        VanceTripKit.Lamp(root, "PulpitLight", pulpitAt + new Vector3(-.3f, 2.3f, -.5f), new Color(1f, .8f, .55f), 5f, 2.6f);
         var king = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerKing>();
         var goblin = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerGoblin>();
-        if (VanceTripFigures.Standing(king?.Avatar, root, new Vector3(-2.6f, 0f, 19.6f), 160f, "King") == null)
+        if (VanceTripFigures.Standing(king?.Avatar, root, new Vector3(-2.6f, 0f, 17.8f), 160f, "King") == null)
         {
-            VanceTripFigures.Robed(null, root, new Vector3(-2.6f, 0f, 19.6f), 160f, "King", sitting: false, scale: 1.25f);
+            VanceTripFigures.Robed(null, root, new Vector3(-2.6f, 0f, 17.8f), 160f, "King", sitting: false, scale: 1.25f);
             Mod.Log("Vance trips: the Sewer King is not in the scene; a tall robed deacon stands in.");
         }
-        if (VanceTripFigures.Standing(goblin?.Avatar, root, new Vector3(-1.4f, 0f, 20.4f), 170f, "Goblin", .8f) == null)
+        if (VanceTripFigures.Standing(goblin?.Avatar, root, new Vector3(-1.4f, 0f, 18.5f), 170f, "Goblin", .8f) == null)
         {
-            VanceTripFigures.Robed(null, root, new Vector3(-1.4f, 0f, 20.4f), 170f, "Goblin", sitting: false, scale: .7f);
+            VanceTripFigures.Robed(null, root, new Vector3(-1.4f, 0f, 18.5f), 170f, "Goblin", sitting: false, scale: .7f);
             Mod.Log("Vance trips: the goblin is not in the scene; a small robed deacon stands in.");
         }
         var chaliceAt = altarAt + new Vector3(0f, 1.02f, -.05f);
@@ -140,11 +131,15 @@ internal static class VanceTripChurch
             VanceTripKit.Box(root, "Chalice", chaliceAt + new Vector3(0f, .1f, 0f), new Vector3(.12f, .2f, .12f), VanceTripKit.Mat("chalice-standin", new Color(.7f, .62f, .4f), .8f), false);
         foreach (float x in new[] { -.75f, .75f })
             VanceTripKit.Model("23_candles", root, altarAt + new Vector3(x, 1.02f, .1f), Quaternion.Euler(0f, x > 0 ? 200f : -20f, 0f), 1.2f);
-        VanceTripKit.Lamp(root, "AltarLight", altarAt + new Vector3(0f, 1.8f, -.4f), new Color(1f, .7f, .4f), 7f, 1.8f);
-        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 4.5f, 10f), new Color(.6f, .8f, .6f), 16f, 1.5f);
+        VanceTripKit.Lamp(root, "AltarLight", altarAt + new Vector3(0f, 1.8f, -.4f), new Color(1f, .78f, .5f), 9f, 3f);
+        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 7f, 12f), new Color(.72f, .85f, .7f), 22f, 5f);
+        VanceTripKit.Lamp(root, "StairLight", new Vector3(0f, 2.4f, 4f), new Color(1f, .78f, .52f), 17f, 5.5f);
         // Pale light over the pews, enough to make out the hoods.
-        foreach (float z in new[] { 6f, 12f })
-            VanceTripKit.Lamp(root, "PewLight", new Vector3(0f, 3.6f, z), new Color(.55f, .75f, .6f), 8f, 1.5f);
+        foreach (float x in new[] { -4f, 4f })
+            VanceTripKit.Lamp(root, "PewLight", new Vector3(x, 3.8f, 13.6f), new Color(.7f, .82f, .68f), 10f, 3f);
+        // Warm light from the floor up the organ of pipes.
+        foreach (float x in new[] { -6f, 6f })
+            VanceTripKit.Lamp(root, "PipeLight", new Vector3(x, 1.2f, 18.2f), new Color(1f, .7f, .42f), 9f, 3f);
         VanceTripKit.Interact(root, "Sacrament", chaliceAt + new Vector3(0f, .1f, -.3f), new Vector3(.6f, .6f, .6f), () => Text.T(TakeSacrament), Offer, () => _stage == Stage.Sermon);
 
         // The two choices, dark until the sacrament is taken.
@@ -178,7 +173,7 @@ internal static class VanceTripChurch
 
         VanceTrips.Animate(Step);
         Mod.Log("Vance trips: trip 3 built: " + Congregation.Count + " robed members, deacons " + (king != null ? "King" : "stand-in") + "/" + (goblin != null ? "goblin" : "stand-in") + ", Mr. Vance " + (_vance != null ? "at the pulpit" : "missing") + ".");
-        return (new Vector3(0f, 0f, 1.5f), 0f);
+        return (new Vector3(0f, low, 1.2f), 0f);
     }
 
     // The chapel set holds the pew, the altar and the pulpit side by side; a part shown alone is moved back to the origin.
@@ -233,7 +228,7 @@ internal static class VanceTripChurch
     {
         if (_root == null || !PlayerSingleton<PlayerMovement>.InstanceExists) return;
         var feet = _root.InverseTransformPoint(PlayerSingleton<PlayerMovement>.Instance.transform.position);
-        if (!_preached && feet.z > 3f)
+        if (!_preached && feet.z > 9f)
         {
             _preached = true;
             VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(LineSermon1), 3f);
@@ -249,6 +244,7 @@ internal static class VanceTripChurch
             VanceTripUi.ClearLines();
             VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(chosen == VanceStory.Choice.WakeThem ? LineWoken : LineAsleep), 3.5f);
             if (chosen == VanceStory.Choice.LetThemSleep && _vance != null) _snore = VanceTripKit.Play("snore", _vance.transform, new Vector3(0f, 1.2f, 0f), .9f, true);
+            if (chosen == VanceStory.Choice.WakeThem) VanceTripKit.Play("horror tremolo", _root, null, .9f, false);
             Mod.Log("Vance trips: the church plays the choice " + chosen + ".");
         }
         if (_stage != Stage.Playing) return;
@@ -261,7 +257,7 @@ internal static class VanceTripChurch
                 if (member == null) continue;
                 float t = Mathf.Clamp01((age - i * .35f) / 3.5f);
                 var p = member.localPosition;
-                member.localPosition = new Vector3(p.x, Mathf.Lerp(0f, 6.5f, t * t), p.z);
+                member.localPosition = new Vector3(p.x, Mathf.Lerp(0f, 8f, t * t), p.z);
                 member.localRotation = Quaternion.Euler(0f, t * 540f, 0f);
                 if (t >= 1f) member.gameObject.SetActive(false);
             }

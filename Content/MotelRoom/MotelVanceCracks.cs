@@ -65,7 +65,7 @@ internal static class MotelVanceCracks
             _source.minDistance = 1f;
             _source.maxDistance = 12f;
             _source.rolloffMode = AudioRolloffMode.Logarithmic;
-            _source.volume = .8f;
+            GameSound.Adopt(_source, .8f);
         }
         _source.transform.SetParent(at, false);
         _source.transform.localPosition = Vector3.zero;

@@ -30,8 +30,7 @@ internal static class VanceQuestItems
     internal const string HymnTitle = "Hymn, in pencil";
     internal const string HymnBody = "The wall weeps first,\nthe spoon comes after,\nthe sweet one last.\nWe count the years, we count the years.";
 
-    // Shape: "" for the paper and jar icons rendered as PNGs; "letters", "tooth", "polaroid" or "kingnote" for the items drawn at load.
-    internal sealed record Item(string Id, string Name, string Description, Color Tint, bool Paper, string Shape = "");
+    internal sealed record Item(string Id, string Name, string Description, Color Tint, bool Paper);
 
     internal static readonly Item[] All =
     {
@@ -40,10 +39,10 @@ internal static class VanceQuestItems
         new(JarWall, "Jar: Wall Sweat, 1994", "A jar from Mr. Vance's shelf. The label says Wall Sweat, 1994.", new Color(.62f, .5f, .18f), false),
         new(JarSpoon, "Jar: Spoon Dust, 1997", "A jar from Mr. Vance's shelf. The label says Spoon Dust, 1997.", new Color(.82f, .84f, .86f), false),
         new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false),
-        new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true, "letters"),
-        new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false, "tooth"),
-        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true, "polaroid"),
-        new(KingNote, "Note from the King", "A greasy note from the throne. Left click to read.", new Color(.78f, .72f, .52f), true, "kingnote")
+        new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true),
+        new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false),
+        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true),
+        new(KingNote, "Note from the King", "A greasy note from the throne. Left click to read.", new Color(.78f, .72f, .52f), true)
     };
 
     private static bool _registered;
@@ -161,167 +160,19 @@ internal static class VanceQuestItems
         _ => "jar-cavecandy"
     };
 
-    // The item's rendered icon (Assets/vance-quest/icons); without it a 64 x 64 picture drawn here.
+    // The item's rendered icon (Assets/vance-quest/icons), or null: the clone then keeps the vanilla icon.
     private static Sprite? Icon(Item item)
     {
-        if (item.Shape.Length > 0) return DrawnIcon(item);
         var rendered = Png("icons." + IconName(item.Id), FilterMode.Bilinear);
-        if (rendered != null)
+        if (rendered == null)
         {
-            var own = Sprite.Create(rendered, new Rect(0f, 0f, rendered.width, rendered.height), new Vector2(.5f, .5f), 100f);
-            own.name = "Based_VanceQuest_" + item.Id;
-            own.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            return own;
-        }
-        Mod.Warn("Vance quest item " + item.Id + ": no rendered icon, it gets a drawn one.");
-        try
-        {
-            const int S = 64;
-            var px = new Color32[S * S];
-            for (int y = 0; y < S; y++)
-            for (int x = 0; x < S; x++)
-            {
-                Color c = Color.clear;
-                if (item.Id == Polaroid)
-                {
-                    // A white frame with a wide strip at the bottom round a dark picture: a body on a stained mattress.
-                    bool frame = x >= 12 && x < 52 && y >= 6 && y < 54;
-                    bool photo = x >= 16 && x < 48 && y >= 18 && y < 50;
-                    if (frame) c = item.Tint;
-                    if (photo)
-                    {
-                        float bx = (x - 32f) / 6f, by = (y - 32f) / 11f;
-                        c = bx * bx + by * by < 1f ? new Color(.2f, .24f, .32f) : new Color(.3f, .27f, .16f);
-                        if ((x - 32) * (x - 32) + (y - 45) * (y - 45) < 12) c = new Color(.62f, .48f, .38f);
-                    }
-                }
-                else if (item.Paper)
-                {
-                    bool inside = x >= 14 && x < 50 && y >= 6 && y < 58;
-                    if (inside)
-                    {
-                        c = item.Tint;
-                        bool ink = (y - 12) % 7 == 0 && x >= 19 && x < 45 - (y % 3) * 4;
-                        if (ink || (y >= 46 && y < 50 && x >= 20 && x < 40)) c = new Color(.18f, .13f, .1f);
-                    }
-                }
-                else
-                {
-                    bool body = x >= 16 && x < 48 && y >= 6 && y < 46;
-                    bool neck = x >= 21 && x < 43 && y >= 46 && y < 52;
-                    bool lid = x >= 19 && x < 45 && y >= 52 && y < 58;
-                    bool label = x >= 20 && x < 44 && y >= 20 && y < 32;
-                    if (body || neck) c = Color.Lerp(item.Tint, new Color(.7f, .85f, .8f), .25f);
-                    if (lid) c = new Color(.2f, .2f, .19f);
-                    if (label) c = new Color(.88f, .84f, .74f);
-                    if (label && (x % 4 == 0) && y % 5 != 0) c = new Color(.19f, .13f, .09f);
-                }
-                px[y * S + x] = c;
-            }
-            var texture = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "Based_VanceQuest_" + item.Id, filterMode = FilterMode.Bilinear };
-            texture.SetPixels32(px);
-            texture.Apply();
-            texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            var sprite = Sprite.Create(texture, new Rect(0f, 0f, S, S), new Vector2(.5f, .5f), 100f);
-            sprite.name = "Based_VanceQuest_" + item.Id;
-            sprite.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            return sprite;
-        }
-        catch (Exception error)
-        {
-            Mod.Warn("Vance quest item " + item.Id + ": its icon could not be drawn, it keeps the default icon: " + error.Message);
+            Mod.Error("Vance quest item " + item.Id + " has no icon of its own (" + IconName(item.Id) + ").");
             return null;
         }
-    }
-
-    // The polaroid, the King's note, the letters' stack of envelopes and the tooth, drawn on a 64 x 64 canvas; no rendered
-    // icon exists for them.
-    private static Sprite? DrawnIcon(Item item)
-    {
-        try
-        {
-            const int S = 64;
-            var px = new Color32[S * S];
-            for (int y = 0; y < S; y++)
-            for (int x = 0; x < S; x++)
-            {
-                Color c = Color.clear;
-                if (item.Shape == "polaroid")
-                {
-                    // A white instant-photo frame, wider at the bottom, around a dim shot of a figure on a mattress.
-                    bool frame = x >= 10 && x < 54 && y >= 4 && y < 60;
-                    bool photo = x >= 14 && x < 50 && y >= 18 && y < 56;
-                    if (frame) c = item.Tint;
-                    if (photo)
-                    {
-                        c = Color.Lerp(new Color(.1f, .11f, .09f), new Color(.24f, .22f, .16f), (y - 18) / 38f);
-                        bool mattress = y >= 22 && y < 30 && x >= 17 && x < 47;
-                        float hx = x - 21f, hy = y - 32f;
-                        bool head = hx * hx + hy * hy <= 9f;
-                        bool body = y >= 29 && y < 34 && x >= 24 && x < 43;
-                        if (mattress) c = new Color(.42f, .38f, .26f);
-                        if (head || body) c = new Color(.62f, .55f, .46f);
-                    }
-                }
-                else if (item.Shape == "kingnote")
-                {
-                    // A crumpled, greasy page with a crude crown scrawled at the top and a few lines below it.
-                    int edge = (x * 7 + y * 3) % 5 == 0 ? 1 : 0;
-                    bool inside = x >= 12 + edge && x < 52 - edge && y >= 6 + edge && y < 58 - edge;
-                    if (inside)
-                    {
-                        float grease = Mathf.PerlinNoise(x * .13f, y * .13f);
-                        c = Color.Lerp(item.Tint, new Color(.42f, .34f, .18f), grease > .6f ? .5f : grease * .25f);
-                        bool crownBase = y >= 40 && y < 43 && x >= 22 && x < 42;
-                        bool crownPeaks = y >= 43 && y < 51 && (Math.Abs(x - 23) <= (51 - y) / 3 || Math.Abs(x - 32) <= (51 - y) / 3 || Math.Abs(x - 41) <= (51 - y) / 3);
-                        bool ink = (y - 12) % 6 == 0 && y < 34 && x >= 17 && x < 47 - (y % 4) * 3;
-                        if (crownBase || crownPeaks || ink) c = new Color(.16f, .1f, .06f);
-                    }
-                }
-                else if (item.Shape == "letters")
-                {
-                    // Three envelopes fanned out, the top one with its flap and a seal.
-                    for (int k = 0; k < 3; k++)
-                    {
-                        int dx = k * 5 - 5, dy = k * 3 - 3;
-                        bool inside = x >= 8 + dx + 4 && x < 48 + dx + 4 && y >= 16 + dy + 4 && y < 44 + dy + 4;
-                        if (!inside) continue;
-                        c = Color.Lerp(item.Tint, new Color(.5f, .42f, .3f), .18f * (2 - k));
-                        int lx = x - (8 + dx + 4), ly = y - (16 + dy + 4);
-                        bool flap = ly >= 28 - Math.Abs(lx - 20) * 28 / 20 && ly < 28 && ly >= 14;
-                        if (flap && Math.Abs(ly - (28 - Math.Abs(lx - 20) * 28 / 20)) <= 1) c = new Color(.3f, .22f, .15f);
-                        if (k == 2 && lx >= 17 && lx < 24 && ly >= 12 && ly < 19) c = new Color(.6f, .1f, .08f);
-                    }
-                }
-                else
-                {
-                    // A molar: a rounded crown, two roots.
-                    float cx = x - 31.5f, cy = y - 36f;
-                    bool crown = cx * cx / (19f * 19f) + cy * cy / (15f * 15f) <= 1f && y >= 28;
-                    bool rootL = Math.Abs(x - 24) < 5 - (28 - y) / 8 && y >= 6 && y < 30;
-                    bool rootR = Math.Abs(x - 39) < 5 - (28 - y) / 8 && y >= 6 && y < 30;
-                    if (crown || rootL || rootR)
-                    {
-                        c = Color.Lerp(item.Tint, new Color(.5f, .4f, .2f), y < 22 ? .35f : (x + y) % 9 == 0 ? .2f : 0f);
-                        if (y > 44 && x > 22 && x < 30) c = Color.Lerp(c, Color.white, .5f);
-                    }
-                }
-                px[y * S + x] = c;
-            }
-            var texture = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "Based_VanceQuest_" + item.Id, filterMode = FilterMode.Bilinear };
-            texture.SetPixels32(px);
-            texture.Apply();
-            texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            var sprite = Sprite.Create(texture, new Rect(0f, 0f, S, S), new Vector2(.5f, .5f), 100f);
-            sprite.name = "Based_VanceQuest_" + item.Id;
-            sprite.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            return sprite;
-        }
-        catch (Exception error)
-        {
-            Mod.Warn("Vance quest item " + item.Id + ": its icon could not be drawn, it keeps the default icon: " + error.Message);
-            return null;
-        }
+        var own = Sprite.Create(rendered, new Rect(0f, 0f, rendered.width, rendered.height), new Vector2(.5f, .5f), 100f);
+        own.name = "Based_VanceQuest_" + item.Id;
+        own.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        return own;
     }
 
     internal static string Describe() =>

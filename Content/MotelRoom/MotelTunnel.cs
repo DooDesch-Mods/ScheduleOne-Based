@@ -712,7 +712,7 @@ internal static class MotelTunnel
             _sound.minDistance = 2f;
             _sound.maxDistance = 22f;
             _sound.rolloffMode = AudioRolloffMode.Logarithmic;
-            _sound.volume = .7f;
+            GameSound.Adopt(_sound, .7f);
         }
         if (_sound.isPlaying) return;
         _sound.transform.position = DigFaces[Math.Min(Finished(), DigFaces.Length - 1)];

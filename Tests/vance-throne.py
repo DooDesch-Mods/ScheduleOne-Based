@@ -31,6 +31,7 @@ ALL = ["teaser", "trip", "timeout", "pile", "save", "take", "gags"]
 THRONE = (53.2, -8.0, 72.05)
 SLOT6 = (-1500.0 + 6 * 600.0, -3000.0, -1500.0)
 POCKETS = r"pockets now (\d+) slot\(s\) filled \[([^\]]*)\], cash ([\d.]+)"
+BAG_THERE = r"Vance throne: \d+ bag\(s\), one is this player's lie in front of the throne"
 PILES = r"piles (\d+) \(mine (\d+)\)"
 CASH = 300
 
@@ -54,8 +55,8 @@ def save_shot(r, path, name):
     return dest
 
 
-def shot(r, slot, name, eye, target, fov=70):
-    res = s1(slot, "cam", "shot", "--eye", *map(str, eye), "--target", *map(str, target), "--sight", "off", "--fov", str(fov), "--hud", "hide")
+def shot(r, slot, name, eye, target, fov=70, sight="off"):
+    res = s1(slot, "cam", "shot", "--eye", *map(str, eye), "--target", *map(str, target), "--sight", sight, "--fov", str(fov), "--hud", "hide")
     return save_shot(r, res.get("path"), name)
 
 
@@ -193,8 +194,8 @@ def main():
         r.check("the King empties both slots and the cash", emptied is not None, emptied)
         stored = r.wait_line(mark, r"'throne-stash' \(0\) from .+? for \S+: yes, stored 3, 4 on the throne", 6)
         r.check("the host stores the pockets plus the note (4 things)", stored is not None, stored)
-        built = r.wait_line(mark, r"the trash cathedral is built: (\d+) floors, (\d+) ceilings, (\d+) walls, (\d+) pieces of trash, King (baked|as a robe)", 12)
-        r.check("the trash cathedral is built with the King", built is not None and "King baked" in built, built)
+        built = r.wait_line(mark, r"the trash cathedral is built: (round room|box nave), (\d+) of 14 tunnels, (\d+) walls, (\d+) pieces of trash, King (baked|stand-in)", 12)
+        r.check("the trash cathedral is built from the sewer's rooms with the King", built is not None and "King baked" in built and "round room, 14 of 14" in built, built)
         entered = r.wait_line(mark, r"Vance world: the player entered 'cathedral'", 12)
         r.check("the player stands in the cathedral (slot 6)", entered is not None and "2100.00" in entered, entered)
         if entered:
@@ -204,8 +205,8 @@ def main():
         r.check("the King asks who sat in his chair", line is not None, line)
         empty = pockets(status(r))
         r.check("inside, the pockets are empty", empty[0] == 0 and empty[2] == 0, empty)
-        shot(r, a.slot, "cathedral-nave", (SLOT6[0] + 1.5, SLOT6[1] + 2.4, SLOT6[2] + 7.6), (SLOT6[0], SLOT6[1] + 3.5, SLOT6[2] - 7.0), 85)
-        shot(r, a.slot, "cathedral-pipe", (SLOT6[0] + 30.0, SLOT6[1] + 1.8, SLOT6[2] + 10.0), (SLOT6[0] + 30.0, SLOT6[1] + 1.6, SLOT6[2] + 40.0), 75)
+        shot(r, a.slot, "cathedral-nave", (SLOT6[0] + 1.5, SLOT6[1] + 2.4, SLOT6[2] + 9.0), (SLOT6[0], SLOT6[1] + 3.8, SLOT6[2] - 9.0), 85)
+        shot(r, a.slot, "cathedral-pipe", (SLOT6[0] + 30.0, SLOT6[1] + 2.0, SLOT6[2] + 14.0), (SLOT6[0] + 30.0, SLOT6[1] + 1.6, SLOT6[2] + 40.0), 75)
         player_shot(r, a.slot, "cathedral-player")
         r.check("the King waits on his throne while held", r.wait_line(mark, r"the King gets up and gives chase", 1) is None)
         mark = r.mark()
@@ -257,12 +258,9 @@ def main():
     if "pile" in only:
         s1(a.slot, "tp", "51.5", "-8.0", "72.05")
         mark = r.mark()
-        pile = r.wait_line(mark, r"a pile of (\d+) thing\(s\) lies on the throne at .* \(some are this player's\)", 10)
-        if pile is None:
-            trip(r, "throne status", wait=1.0)
-            pile = r.wait_line(start, r"a pile of (\d+) thing\(s\) lies on the throne at .* \(some are this player's\)", 3)
-        r.check("the pile lies on the throne with the player's things", pile is not None, pile)
-        shot(r, a.slot, "pile", (51.6, -7.6, 72.05), (54.4, -8.7, 72.05), 60)
+        bag = r.wait_line(mark, BAG_THERE, 10) or r.wait_line(start, BAG_THERE, 3)
+        r.check("a trash bag with the player's things lies in front of the throne", bag is not None, bag)
+        shot(r, a.slot, "bag", (51.7, -7.0, 70.9), (53.8, -8.0, 72.1), 65)
         mark = r.mark()
         trip(r, "throne note", wait=1.0)
         read = r.wait_line(mark, r"reader opened for 'From the King' \(pencil page\)", 5)
@@ -289,6 +287,17 @@ def main():
         r.set_cash(0)
         time.sleep(1.0)
         mark = r.mark()
+        held = piles(status(r))
+        trip(r, "throne bag", wait=1.5)
+        opened = r.wait_line(mark, r"the bag is open with (\d+) thing\(s\)", 8)
+        m = re.search(r"open with (\d+) thing", opened or "")
+        r.check("the bag opens the storage window with every thing in it", m is not None and int(m.group(1)) == held[1], "%s, held %s" % (opened, held))
+        player_shot(r, a.slot, "bag-open")
+        trip(r, "throne bag close", wait=1.5)
+        left = r.wait_line(mark, r"(\d+) thing\(s\) went back into the bag \(left in the bag", 8)
+        r.check("closing the full bag hands everything back to the host", left is not None and piles(status(r)) == held, "%s, %s" % (left, piles(status(r))))
+        there = s1(a.slot, "find", "", "--under", "Based_VanceThroneBags", "-n", "20").get("matched", 0)
+        r.check("the bag still lies there after closing it full", there > 0, "%s renderers and colliders of the bag" % there)
         trip(r, "throne take", wait=1.5)
         back = r.wait_line(mark, r"taken back from the throne: ", 10)
         r.check("the things come back from the throne", back is not None, back)
@@ -299,6 +308,9 @@ def main():
         r.check("the cash is back", now[2] is not None and abs(now[2] - CASH) < 1, now)
         r.check("the weed of both trips is back (5 + 3)", "ogkushx8" in ids or ids.count("ogkush") >= 2, ids)
         r.check("the throne is empty afterwards", piles(line) == (0, 0), piles(line))
+        time.sleep(4)
+        found = s1(a.slot, "find", "", "--under", "Based_VanceThroneBags", "-n", "20")
+        r.check("the empty bag is gone", not (found.get("objects") or []) and "raw" not in found, str(found)[:200])
         mark2 = r.mark()
         trip(r, "throne take", wait=1.5)
         r.check("a second take gives nothing", r.wait_line(mark2, r"nothing taken from the throne", 6) is not None)
@@ -316,7 +328,7 @@ def main():
         r.check("sober, no gag starts", r.wait_line(mark, r"Vance gags: on", 3) is None)
         player_shot(r, a.slot, "gags-sober-bat")
         # Near the motel, where NPCs walk, so a few avatars are in range for the heads.
-        s1(a.slot, "tp", "-60.0", "1.0", "85.0")
+        s1(a.slot, "tp", "-53.0", "1.1", "79.0")
         time.sleep(2.0)
         mark = r.mark()
         trip(r, "vigil on", wait=2.0)
@@ -330,11 +342,18 @@ def main():
         st = r.wait_line(mark2, r"trip gags: gags: on, (\d+) bat\(s\) as guns, (\d+) Vance head\(s\)", 5)
         m = re.search(r"(\d+) Vance head\(s\)", st or "")
         r.check("other people wear Vance heads", m is not None and int(m.group(1)) > 0, st)
-        head = re.search(r"a head at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", st or "")
-        if head:
-            hx, hy, hz = map(float, head.groups())
-            shot(r, a.slot, "gags-head", (hx + 1.4, hy + .1, hz + 1.4), (hx, hy - .05, hz), 50)
-            shot(r, a.slot, "gags-head-2", (hx - 1.4, hy + .1, hz - 1.4), (hx, hy - .05, hz), 50)
+        # By day and with empty hands, or the held gun stands in the corner of the pictures.
+        r.cmd("clearinventory", wait=.8)
+        r.cmd("settime 1300", wait=1.5)
+        for i, (dx, dz) in enumerate(((1, 1), (-1, -1), (1, -1), (-1, 1))):
+            # The wearer walks on between the pictures; the camera moves out of the way of walls and trees.
+            mark2 = r.mark()
+            trip(r, "gags status", wait=.3)
+            st = r.wait_line(mark2, r"trip gags: gags: on, (\d+) bat\(s\) as guns, (\d+) Vance head\(s\)", 5)
+            head = re.search(r"a head at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", st or "")
+            if head:
+                hx, hy, hz = map(float, head.groups())
+                shot(r, a.slot, "gags-head-%d" % (i + 1), (hx + dx * 1.5, hy + .1, hz + dz * 1.5), (hx, hy - .3, hz), 60, "move")
         mark3 = r.mark()
         # Held, the figures stay for the shots instead of going once looked at.
         trip(r, "gags hold", wait=.5)
@@ -346,10 +365,10 @@ def main():
         r.check("the goblin peeks round a corner", gob is not None, gob)
         if cong:
             x, y, z = map(float, re.search(r"at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", cong).groups())
-            shot(r, a.slot, "gags-congregation", (x + 3.0, y + 1.6, z + 3.0), (x, y + 1.0, z), 60)
+            shot(r, a.slot, "gags-congregation", (x + 3.0, y + 1.6, z + 3.0), (x, y + 1.2, z), 60, "move")
         if gob:
             x, y, z = map(float, re.search(r"at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", gob).groups())
-            shot(r, a.slot, "gags-goblin", (x + 2.5, y + 1.2, z + 2.5), (x, y + .5, z), 60)
+            shot(r, a.slot, "gags-goblin", (x + 2.5, y + 1.2, z + 2.5), (x, y + .8, z), 60, "move")
         mark4 = r.mark()
         trip(r, "gags hold off", wait=.5)
         trip(r, "vigil off", wait=2.0)

@@ -1,4 +1,5 @@
 using Based.Core;
+using Based.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -14,6 +15,7 @@ internal static class VanceSounds
     private const int Rate = 22050;
     private static readonly Dictionary<Kind, AudioClip?> Clips = new();
     private static AudioSource? _flat;
+    private static AudioSource? _ear;
     private static AudioSource? _snore;
 
     /// <summary>Plays a noise flat at the camera; false when the clip could not be built or played.</summary>
@@ -30,6 +32,7 @@ internal static class VanceSounds
                 _flat = holder.AddComponent<AudioSource>();
                 _flat.spatialBlend = 0f;
                 _flat.playOnAwake = false;
+                GameSound.Adopt(_flat, 1f);
             }
             _flat.PlayOneShot(clip, volume);
             Mod.Log("Vance sounds: " + kind + " played (" + clip.length.ToString("0.00") + " s).");
@@ -38,6 +41,35 @@ internal static class VanceSounds
         catch (Exception error)
         {
             Mod.Error("Vance sounds: " + kind + " could not be played: " + error);
+            return false;
+        }
+    }
+
+    /// <summary>Plays a noise at one ear (-1 left, 1 right), clear of whatever dulls the world's sound.</summary>
+    internal static bool Ear(Kind kind, float side, float volume)
+    {
+        try
+        {
+            var clip = ClipOf(kind);
+            if (clip == null) return false;
+            if (_ear == null)
+            {
+                var holder = new GameObject("Based_VanceEar");
+                Object.DontDestroyOnLoad(holder);
+                _ear = holder.AddComponent<AudioSource>();
+                _ear.spatialBlend = 0f;
+                _ear.playOnAwake = false;
+                _ear.bypassListenerEffects = true;
+                GameSound.Adopt(_ear, 1f);
+            }
+            _ear.panStereo = side;
+            _ear.PlayOneShot(clip, volume);
+            Mod.Log("Vance sounds: " + kind + " played at the " + (side < 0f ? "left" : "right") + " ear.");
+            return true;
+        }
+        catch (Exception error)
+        {
+            Mod.Error("Vance sounds: " + kind + " could not be played at the ear: " + error);
             return false;
         }
     }
@@ -66,7 +98,7 @@ internal static class VanceSounds
                 _snore.rolloffMode = AudioRolloffMode.Linear;
                 _snore.minDistance = 1.5f;
                 _snore.maxDistance = 14f;
-                _snore.volume = .8f;
+                GameSound.Adopt(_snore, .8f);
             }
             _snore.transform.position = at;
             if (!_snore.isPlaying)
@@ -82,8 +114,10 @@ internal static class VanceSounds
     {
         if (_snore != null) Object.Destroy(_snore.gameObject);
         if (_flat != null) Object.Destroy(_flat.gameObject);
+        if (_ear != null) Object.Destroy(_ear.gameObject);
         _snore = null;
         _flat = null;
+        _ear = null;
     }
 
     private static AudioClip? ClipOf(Kind kind)

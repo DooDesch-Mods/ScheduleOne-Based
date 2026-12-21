@@ -88,6 +88,7 @@ internal static class VanceTripGags
         Disguises.Clear();
         foreach (var h in HeadsWorn.Values) if (h != null) Object.Destroy(h);
         HeadsWorn.Clear();
+        foreach (var key in HeadsHidden.Keys.ToList()) ShowOwnHead(key);
         ClearFigures();
         // His head is cut again next time, from the pose he has then.
         if (_vanceHead != null) Object.Destroy(_vanceHead);
@@ -228,6 +229,10 @@ internal static class VanceTripGags
     // ---------------------------------------------------------------------------------------------------------------
 
     private static readonly Dictionary<IntPtr, GameObject?> HeadsWorn = new();
+    // The wearer's own head is shrunk away under Mr. Vance's: head bone, the scale it had, and how his head is turned
+    // against that bone, by avatar.
+    private static readonly Dictionary<IntPtr, (Transform Bone, Vector3 Scale, Quaternion Turn)> HeadsHidden = new();
+    private const float HiddenHead = .01f;
     private static GameObject? _vanceHead;
     private static bool _headTried;
     // How much his head is blown up to cover a townsperson's big cartoon head (HeadWidth across).
@@ -246,6 +251,7 @@ internal static class VanceTripGags
         {
             if (HeadsWorn[key] != null) Object.Destroy(HeadsWorn[key]);
             HeadsWorn.Remove(key);
+            ShowOwnHead(key);
         }
         if (HeadsWorn.Count >= MaxHeads) return;
         var vance = MotelVance.Native?.Avatar;
@@ -262,13 +268,45 @@ internal static class VanceTripGags
             }
             var copy = Object.Instantiate(_vanceHead);
             copy.name = "Based_VanceGagHead";
-            // Turned to where the wearer's body faces, then hung on the head bone so it nods and turns with it.
-            copy.transform.SetPositionAndRotation(head.position, Quaternion.LookRotation(Flat(avatar.transform.forward), Vector3.up));
+            // Turned to where the wearer's body faces; LateTick then keeps it on the head bone, nodding and turning with it. It
+            // does not hang below the bone: the game writes the bone's scale again, and the copy would grow with it.
+            var facing = Quaternion.LookRotation(Flat(avatar.transform.forward), Vector3.up);
+            copy.transform.SetPositionAndRotation(head.position, facing);
             copy.transform.localScale = Vector3.one * _headFit;
-            copy.transform.SetParent(head, true);
+            HeadsHidden[avatar.Pointer] = (head, head.localScale, Quaternion.Inverse(head.rotation) * facing);
             copy.SetActive(true);
             HeadsWorn[avatar.Pointer] = copy;
         }
+    }
+
+    // After the animator of this frame: his heads follow the bones they are worn on, and the wearer's skull, face, hair and
+    // hat, which all hang on that bone, stay shrunk away inside.
+    internal static void LateTick()
+    {
+        if (!_on || HeadsHidden.Count == 0) return;
+        foreach (var (avatar, own) in HeadsHidden)
+        {
+            if (!HeadsWorn.TryGetValue(avatar, out var copy) || copy == null) continue;
+            bool there = own.Bone != null && own.Bone.gameObject.activeInHierarchy;
+            if (copy.activeSelf != there) copy.SetActive(there);
+            if (!there) continue;
+            own.Bone!.localScale = own.Scale * HiddenHead;
+            copy.transform.SetPositionAndRotation(own.Bone.position, own.Bone.rotation * own.Turn);
+        }
+    }
+
+    /// <summary>Gives a wearer of his head their own back for the rest of this frame, so a statue of them has one.</summary>
+    internal static void OwnHeadForNow(Il2CppScheduleOne.AvatarFramework.Avatar avatar)
+    {
+        if (HeadsHidden.TryGetValue(avatar.Pointer, out var own) && own.Bone != null) own.Bone.localScale = own.Scale;
+    }
+
+    private static void ShowOwnHead(IntPtr avatar)
+    {
+        if (!HeadsHidden.TryGetValue(avatar, out var own)) return;
+        HeadsHidden.Remove(avatar);
+        if (own.Bone != null) own.Bone.localScale = own.Scale;
+        else Mod.Log("Vance gags: a wearer of his head is gone from the scene; there is no head to give back.");
     }
 
     // The head bone of an avatar: the Mixamo skeleton every avatar of the game shares names its bone "...Head".
@@ -538,12 +576,12 @@ internal static class VanceTripGags
             float distance = 9f + UnityEngine.Random.value * 7f;
             var centre = cam.position + dir * distance;
             if (Physics.Raycast(cam.position, dir, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
-            if (!Ground(centre, out var feet)) continue;
+            if (!Ground(centre, out var feet) || !Level(feet)) continue;
             var across = Vector3.Cross(Vector3.up, dir);
             int placed = 0;
             for (int k = 0; k < Robed.Count; k++)
             {
-                if (!Ground(feet + across * (k - 1) * 1.1f + dir * ((k % 2) * .6f) + Vector3.up * 1.5f, out var at)) continue;
+                if (!Ground(feet + across * (k - 1) * 1.1f + dir * ((k % 2) * .6f) + Vector3.up * 1.5f, out var at) || Mathf.Abs(at.y - feet.y) > .6f) continue;
                 Spawn(Robed[k], at, cam.position, "congregation", 25f);
                 placed++;
             }
@@ -580,19 +618,24 @@ internal static class VanceTripGags
             }
             if (!edge) continue;
             var dir = Vector3.Lerp(near, far, .62f).normalized;
-            if (!Ground(origin + dir * (dn + .5f), out var feet)) continue;
+            if (!Ground(origin + dir * (dn + .5f), out var feet) || !Level(feet)) continue;
             Spawn(_goblin, feet, origin, "goblin", 7f);
             Mod.Log("Vance gags: the goblin peeks round a corner at " + feet.ToString("F1") + ".");
             return;
         }
     }
 
+    // Whether a spot is about as high as the player stands: a roof or a car behind the corner is no place for a figure. The
+    // player's transform sits a metre over the feet.
+    private static bool Level(Vector3 feet) => Mathf.Abs(feet.y - (Player.Local!.transform.position.y - 1f)) < 1f;
+
     private static bool Ground(Vector3 at, out Vector3 feet)
     {
         feet = at;
         if (!Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out RaycastHit hit, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
         feet = hit.point;
-        return true;
+        // A person standing there is no ground: a figure would be put on their head.
+        return hit.collider.GetComponentInParent<Il2CppScheduleOne.NPCs.NPC>() == null && hit.collider.GetComponentInParent<Player>() == null;
     }
 
     private static void Spawn(GameObject template, Vector3 feet, Vector3 lookAt, string kind, float life)
@@ -656,6 +699,7 @@ internal static class VanceTripGags
         _on = false;
         Disguises.Clear();
         HeadsWorn.Clear();
+        HeadsHidden.Clear();
         Figures.Clear();
         Robed.Clear();
         _goblin = null;
@@ -671,5 +715,20 @@ internal static class VanceTripGags
         "gags: " + _state + (Force ? " (forced)" : "") + (Hold ? " (figures held)" : "") + ", " + Disguises.Count + " bat(s) as guns, " + HeadsWorn.Count(h => h.Value != null) + " Vance head(s), " + Figures.Count + " figure(s)"
         + (Figures.Count > 0 ? " (" + string.Join(",", Figures.Select(f => f.Kind + "@" + (f.Root != null ? f.Root.transform.position.ToString("F1") : "gone"))) + ")" : "")
         + ", head " + (_vanceHead != null ? "cut" : _headTried ? "missing" : "not cut yet")
-        + (HeadsWorn.Values.FirstOrDefault(h => h != null) is { } worn ? ", a head at " + worn.transform.position.ToString("F2") : "");
+        + (HeadInSight() is { } worn ? ", a head at " + worn.transform.position.ToString("F2") : "");
+
+    // The nearest head worn in the open: not by someone inside a building or a car.
+    private static GameObject? HeadInSight()
+    {
+        var eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+        GameObject? nearest = null;
+        foreach (var (avatar, own) in HeadsHidden)
+        {
+            if (own.Bone == null || !HeadsWorn.TryGetValue(avatar, out var copy) || copy == null || !copy.activeInHierarchy) continue;
+            var npc = own.Bone.GetComponentInParent<Il2CppScheduleOne.NPCs.NPC>();
+            if (npc != null && (npc.IsInVehicle || npc.isInBuilding)) continue;
+            if (nearest == null || (copy.transform.position - eye).sqrMagnitude < (nearest.transform.position - eye).sqrMagnitude) nearest = copy;
+        }
+        return nearest;
+    }
 }

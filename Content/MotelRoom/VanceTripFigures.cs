@@ -26,6 +26,8 @@ internal static class VanceTripFigures
             if (npc.Avatar.GetComponentInChildren<SkinnedMeshRenderer>(false) == null) continue;
             // A statue keeps the pose it is baked in: someone seated or driving would lie with the knees up.
             if (npc.IsInVehicle || npc.Avatar.Animation?.IsSeated == true || !VanceTripKit.StandsUpright(npc.Avatar)) continue;
+            // A product's effect can swell the head, stretch the neck or make the skin glow, and that would not fit a hood.
+            if (npc.Behaviour?.ConsumeProductBehaviour?.IsAnyProductActive == true) continue;
             candidates.Add(npc);
         }
         candidates = candidates.OrderBy(IdOf).ToList();
@@ -49,7 +51,7 @@ internal static class VanceTripFigures
         // A standing statue points +y with the face +z. Turned -90 degrees about x it lies face up with the head at -z; the
         // half turn about y then puts the head at +z.
         holder.localRotation = Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
-        var statue = VanceTripKit.Statue(npc.Avatar, holder, "Body");
+        var statue = VanceTripKit.Statue(npc.Avatar, holder, "Body", VanceTripKit.Pose.Asleep);
         if (statue == null)
         {
             Object.Destroy(holder.gameObject);
@@ -67,7 +69,7 @@ internal static class VanceTripFigures
         holder.localPosition = at;
         holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
         holder.localScale = Vector3.one * scale;
-        if (VanceTripKit.Statue(avatar, holder, "Body") == null && VanceTripKit.Statue(avatar, holder, "Body", includeOff: true) == null)
+        if (VanceTripKit.Statue(avatar, holder, "Body") == null)
         {
             Object.Destroy(holder.gameObject);
             return null;
@@ -115,7 +117,7 @@ internal static class VanceTripFigures
         holder.SetParent(parent, false);
         holder.localRotation = Quaternion.Euler(0f, 180f, 0f);
         holder.localScale = Vector3.one * scale;
-        if (VanceTripKit.Statue(donna.Avatar, holder, "Body") == null && VanceTripKit.Statue(donna.Avatar, holder, "Body", includeOff: true) == null)
+        if (VanceTripKit.Statue(donna.Avatar, holder, "Body", VanceTripKit.Pose.Straight) == null)
         {
             Object.Destroy(holder.gameObject);
             return null;
@@ -127,8 +129,8 @@ internal static class VanceTripFigures
     }
 
     /// <summary>
-    /// A member of the congregation in a robe: the townsperson's statue with a robe over the body and a hood behind the head.
-    /// Sitting lowers the body onto a pew. Falls back to the robe alone when no townsperson is given.
+    /// A member of the congregation in a robe and hood with the townsperson's face in it; without one the hood is black
+    /// inside. Sitting, the robe is folded onto a pew and everything above it is lower.
     /// </summary>
     internal static GameObject Robed(NativeNpc? npc, Transform parent, Vector3 at, float yaw, string name, bool sitting, float scale = 1f)
     {
@@ -138,14 +140,24 @@ internal static class VanceTripFigures
         holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
         holder.localScale = Vector3.one * scale;
         float drop = sitting ? .45f : 0f;
-        if (npc?.Avatar != null)
+        // The robe closes at 1.52 m. The neck stands a little inside it, so the cut below the shirt collar stays hidden; the
+        // middle of the head is .22 m over the neck.
+        const float neck = 1.465f, headOverNeck = .22f, hoodMiddle = 1f;
+        var face = npc?.Avatar != null ? VanceTripKit.Statue(npc.Avatar, holder, "Face", VanceTripKit.Pose.Straight, faceOnly: true) : null;
+        if (face != null) face.transform.localPosition = new Vector3(0f, neck - drop, 0f);
+        else
         {
-            var statue = VanceTripKit.Statue(npc.Avatar, holder, "Body");
-            if (statue != null) statue.transform.localPosition = Vector3.down * drop;
+            var dark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(dark.GetComponent<Collider>());
+            dark.name = "Dark";
+            dark.transform.SetParent(holder, false);
+            dark.transform.localPosition = new Vector3(0f, neck + headOverNeck - drop, -.02f);
+            dark.transform.localScale = new Vector3(.28f, .34f, .28f);
+            dark.GetComponent<MeshRenderer>().sharedMaterial = VanceTripKit.Mat("hood-dark", new Color(.008f, .008f, .008f), 0f);
         }
         // The robe and hood (Bob models: folds at the hem, sleeves folded in front); primitives when they are missing.
-        var robeModel = VanceTripKit.Part("32_sewer_props", sitting ? "robe_sit" : "robe_stand", holder, Vector3.zero, Quaternion.identity);
-        var hoodModel = VanceTripKit.Part("32_sewer_props", "robe_hood", holder, new Vector3(0f, .62f - drop, -.07f), Quaternion.identity);
+        var robeModel = VanceTripKit.Part("32_sewer_props", sitting ? "robe_sit" : "robe_stand", holder, Vector3.zero, Quaternion.identity, ownDepth: true);
+        var hoodModel = VanceTripKit.Part("32_sewer_props", "robe_hood", holder, new Vector3(0f, neck + headOverNeck - hoodMiddle - drop, 0f), Quaternion.identity, ownDepth: true);
         if (robeModel != null && hoodModel != null) return holder.gameObject;
         if (robeModel != null) Object.Destroy(robeModel);
         if (hoodModel != null) Object.Destroy(hoodModel);

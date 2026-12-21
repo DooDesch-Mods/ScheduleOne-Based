@@ -736,7 +736,12 @@ internal static class VanceQuest
             case "call":
             {
                 string sub = args.Count > 2 ? args[2].ToLowerInvariant() : "now";
-                if (sub == "answer") { CallAnswered("answered by the console"); return "quest call: answer recorded"; }
+                if (sub == "answer")
+                {
+                    CallAnswered("answered by the console");
+                    if (SideCalls.IsRinging(CallId)) SideCalls.Withdraw(CallId, "answered by the console");
+                    return "quest call: answer recorded";
+                }
                 if (sub == "reset")
                 {
                     var result = Mod.Engine.MarkSeen(MotelDefinition.BaseId, UpgradeId, NativeBus.LocalPlayerId, reset: true);
@@ -750,9 +755,11 @@ internal static class VanceQuest
             {
                 string sub = args.Count > 2 ? args[2].ToLowerInvariant() : "status";
                 if (sub == "status") return "quest mix: " + MixOffer(refresh: true) + " " + _mixName;
+                if (sub == "use") return UseMix();
                 if (sub != "right" && sub != "wrong") throw new ArgumentException("quest mix <right|wrong|status>");
                 return GiveMix(sub == "right");
             }
+            case "kit": return KitStatus(args.Count > 2 ? args[2] : "ogkush");
             case "eyes":
             {
                 float seconds = args.Count > 2 && float.TryParse(args[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float s) ? s : EyesSeconds;
@@ -775,7 +782,45 @@ internal static class VanceQuest
         }
     }
 
-    private static int _mixCounter;
+    // Takes one Vigil from the hotbar the way the product in the hand does.
+    private static string UseMix()
+    {
+        var inventory = PlayerSingleton<PlayerInventory>.Instance ?? throw new InvalidOperationException("No player inventory.");
+        for (int i = 0; i < inventory.hotbarSlots.Count; i++)
+        {
+            var slot = inventory.hotbarSlots[i];
+            var product = slot?.ItemInstance?.TryCast<ProductItemInstance>();
+            var definition = product?.Definition?.TryCast<ProductDefinition>();
+            if (definition == null || Classify(definition) != Mix.Right) continue;
+            Player.Local.ConsumeProduct(product);
+            slot!.ChangeQuantity(-1);
+            return "quest mix: took one " + definition.ID;
+        }
+        return "quest mix: no Vigil in the hotbar";
+    }
+
+    // What the hotbar holds of the things a story scene needs, for the script that hands them out.
+    private static string KitStatus(string productId)
+    {
+        var inventory = PlayerSingleton<PlayerInventory>.Instance;
+        if (inventory == null) return "quest kit: no player inventory";
+        int product = 0, trimmers = 0, bags = 0, mixes = 0, free = 0;
+        var other = new List<string>();
+        for (int i = 0; i < inventory.hotbarSlots.Count; i++)
+        {
+            var item = inventory.hotbarSlots[i]?.ItemInstance;
+            if (item == null) { free++; continue; }
+            var definition = item.Definition?.TryCast<ProductDefinition>();
+            if (definition != null && Classify(definition) == Mix.Right) mixes += item.Quantity;
+            else if (item.ID == productId) product += item.Quantity;
+            else if (item.ID == "trimmers") trimmers += item.Quantity;
+            else if (item.ID == "trashbag") bags += item.Quantity;
+            else other.Add(item.ID + "x" + item.Quantity);
+        }
+        float cash = inventory.cashInstance != null ? inventory.cashInstance.Balance : 0f;
+        return "quest kit: product=" + product + " trimmers=" + trimmers + " trashbag=" + bags + " mix=" + mixes + " free=" + free + " cash=" + (int)cash
+            + " other=" + (other.Count > 0 ? string.Join(",", other) : "none");
+    }
 
     // Builds a chain of shroom products the way the mixing station records them: the base shroom, then each of Mr. Vance's wares,
     // every step a new product with its recipe, and puts the last one in the inventory.
@@ -787,18 +832,18 @@ internal static class VanceQuest
             ? new[] { MotelVanceWares.Ids[0], MotelVanceWares.Ids[1], MotelVanceWares.Ids[2] }
             : new[] { MotelVanceWares.Ids[2], MotelVanceWares.Ids[0], MotelVanceWares.Ids[1] };
         string parent = "shroom";
-        int run = ++_mixCounter;
+        // One chain per order, made once: another run would announce the same products again.
         foreach (string mixer in order)
         {
-            string id = "vigiltest" + run + (right ? "r" : "w") + mixer.Replace("based_", "");
+            string id = "vigiltest1" + (right ? "r" : "w") + mixer.Replace("based_", "");
             if (Il2CppScheduleOne.Registry.GetItem(id) == null)
             {
-                manager.CreateShroom_Server("Vigil test " + run + " " + mixer.Replace("based_", ""), id, EDrugType.Shrooms,
+                manager.CreateShroom_Server((right ? "" : "Not ") + (mixer == order[^1] ? "The Vigil" : "Vigil base " + mixer.Replace("based_", "")), id, EDrugType.Shrooms,
                     new Il2CppSystem.Collections.Generic.List<string>(),
                     ShroomDefinition.GetAppearanceSettings(new Il2CppSystem.Collections.Generic.List<Il2CppScheduleOne.Effects.Effect>()));
+                if (Il2CppScheduleOne.Registry.GetItem(id) == null) throw new InvalidOperationException("The test product " + id + " was not created.");
+                manager.CreateMixRecipe(null, parent, mixer, id);
             }
-            if (Il2CppScheduleOne.Registry.GetItem(id) == null) throw new InvalidOperationException("The test product " + id + " was not created.");
-            manager.CreateMixRecipe(null, parent, mixer, id);
             parent = id;
         }
         var item = Il2CppScheduleOne.Registry.GetItem(parent)!.GetDefaultInstance(5);

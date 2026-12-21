@@ -62,6 +62,7 @@ internal static class VanceTripWorld
     internal static Transform Open(int slot, string name, Look look)
     {
         Close("a new world opens");
+        VanceTripKit.SweepCopyMaterials();
         _root = new GameObject("Based_VanceWorld_" + name);
         _root.transform.position = Origin(slot);
         _slot = slot;
@@ -73,6 +74,20 @@ internal static class VanceTripWorld
 
     /// <summary>Changes the light of the open world (a room with its own mood).</summary>
     internal static void SetLook(Look look) => _look = look;
+
+    /// <summary>Console: another ambient light for the open world, its lamps scaled by a factor.</summary>
+    internal static string TryLook(Color ambient, float lamps)
+    {
+        if (_root == null) return "trip look: no world is open";
+        _look.Ambient = ambient;
+        int n = 0;
+        foreach (var light in _root.GetComponentsInChildren<Light>(true))
+        {
+            light.intensity *= lamps;
+            n++;
+        }
+        return "trip look: ambient " + ambient + ", " + n + " lamps times " + lamps;
+    }
 
     internal static void Close(string why)
     {

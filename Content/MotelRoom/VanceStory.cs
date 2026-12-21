@@ -480,7 +480,15 @@ internal static class VanceStory
             case "mark":
             case "clear":
             {
-                if (args.Count < 3 || !Enum.TryParse(args[2], true, out Milestone milestone) || milestone == Milestone.None) throw new ArgumentException("story " + sub + " <" + string.Join("|", Enum.GetNames(typeof(Milestone)).Skip(1)) + ">");
+                // Several milestones may be named at once.
+                var milestone = Milestone.None;
+                bool known = args.Count > 2;
+                foreach (string name in args.Skip(2))
+                {
+                    if (Enum.TryParse(name, true, out Milestone one) && one != Milestone.None) milestone |= one;
+                    else known = false;
+                }
+                if (!known) throw new ArgumentException("story " + sub + " <" + string.Join("|", Enum.GetNames(typeof(Milestone)).Skip(1)) + ">");
                 var next = sub == "mark" ? Done | milestone : Done & ~milestone;
                 HostSet(KeyMilestones, (int)next, "console " + sub);
                 return "story " + sub + " " + milestone + ": " + Describe();
@@ -497,6 +505,15 @@ internal static class VanceStory
                 HostSet(KeyTalkNight, 0, "console");
                 Mod.Changed();
                 return "story talks reset for every player: " + Describe();
+            case "heard":
+            {
+                if (args.Count < 3 || !int.TryParse(args[2], out int upTo) || upTo < 0 || upTo > 6) throw new ArgumentException("story heard <0-6>");
+                for (int talk = 1; talk <= 6; talk++) Mod.Engine.MarkFact(KeyTalk(talk), "", reset: true);
+                for (int talk = 1; talk <= upTo; talk++) Mod.Engine.MarkFact(KeyTalk(talk), NativeBus.LocalPlayerId);
+                HostSet(KeyTalkNight, 0, "console");
+                Mod.Changed();
+                return "story: this player heard the talks up to " + upTo + ": " + Describe();
+            }
             case "morning":
                 SleepEnded();
                 return "story morning run: " + Describe();

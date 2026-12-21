@@ -295,7 +295,8 @@ internal static class VanceQuestUi
                 _source = holder.AddComponent<AudioSource>();
                 _source.spatialBlend = 0f;
                 _source.playOnAwake = false;
-                _source.volume = .8f;
+                _source.bypassListenerEffects = true;
+                GameSound.Adopt(_source, .8f);
             }
             _source.PlayOneShot(_whisper);
             Mod.Log("Vance quest: whisper played (" + _whisper.length.ToString("0.00") + " s).");

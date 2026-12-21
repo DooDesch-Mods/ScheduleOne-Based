@@ -67,7 +67,7 @@ internal static class VanceTripSleepwalkers
         if (Physics.Raycast(surface + Vector3.up * .5f, Vector3.down, out RaycastHit ground, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) feet = ground.point;
         root.transform.position = feet;
         root.transform.rotation = Quaternion.Euler(0f, p.transform.eulerAngles.y, 0f);
-        var statue = VanceTripKit.Statue(p.Avatar, root.transform, "Body") ?? VanceTripKit.Statue(p.Avatar, root.transform, "Body", includeOff: true);
+        var statue = VanceTripKit.Statue(p.Avatar, root.transform, "Body");
         if (statue == null)
         {
             Object.Destroy(root);

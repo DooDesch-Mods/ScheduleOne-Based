@@ -35,11 +35,21 @@ MARKS = {"breach": "adit-roof", "shell": "hall-rock", "complete": "hall-ceiling"
 
 
 def s1(slot, *args):
+    start = time.time()
     done = subprocess.run([sys.executable, S1, "--slot", slot, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
-        return json.loads(done.stdout)
+        res = json.loads(done.stdout)
     except ValueError:
-        return {"raw": done.stdout + done.stderr}
+        res = {"raw": done.stdout + done.stderr}
+    if args[0] == "shot":
+        # The game writes the picture after the answer, and file names repeat: an older picture may still lie at the path.
+        path = res.get("path") or res.get("raw", "").strip().split("\n")[-1].strip()
+        while time.time() - start < 15 and not (os.path.isfile(path) and os.path.getmtime(path) >= start and os.path.getsize(path) > 0):
+            time.sleep(.1)
+        time.sleep(.2)
+        if not os.path.isfile(path) or os.path.getmtime(path) < start:
+            return {"error": "no new picture at " + path}
+    return res
 
 
 def shot(r, slot, name, eye, target, fov=75):

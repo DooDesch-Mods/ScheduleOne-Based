@@ -284,7 +284,7 @@ internal static partial class MotelVanceCorner
         source.maxDistance = 5f;
         // Logarithmic: at his mattress it is a hiss in the corner, across the room it is nearly gone.
         source.rolloffMode = AudioRolloffMode.Logarithmic;
-        source.volume = TvVolume;
+        GameSound.Adopt(source, TvVolume);
         source.playOnAwake = true;
         source.Play();
         Mod.Log("Motel Vance corner: TV hiss playing (" + hiss.length.ToString("0.0") + " s loop, volume " + TvVolume.ToString("0.000") + ", logarithmic from " + source.minDistance.ToString("0.0") + " m to " + source.maxDistance.ToString("0") + " m).");

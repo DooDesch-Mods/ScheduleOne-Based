@@ -79,7 +79,7 @@ internal static class VanceQuestIconStudio
             cam.enabled = false;
             cam.fieldOfView = 18f;
             // Paper: straight on with a slight tilt; jars: a little from above and to the side, label towards the camera.
-            var direction = paper ? new Vector3(.12f, .1f, -1f).normalized : new Vector3(1f, .42f, -.42f).normalized;
+            var direction = paper ? new Vector3(.12f, .1f, -1f).normalized : new Vector3(.62f, .4f, -1f).normalized;
             float radius = bounds.extents.magnitude;
             float distance = radius / Mathf.Sin(cam.fieldOfView * .5f * Mathf.Deg2Rad) * (paper ? .9f : 1.02f);
             camGo.transform.position = bounds.center + direction * distance;
