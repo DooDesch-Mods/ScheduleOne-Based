@@ -50,7 +50,10 @@ internal static class VanceTripTown
         var source = GameObject.Find(Map);
         if (source != null)
         {
-            var copy = VanceTripKit.CopyVisual(source, town, "Hyland Point", colliders: false, minSize: 2.5f, lowestDetail: true);
+            // The town hall the player knocks at keeps its full detail; the rest of the town stays coarse.
+            var hallBuilding = source.transform.Find("Region_Downtown/TownCenter/TownHall");
+            if (hallBuilding == null) Mod.Warn("Vance trips: the town hall (Region_Downtown/TownCenter/TownHall) was not found; it is copied coarse like the rest.");
+            var copy = VanceTripKit.CopyVisual(source, town, "Hyland Point", colliders: false, minSize: 2.5f, lowestDetail: true, fullDetail: hallBuilding);
             parts = copy != null ? copy.transform.childCount : 0;
             // The copy keeps positions relative to the map's root; the map root's own place is added back.
             if (copy != null) copy.transform.localPosition = source.transform.position;
