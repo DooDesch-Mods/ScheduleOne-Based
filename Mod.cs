@@ -275,6 +275,8 @@ public sealed class Mod : MelonMod
         catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's wares failed: " + error); }
         try { Content.MotelRoom.VanceQuestItems.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's quest items failed: " + error); }
+        try { Content.MotelRoom.VanceRobe.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering the congregation robe failed: " + error); }
     }
 
     // The save state of the last save must not carry over into the next one, with or without the required mods.
