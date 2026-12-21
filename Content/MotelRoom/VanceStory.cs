@@ -167,6 +167,12 @@ internal static class VanceStory
     /// <summary>His line while the tunnel waits for a hangout.</summary>
     internal static string GateLine(int next) => next == 2 ? LineNailsFirst : LineSitFirst;
 
+    /// <summary>How many wares his daily gift holds: two once the congregation was let sleep (the finale's reward), else one.</summary>
+    internal static int GiftCount => Has(Milestone.Trip3) && Chosen == Choice.LetThemSleep ? 2 : 1;
+
+    /// <summary>True for the one night Mr. Vance sleeps after "Let them sleep": he snores and cannot be talked to.</summary>
+    internal static bool Asleep => Mod.Engine.GetFact(KeyAsleep).Value > 0;
+
     /// <summary>True from the first trip on: a Vigil night without a story trip open replays a trip (the chapter 3 reward).</summary>
     internal static bool TripsRepeatable => Has(Milestone.Trip1);
 
