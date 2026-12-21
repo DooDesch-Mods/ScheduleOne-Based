@@ -30,7 +30,7 @@ internal static class VanceQuestItems
     internal const string HymnTitle = "Hymn, in pencil";
     internal const string HymnBody = "The wall weeps first,\nthe spoon comes after,\nthe sweet one last.\nWe count the years, we count the years.";
 
-    // Shape: "" for the paper and jar icons, "letters" or "tooth" for the favours' items, which are drawn at load.
+    // Shape: "" for the paper and jar icons rendered as PNGs; "letters", "tooth", "polaroid" or "kingnote" for the items drawn at load.
     internal sealed record Item(string Id, string Name, string Description, Color Tint, bool Paper, string Shape = "");
 
     internal static readonly Item[] All =
@@ -42,7 +42,7 @@ internal static class VanceQuestItems
         new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false),
         new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true, "letters"),
         new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false, "tooth"),
-        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true),
+        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true, "polaroid"),
         new(KingNote, "Note from the King", "A greasy note from the throne. Left click to read.", new Color(.78f, .72f, .52f), true, "kingnote")
     };
 
@@ -234,7 +234,8 @@ internal static class VanceQuestItems
         }
     }
 
-    // The letters' stack of envelopes and the tooth, drawn on a 64 x 64 canvas; no rendered icon exists for them.
+    // The polaroid, the King's note, the letters' stack of envelopes and the tooth, drawn on a 64 x 64 canvas; no rendered
+    // icon exists for them.
     private static Sprite? DrawnIcon(Item item)
     {
         try
@@ -245,7 +246,24 @@ internal static class VanceQuestItems
             for (int x = 0; x < S; x++)
             {
                 Color c = Color.clear;
-                if (item.Shape == "kingnote")
+                if (item.Shape == "polaroid")
+                {
+                    // A white instant-photo frame, wider at the bottom, around a dim shot of a figure on a mattress.
+                    bool frame = x >= 10 && x < 54 && y >= 4 && y < 60;
+                    bool photo = x >= 14 && x < 50 && y >= 18 && y < 56;
+                    if (frame) c = item.Tint;
+                    if (photo)
+                    {
+                        c = Color.Lerp(new Color(.1f, .11f, .09f), new Color(.24f, .22f, .16f), (y - 18) / 38f);
+                        bool mattress = y >= 22 && y < 30 && x >= 17 && x < 47;
+                        float hx = x - 21f, hy = y - 32f;
+                        bool head = hx * hx + hy * hy <= 9f;
+                        bool body = y >= 29 && y < 34 && x >= 24 && x < 43;
+                        if (mattress) c = new Color(.42f, .38f, .26f);
+                        if (head || body) c = new Color(.62f, .55f, .46f);
+                    }
+                }
+                else if (item.Shape == "kingnote")
                 {
                     // A crumpled, greasy page with a crude crown scrawled at the top and a few lines below it.
                     int edge = (x * 7 + y * 3) % 5 == 0 ? 1 : 0;
