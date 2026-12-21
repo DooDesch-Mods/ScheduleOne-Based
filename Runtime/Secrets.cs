@@ -77,11 +77,34 @@ internal static class Secrets
                 Mod.Log("Hidden build " + name + ": no missed-night notice for sleep cycle " + cycle + ": " + result.Reason + ".");
                 continue;
             }
-            string line = site.FollowUp(upgradeId)?.MissedLine ?? "";
+            var followUp = site.FollowUp(upgradeId);
+            string line = followUp?.MissedLine ?? "";
+            if (followUp != null && followUp.MissedStages.Count > 0 && followUp.MissedFact.Length > 0)
+                line = NextMissedStage(name, followUp);
             Mod.Log("Hidden build " + name + " was missed in the rainy night of sleep cycle " + cycle + " (" + source + "); revision " + result.Revision + ".");
             if (line.Length > 0) texts.Add(() => VendorText(site, line, "missed-night notice of " + name));
         }
         return texts;
+    }
+
+    // The next staged missed-night text of a build, counted in the build's story fact; empty once every stage went out, so the
+    // vendor falls silent. Host only.
+    internal static string NextMissedStage(string name, SiteFollowUp followUp)
+    {
+        int sent = Mod.Engine.GetFact(followUp.MissedFact).Value;
+        if (sent >= followUp.MissedStages.Count)
+        {
+            Mod.Log("Hidden build " + name + ": all " + sent + " missed-night texts went out; the vendor stays silent.");
+            return "";
+        }
+        var counted = Mod.Engine.SetFact(followUp.MissedFact, sent + 1);
+        if (!counted.Applied)
+        {
+            Mod.Warn("Hidden build " + name + ": the missed-night stage " + (sent + 1) + " could not be counted (" + counted.Reason + "); no text goes out.");
+            return "";
+        }
+        Mod.Log("Hidden build " + name + ": missed-night text " + (sent + 1) + " of " + followUp.MissedStages.Count + " goes out.");
+        return followUp.MissedStages[sent];
     }
 
     // The player found the build. The host records it at once; a client asks the host.

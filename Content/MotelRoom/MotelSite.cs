@@ -183,6 +183,13 @@ internal static class MotelSite
                 },
                 PurchaseLine = "Nobody goes into that wall until my guys are done.",
                 MissedLine = "That vent under your annex was glowing all night again. Whatever you're cooking under there runs on my power. Go look, or I send my guys and bill you for it.",
+                MissedFact = VanceStory.KeyHint("donna"),
+                MissedStages = new[]
+                {
+                    "Power bill's up again. Something on the west side of your annex was glowing half the night. Whatever it is, it runs on my power.",
+                    "Rained again, and your annex lit up like a jukebox. Down low on the slope side, by that bush. You're the tenant. Go look.",
+                    "Last time I say it. The little vent at the bottom of your annex wall, between the bush and the roof ladder. Wet night, after dark. Take a peek through it. I'm not crawling around in the mud for you."
+                },
                 DiscoveredLine = "So there is something under your annex. It's on no plan of mine and on no insurance of mine. My guys open it for $2,500. Cash. The folder's in your room."
             }
         },
