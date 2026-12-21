@@ -333,8 +333,9 @@ internal static class VanceTripMotel
         var mouth = new GameObject("Mouth").transform;
         mouth.SetParent(room, false);
         mouth.localPosition = new Vector3(1.2f, 1.2f, 4.17f);
-        var flesh = VanceTripKit.Panel(mouth, "Flesh", Vector3.zero, Vector3.back, new Vector2(1.4f, 1.1f), VanceTripKit.Mat("mouth-flesh", new Color(.6f, .3f, .28f), .4f));
-        if (!CursedShaders.TryApply(flesh.GetComponent<MeshRenderer>(), CursedLook.FleshNoise)) VanceTripKit.WarnOnce("flesh", "Vance trips: the flesh look did not apply to the rent mouth; it stays plain.");
+        // Wet, mottled gum around the maw: a drawn speckle in raw-meat tones, glossy so the lamp catches it.
+        var gum = VanceTripKit.Mat("mouth-flesh", Color.white, .65f, VanceTripKit.Cached("mouth-flesh", () => VanceTripKit.Speckle("mouth-flesh", new Color(.55f, .2f, .2f), new Color(.32f, .08f, .1f), .09f, 23)), new Vector2(1f, 1f));
+        VanceTripKit.Panel(mouth, "Flesh", Vector3.zero, Vector3.back, new Vector2(1.4f, 1.1f), gum);
         var maw = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         Object.Destroy(maw.GetComponent<Collider>());
         maw.name = "Maw";
