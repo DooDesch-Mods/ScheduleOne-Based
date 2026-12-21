@@ -695,6 +695,11 @@ internal static class VanceTripKit
                 foreach (var r in lods[i].renderers)
                     if (r != null) lower.Add(r.Pointer);
         }
+        // A far NPC shows only its impostor, a coarse stand-in mesh; baked, it is a blob. It never goes into a statue: with
+        // the body switched off, the second pass below bakes the hidden body parts instead.
+        foreach (var impostor in avatar.GetComponentsInChildren<Il2CppScheduleOne.Avatar.Impostors.AvatarImpostor>(true))
+            foreach (var r in impostor.GetComponentsInChildren<Renderer>(true))
+                if (r != null) lower.Add(r.Pointer);
         int used = 0;
         foreach (var renderer in avatar.GetComponentsInChildren<Renderer>(true))
         {
