@@ -34,7 +34,6 @@ internal static class VanceQuest
     internal const string LineCall = "First the wall weeps. Then the spoon. Then the sweet.";
     internal const string CallerName = "Room One";
     internal const string LineNotYet = "Not yet.";
-    internal const string LineWrongOrder = "Right wares. Wrong order. The jars in my cellar keep the years. Read them.";
     internal const string ChoiceMixText = "Show him the mix";
     private static readonly string[] NightLines =
     {
@@ -534,7 +533,9 @@ internal static class VanceQuest
     internal static void MixShown()
     {
         var kind = MixOffer(refresh: true);
-        Mod.Log("Vance quest: the player showed Mr. Vance a mix; it was " + (kind == Mix.Right ? "the right order: \"" + LineNotYet + "\"" : kind == Mix.Wrong ? "the wrong order: he hints at the jars" : "no longer in the inventory") + "; the item stays with the player.");
+        Mod.Log("Vance quest: the player showed Mr. Vance a mix; it was " + (kind == Mix.Right ? "the right order: \"" + LineNotYet + "\" until the talk, the letters and the harvest are done, then tonight" : kind == Mix.Wrong ? "the wrong order: he hints at the jars" : "no longer in the inventory") + "; the item stays with the player.");
+        // The right mix with everything done asks the host for "Tonight."; before that his answer is "Not yet." and a hint.
+        if (kind == Mix.Right) VanceHangouts.MixShownRight();
     }
 
     private static Mix ScanInventory(out string name)

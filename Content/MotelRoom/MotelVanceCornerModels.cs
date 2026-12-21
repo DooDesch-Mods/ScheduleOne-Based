@@ -140,6 +140,9 @@ internal static partial class MotelVanceCorner
     private static readonly Dictionary<(int Board, int Place), List<GameObject>> ShelfJars = new();
 
     /// <summary>Hides or shows the shelf's jar at a place, while one of the hidden quest's jars stands there.</summary>
+    /// <summary>True once the shelf's jars are built, so a jar can take a place on it.</summary>
+    internal static bool ShelfReady => ShelfJars.Count > 0;
+
     internal static void ShelfJar(int board, int place, bool shown)
     {
         if (!ShelfJars.TryGetValue((board, place), out var slot))
@@ -192,7 +195,8 @@ internal static partial class MotelVanceCorner
         }
 
         string what;
-        var piece = wareId == MotelVanceWares.WallSweat ? null : MotelVanceWares.Piece(wareId);
+        // Wall Sweat and the nail clippings have no piece model: they fill the jar as a mass.
+        var piece = wareId == MotelVanceWares.WallSweat || wareId == "nails" ? null : MotelVanceWares.Piece(wareId);
         if (piece.HasValue)
         {
             var mesh = piece.Value.Mesh;
