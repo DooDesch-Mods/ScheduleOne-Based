@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Based.Core;
 using S1API.Internal.Abstraction;
 using S1API.Saveables;
@@ -63,6 +64,26 @@ public sealed class BasedSave : Saveable
         SaveIdKnown = true;
         _loaded = true;
         Mod.Log("Created Based state for this save.");
+    }
+
+    // S1API 3.3.0-beta.2 and older stop loading the remaining saveables after one throws, so OnLoaded and OnCreated
+    // can both stay out and the payment session never starts. Runs on the host once the game is loaded.
+    internal static void EnsureLoaded(string? saveFolder)
+    {
+        if (SaveIdKnown) return;
+        if (Instance == null) throw new InvalidOperationException("S1API has not registered BasedSave.");
+        if (string.IsNullOrEmpty(saveFolder))
+            throw new InvalidOperationException("S1API did not load Based's save data and the save folder is unknown. Saving is off so stored construction is not overwritten.");
+        string file = Path.Combine(saveFolder, "Modded", "Saveables", nameof(BasedSave), "based_state.json");
+        // Saving now would write an empty state over the stored one.
+        if (File.Exists(file))
+            throw new InvalidOperationException("S1API did not load Based's save data from " + file + ". Another mod's save data probably " +
+                "failed to load first; look for a [Saveables] warning above. Saving is off so the stored construction is not overwritten. " +
+                "Update S1API or fix that mod, then load the save again.");
+        Instance._world = new SavedWorld { SaveId = _saveId, State = Mod.Engine.ExportState() };
+        SaveIdKnown = true;
+        _loaded = true;
+        Mod.Warn("S1API did not set up Based's save data for this save; Based created it itself.");
     }
 
     protected override void OnSaved() => Mod.Log("Based state saved at revision " + _world.State.Revision + ".");

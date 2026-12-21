@@ -14,11 +14,13 @@ namespace Based.Content.MotelRoom;
 // The vent grate low in the annex's west plinth, on the slope. It is part of the finished annex and looks like any vent.
 // Once the cellar waits to be found, amber light comes out through its slats on rainy nights between 20:00 and 04:00 and
 // falls on the wet ground, and the player can look through it. Looking finds the cellar, and the light goes for good.
+// While the cellar waits, the grate can be looked through at any time; without the light it only tells the player to
+// come back on a rainy night.
 // Every peer decides from its own snapshot, clock and weather (weather and time are synced by the game); only the
 // discovery goes to the host.
 internal static class MotelSecret
 {
-    private const string Name = "Based_MotelSecretLight";
+    private const string Name = "Based_MotelSecretLight", LookName = "Based_MotelSecretLook";
     private const float CheckInterval = .5f;
     private const int NightFrom = 2000, NightTo = 400;
 
@@ -32,11 +34,14 @@ internal static class MotelSecret
     private static readonly Color Amber = new(1f, .62f, .22f);
     private const float LightIntensity = 2.2f, LightRange = 3.0f;
 
-    private static GameObject? _root;
+    // In front of the grate on the slope, where the journal marks it.
+    internal static Vector3 VentAt => new(Face - .5f, GrateBottom, (GrateSouth + GrateNorth) * .5f);
+
+    private static GameObject? _root, _look;
     private static Light? _light;
     private static Material? _glow;
     private static float _next;
-    private static bool? _shown;
+    private static bool? _shown, _ready;
     private static bool _buildFailed;
     private static string _why = "not checked yet";
 
@@ -87,6 +92,14 @@ internal static class MotelSecret
         }
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + CheckInterval;
+        bool ready = Ready();
+        if (_ready != ready)
+        {
+            Mod.Log("Motel vent " + (ready ? "can be looked through: the cellar waits to be found" : "is a plain vent: the cellar is not waiting to be found") + ".");
+            _ready = ready;
+        }
+        if (ready && _look == null) _look = BuildLook();
+        if (_look != null && _look.activeSelf != ready) _look.SetActive(ready);
         bool show = ShouldShow(out string why);
         if (_shown != show || why != _why)
         {
@@ -107,6 +120,14 @@ internal static class MotelSecret
         if (_buildFailed) return;
         _root = Build();
         if (_root == null) _buildFailed = true;
+    }
+
+    private static bool Ready()
+    {
+#if DEBUG
+        if (Forced == true) return true;
+#endif
+        return Mod.Engine.IsRevealReady(MotelDefinition.BaseId, MotelDefinition.CellarId);
     }
 
     private static bool ShouldShow(out string why)
@@ -171,10 +192,15 @@ internal static class MotelSecret
         _light.range = LightRange;
         _light.intensity = LightIntensity;
         _light.shadows = LightShadows.None;
+        Mod.Log("Motel secret light built at the vent in the annex's west plinth, x " + Face.ToString("0.000") + ", z " + GrateSouth + ".." + GrateNorth + ".");
+        return root;
+    }
 
-        // The look: a trigger in front of the grate, on the layer doors use, so walking and placing pass through it.
-        var look = new GameObject("Look");
-        look.transform.SetParent(root.transform, false);
+    // The look: a trigger in front of the grate, on the layer doors use, so walking and placing pass through it.
+    private static GameObject BuildLook()
+    {
+        float midZ = (GrateSouth + GrateNorth) * .5f;
+        var look = new GameObject(LookName);
         int doorLayer = LayerMask.NameToLayer("Door");
         look.layer = doorLayer >= 0 ? doorLayer : 0;
         look.transform.position = new Vector3(Face - .05f, (GrateBottom + GrateTop) * .5f, midZ);
@@ -186,8 +212,8 @@ internal static class MotelSecret
         interaction.SetInteractableState(InteractableObject.EInteractableState.Default);
         interaction.MaxInteractionRange = 2.2f;
         interaction.onInteractStart.AddListener((UnityAction)Look);
-        Mod.Log("Motel secret light built at the vent in the annex's west plinth, x " + Face.ToString("0.000") + ", z " + GrateSouth + ".." + GrateNorth + ".");
-        return root;
+        Mod.Log("Motel vent look built at x " + Face.ToString("0.000") + ", z " + GrateSouth + ".." + GrateNorth + ".");
+        return look;
     }
 
     private static void GlowStrip(GameObject root, string name, Vector3 at, Vector3 size)
@@ -211,6 +237,12 @@ internal static class MotelSecret
             Mod.Error("Look through the motel vent lost: the motel site is not registered.");
             return;
         }
+        if (_shown != true)
+        {
+            Mod.Log("The player looked through the motel vent without its light (" + _why + "): told to come back on a rainy night.");
+            Based.UI.Notices.Send(Based.UI.Text.T(site.PropertyName), Based.UI.Text.T("Too dark to see anything. Come back on a rainy night."), null, 6f, false);
+            return;
+        }
         Mod.Log("The player looked through the motel vent.");
         Secrets.Discover(site, MotelDefinition.CellarId);
         _next = 0;
@@ -219,6 +251,8 @@ internal static class MotelSecret
     internal static void Reset()
     {
         _root = null;
+        _look = null;
+        _ready = null;
         _light = null;
         _glow = null;
         _shown = null;
@@ -228,6 +262,7 @@ internal static class MotelSecret
     }
 
     internal static string Describe() =>
-        "light " + (_root == null ? "not built" : _root.activeSelf ? "shown" : "hidden") + " (" + _why + "), ready "
+        "light " + (_root == null ? "not built" : _root.activeSelf ? "shown" : "hidden") + " (" + _why + "), look "
+        + (_look == null ? "not built" : _look.activeSelf ? "active" : "inactive") + ", ready "
         + Mod.Engine.IsRevealReady(MotelDefinition.BaseId, MotelDefinition.CellarId);
 }

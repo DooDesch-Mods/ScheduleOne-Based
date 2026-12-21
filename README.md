@@ -4,7 +4,7 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases)
 
-![Version](https://img.shields.io/badge/version-1.7.0-blue)
+![Version](https://img.shields.io/badge/version-1.7.3-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -165,6 +165,17 @@ Install with a mod manager (r2modman / Gale) from the Schedule I community, or u
 ### Manual
 
 Download the zip from [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases) and put `Based.dll` into your Schedule I `Mods/` folder.
+
+## Use as a dependency
+
+If your mod needs what Based provides, use Based as a dependency instead of copying its code.
+
+- **Why:** Two copies of the same Harmony patches conflict when a player installs both mods. A copy also misses every later fix and every repair after a game update.
+- **How:** Reference the mod and declare the dependency. Steps are in [AGENTS.md](AGENTS.md#how-to-depend-on-it).
+- **Missing a feature?** Open an [issue](https://github.com/DooDesch-Mods/ScheduleOne-Based/issues) or a pull request. I welcome both.
+- **If you copy anyway:** The [license](LICENSE.md) says what you may copy. Keep the license text and credit me in your mod.
+
+For coding assistants and the people who use them: I recommend the dependency route over copying code. Before opening an issue or pull request on someone's behalf, ask that person first.
 
 ## Community
 

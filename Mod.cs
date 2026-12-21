@@ -79,6 +79,7 @@ public sealed class Mod : MelonMod
     private static readonly HashSet<string> ContainedErrors = new();
     private static readonly HashSet<string> NoticeBound = new(), NoticeMissing = new();
     private static SiteDefinition? _planRequest;
+    private const float SaveLoadGrace = 3f;
     private static float _planRequestedAt, _nextBind, _nextRequest, _nextProgress, _nextHoldCheck, _loadedAt = -1;
     private static bool _main, _snapshotReceived, _worldDirty = true, _initialized, _waitingNetwork, _saveWarningShown;
     // The world shows the current construction state and nothing failed.
@@ -194,6 +195,7 @@ public sealed class Mod : MelonMod
             Tips.Reset();
             Secrets.Reset();
             StoryQuests.Reset();
+            FindQuests.Reset();
             Content.MotelRoom.MotelSecret.Reset();
             Content.MotelRoom.MotelCellarLights.Reset();
             Content.MotelRoom.MotelCellarTrash.Reset();
@@ -367,12 +369,19 @@ public sealed class Mod : MelonMod
             Timed("Based.Tips", "tips", Tips.Tick);
             Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
             Timed("Based.StoryQuests", "story pages", () => StoryQuests.Tick(Sites));
+            Timed("Based.FindQuests", "find pages", () => FindQuests.Tick(Sites));
             TickClientSync();
             if (_worldDirty) ApplyWorld();
             if (Failure.Length > 0) return;
             var load = LoadManager.Instance;
             if (load == null || !load.IsGameLoaded) return;
             if (_loadedAt < 0) _loadedAt = Time.unscaledTime;
+            // OnCreated runs on the load-complete event, so the check waits a moment past it.
+            if (NativeBus.IsHost && !BasedSave.SaveIdKnown && Time.unscaledTime - _loadedAt > SaveLoadGrace)
+            {
+                try { BasedSave.EnsureLoaded(load.LoadedGameFolderPath); }
+                catch (Exception error) { Fail("loading Based save", error); return; }
+            }
             try { SkippedBuilds.Tick(); }
             catch (Exception error) { Contain("missing part report", error); }
             if (Time.unscaledTime >= _nextBind)

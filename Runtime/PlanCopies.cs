@@ -204,6 +204,18 @@ internal static class PlanCopies
             work.DialogueOverride = copy;
             controller.OverrideContainer = copy;
         }
+        else if (where == "listing")
+        {
+            // A renamed copy of the estate agent conversation that only the controller points to, as a mod that adds
+            // its own listing to Ray's menu sets it: the work event keeps the vanilla conversation.
+            Conversation? agent = null;
+            foreach (var found in Resources.FindObjectsOfTypeAll<Conversation>())
+                if (found.name == AgentConversation) { agent = found; break; }
+            if (agent == null) { Mod.Warn("baseddiag ray: the conversation " + AgentConversation + " was not found."); return; }
+            var listing = UnityEngine.Object.Instantiate(agent);
+            listing.name = AgentConversation + " Test listing";
+            controller.OverrideContainer = listing;
+        }
         else if (where == "office")
         {
             Conversation? agent = null;
@@ -212,7 +224,7 @@ internal static class PlanCopies
             if (agent == null) { Mod.Warn("baseddiag ray: the conversation " + AgentConversation + " was not found."); return; }
             controller.OverrideContainer = agent;
         }
-        else if (where.Length > 0) { Mod.Warn("baseddiag ray: unknown place '" + where + "', use office, street, copy or end."); return; }
+        else if (where.Length > 0) { Mod.Warn("baseddiag ray: unknown place '" + where + "', use office, street, copy, listing or end."); return; }
         if (!controller.CanStartDialogue()) Mod.Warn("baseddiag ray: CanStartDialogue is false (pursuit, clipboard or police call); starting anyway.");
         Mod.Log("baseddiag ray: override '" + (controller.OverrideContainer?.name ?? "none") + "', dialogue in progress " + (_handler?.IsDialogueInProgress ?? false)
             + ", active '" + (DialogueHandler.ActiveDialogue?.name ?? "none") + "', behaviour " + controller.UseDialogueBehaviour + ".");

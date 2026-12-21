@@ -182,13 +182,15 @@ internal static class MotelSite
                     new(PlanRoomKind.Opening, -69.95f, 80.73f, -69.84f, 81.60f)
                 },
                 PurchaseLine = "Nobody goes into that wall until my guys are done.",
-                MissedLine = "That vent under your annex was glowing all night again. Whatever you're cooking under there runs on my power. Go look, or I send my guys and bill you for it.",
+                MissedLine = "That little vent by the ladder behind your annex was glowing all night in the rain again. Whatever you're cooking under there runs on my power. Next rainy night after 8, go look through it, or I send my guys and bill you for it.",
+                Find = new SiteFind(typeof(MotelVentQuest), "The glowing vent", "Donna says the vent behind the annex glows on rainy nights.",
+                    "Look through the vent by the annex ladder on a rainy night (8 PM - 4 AM)", MotelSecret.VentAt),
                 MissedFact = VanceStory.KeyHint("donna"),
                 MissedStages = new[]
                 {
                     "Power bill's up again. Something on the west side of your annex was glowing half the night. Whatever it is, it runs on my power.",
                     "Rained again, and your annex lit up like a jukebox. Down low on the slope side, by that bush. You're the tenant. Go look.",
-                    "Last time I say it. The little vent at the bottom of your annex wall, between the bush and the roof ladder. Wet night, after dark. Take a peek through it. I'm not crawling around in the mud for you."
+                    "That little vent by the ladder behind your annex was glowing all night in the rain again. Whatever you're cooking under there runs on my power. Next rainy night after 8, go look through it, or I send my guys and bill you for it."
                 },
                 DiscoveredLine = "So there is something under your annex. It's on no plan of mine and on no insurance of mine. My guys open it for $2,500. Cash. The folder's in your room."
             }
@@ -230,4 +232,10 @@ public sealed class MotelCellarQuest : Based.Runtime.ConstructionQuest
 {
     protected override string BaseId => MotelDefinition.BaseId;
     protected override string? UpgradeId => MotelDefinition.CellarId;
+}
+
+public sealed class MotelVentQuest : Based.Runtime.FindQuest
+{
+    protected override string BaseId => MotelDefinition.BaseId;
+    protected override string UpgradeId => MotelDefinition.CellarId;
 }

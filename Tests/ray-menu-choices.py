@@ -7,7 +7,7 @@ helpers of ray-plan-copies.py and prints PASS or FAIL per check.
 Needs a Debug build of Based in the slot and test save 5 (the player owns the Sweatshop and the Storage Unit).
 The run moves the Sweatshop expansion past "rights missing" so Ray keeps plan copies, and empties the inventory.
 
-    python _wt-Based-x/tests/ray-menu-choices.py [--slot mptest] [--with ChemicalPlant] [--where working|offwork|copy|thief|office|street|all]
+    python _wt-Based-x/tests/ray-menu-choices.py [--slot mptest] [--with ChemicalPlant] [--where working|offwork|copy|listing|thief|office|street|all]
 
 --where all (the default) talks to Ray in both real schedule states: at work (10:00, the estate agent menu) and off
 work (19:00, the controller's own choices), then at work with a stand-in for another mod that drops Based's entries
@@ -94,22 +94,31 @@ def suite(r, where):
         shown = r.talk("copy")
         line = r.wait_line(mark, r"office menu is the conversation 'Realtor_SellProperty\(Clone\)'", timeout=4)
         r.check("Based takes the copy for Ray's office menu", bool(line), line or r.lines(mark, r"\[Based\]")[-3:])
+    elif where == "listing":
+        # At work, with only the controller pointing to a renamed copy of the estate agent conversation, as a mod that
+        # adds its own listing to Ray's menu sets it (DeeSco's log: 'Realtor_SellProperty Hyland listing').
+        r.g.world("set_time", {"time": 1000})
+        time.sleep(8.0)
+        mark = r.mark()
+        shown = r.talk("listing")
+        line = r.wait_line(mark, r"office menu is the conversation 'Realtor_SellProperty Test listing'", timeout=4)
+        r.check("Based takes the renamed copy for Ray's office menu", bool(line), line or r.lines(mark, r"\[Based\]")[-3:])
     else:
         shown = r.talk(where)
     r.shot("ray-menu-%s" % where)
     r.note("choices: %r" % shown)
     r.check("Ray's menu lists the plan copies", any(re.search(COPIES, c) for c in shown), shown)
     r.check("Ray's menu lists the expansion", any(re.search(EXPAND, c) for c in shown), shown)
-    if where in ("office", "working", "copy", "thief"):
+    if where in ("office", "working", "copy", "listing", "thief"):
         r.check("the vanilla estate agent menu is still there", any("purchase a property" in c for c in shown), shown)
         ordered = order(shown)
         r.check("the farewell stays last", bool(ordered) and re.search(BYE, ordered[-1]) is not None, ordered)
-    if where == "thief":
-        # A put-back entry must also be selectable: the handler follows a choice by its index in CurrentChoices.
+    if where in ("thief", "listing"):
+        # An added or put-back entry must also be selectable: the handler follows a choice by its index in CurrentChoices.
         mark = r.mark()
         r.click(EXPAND)
         opened = r.wait_line(mark, r"Ray opened the expansion entry\.", timeout=5)
-        r.check("the put-back expansion entry opens when chosen", bool(opened), opened or r.lines(mark, r"\[Based\]")[-3:])
+        r.check("the expansion entry opens when chosen", bool(opened), opened or r.lines(mark, r"\[Based\]")[-3:])
     r.close_dialog()
 
 
@@ -117,7 +126,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--slot", default=None)
     p.add_argument("--with", dest="with_mods", action="append", default=[])
-    p.add_argument("--where", default="all", choices=["working", "offwork", "copy", "thief", "office", "street", "all"])
+    p.add_argument("--where", default="all", choices=["working", "offwork", "copy", "listing", "thief", "office", "street", "all"])
     a = p.parse_args()
     r = Run(a.slot)
 
@@ -139,7 +148,7 @@ def main():
 
     # The thief case runs before the copy case, which leaves Ray's office menu pointing at a copy of the conversation.
     # The patch removal it proves stays for the rest of the session; the copy case needs no other mod's patch.
-    for where in (["working", "offwork", "thief", "copy"] if a.where == "all" else [a.where]):
+    for where in (["working", "offwork", "thief", "copy", "listing"] if a.where == "all" else [a.where]):
         suite(r, where)
     r.prefix = ""
     bad = [l for l in r.g.log(grep="[Based]", lines=2000)

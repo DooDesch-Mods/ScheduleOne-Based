@@ -254,14 +254,18 @@ internal static class Text
         ["Keep the north wall west of the opening clear."] = "Halt die Nordwand westlich der Öffnung frei.",
         ["Have Donna's crew open the wall"] = "Lass Donnas Trupp die Wand öffnen",
         ["Nobody goes into that wall until my guys are done."] = "Keiner geht in die Wand, bis meine Jungs fertig sind.",
-        ["That vent under your annex was glowing all night again. Whatever you're cooking under there runs on my power. Go look, or I send my guys and bill you for it."] =
-            "Die Lüftung unter deinem Anbau hat wieder die ganze Nacht geglüht. Was du da unten auch kochst, läuft über meinen Strom. Schau nach, oder ich schick meine Jungs und stell es dir in Rechnung.",
+        ["That little vent by the ladder behind your annex was glowing all night in the rain again. Whatever you're cooking under there runs on my power. Next rainy night after 8, go look through it, or I send my guys and bill you for it."] =
+            "Die kleine Lüftung an der Leiter hinter deinem Anbau hat im Regen wieder die ganze Nacht geglüht. Was du da unten auch kochst, läuft über meinen Strom. Nächste Regennacht nach 20 Uhr schaust du durch, oder ich schick meine Jungs und stell es dir in Rechnung.",
         ["So there is something under your annex. It's on no plan of mine and on no insurance of mine. My guys open it for $2,500. Cash. The folder's in your room."] =
             "Unter deinem Anbau ist also wirklich was. Steht in keinem Plan von mir und in keiner Versicherung von mir. Meine Jungs machen es für $2.500 auf. Bar. Die Mappe liegt in deinem Zimmer.",
         ["We open that wall tonight. Don't ask what's behind it."] = "Heute Nacht machen wir die Wand auf. Frag nicht, was dahinter ist.",
         ["The hole is dug. Walls and stairs go in tonight."] = "Das Loch ist gegraben. Heute Nacht kommen Wände und Treppe.",
         ["Walls and stairs stand. We finish tonight."] = "Wände und Treppe stehen. Heute Nacht werden wir fertig.",
         ["Look through the vent"] = "Durch die Lüftung schauen",
+        ["The glowing vent"] = "Die glühende Lüftung",
+        ["Donna says the vent behind the annex glows on rainy nights."] = "Donna sagt, die Lüftung hinter dem Anbau glüht in Regennächten.",
+        ["Look through the vent by the annex ladder on a rainy night (8 PM - 4 AM)"] = "Schau in einer Regennacht (20 - 4 Uhr) durch die Lüftung an der Leiter des Anbaus",
+        ["Too dark to see anything. Come back on a rainy night."] = "Zu dunkel, um etwas zu sehen. Komm in einer Regennacht wieder.",
         ["Room One"] = "Zimmer Eins",
         ["Something has lived under Room One since 1994. It says it owes Donna rent."] = "Unter Zimmer Eins lebt seit 1994 etwas. Es sagt, es schuldet Donna Miete.",
         ["Let Mr. Vance talk"] = "Lass Mr. Vance reden",

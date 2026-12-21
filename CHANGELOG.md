@@ -4,6 +4,25 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.7.3] - 2026-12-19
+
+### Fixed
+- Construction can be ordered again when another mod's save data fails to load. Before, every purchase stopped
+  with "Payments are not ready yet".
+- In that case Based no longer overwrites its saved construction: it pauses construction and saving until the
+  save loads cleanly.
+
+## [1.7.2] - 2026-12-16
+
+### Changed
+- The Motel Room's hidden cellar is easier to find: Donna's text says where and when to look, a journal entry marks
+  the vent, and the vent tells you to come back on a rainy night.
+
+## [1.7.1] - 2026-12-14
+
+### Fixed
+- Ray offers expansions and lost building plans again when another mod adds its own listing to his office menu, so permits can be bought.
+
 ## [1.7.0] - 2026-12-14
 
 ### Added
