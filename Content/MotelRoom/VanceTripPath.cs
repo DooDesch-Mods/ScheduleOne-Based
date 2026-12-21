@@ -3,6 +3,7 @@ using Based.Runtime;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.PlayerScripts;
 using UnityEngine;
+using Text = Based.UI.Text;
 using Object = UnityEngine.Object;
 
 namespace Based.Content.MotelRoom;
@@ -189,7 +190,7 @@ internal static class VanceTripPath
         t.position = e.Mark + e.Normal * .04f;
         t.rotation = Quaternion.LookRotation(e.Normal, Vector3.up);
         var glow = new Color(.62f, 1f, .55f);
-        var words = VanceTripKit.Words(t, "Landlord", new Vector3(0f, .75f, 0f), Vector3.forward, Landlord, 3.2f, glow, 3f);
+        var words = VanceTripKit.Words(t, "Landlord", new Vector3(0f, .75f, 0f), Vector3.forward, Text.T(Landlord), 3.2f, glow, 3f);
         words.fontStyle = Il2CppTMPro.FontStyles.Bold;
         var tally = VanceTripKit.Cached("entrance-tally", () => VanceTripKit.Tally("entrance-tally", 40, 0, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), 8, 1, 94));
         VanceTripKit.Panel(t, "Tally", new Vector3(0f, .05f, 0f), Vector3.forward, new Vector2(1.6f, .2f), VanceTripKit.Glow("tally-green", glow, 2.2f, tally));
@@ -230,7 +231,7 @@ internal static class VanceTripPath
         var glow = new Color(.55f, 1f, .5f);
         if (rng.Next(5) == 0)
         {
-            VanceTripKit.Words(go.transform, "Landlord", Vector3.zero, Vector3.forward, Landlord, 1.4f, glow, 1.6f);
+            VanceTripKit.Words(go.transform, "Landlord", Vector3.zero, Vector3.forward, Text.T(Landlord), 1.4f, glow, 1.6f);
         }
         else
         {

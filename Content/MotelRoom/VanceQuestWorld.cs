@@ -94,7 +94,7 @@ internal static class VanceQuestWorld
 
         var talk = Interact(root, item, onTake, piece, item.Paper ? new Vector3(.5f, .3f, .5f) : new Vector3(.09f, .16f, .09f),
             item.Paper ? new Vector3(0f, .12f, 0f) : new Vector3(0f, .04f, 0f));
-        Built[piece] = new Pickup { Root = root, Talk = talk, Hover = Text.T("Pick up {0}", item.Name) };
+        Built[piece] = new Pickup { Root = root, Talk = talk, Hover = Text.T("Pick up {0}", Text.T(item.Name)) };
         Mod.Log("Vance quest: " + piece + " pick-up built at " + spot + " (" + (floor.Length > 0 ? floor : "on the shelf") + ").");
         return true;
     }
@@ -112,10 +112,10 @@ internal static class VanceQuestWorld
         box.size = size;
         var talk = trigger.AddComponent<InteractableObject>();
         talk.MaxInteractionRange = 2.2f;
-        talk.SetMessage(Text.T("Pick up {0}", item.Name));
+        talk.SetMessage(Text.T("Pick up {0}", Text.T(item.Name)));
         talk.onHovered.AddListener((UnityAction)(() =>
         {
-            talk.SetMessage(Text.T("Pick up {0}", item.Name));
+            talk.SetMessage(Text.T("Pick up {0}", Text.T(item.Name)));
             talk.SetInteractableState(InteractableObject.EInteractableState.Default);
         }));
         talk.onInteractStart.AddListener((UnityAction)(() =>

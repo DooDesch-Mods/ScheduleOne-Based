@@ -352,7 +352,7 @@ internal static class VanceTripMotel
                     VanceTripKit.Box(mouth, "Tooth", at, new Vector3(.06f, .08f, .04f), VanceTripKit.Mat("tooth-standin", new Color(.86f, .82f, .7f), .5f), false);
             }
         }
-        var sign = VanceTripKit.Words(mouth, "Sign", new Vector3(0f, .75f, -.02f), Vector3.back, RentSign, 2.2f, new Color(.95f, .25f, .2f), 1.4f);
+        var sign = VanceTripKit.Words(mouth, "Sign", new Vector3(0f, .75f, -.02f), Vector3.back, Text.T(RentSign), 2.2f, new Color(.95f, .25f, .2f), 1.4f);
         sign.fontStyle = Il2CppTMPro.FontStyles.Bold;
         VanceTripKit.Model("25_ledger", room, new Vector3(-.4f, 1.01f, 1.7f), Quaternion.Euler(0f, 170f, 0f));
         VanceTripKit.Interact(mouth, "RentMouth", new Vector3(0f, 0f, -.4f), new Vector3(1.4f, 1.1f, .8f), () => Text.T(PayRent), () => Pay("interaction"), () => !_paid);
