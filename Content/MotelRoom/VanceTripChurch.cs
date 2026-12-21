@@ -163,7 +163,7 @@ internal static class VanceTripChurch
     }
 
     // The chapel set holds the pew, the altar and the pulpit side by side; a part shown alone is moved back to the origin.
-    private static Vector3 PartOffset(GameObject model, string part)
+    internal static Vector3 PartOffset(GameObject model, string part)
     {
         foreach (var r in model.GetComponentsInChildren<MeshRenderer>(false))
             if (r.name.StartsWith(part, StringComparison.Ordinal))

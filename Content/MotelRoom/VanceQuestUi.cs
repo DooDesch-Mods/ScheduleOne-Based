@@ -114,7 +114,7 @@ internal static class VanceQuestUi
         }
         paper.anchoredPosition = Vector2.zero;
         shadowRect.anchoredPosition = new Vector2(12f, -14f);
-        _paperImage!.sprite = handwritten ? _hymnSheet ??= Sheet(true) : _flyerSheet ??= Sheet(false);
+        _paperImage!.sprite = SheetSprite(handwritten);
         _paperImage.color = Color.white;
         if (handwritten)
         {
@@ -141,7 +141,20 @@ internal static class VanceQuestUi
 
     // A sheet drawn once: grain, a darker, stained rim, and for the hymn faint ruled lines and a torn top edge.
     /// <summary>The flyer's printed sheet or the hymn's ruled page as a texture, drawn once.</summary>
-    internal static Texture2D SheetTexture(bool ruled) => (ruled ? _hymnSheet ??= Sheet(true) : _flyerSheet ??= Sheet(false)).texture;
+    internal static Texture2D SheetTexture(bool ruled) => SheetSprite(ruled).texture;
+
+    private static Sprite SheetSprite(bool ruled)
+    {
+        // A load through the menu unloads unused assets, which destroys the cached sprite or its texture; "??=" only
+        // sees the C# null, so the Unity null check decides when to draw it again.
+        if (ruled)
+        {
+            if (_hymnSheet == null || _hymnSheet.texture == null) _hymnSheet = Sheet(true);
+            return _hymnSheet;
+        }
+        if (_flyerSheet == null || _flyerSheet.texture == null) _flyerSheet = Sheet(false);
+        return _flyerSheet;
+    }
 
     private static Sprite Sheet(bool ruled)
     {
