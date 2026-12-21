@@ -543,6 +543,14 @@ internal static class VanceFavours
     {
         var placed = Trigger(Spot.Letters, "Letters", DeskAt + new Vector3(0f, .1f, 0f), new Vector3(.5f, .25f, .4f),
             () => (Text.T(PromptLetters), true), TakeLetters, 2.6f);
+        // Five envelopes from 1994 fanned out (Bob model with addresses and stamps); plain cards when it is missing.
+        var fan = VanceTripKit.Model("21_envelopes", placed.Root.transform, new Vector3(0f, -.098f, 0f), Quaternion.identity, 1.3f);
+        if (fan != null)
+        {
+            foreach (var r in fan.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Mod.Log("Vance favours: the five letters lie at " + DeskAt + ".");
+            return;
+        }
         var paper = Lit("Based_VanceLetterPaper", new Color(.84f, .78f, .6f), .05f);
         var seal = Lit("Based_VanceLetterSeal", new Color(.55f, .08f, .06f), .3f);
         for (int i = 0; i < 5; i++)

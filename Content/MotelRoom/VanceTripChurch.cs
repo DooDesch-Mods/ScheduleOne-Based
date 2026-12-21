@@ -62,6 +62,8 @@ internal static class VanceTripChurch
             float z = 3f + i * 4f;
             foreach (int side in new[] { -1, 1 })
             {
+                // An upright sewer pipe (Bob model) clamped to the wall it stands at; a plain cylinder when it is missing.
+                if (VanceTripKit.Part("32_sewer_props", "pipe_column", root, new Vector3(side * 4.7f, 0f, z), Quaternion.Euler(0f, side > 0 ? 0f : 180f, 0f)) != null) continue;
                 var up = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Object.Destroy(up.GetComponent<Collider>());
                 up.transform.SetParent(root, false);
@@ -70,13 +72,20 @@ internal static class VanceTripChurch
                 up.GetComponent<MeshRenderer>().sharedMaterial = pipe;
             }
         }
-        var run = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        Object.Destroy(run.GetComponent<Collider>());
-        run.transform.SetParent(root, false);
-        run.transform.localPosition = new Vector3(0f, h - .4f, l / 2f);
-        run.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        run.transform.localScale = new Vector3(.7f, l / 2f, .7f);
-        run.GetComponent<MeshRenderer>().sharedMaterial = pipe;
+        // The main under the vault: flanged 2 m segments (Bob model) end to end; one plain cylinder when they are missing.
+        int segments = 0;
+        for (float z = 1f; z < l; z += 2f)
+            if (VanceTripKit.Part("32_sewer_props", "pipe_seg_big", root, new Vector3(0f, h - .75f, z), Quaternion.identity) != null) segments++;
+        if (segments == 0)
+        {
+            var run = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.Destroy(run.GetComponent<Collider>());
+            run.transform.SetParent(root, false);
+            run.transform.localPosition = new Vector3(0f, h - .4f, l / 2f);
+            run.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            run.transform.localScale = new Vector3(.7f, l / 2f, .7f);
+            run.GetComponent<MeshRenderer>().sharedMaterial = pipe;
+        }
 
         // Pews in two blocks, the congregation in them, facing the altar at the far end.
         var faces = VanceTripFigures.Pick(rng, 8);

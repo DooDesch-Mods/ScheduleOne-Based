@@ -524,6 +524,15 @@ internal static class VanceThroneTrip
             VanceTripKit.Box(root, "Gutter", (a + b) / 2f + Vector3.up * .01f, new Vector3(1.1f, .02f, length), water, false, yaw);
             foreach (int side in new[] { -1, 1 })
             {
+                // Flanged 2 m segments (Bob model) along the wall; one plain cylinder when they are missing.
+                var pipeHeight = Vector3.up * ((side > 0 ? .6f : 5.4f) - .225f);
+                int count = Mathf.Max(1, Mathf.RoundToInt(length / 2f)), laid = 0;
+                for (int k = 0; k < count; k++)
+                {
+                    var centre = a + along * (length * (k + .5f) / count) + across * side * 3.1f + pipeHeight;
+                    if (VanceTripKit.Part("32_sewer_props", "pipe_seg_small", root, centre, yaw) != null) laid++;
+                }
+                if (laid > 0) continue;
                 var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Object.Destroy(pipe.GetComponent<Collider>());
                 pipe.name = "WallPipe";
