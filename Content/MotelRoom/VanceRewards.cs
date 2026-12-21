@@ -13,7 +13,8 @@ namespace Based.Content.MotelRoom;
 // The chapter rewards and Vigil as a ware.
 //   Chapter 2: Vigil sells for double, and customers who took it sometimes text (VanceVigil).
 //   Chapter 4: Mr. Vance's wares cost 25 % less (below).
-//   Finale, "Wake them": a congregation robe to wear (VanceRobe). The game has no goblin that steals; see the note at the end.
+//   Finale, "Wake them": a congregation robe to wear (VanceRobe), and the Sewer Goblin hands a ware
+//   over instead of taking meth (VanceGoblin).
 //   Finale, "Let them sleep": the daily gift of two wares is VanceStory.GiftCount, read by the hangouts.
 internal static class VanceRewards
 {
@@ -30,7 +31,11 @@ internal static class VanceRewards
     private static readonly HashSet<string> Warned = new();
     private static float _nextDiscount;
 
-    internal static void Listen() => VanceRobe.Listen();
+    internal static void Listen()
+    {
+        VanceRobe.Listen();
+        VanceGoblin.Listen();
+    }
 
     internal static void Tick()
     {
@@ -46,6 +51,7 @@ internal static class VanceRewards
     {
         VanceVigil.Reset();
         VanceRobe.Reset();
+        VanceGoblin.Reset();
         Wares.Clear();
         Warned.Clear();
         _nextDiscount = 0f;
@@ -87,12 +93,12 @@ internal static class VanceRewards
     internal static string Describe()
     {
         var prices = MotelVanceWares.Ids.Select(id => id + "=" + (Il2CppScheduleOne.Registry.GetItem(id)?.TryCast<NativeStorable>()?.BasePurchasePrice.ToString() ?? "?"));
-        return "reward: wares " + string.Join(", ", prices) + " (chapter 4 closed " + VanceStory.Closed(4) + ", discount on " + Wares.Count(w => w.Value.Base > 0f) + " known), " + VanceVigil.Describe() + ", " + VanceRobe.Describe()
+        return "reward: wares " + string.Join(", ", prices) + " (chapter 4 closed " + VanceStory.Closed(4) + ", discount on " + Wares.Count(w => w.Value.Base > 0f) + " known), " + VanceVigil.Describe() + ", " + VanceRobe.Describe() + ", " + VanceGoblin.Describe()
             + ", gift count " + VanceStory.GiftCount;
     }
 
 #if DEBUG
-    // baseddiag site=motelroom reward [status | price [productId] | text [npcId] | took <productId> [npcId] | robe [give|status] | discount]
+    // baseddiag site=motelroom reward [status | price [productId] | text [npcId] | took <productId> [npcId] | robe [give|status] | goblin [status|deploy|give] | discount]
     internal static string Debug(List<string> args)
     {
         string sub = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
@@ -127,11 +133,13 @@ internal static class VanceRewards
                 GiveRobe((ok, reason) => Mod.Log("baseddiag: reward robe: " + (ok ? "yes" : "no") + ", " + reason + "."));
                 return "reward robe: asked";
             }
+            case "goblin":
+                return VanceGoblin.Debug(args);
             case "discount":
                 ApplyDiscount();
                 return Describe();
             default:
-                throw new ArgumentException("reward [status | price [productId] | text [npcId] | took <productId> [npcId] | robe [give|status] | discount]");
+                throw new ArgumentException("reward [status | price [productId] | text [npcId] | took <productId> [npcId] | robe [give|status] | goblin [status|deploy|give] | discount]");
         }
     }
 
@@ -153,6 +161,3 @@ internal static class VanceRewards
 #endif
 }
 
-// The goblin: the game's only goblin is the Sewer Goblin (SewerGoblin). It does not steal. It deploys to a player inside the
-// sewer, attacks, and takes one meth from the hand of a player who holds it up (its "pacify item"), then retreats. SchizoGoblin
-// is an unused stub. "The goblin stops stealing" has nothing to stop, so no patch is made for it.
