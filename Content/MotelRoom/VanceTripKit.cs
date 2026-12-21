@@ -525,9 +525,16 @@ internal static class VanceTripKit
     /// relative to the source's root; with colliders the solid ones are copied too. Lower levels of detail are skipped.
     /// Returns the copy's root, or null when nothing drawable was found.
     /// </summary>
-    /// <param name="fullDetail">Optional part of the source copied at its highest detail and with all its small parts, even
-    /// when the rest is copied coarse (the building the player is meant to look at).</param>
-    internal static GameObject? CopyVisual(GameObject source, Transform parent, string name, bool colliders, float minSize = 0f, bool lowestDetail = false, Transform? fullDetail = null)
+    /// <param name="detailAt">Optional world point (xz) and radius: everything around it is copied at its highest detail and
+    /// with all its small parts, even when the rest is copied coarse (the place the player is meant to look at).</param>
+    private static bool Near((Vector3 Centre, float Radius)? area, Vector3 point)
+    {
+        if (area == null) return false;
+        float dx = point.x - area.Value.Centre.x, dz = point.z - area.Value.Centre.z;
+        return dx * dx + dz * dz <= area.Value.Radius * area.Value.Radius;
+    }
+
+    internal static GameObject? CopyVisual(GameObject source, Transform parent, string name, bool colliders, float minSize = 0f, bool lowestDetail = false, (Vector3 Centre, float Radius)? detailAt = null)
     {
         var root = new GameObject(name);
         root.transform.SetParent(parent, false);
@@ -536,7 +543,7 @@ internal static class VanceTripKit
         foreach (var group in source.GetComponentsInChildren<LODGroup>(true))
         {
             var lods = group.GetLODs();
-            bool detailed = fullDetail != null && group.transform.IsChildOf(fullDetail);
+            bool detailed = Near(detailAt, group.transform.position);
             int keep = lowestDetail && !detailed ? lods.Length - 1 : 0;
             for (int i = 0; i < lods.Length; i++)
                 if (i != keep)
@@ -551,7 +558,7 @@ internal static class VanceTripKit
             if (renderer == null || !renderer.enabled || skip.Contains(renderer.Pointer)) continue;
             var filter = renderer.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) continue;
-            if (minSize > 0f && (fullDetail == null || !renderer.transform.IsChildOf(fullDetail)))
+            if (minSize > 0f && !Near(detailAt, renderer.bounds.center))
             {
                 var size = renderer.bounds.size;
                 if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) < minSize) continue;
