@@ -13,11 +13,13 @@ internal static class VanceQuestItems
 {
     internal const string Flyer = "based_vance_flyer", Hymn = "based_vance_hymn";
     internal const string JarWall = "based_vance_jar_wallsweat", JarSpoon = "based_vance_jar_spoondust", JarCandy = "based_vance_jar_cavecandy";
+    // The polaroid Mr. Vance takes of a player asleep on his mattress after the first trip (VanceTripWake).
+    internal const string Polaroid = "based_vance_polaroid";
 
     // The favours' items: the five letters from Donna's desk and the tooth from his bucket.
     internal const string Letters = "based_vance_letters", Tooth = "based_vance_tooth";
 
-    internal static readonly string[] Ids = { Flyer, Hymn, JarWall, JarSpoon, JarCandy, Letters, Tooth };
+    internal static readonly string[] Ids = { Flyer, Hymn, JarWall, JarSpoon, JarCandy, Letters, Tooth, Polaroid };
 
     // What a note says when it is read in the hand. The years order the jars: Wall Sweat 1994, Spoon Dust 1997, Cave Candy 2003.
     internal const string FlyerTitle = "Congregation of the Long Night";
@@ -36,7 +38,8 @@ internal static class VanceQuestItems
         new(JarSpoon, "Jar: Spoon Dust, 1997", "A jar from Mr. Vance's shelf. The label says Spoon Dust, 1997.", new Color(.82f, .84f, .86f), false),
         new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false),
         new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true, "letters"),
-        new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false, "tooth")
+        new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false, "tooth"),
+        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true)
     };
 
     private static bool _registered;
@@ -123,6 +126,7 @@ internal static class VanceQuestItems
         Tooth => "tooth",
         JarWall => "jar-wallsweat",
         JarSpoon => "jar-spoondust",
+        Polaroid => "polaroid",
         _ => "jar-cavecandy"
     };
 
@@ -147,7 +151,20 @@ internal static class VanceQuestItems
             for (int x = 0; x < S; x++)
             {
                 Color c = Color.clear;
-                if (item.Paper)
+                if (item.Id == Polaroid)
+                {
+                    // A white frame with a wide strip at the bottom round a dark picture: a body on a stained mattress.
+                    bool frame = x >= 12 && x < 52 && y >= 6 && y < 54;
+                    bool photo = x >= 16 && x < 48 && y >= 18 && y < 50;
+                    if (frame) c = item.Tint;
+                    if (photo)
+                    {
+                        float bx = (x - 32f) / 6f, by = (y - 32f) / 11f;
+                        c = bx * bx + by * by < 1f ? new Color(.2f, .24f, .32f) : new Color(.3f, .27f, .16f);
+                        if ((x - 32) * (x - 32) + (y - 45) * (y - 45) < 12) c = new Color(.62f, .48f, .38f);
+                    }
+                }
+                else if (item.Paper)
                 {
                     bool inside = x >= 14 && x < 50 && y >= 6 && y < 58;
                     if (inside)

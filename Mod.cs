@@ -331,6 +331,7 @@ public sealed class Mod : MelonMod
     {
         Timed("Based.VanceModel", "Mr. Vance's model", Content.MotelRoom.MotelVanceModel.LateTick);
         Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
+        Timed("Based.VanceTripWorld", "the Vance world's light", Content.MotelRoom.VanceTrips.LateTick);
 #if DEBUG
         Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
 #endif
