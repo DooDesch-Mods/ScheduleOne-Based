@@ -412,6 +412,18 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     // story status|chapter|mark|clear|choice|talkreset|morning: the Room One chapters.
                     Mod.Log("baseddiag: " + Content.MotelRoom.VanceStory.Debug(args));
                     break;
+                case "hangout":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceHangouts.Debug(args));
+                    break;
+                case "favour":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceFavours.Debug(args));
+                    break;
+                case "trip":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceTrips.Debug(args));
+                    break;
+                case "reward":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceRewards.Debug(args));
+                    break;
                 case "roomone":
                     Mod.Log("baseddiag: " + Content.MotelRoom.VanceJournal.Describe() + " | " + Content.MotelRoom.VanceJournal.DescriptionNow().Replace("\n", " "));
                     break;

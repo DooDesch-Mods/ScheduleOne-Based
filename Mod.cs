@@ -150,6 +150,10 @@ public sealed class Mod : MelonMod
         Content.MotelRoom.MotelTunnel.Listen();
         Content.MotelRoom.VanceQuest.Listen();
         Content.MotelRoom.VanceStory.Listen();
+        Content.MotelRoom.VanceHangouts.Listen();
+        Content.MotelRoom.VanceFavours.Listen();
+        Content.MotelRoom.VanceTrips.Listen();
+        Content.MotelRoom.VanceRewards.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -201,6 +205,10 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.VanceQuest.Reset();
             Content.MotelRoom.VanceStory.Reset();
             Content.MotelRoom.VanceJournal.Reset();
+            Content.MotelRoom.VanceHangouts.Reset();
+            Content.MotelRoom.VanceFavours.Reset();
+            Content.MotelRoom.VanceTrips.Reset();
+            Content.MotelRoom.VanceRewards.Reset();
             Content.MotelRoom.MotelJumpscare.Reset();
             Content.StorageUnit.StorageVfx.Reset();
             Content.Bungalow.BungalowVfx.Reset();
@@ -408,6 +416,10 @@ public sealed class Mod : MelonMod
             Timed("Based.VanceQuest", "Mr. Vance's hidden quest", Content.MotelRoom.VanceQuest.Tick);
             Timed("Based.VanceStory", "the Room One chapters", Content.MotelRoom.VanceStory.Tick);
             Timed("Based.VanceJournal", "the Room One journal page", Content.MotelRoom.VanceJournal.Tick);
+            Timed("Based.VanceHangouts", "the night talks and the daily gift", Content.MotelRoom.VanceHangouts.Tick);
+            Timed("Based.VanceFavours", "the favours", Content.MotelRoom.VanceFavours.Tick);
+            Timed("Based.VanceTrips", "the Vigil trips", Content.MotelRoom.VanceTrips.Tick);
+            Timed("Based.VanceRewards", "the chapter rewards", Content.MotelRoom.VanceRewards.Tick);
         }
         catch (Exception error) { Contain("runtime update", error); }
     }
@@ -1085,6 +1097,14 @@ public sealed class Mod : MelonMod
         catch (Exception error) { Error("Mr. Vance's hidden quest could not move on after the sleep: " + error); }
         try { Content.MotelRoom.VanceStory.SleepEnded(); }
         catch (Exception error) { Error("The Room One chapters could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceHangouts.SleepEnded(); }
+        catch (Exception error) { Error("the night talks and the daily gift could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceFavours.SleepEnded(); }
+        catch (Exception error) { Error("the favours could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceTrips.SleepEnded(); }
+        catch (Exception error) { Error("the Vigil trips could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceRewards.SleepEnded(); }
+        catch (Exception error) { Error("the chapter rewards could not move on after the sleep: " + error); }
     }
 
     private static void AdvanceCycle(long cycle)
