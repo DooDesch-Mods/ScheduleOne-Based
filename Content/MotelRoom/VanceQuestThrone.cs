@@ -46,9 +46,7 @@ internal static class VanceQuestThrone
     private static string Prompt(out bool allowed)
     {
         allowed = !Sitting;
-        if (!VanceThroneTrip.HasMine) return Text.T("Sit on the throne");
-        allowed &= VanceThroneTrip.CanTake(out var message);
-        return message;
+        return Text.T("Sit on the throne");
     }
 
     private static void Build()
@@ -76,13 +74,7 @@ internal static class VanceQuestThrone
             {
                 try
                 {
-                    if (VanceThroneTrip.HasMine)
-                    {
-                        Prompt(out bool allowed);
-                        if (allowed) VanceThroneTrip.TakeBack("interaction");
-                        else Mod.Log("Vance quest: the throne's things are not taken, the pockets are full or the player sits.");
-                    }
-                    else Sit("interaction");
+                    Sit("interaction");
                 }
                 catch (Exception error) { Mod.Error("Vance quest: using the throne failed: " + error); Stand("error"); }
             }));

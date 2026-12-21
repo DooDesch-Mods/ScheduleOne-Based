@@ -650,6 +650,10 @@ internal static class VanceTrips
                     case "take":
                         VanceThroneTrip.TakeBack("console");
                         return "trip throne take asked";
+                    case "bag":
+                        if (args.Count > 3 && args[3].Equals("close", StringComparison.OrdinalIgnoreCase))
+                            return "trip throne bag close: " + VanceThroneBags.Close("console");
+                        return "trip throne bag: " + VanceThroneBags.Open("console") + "; " + VanceThroneBags.Describe();
                     case "givenote":
                         return "trip throne givenote: " + VanceThroneTrip.DebugGiveNote();
                     case "note":

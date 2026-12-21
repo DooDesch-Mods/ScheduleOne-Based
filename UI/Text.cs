@@ -552,5 +552,9 @@ internal static class Text
         ["A greasy note from the throne. Left click to read."] = "Ein fettiger Zettel vom Thron. Linksklick zum Lesen.",
         ["Last time I say it. The little vent at the bottom of your annex wall, between the bush and the roof ladder. Wet night, after dark. Take a peek through it. I'm not crawling around in the mud for you."] =
             "Das sag ich zum letzten Mal. Die kleine Lüftung unten an der Wand deines Anbaus, zwischen dem Busch und der Dachleiter. Nasse Nacht, nach Einbruch der Dunkelheit. Wirf einen Blick hindurch. Ich krieche nicht für dich durch den Schlamm.",
+        ["Open your things"] = "Deine Sachen öffnen",
+        ["Someone else's things"] = "Die Sachen von jemand anderem",
+        ["Your things"] = "Deine Sachen",
+        ["From the King's throne"] = "Vom Thron des Königs",
     });
 }

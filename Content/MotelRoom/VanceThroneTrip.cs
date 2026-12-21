@@ -68,8 +68,6 @@ internal static class VanceThroneTrip
     private static string _state = "never";
 
     // The pile on the real throne, the bin scene, the note.
-    private static GameObject? _pile;
-    private static int _pileShown = -1;
     /// <summary>Debug only: the King stays on his throne and the chase never starts, for shots of the cathedral.</summary>
     internal static bool Hold;
     private static float _nextSlow;
@@ -282,7 +280,72 @@ internal static class VanceThroneTrip
     }
 #endif
 
-    private static void Receive(List<string> entries, string reason)
+    /// <summary>One throne entry as an item: cash as a cash item, the note marker as the King's note, the rest from its
+    /// saved data. Null (logged) when it cannot be made; the caller keeps the entry.</summary>
+    internal static Il2CppScheduleOne.ItemFramework.ItemInstance? Make(string entry)
+    {
+        if (entry.StartsWith(Cash, StringComparison.Ordinal))
+        {
+            if (!float.TryParse(entry.Substring(Cash.Length), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float amount))
+            {
+                Mod.Error("Vance throne: a cash entry could not be read, it stays on the throne: " + entry);
+                return null;
+            }
+            var definition = Il2CppScheduleOne.Registry.GetItem("cash");
+            var cash = definition != null ? definition.GetDefaultInstance(1)?.TryCast<Il2CppScheduleOne.ItemFramework.CashInstance>() : null;
+            if (cash == null)
+            {
+                Mod.Error("Vance throne: the game's cash item is not there; $" + amount + " stays on the throne.");
+                return null;
+            }
+            cash.SetBalance(amount, false);
+            return cash;
+        }
+        Il2CppScheduleOne.ItemFramework.ItemInstance? instance;
+        if (entry == Note)
+        {
+            var note = Il2CppScheduleOne.Registry.GetItem(VanceQuestItems.KingNote);
+            instance = note != null ? note.GetDefaultInstance(1) : null;
+        }
+        else
+        {
+            try { instance = Il2CppScheduleOne.Persistence.ItemDeserializer.LoadItem(entry); }
+            catch (Exception error)
+            {
+                Mod.Error("Vance throne: an item from the throne could not be read, it stays on the throne: " + error.Message + " | " + entry);
+                return null;
+            }
+        }
+        if (instance == null)
+        {
+            Mod.Error("Vance throne: an item from the throne did not load (see the game's log line above), it stays on the throne: " + entry);
+            return null;
+        }
+        if (instance.Definition == null)
+        {
+            // A definition unloaded under the item: the inventory would refuse it and the thing would be gone.
+            Mod.Error("Vance throne: " + (entry == Note ? "the King's note" : "an item") + " from the throne has no live item definition; it stays on the throne.");
+            return null;
+        }
+        return instance;
+    }
+
+    /// <summary>An item as a throne entry, the reverse of Make. Null (logged) when it cannot be written.</summary>
+    internal static string? Entry(Il2CppScheduleOne.ItemFramework.ItemInstance item)
+    {
+        var cash = item.TryCast<Il2CppScheduleOne.ItemFramework.CashInstance>();
+        if (cash != null) return cash.Balance > 0f ? Cash + cash.Balance.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : null;
+        if (item.ID == VanceQuestItems.KingNote) return Note;
+        try { return item.GetItemData().GetJson(false); }
+        catch (Exception error)
+        {
+            Mod.Error("Vance throne: " + item.ID + " could not be written and is lost from the bag: " + error.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Puts throne entries straight into the pockets; what does not fit goes back on the throne.</summary>
+    internal static void Receive(List<string> entries, string reason)
     {
         var inventory = PlayerSingleton<PlayerInventory>.InstanceExists ? PlayerSingleton<PlayerInventory>.Instance : null;
         var back = new List<string>();
@@ -308,36 +371,8 @@ internal static class VanceThroneTrip
                 continue;
             }
             // Whatever cannot be made into an item stays on the throne, logged, rather than vanishing.
-            Il2CppScheduleOne.ItemFramework.ItemInstance? instance;
-            if (entry == Note)
-            {
-                var note = Il2CppScheduleOne.Registry.GetItem(VanceQuestItems.KingNote);
-                instance = note != null ? note.GetDefaultInstance(1) : null;
-            }
-            else
-            {
-                try { instance = Il2CppScheduleOne.Persistence.ItemDeserializer.LoadItem(entry); }
-                catch (Exception error)
-                {
-                    Mod.Error("Vance throne: an item from the throne could not be read, it stays on the throne: " + error.Message + " | " + entry);
-                    back.Add(entry);
-                    continue;
-                }
-            }
-            if (instance == null)
-            {
-                Mod.Error("Vance throne: an item from the throne did not load (see the game's log line above), it stays on the throne: " + entry);
-                back.Add(entry);
-                continue;
-            }
-            if (instance.Definition == null)
-            {
-                // A definition unloaded under the item: the inventory would refuse it and the thing would be gone.
-                Mod.Error("Vance throne: " + (entry == Note ? "the King's note" : "an item") + " from the throne has no live item definition; it stays on the throne.");
-                back.Add(entry);
-                continue;
-            }
-            if (!inventory.CanItemFitInInventory(instance, instance.Quantity))
+            var instance = Make(entry);
+            if (instance == null || !inventory.CanItemFitInInventory(instance, instance.Quantity))
             {
                 back.Add(entry);
                 continue;
@@ -929,7 +964,7 @@ internal static class VanceThroneTrip
         if (Time.unscaledTime < _nextSlow) return;
         _nextSlow = Time.unscaledTime + 2f;
         Reconcile();
-        Pile();
+        VanceThroneBags.Tick();
     }
 
     private static void PollNote()
@@ -943,39 +978,6 @@ internal static class VanceThroneTrip
     }
 
     internal static void ReadNote() => VanceQuestUi.ShowReader(Text.T(NoteTitle), Text.T(NoteBody), handwritten: true);
-
-    // The pile on the seat while anyone's things lie there: bundles and the note on top, the same on every peer.
-    private static void Pile()
-    {
-        int count = AllPiles();
-        bool near = PlayerSingleton<PlayerMovement>.InstanceExists && Vector3.Distance(PlayerSingleton<PlayerMovement>.Instance.transform.position, ThroneStand) < 70f;
-        int want = near ? count : 0;
-        if (want == _pileShown && (_pile != null) == (want > 0)) return;
-        if (_pile != null) Object.Destroy(_pile);
-        _pile = null;
-        _pileShown = want;
-        if (want <= 0) return;
-        var seat = new Vector3(54.55f, -8.45f, 72.05f);
-        if (Physics.Raycast(new Vector3(54.55f, -7.4f, 72.05f), Vector3.down, out RaycastHit hit, 1.8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) seat.y = hit.point.y;
-        _pile = new GameObject("Based_VanceThronePile");
-        _pile.transform.position = seat;
-        _pile.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-        var rng = new System.Random(want * 13 + 5);
-        var colours = new[] { new Color(.35f, .28f, .18f), new Color(.22f, .25f, .2f), new Color(.4f, .36f, .3f), new Color(.18f, .17f, .2f) };
-        int bundles = Math.Min(7, Math.Max(2, want));
-        for (int k = 0; k < bundles; k++)
-        {
-            var size = new Vector3(.18f + (float)rng.NextDouble() * .16f, .08f + (float)rng.NextDouble() * .1f, .14f + (float)rng.NextDouble() * .12f);
-            var at = new Vector3(((float)rng.NextDouble() - .5f) * .5f, size.y / 2f + (k / 3) * .09f, ((float)rng.NextDouble() - .5f) * .35f);
-            var turn = Quaternion.Euler(0f, rng.Next(360), 0f);
-            // Tied cloth bundles (Bob models, four sizes); plain blocks when the model is missing.
-            if (VanceTripKit.Part("31_trip_props", "bundle_" + (k % 4), _pile.transform, at - new Vector3(0f, size.y / 2f, 0f), turn) == null)
-                VanceTripKit.Box(_pile.transform, "Bundle", at, size, VanceTripKit.Mat("throne-bundle-" + (k % colours.Length), colours[k % colours.Length], .2f), false, turn);
-        }
-        var paper = VanceTripKit.Mat("throne-note", Color.white, .1f, VanceQuestUi.SheetTexture(false));
-        VanceTripKit.Panel(_pile.transform, "Note", new Vector3(.05f, .3f, 0f), Vector3.up, new Vector2(.2f, .27f), paper, 12f);
-        Mod.Log("Vance throne: a pile of " + count + " thing(s) lies on the throne at " + seat.ToString("F2") + (HasMine ? " (some are this player's)" : "") + ".");
-    }
 
     // ---------------------------------------------------------------------------------------------------------------
     // Misc
@@ -993,8 +995,7 @@ internal static class VanceThroneTrip
     {
         if (_binAt >= 0f) Mod.Warn("Vance throne: the scene changed during the bin scene.");
         Closed();
-        _pile = null;
-        _pileShown = -1;
+        VanceThroneBags.Reset();
         _taking = _binBlocked = false;
         _binAt = -1f;
         _nextSlow = 0f;
@@ -1016,5 +1017,5 @@ internal static class VanceThroneTrip
     internal static string Describe() =>
         "throne trip: pockets now " + Pockets() + ", " +(_stage != Stage.Off ? "stage " + _stage + ", chase " + _chaseTime.ToString("0") + " s, trail " + Trail.Count + "/" + _trailIndex + ", " : "") + "last " + _state
         + ", pockets " + _pockets + ", taken " + _taken + ", piles " + AllPiles() + " (mine " + MyPile + ")" + (NativeBus.IsHost ? ", saved " + string.Join(" ", VanceThroneSave.Counts().Select(c => c.PlayerId + ":" + c.Count)) : "")
-        + ", pile " + (_pile != null ? "shown" : "none") + (Wanted(out var why) ? ", the throne would take the player" : ", the throne would not take the player: " + why);
+        + ", " + VanceThroneBags.Describe() + (Wanted(out var why) ? ", the throne would take the player" : ", the throne would not take the player: " + why);
 }
