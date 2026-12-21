@@ -22,7 +22,7 @@ internal static class VanceTripChurch
     internal const string LineWoken = "Up they go. Mind the pipes.";
     internal const string LineAsleep = "Finally.";
 
-    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.1f, .12f, .1f), Fog = new Color(.01f, .015f, .012f) };
+    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.21f, .24f, .21f), Fog = new Color(.01f, .015f, .012f) };
 
     private enum Stage { Sermon, Offered, Waiting, Playing, Done }
 
@@ -131,10 +131,10 @@ internal static class VanceTripChurch
         foreach (float x in new[] { -.75f, .75f })
             VanceTripKit.Model("23_candles", root, altarAt + new Vector3(x, 1.02f, .1f), Quaternion.Euler(0f, x > 0 ? 200f : -20f, 0f), 1.2f);
         VanceTripKit.Lamp(root, "AltarLight", altarAt + new Vector3(0f, 1.8f, -.4f), new Color(1f, .7f, .4f), 7f, 1.8f);
-        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 4.5f, 10f), new Color(.6f, .8f, .6f), 14f, .7f);
+        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 4.5f, 10f), new Color(.6f, .8f, .6f), 16f, 1.5f);
         // Pale light over the pews, enough to make out the hoods.
         foreach (float z in new[] { 6f, 12f })
-            VanceTripKit.Lamp(root, "PewLight", new Vector3(0f, 3.6f, z), new Color(.55f, .75f, .6f), 7f, .9f);
+            VanceTripKit.Lamp(root, "PewLight", new Vector3(0f, 3.6f, z), new Color(.55f, .75f, .6f), 8f, 1.5f);
         VanceTripKit.Interact(root, "Sacrament", chaliceAt + new Vector3(0f, .1f, -.3f), new Vector3(.6f, .6f, .6f), () => Text.T(TakeSacrament), Offer, () => _stage == Stage.Sermon);
 
         // The two choices, dark until the sacrament is taken.

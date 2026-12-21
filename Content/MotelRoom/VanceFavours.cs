@@ -597,6 +597,9 @@ internal static class VanceFavours
         var placed = Trigger(Spot.Harvest, "Harvest", spot + new Vector3(0f, 1f, 0f), new Vector3(1.4f, 2f, 1.4f),
             () => (Text.T(PromptHarvest), !VanceScene.Active), () => Harvest(spot), 3.2f);
         _figure = CloneFigure(placed.Root.transform, spot);
+        // A stub of candle beside him: the west arm has no light of its own, so without it the harvest is not seen.
+        var candle = VanceTripKit.Lamp(placed.Root.transform, "HarvestCandle", Vector3.zero, new Color(1f, .72f, .42f), 7f, 1.6f);
+        candle.transform.position = spot + new Vector3(.6f, .5f, .4f);
         Mod.Log("Vance favours: he waits in the west arm at " + spot + " (" + floor + ", figure " + (_figure != null ? "built" : "missing") + ").");
     }
 

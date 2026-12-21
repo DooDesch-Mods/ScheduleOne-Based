@@ -43,7 +43,7 @@ internal static class VanceThroneTrip
     private const string Note = "#note", Cash = "#cash:";
     private const int MaxEntries = 40, MaxEntryLength = 16000;
 
-    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.085f, .095f, .07f), Fog = new Color(.012f, .014f, .008f) };
+    internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.2f, .21f, .16f), Fog = new Color(.012f, .014f, .008f) };
 
     // The skip bin behind Hyland Medical, 47 m east of the throne on the surface (scene dump 2026-12-21): open at the top,
     // floor at y .14. The player lies inside, then stands on its north side, away from the building.
@@ -593,9 +593,9 @@ internal static class VanceThroneTrip
             var glass = VanceTripKit.Glow("throne-glass-" + k, tints[k], 1.4f, VanceTripKit.Cached("throne-glass-" + k, () => VanceTripKit.Speckle("throne-glass-" + k, tints[k], tints[k] * .35f, .25f, 420 + k)));
             VanceTripKit.Panel(root, "Window", new Vector3(-7f + k * 7f, 6.8f, 8.25f), Vector3.back, new Vector2(2.4f, 6.5f), glass);
         }
-        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 9f, 2f), new Color(.6f, .75f, .5f), 18f, .9f);
-        VanceTripKit.Lamp(root, "NaveLightE", new Vector3(9f, 5f, 0f), new Color(.8f, .6f, .35f), 9f, .8f);
-        VanceTripKit.Lamp(root, "NaveLightW", new Vector3(-9f, 5f, 0f), new Color(.8f, .6f, .35f), 9f, .8f);
+        VanceTripKit.Lamp(root, "NaveLight", new Vector3(0f, 9f, 2f), new Color(.6f, .75f, .5f), 22f, 1.7f);
+        VanceTripKit.Lamp(root, "NaveLightE", new Vector3(9f, 5f, 0f), new Color(.8f, .6f, .35f), 11f, 1.4f);
+        VanceTripKit.Lamp(root, "NaveLightW", new Vector3(-9f, 5f, 0f), new Color(.8f, .6f, .35f), 11f, 1.4f);
     }
 
     // The trash: copies of the game's own litter and bags, small along the pipes, giant in the nave, heaped into pillars
