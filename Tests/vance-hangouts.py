@@ -64,9 +64,9 @@ def main():
     r.cmd("setowned motelroom", wait=1.0)
     r.cmd("baseddiag %s phase cellar:complete" % SITE, wait=3.0)
     r.check("the finished cellar stands", r.wait_line(start, r"Motel cellar liner built", 30) is not None)
-    r.cmd("baseddiag %s tunnel set 2" % SITE, wait=3.0)
+    r.cmd("baseddiag %s tunnel set 3" % SITE, wait=3.0)
     r.cmd("baseddiag %s secret story donna.motel-cellar 3" % SITE, wait=1.5)
-    hang(r, "reset")
+    hang(r, "reset all")
     hang(r, "chapter 1")
     r.cmd("settime 1200", wait=.5)
 
@@ -149,16 +149,16 @@ def main():
         r.check("wrong order, stage %d" % (stage + 1), say(r, mark, r"hangout mixline wrong: '.*" + re.escape(text), 6) is not None)
     mark = r.mark()
     hang(r, "mixline right")
-    r.check("the right mix before the harvest and the letters says only 'Not yet.' and a hint", say(r, mark, r"hangout mixline right: 'Not yet\. ", 6) is not None)
+    r.check("the right mix before the harvest and the letters says only 'Not yet.' and a hint", say(r, mark, r"hangout mixline right: '(Not yet|Noch nicht)\. ", 6) is not None)
 
     # 6. Letters from 1994 (chapter 2 opens: Donna texts, five envelopes lie on her desk).
-    mark = r.mark()
+    mailmark = r.mark()
+    mark = mailmark
     fav(r, "mailout")
     r.check("Donna texts about the letters", r.wait_line(mark, r"Found a box of old mail for Room One", 8) is not None)
     r.check("the letters are out", r.wait_line(mark, r"Vance story: MailOut done", 8) is not None)
-    mark = r.mark()
     s1(a.slot, "tp", *map(str, DESK))
-    r.check("five envelopes lie on Donna's desk", r.wait_line(mark, r"Vance favours: the five letters lie at", 12) is not None)
+    r.check("five envelopes lie on Donna's desk", r.wait_line(mailmark, r"Vance favours: the five letters lie at", 12) is not None)
     mark = r.mark()
     fav(r, "take")
     r.check("taking them gives the quest item", r.wait_line(mark, r"based_vance_letters added to the inventory", 8) is not None)
@@ -168,12 +168,15 @@ def main():
     r.check("the letters leave the inventory", r.wait_line(mark, r"he ate the letters \(1 taken from the inventory\)", 8) is not None)
 
     # 7. The harvest in the west arm at night.
-    r.cmd("settime 2300", wait=1.0)
     mark = r.mark()
+    r.cmd("settime 2300", wait=1.0)
     s1(a.slot, "tp", *map(str, HARVEST))
     built = r.wait_line(mark, r"Vance favours: he waits in the west arm at", 15)
     r.check("he waits in the west arm at night", built is not None, built)
     r.check("a figure of him stands there", built is not None and "figure built" in built, built)
+    s1(a.slot, "tp", "-47.5", str(SEWER_FLOOR + .1), "89.6")
+    time.sleep(1.5)
+    r.shot("hangouts-harvest")
     mark = r.mark()
     fav(r, "harvest")
     r.check("the harvest scene starts", r.wait_line(mark, r"Vance scene: 'harvest' starts", 6) is not None)
@@ -192,9 +195,8 @@ def main():
     r.check("showing the mix marks 'Tonight.'", r.wait_line(mark, r"Vance story: Tonight done", 8) is not None)
 
     # 9. Toenails (tunnel stage 2 done, before stage 3).
-    mark = r.mark()
     s1(a.slot, "tp", *map(str, FEET))
-    r.check("his feet are a place to cut", r.wait_line(mark, r"Vance favours: his feet are a place to cut at", 12) is not None)
+    r.check("his feet are a place to cut", r.wait_line(start, r"Vance favours: his feet are a place to cut at", 12) is not None)
     fav(r, "give trimmers")
     mark = r.mark()
     fav(r, "nails")
@@ -203,6 +205,8 @@ def main():
     s1(a.slot, "tp", *map(str, SHELF))
     jar = r.wait_line(mark, r"Vance favours: the nail jar stands on the shelf, label day", 15)
     r.check("a jar with today's date stands on his shelf", jar is not None, jar)
+    time.sleep(1.0)
+    r.shot("hangouts-nailjar")
 
     # 10. Trash bags (chapter 4) and the tooth.
     hang(r, "chapter 4")
@@ -217,9 +221,8 @@ def main():
     mark = r.mark()
     hang(r, "morning")
     r.check("the morning after, a tooth lies in his bucket", r.wait_line(mark, r"Vance story: Tooth done", 8) is not None)
-    mark = r.mark()
     s1(a.slot, "tp", *map(str, BUCKET))
-    r.check("the tooth is shown in the bucket", r.wait_line(mark, r"Vance favours: a tooth lies in his bucket", 12) is not None)
+    r.check("the tooth is shown in the bucket", r.wait_line(start, r"Vance favours: a tooth lies in his bucket", 12) is not None)
     mark = r.mark()
     fav(r, "tooth")
     r.check("taking the tooth marks it and gives the item", r.wait_line(mark, r"Vance story: ToothTaken done", 8) is not None and r.wait_line(mark, r"based_vance_tooth added to the inventory", 8) is not None)

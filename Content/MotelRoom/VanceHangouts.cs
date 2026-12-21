@@ -660,6 +660,12 @@ internal static class VanceHangouts
                 VanceStory.HostSet(VanceStory.KeyGift(Me), 0, "console reset");
                 for (int talk = 1; talk <= 6; talk++) Mod.Engine.MarkFact(VanceStory.KeyTalk(talk), "", reset: true);
                 VanceStory.HostSet(VanceStory.KeyTalkNight, 0, "console reset");
+                if (args.Count > 2 && args[2] == "all")
+                {
+                    // Back to a story that has not started: no milestones, chapter 0, nothing fed, no nails.
+                    foreach (string key in new[] { VanceStory.KeyMilestones, VanceStory.KeyChapter, VanceStory.KeyTrash, VanceStory.KeyAsleep, VanceFavours.KeyNailsDay })
+                        VanceStory.HostSet(key, 0, "console reset all");
+                }
                 Mod.Changed();
                 return "hangout reset: " + Describe();
             }
