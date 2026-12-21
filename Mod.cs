@@ -149,6 +149,7 @@ public sealed class Mod : MelonMod
         Secrets.Listen();
         Content.MotelRoom.MotelTunnel.Listen();
         Content.MotelRoom.VanceQuest.Listen();
+        Content.MotelRoom.VanceStory.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -198,6 +199,8 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelCellarLiner.Reset();
             Content.MotelRoom.MotelTunnel.Reset();
             Content.MotelRoom.VanceQuest.Reset();
+            Content.MotelRoom.VanceStory.Reset();
+            Content.MotelRoom.VanceJournal.Reset();
             Content.MotelRoom.MotelJumpscare.Reset();
             Content.StorageUnit.StorageVfx.Reset();
             Content.Bungalow.BungalowVfx.Reset();
@@ -403,6 +406,8 @@ public sealed class Mod : MelonMod
             Timed("Based.VanceCorner", "Mr. Vance's corner", Content.MotelRoom.MotelVanceCorner.Tick);
             Timed("Based.CellarScare", "cellar scare", Content.MotelRoom.MotelJumpscare.Tick);
             Timed("Based.VanceQuest", "Mr. Vance's hidden quest", Content.MotelRoom.VanceQuest.Tick);
+            Timed("Based.VanceStory", "the Room One chapters", Content.MotelRoom.VanceStory.Tick);
+            Timed("Based.VanceJournal", "the Room One journal page", Content.MotelRoom.VanceJournal.Tick);
         }
         catch (Exception error) { Contain("runtime update", error); }
     }
@@ -1078,6 +1083,8 @@ public sealed class Mod : MelonMod
         catch (Exception error) { Error("Donna's text about Mr. Vance's tunnel failed after the sleep: " + error); }
         try { Content.MotelRoom.VanceQuest.SleepEnded(); }
         catch (Exception error) { Error("Mr. Vance's hidden quest could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceStory.SleepEnded(); }
+        catch (Exception error) { Error("The Room One chapters could not move on after the sleep: " + error); }
     }
 
     private static void AdvanceCycle(long cycle)

@@ -47,6 +47,7 @@ internal static class StoryQuests
             {
                 if (NativeBus.IsHost && story.Payment != null) SettlePayment(site, story, story.Payment);
                 if (story.Payment != null) RefreshChoice(site, story, story.Payment);
+                if (story.OwnJournal) continue;
                 if (phone) Reconcile(site, story);
                 else WarnOnce("phone:" + story.UpgradeId, "Story page of " + story.UpgradeId + " waits for the player's phone.", info: true);
             }

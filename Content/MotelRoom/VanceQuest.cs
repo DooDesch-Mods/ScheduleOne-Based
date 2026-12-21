@@ -387,7 +387,7 @@ internal static class VanceQuest
     // The call from Room One (this peer's player)
     // ---------------------------------------------------------------------------------------------------------------
 
-    private static bool Answered()
+    internal static bool Answered()
     {
         string id = NativeBus.LocalPlayerId;
         return id.Length > 0 && State.SeenBy.Contains(id);

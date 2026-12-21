@@ -155,6 +155,14 @@ internal static class MotelTunnel
             return;
         }
         _blockedLogged = "";
+        string? gate = VanceStory.TunnelGate(next);
+        if (gate != null)
+        {
+            if (_gateLogged != gate) Mod.Log("Mr. Vance's tunnel waits: the bucket is full but " + gate + ".");
+            _gateLogged = gate;
+            return;
+        }
+        _gateLogged = "";
         string id = MotelDefinition.TunnelIds[next];
         string command = "vance-" + id + "-" + Guid.NewGuid().ToString("N");
         var begun = Mod.Engine.BeginPurchase(new PurchaseCommand(command, MotelDefinition.BaseId, id, PurchaseKind.Construction, VancePayer));
@@ -174,7 +182,7 @@ internal static class MotelTunnel
     }
 
     private const string VancePayer = "based-vance";
-    private static string _blockedLogged = "";
+    private static string _blockedLogged = "", _gateLogged = "";
 
     // Host, after the night: the morning after V2 Donna texts about the crack in the asphalt, once.
     internal static void SleepEnded()
@@ -214,6 +222,7 @@ internal static class MotelTunnel
         int next = Finished();
         if (next >= DemandLines.Length) return null;
         if (next == 0 && Cellar.Offerings >= Needed(0) && WallBlocked(out _)) return LineBlocked;
+        if (Cellar.Offerings >= Needed(next) && VanceStory.TunnelGate(next) != null) return VanceStory.GateLine(next);
         return DemandLines[next];
     }
 
@@ -223,7 +232,8 @@ internal static class MotelTunnel
         if (Cellar.StoryStep < MotelDefinition.StoryTold) return 0;
         int next = Finished();
         bool blocked = next == 0 && Cellar.Offerings >= Needed(0) && _wallBlockedNow;
-        return 1 + next * 4 + (Digging() ? 1 : 0) + (blocked ? 2 : 0);
+        bool gated = next < MotelDefinition.TunnelIds.Length && Cellar.Offerings >= Needed(next) && VanceStory.TunnelGate(next) != null;
+        return 1 + next * 8 + (Digging() ? 1 : 0) + (blocked ? 2 : 0) + (gated ? 4 : 0);
     }
 
     private static bool _wallBlockedNow;
@@ -234,7 +244,7 @@ internal static class MotelTunnel
 
     private const string Wire = "BASED-TUNNEL1:";
     private const float ResendInterval = 3f;
-    private static readonly Vector3 BucketAt = new(-73.25f, MotelCellar.CellarFloor, 86.15f + MotelCellar.NorthShift);
+    internal static readonly Vector3 BucketAt = new(-73.25f, MotelCellar.CellarFloor, 86.15f + MotelCellar.NorthShift);
     private static GameObject? _bucket;
     private static InteractableObject? _bucketTalk;
     private static bool _listening;

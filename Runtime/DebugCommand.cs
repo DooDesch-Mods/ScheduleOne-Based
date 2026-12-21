@@ -408,6 +408,13 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     // quest status|step|spawn|take|night|call|mix|eyes|whisper|read|throne|vance: Mr. Vance's hidden quest.
                     Mod.Log("baseddiag: " + Content.MotelRoom.VanceQuest.Debug(args));
                     break;
+                case "story":
+                    // story status|chapter|mark|clear|choice|talkreset|morning: the Room One chapters.
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceStory.Debug(args));
+                    break;
+                case "roomone":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceJournal.Describe() + " | " + Content.MotelRoom.VanceJournal.DescriptionNow().Replace("\n", " "));
+                    break;
                 case "secret":
                     Secret(args);
                     break;

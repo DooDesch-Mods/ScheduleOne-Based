@@ -928,6 +928,36 @@ static void HiddenNoticeAndStory()
     Equal(0, engine.GetUpgrade("fixture", "S").SeenBy.Count);
     Equal("story-set", engine.SetStory("fixture", "S", 0).Reason);
     Equal(0, engine.GetUpgrade("fixture", "S").StoryStep);
+
+    // Story facts outside any build: a value the host sets, players it marks, kept through save and snapshot.
+    Equal(0, engine.GetFact("vance.talks").Value);
+    Equal("fact-set", engine.SetFact("vance.talks", 2).Reason);
+    Equal("unchanged", engine.SetFact("vance.talks", 2).Reason);
+    Equal("fact-set", engine.SetFact("vance.talks", 1).Reason);
+    Equal("invalid-key", engine.SetFact(" ", 1).Reason);
+    Equal("fact-marked", engine.MarkFact("vance.talk.1", "p1").Reason);
+    Equal("already-marked", engine.MarkFact("vance.talk.1", "p1").Reason);
+    Equal("invalid-player", engine.MarkFact("vance.talk.1", "").Reason);
+    engine.GetFact("vance.talk.1").Players.Add("p9");
+    Equal(1, engine.GetFact("vance.talk.1").Players.Count);
+    Equal(2, engine.FactsStartingWith("vance.").Count);
+    Equal("host-required", client.SetFact("vance.talks", 5).Reason);
+    Equal("host-required", client.MarkFact("vance.talk.1", "p2").Reason);
+    engine = RoundTrip(engine, HiddenFixture());
+    Equal(1, engine.GetFact("vance.talks").Value);
+    Equal("p1", string.Join(",", engine.GetFact("vance.talk.1").Players));
+    client.RestoreState(engine.ExportSnapshot());
+    Equal(1, client.GetFact("vance.talks").Value);
+    Equal("fact-reset", engine.MarkFact("vance.talk.1", "", reset: true).Reason);
+    Equal(0, engine.GetFact("vance.talk.1").Players.Count);
+    var bad = engine.ExportState();
+    bad.Facts.Add(new StoryFact { Key = "vance.talks", Value = 3 });
+    Throws<ArgumentException>(() => Engine(HiddenFixture()).RestoreState(bad));
+    var old = engine.ExportState();
+    old.Facts = null!;
+    var fromOld = Engine(HiddenFixture());
+    fromOld.RestoreState(old);
+    Equal(0, fromOld.GetFact("vance.talks").Value);
 }
 
 static void HiddenDefinitionsAndMigration()

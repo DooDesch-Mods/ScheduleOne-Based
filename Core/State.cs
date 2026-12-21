@@ -37,6 +37,18 @@ public sealed class BasedState
     public List<string> TipIds { get; set; } = new();
     // What the crew took off the marked walls for a build, until it is back in the room.
     public List<MoveJob> Moves { get; set; } = new();
+    // Named story values that belong to no single build, such as how far a quest line has come. Older saves have none.
+    public List<StoryFact> Facts { get; set; } = new();
+}
+
+// One named story value: a number the host sets and the players who have had it.
+public sealed class StoryFact
+{
+    public string Key { get; set; } = "";
+    public int Value { get; set; }
+    public List<string> Players { get; set; } = new();
+
+    public StoryFact Copy() => new() { Key = Key, Value = Value, Players = (Players ?? new List<string>()).ToList() };
 }
 
 // The crew's move for one build. Items hold each moved object's own game save data, Refs the links other objects had to

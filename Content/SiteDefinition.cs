@@ -57,6 +57,8 @@ internal sealed record SiteStory(string UpgradeId, Type QuestType, string Title,
 {
     public int StartAt { get; init; } = 1;
     public StoryPayment? Payment { get; init; }
+    // The story keeps its own journal page; StoryQuests only settles its payment and choice.
+    public bool OwnJournal { get; init; }
 }
 
 // Money a story asks for at the vendor: a permit of the base (no work, no page, not in the folder) that the vendor's

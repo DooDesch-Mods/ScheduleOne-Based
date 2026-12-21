@@ -192,6 +192,7 @@ internal static class MotelSite
                 new[] { "Let Mr. Vance talk", "Pay Donna thirty years of rent ($1,994)", "Tell Mr. Vance" })
             {
                 StartAt = MotelDefinition.StoryTalked,
+                OwnJournal = true,
                 Payment = new StoryPayment(MotelDefinition.BackRentId, MotelDefinition.StoryTalked, MotelDefinition.StoryPaid,
                     "based_motel_backrent", "Pay Mr. Vance's back rent ($1,994)",
                     "The guy in the walls is real? ...Of course he is. $1,994, and I never saw him. You never saw me take it either.",
@@ -222,10 +223,4 @@ public sealed class MotelCellarQuest : Based.Runtime.ConstructionQuest
 {
     protected override string BaseId => MotelDefinition.BaseId;
     protected override string? UpgradeId => MotelDefinition.CellarId;
-}
-
-public sealed class MotelVanceQuest : Based.Runtime.StoryQuest
-{
-    protected override string BaseId => MotelDefinition.BaseId;
-    protected override string UpgradeId => MotelDefinition.CellarId;
 }
