@@ -958,7 +958,10 @@ internal static class VanceThroneTrip
         {
             var size = new Vector3(.18f + (float)rng.NextDouble() * .16f, .08f + (float)rng.NextDouble() * .1f, .14f + (float)rng.NextDouble() * .12f);
             var at = new Vector3(((float)rng.NextDouble() - .5f) * .5f, size.y / 2f + (k / 3) * .09f, ((float)rng.NextDouble() - .5f) * .35f);
-            VanceTripKit.Box(_pile.transform, "Bundle", at, size, VanceTripKit.Mat("throne-bundle-" + (k % colours.Length), colours[k % colours.Length], .2f), false, Quaternion.Euler(0f, rng.Next(360), 0f));
+            var turn = Quaternion.Euler(0f, rng.Next(360), 0f);
+            // Tied cloth bundles (Bob models, four sizes); plain blocks when the model is missing.
+            if (VanceTripKit.Part("31_trip_props", "bundle_" + (k % 4), _pile.transform, at - new Vector3(0f, size.y / 2f, 0f), turn) == null)
+                VanceTripKit.Box(_pile.transform, "Bundle", at, size, VanceTripKit.Mat("throne-bundle-" + (k % colours.Length), colours[k % colours.Length], .2f), false, turn);
         }
         var paper = VanceTripKit.Mat("throne-note", Color.white, .1f, VanceQuestUi.SheetTexture(false));
         VanceTripKit.Panel(_pile.transform, "Note", new Vector3(.05f, .3f, 0f), Vector3.up, new Vector2(.2f, .27f), paper, 12f);

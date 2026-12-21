@@ -770,6 +770,39 @@ internal static class VanceTripKit
         return root;
     }
 
+    /// <summary>
+    /// One part of a sheet model (like 31_trip_props, whose parts stand side by side): the parts named with the prefix,
+    /// shifted so their footprint centre sits on position. Null when the model or the part is missing.
+    /// </summary>
+    internal static GameObject? Part(string file, string prefix, Transform parent, Vector3 position, Quaternion rotation, float scale = 1f)
+    {
+        var model = Model(file, parent, position, rotation, scale, prefix);
+        if (model == null) return null;
+        var bounds = new Bounds();
+        bool any = false;
+        foreach (var r in model.GetComponentsInChildren<MeshRenderer>(false))
+        {
+            if (!any) { bounds = r.bounds; any = true; }
+            else bounds.Encapsulate(r.bounds);
+        }
+        if (!any)
+        {
+            Object.Destroy(model);
+            return null;
+        }
+        var local = model.transform.InverseTransformPoint(bounds.center);
+        model.transform.localPosition -= rotation * new Vector3(local.x * scale, 0f, local.z * scale);
+        return model;
+    }
+
+    /// <summary>Gives every renderer of the model whose name starts with prefix the material (a glow, a game material).</summary>
+    internal static void Paint(GameObject? model, string prefix, Material material)
+    {
+        if (model == null) return;
+        foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+            if (r.name.StartsWith(prefix, StringComparison.Ordinal)) r.sharedMaterial = material;
+    }
+
     // ---------------------------------------------------------------------------------------------------------------
     // Sounds
     // ---------------------------------------------------------------------------------------------------------------

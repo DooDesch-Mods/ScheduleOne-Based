@@ -110,7 +110,8 @@ internal static class VanceTripChurch
         if (pulpit != null) pulpit.transform.localPosition -= Quaternion.Euler(0f, 200f, 0f) * PartOffset(pulpit, "pulpit");
         // He preaches from a step behind the pulpit, so his head and shoulders show over it.
         var stepAt = pulpitAt + new Vector3(.25f, 0f, .75f);
-        VanceTripKit.Box(root, "PulpitStep", stepAt + new Vector3(0f, .2f, 0f), new Vector3(1.1f, .4f, .9f), VanceTripKit.Mat("pulpit-step", new Color(.26f, .18f, .12f), .3f));
+        if (VanceTripKit.Part("31_trip_props", "pulpit_step", root, stepAt, Quaternion.identity) == null)
+            VanceTripKit.Box(root, "PulpitStep", stepAt + new Vector3(0f, .2f, 0f), new Vector3(1.1f, .4f, .9f), VanceTripKit.Mat("pulpit-step", new Color(.26f, .18f, .12f), .3f));
         _vance = VanceTripFigures.Standing(MotelVance.Native?.Avatar, root, stepAt + new Vector3(0f, .4f, 0f), 200f, "Vance");
         VanceTripKit.Lamp(root, "PulpitLight", pulpitAt + new Vector3(-.3f, 2.3f, -.5f), new Color(1f, .75f, .45f), 3.5f, 1.2f);
         var king = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerKing>();
@@ -142,14 +143,23 @@ internal static class VanceTripChurch
         _choices.transform.SetParent(root, false);
         var bellAt = altarAt + new Vector3(-1.6f, 0f, -1.2f);
         var snuffAt = altarAt + new Vector3(1.6f, 0f, -1.2f);
-        VanceTripKit.Box(_choices.transform, "BellStand", bellAt + new Vector3(0f, .5f, 0f), new Vector3(.3f, 1f, .3f), pipe);
-        var bell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        Object.Destroy(bell.GetComponent<Collider>());
-        bell.transform.SetParent(_choices.transform, false);
-        bell.transform.localPosition = bellAt + new Vector3(0f, 1.15f, 0f);
-        bell.transform.localScale = new Vector3(.3f, .32f, .3f);
-        bell.GetComponent<MeshRenderer>().sharedMaterial = VanceTripKit.Glow("bell", new Color(.9f, .75f, .35f), 1.2f);
-        VanceTripKit.Box(_choices.transform, "SnuffStand", snuffAt + new Vector3(0f, .5f, 0f), new Vector3(.3f, 1f, .3f), pipe);
+        // Two iron stands (Bob models), a brass hand bell on the one, the candles on the other; boxes and a ball when missing.
+        var bellGlow = VanceTripKit.Glow("bell", new Color(.9f, .75f, .35f), 1.2f);
+        if (VanceTripKit.Part("31_trip_props", "stand", _choices.transform, bellAt, Quaternion.identity) == null)
+            VanceTripKit.Box(_choices.transform, "BellStand", bellAt + new Vector3(0f, .5f, 0f), new Vector3(.3f, 1f, .3f), pipe);
+        var handBell = VanceTripKit.Part("31_trip_props", "altar_bell", _choices.transform, bellAt + new Vector3(0f, 1f, 0f), Quaternion.identity, 1.3f);
+        if (handBell != null) VanceTripKit.Paint(handBell, "altar_bell", bellGlow);
+        else
+        {
+            var bell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(bell.GetComponent<Collider>());
+            bell.transform.SetParent(_choices.transform, false);
+            bell.transform.localPosition = bellAt + new Vector3(0f, 1.15f, 0f);
+            bell.transform.localScale = new Vector3(.3f, .32f, .3f);
+            bell.GetComponent<MeshRenderer>().sharedMaterial = bellGlow;
+        }
+        if (VanceTripKit.Part("31_trip_props", "stand", _choices.transform, snuffAt, Quaternion.identity) == null)
+            VanceTripKit.Box(_choices.transform, "SnuffStand", snuffAt + new Vector3(0f, .5f, 0f), new Vector3(.3f, 1f, .3f), pipe);
         VanceTripKit.Model("23_candles", _choices.transform, snuffAt + new Vector3(0f, 1f, 0f), Quaternion.identity, 1.4f);
         VanceTripKit.Lamp(_choices.transform, "BellLight", bellAt + new Vector3(0f, 1.6f, -.3f), new Color(1f, .85f, .5f), 3f, 1.4f);
         VanceTripKit.Lamp(_choices.transform, "SnuffLight", snuffAt + new Vector3(0f, 1.6f, -.3f), new Color(.6f, .7f, 1f), 3f, 1.4f);

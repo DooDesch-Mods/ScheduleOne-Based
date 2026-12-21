@@ -162,7 +162,9 @@ internal static class VanceTripTown
         VanceTripKit.Box(hall, "Left", new Vector3(-w / 2f - .1f, h / 2f, d / 2f), new Vector3(.2f, h, d), panel);
         VanceTripKit.Box(hall, "Right", new Vector3(w / 2f + .1f, h / 2f, d / 2f), new Vector3(.2f, h, d), panel);
         var wood = VanceTripKit.Mat("hall-desk", new Color(.28f, .17f, .1f), .35f);
-        VanceTripKit.Box(hall, "Desk", new Vector3(0f, .45f, 7.2f), new Vector3(2.6f, .9f, .9f), wood);
+        // The desk (Bob model) with its drawers on his side; a plain block when it is missing.
+        if (VanceTripKit.Part("31_trip_props", "hall_desk", hall, new Vector3(0f, 0f, 7.2f), Quaternion.Euler(0f, 180f, 0f)) == null)
+            VanceTripKit.Box(hall, "Desk", new Vector3(0f, .45f, 7.2f), new Vector3(2.6f, .9f, .9f), wood);
         var vance = VanceTripFigures.Standing(MotelVance.Native?.Avatar, hall, new Vector3(0f, -.35f, 8.1f), 180f, "Vance");
         if (vance == null) Mod.Warn("Vance trips: Mr. Vance is not in this save; the hall's desk stays empty.");
         for (int i = 0; i < 3; i++)

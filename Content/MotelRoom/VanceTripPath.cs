@@ -358,6 +358,11 @@ internal static class VanceTripPath
             pile.transform.position = at;
             pile.transform.rotation = Quaternion.Euler(0f, i * 53f, 0f);
             // A robe collapsed where its wearer stood: a flat heap, the hood fallen to one side, the cord across.
+            if (VanceTripKit.Part("31_trip_props", "robe_", pile.transform, Vector3.zero, Quaternion.identity) != null)
+            {
+                placed++;
+                continue;
+            }
             VanceTripKit.Box(pile.transform, "Heap", new Vector3(0f, .05f, 0f), new Vector3(.75f, .1f, .55f), cloth, false, Quaternion.Euler(0f, 0f, 3f));
             var hood = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Object.Destroy(hood.GetComponent<Collider>());

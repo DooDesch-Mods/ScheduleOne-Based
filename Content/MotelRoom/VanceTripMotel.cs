@@ -101,7 +101,10 @@ internal static class VanceTripMotel
             if (s % 2 == 0)
             {
                 var lamp = VanceTripKit.Lamp(corridor, "Lamp", new Vector3(centre, Height - .25f, 0f), new Color(1f, .82f, .55f), 7f, 1.3f);
-                VanceTripKit.Box(corridor, "Fixture", new Vector3(centre, Height - .03f, 0f), new Vector3(.5f, .05f, .25f), VanceTripKit.Glow("motel-fixture", new Color(1f, .85f, .6f), 1.6f), false);
+                var glow = VanceTripKit.Glow("motel-fixture", new Color(1f, .85f, .6f), 1.6f);
+                var fixture = VanceTripKit.Part("31_trip_props", "fixture_", corridor, new Vector3(centre, Height, 0f), Quaternion.identity);
+                if (fixture != null) VanceTripKit.Paint(fixture, "fixture_glass", glow);
+                else VanceTripKit.Box(corridor, "Fixture", new Vector3(centre, Height - .03f, 0f), new Vector3(.5f, .05f, .25f), glow, false);
                 if (s % 6 == 4)
                 {
                     float seed = s * 1.7f;
@@ -249,7 +252,12 @@ internal static class VanceTripMotel
             bed.SetParent(room, false);
             bed.localPosition = new Vector3(x, 0f, 2.6f);
             // The motel bed (Bob model, headboard towards +z); the plain boxes stay as its colliders and as the stand-in.
-            bool modelled = VanceTripKit.Model("30_motel_bed", bed, Vector3.zero, Quaternion.identity) != null;
+            var bedModel = VanceTripKit.Model("30_motel_bed", bed, Vector3.zero, Quaternion.identity);
+            bool modelled = bedModel != null;
+            // Mr. Vance's own mouldy mattress lies in every bed, in place of the clean one; the clean one stays without it.
+            if (modelled && Based.Runtime.SecretDAssets.Spawn("corner", "mattress", bed, bed.TransformPoint(new Vector3(0f, .3f, 0f)), bed.rotation, Vector3.one * .95f) != null)
+                foreach (var r in bedModel!.GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.name.StartsWith("bed_mattress", StringComparison.Ordinal)) r.gameObject.SetActive(false);
             VanceTripKit.Box(bed, "Frame", new Vector3(0f, .2f, 0f), new Vector3(.95f, .4f, 2.05f), frame).GetComponent<MeshRenderer>().enabled = !modelled;
             VanceTripKit.Box(bed, "Headboard", new Vector3(0f, .65f, 1.04f), new Vector3(.95f, .9f, .06f), frame).GetComponent<MeshRenderer>().enabled = !modelled;
             if (!modelled)
@@ -290,10 +298,12 @@ internal static class VanceTripMotel
         var wood = VanceTripKit.Mat("shelf-wood", new Color(.34f, .24f, .15f), .2f);
         var enamel = VanceTripKit.Mat("tooth-standin", new Color(.86f, .82f, .7f), .5f);
         int year = 1994;
+        // The shelf unit (Bob model, boards at .45 + k * .52 m); plain boards when it is missing.
+        bool unit = VanceTripKit.Part("31_trip_props", "shelf_unit", room, new Vector3(0f, 0f, 3.9f), Quaternion.identity) != null;
         for (int shelf = 0; shelf < 4; shelf++)
         {
             float y = .45f + shelf * .52f;
-            VanceTripKit.Box(room, "Shelf", new Vector3(0f, y, 3.9f), new Vector3(3.6f, .04f, .55f), wood);
+            if (!unit) VanceTripKit.Box(room, "Shelf", new Vector3(0f, y, 3.9f), new Vector3(3.6f, .04f, .55f), wood);
             for (int t = 0; t < 6; t++)
             {
                 var at = new Vector3(-1.5f + t * .6f, y + .02f, 3.9f);
