@@ -43,6 +43,7 @@ var checks = new (string Name, Action Run)[]
     ("a permit completes on its rights payment and unlocks a menu of builds, one at a time", PermitMenu),
     ("definitions reject a permit with construction, phases or effects", PermitDefinitions),
     ("a tip counts once, only during construction, only on the host, and survives save/load", Tips),
+    ("an offering counts once in any stage, only on the host, and survives save/load", Offerings),
     ("rain delays a build once and it completes one night later", RainDelaysOnce),
     ("rain only delays a build that stands open to rain", RainNeedsOpenBuild),
     ("the rain delay survives save/load and reaches clients", RainDelaySaved),
@@ -719,6 +720,31 @@ static void Tips()
     var client = Engine(host: false);
     Equal("host-required", client.AddTip("c1", "fixture", "A", 10).Reason);
     Equal("host-required", client.SetTips("fixture", "A", 10).Reason);
+}
+static void Offerings()
+{
+    var engine = Engine();
+    Equal("invalid-amount", engine.AddOffering("zero", "fixture", "A", 0).Reason);
+    Equal("invalid-amount", engine.AddOffering("huge", "fixture", "A", 10_001).Reason);
+    Equal("invalid-amount", engine.AddOffering("", "fixture", "A", 1).Reason);
+    Equal("unknown-upgrade", engine.AddOffering("other", "fixture", "missing", 1).Reason);
+    // Any stage counts, before the order as after the build.
+    Equal("offered", engine.AddOffering("o1", "fixture", "A", 3).Reason);
+    Equal("duplicate", engine.AddOffering("o1", "fixture", "A", 3).Reason);
+    Order(engine, "A", "a");
+    engine.AdvanceSleep(1); engine.AdvanceSleep(2);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "A").Stage);
+    Equal("offered", engine.AddOffering("o2", "fixture", "A", 8).Reason);
+    Equal(11, engine.GetUpgrade("fixture", "A").Offerings);
+    engine = RoundTrip(engine);
+    Equal(11, engine.GetUpgrade("fixture", "A").Offerings);
+    Equal("duplicate", engine.AddOffering("o2", "fixture", "A", 8).Reason);
+    Equal("offerings-set", engine.SetOfferings("fixture", "A", 2).Reason);
+    Equal(2, engine.GetUpgrade("fixture", "A").Offerings);
+    Equal("invalid-amount", engine.SetOfferings("fixture", "A", -1).Reason);
+    var client = Engine(host: false);
+    Equal("host-required", client.AddOffering("c1", "fixture", "A", 1).Reason);
+    Equal("host-required", client.SetOfferings("fixture", "A", 1).Reason);
 }
 
 // Three nights: order day and the first phase are open to rain, the second phase has a roof.

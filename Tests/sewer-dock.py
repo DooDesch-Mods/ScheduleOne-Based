@@ -12,6 +12,7 @@ complete, then buys the hatch through `baseddiag buy`.
 """
 import argparse
 import importlib.util
+import json
 import math
 import os
 import re
@@ -68,7 +69,7 @@ def main():
     r = Run(a.slot)
     last = STAGES.index(a.until)
 
-    mark = r.mark()
+    start = mark = r.mark()
     r.cmd("setowned seweroffice", wait=1.0)
     r.cmd("baseddiag sewerking", wait=0.6)
     r.check("Jen offers the builds once the King is beaten and the office owned",
@@ -96,15 +97,26 @@ def main():
     r.cmd("settime 1200", wait=1.0)
     time.sleep(6.0)
     # Copies of vanilla props carry the template's name, panels the part's id.
-    for expansion, part, count in ((EXPANSION, "hatch-leaf-south", 1), (EXPANSION, "hatch-leaf-north", 1), (ROOM, "room-ceiling-east", 1),
-                                   (ROOM, "shaft-wall-west", 1), (ROOM, "hoist-beam", 1), (ROOM, "SM_Bld_Crane_Hook_01", 1),
-                                   (ROOM, "palletstand/Platform", 1), (ROOM, "Pallet/pallet/Topboards", 1),
-                                   (ROOM, "Wood Crate Prop (1)/wood crate/Cube", 3)):
+    for expansion, part, count in ((EXPANSION, "hatch-leaf-south", 1), (EXPANSION, "hatch-leaf-north", 1),
+                                   (EXPANSION, "hatch-leaf-south-frame-w", 1), (EXPANSION, "hatch-leaf-north-rib-2", 1),
+                                   (EXPANSION, "hatch-leaf-south-handle", 1), (ROOM, "room-ceiling-east", 1),
+                                   (ROOM, "shaft-wall-west", 1), (ROOM, "hoist-beam-web", 1), (ROOM, "hoist-trolley-block", 1),
+                                   (ROOM, "SM_Bld_Crane_Hook_01", 1), (ROOM, "palletstand/Platform", 1), (ROOM, "Pallet/pallet/Topboards", 1)):
         found, matched = copies(a.slot, part, expansion)
         r.check("complete: %s stands" % part, len(set(str(o.get("position")) for o in found)) >= count, "%d of %d" % (len(found), matched))
+    found, _ = copies(a.slot, "Wood Crate Prop", ROOM)
+    r.check("complete: no made-up crates on the pallet", not found, len(found))
+    for rule in ("shaft-shell",):
+        line = r.wait_line(start, "'" + rule + r"' applied [1-9]\d* geometry change", 2)
+        r.check("complete: %s is cut over the shaft" % rule, line is not None, line or pick(r.lines(start), rule))
+    line = r.wait_line(mark, r"Sewer hatch: leaves \((\d+)\+(\d+) parts\)", 6)
+    m = re.search(r"leaves \((\d+)\+(\d+) parts\)", line or "")
+    r.check("complete: each leaf turns with its frame, ribs and handle", m is not None and int(m.group(1)) >= 9 and int(m.group(2)) >= 9, line)
+    line = r.wait_line(start, r"Sewer pallet: \d+ storage grid\(s\) of Hank's stand copied .* [1-9]\d* tiles", 6)
+    r.check("complete: the stand under the hatch has Hank's storage grids", line is not None, line or pick(r.lines(start), "Sewer pallet"))
     found, _ = copies(a.slot, "palletstand/Container/Interaction", ROOM)
     r.check("complete: the stand's own pickup interaction stays behind", not found, len(found))
-    found = r.wait_line(mark, r"Sewer hatch: leaves, hook, cable and the dock .* found", 6)
+    found = r.wait_line(mark, r"Sewer hatch: leaves .*hook, cable and the dock .* found", 6)
     r.check("complete: the hatch finds its leaves, hook and dock", found is not None, found)
     line = r.wait_line(mark, r"property dock: '[^']*alley-dock' has \d+ worker access point\(s\), 1 placed by the expansion", 6)
     r.check("complete: the dock has the pallet as an extra worker access point", line is not None, line)
@@ -118,6 +130,12 @@ def main():
     for l in dock_lines:
         if "employee can get there" in l:
             print("      " + l.strip()[-200:], flush=True)
+
+    # An empty bay hides the stand's prompt; a stand left without a message would draw the "<Message>" placeholder.
+    umark = r.mark()
+    r.cmd("baseddiag %s hatch" % SITE, wait=1.0)
+    line = pick(r.lines(umark), "sewer pallet:")
+    r.check("complete: the empty bay hides the stand's prompt", line is not None and re.search(r"use Disabled '[^'<]+'", line) is not None, line)
 
     shot(r, a.slot, "dock-alley-from-road", (35.0, 2.6, 74.0), (44.0, 0.1, 74.5), 70)
     shot(r, a.slot, "dock-hatch-top", (43.7, 2.4, 72.4), (43.7, 0.1, 74.5), 70)
@@ -169,6 +187,7 @@ def main():
     r.check("the delivery goes to the hatch", any("dockroute deliver" in l for l in r.lines(mark)), pick(r.lines(mark), "deliver"))
 
     moved, nearest, van_seen, opened, work = False, None, False, None, []
+    checked_goods, used = None, None
     end = time.time() + 240
     while time.time() < end:
         mark = r.mark()
@@ -186,6 +205,40 @@ def main():
                 time.sleep(5.5)
                 shot(r, a.slot, "dock-van-open", (41.0, 2.8, 72.6), (44.5, .2, 74.0), 70)
                 shot(r, a.slot, "dock-van-room", (41.0, -7.9, 76.8), (43.95, -7.8, 74.0), 75)
+                shot(r, a.slot, "dock-van-down", (43.7, 1.75, 72.9), (44.1, -9.0, 74.2), 70)
+                goods = r.wait_line(delivered, r"Sewer pallet: the stand shows [1-9]\d* piece", 4)
+                checked_goods = goods
+                # The stand opens the van's own storage for a player beside it.
+                # West of the stand, off the handler's pickup point south of it; the camera leaves the last shot.
+                s1(a.slot, "cam", "release")
+                # A teleport straight into the dug-out room lifts the player out, so the player walks in from the office:
+                # west through the old door, then north to the stand's east side, clear of the handler's pickup point.
+                r.g.call("teleport", {"x": 49.0, "y": -8.9, "z": 72.3}, timeout_ms=8000)
+                time.sleep(0.8)
+                r.cmd("mxwalk 270 3.5", wait=2.5)
+                r.cmd("mxwalk 0 2.4", wait=2.0)
+                r.cmd("baseddiag %s hatch emptyhand" % SITE, wait=0.8)
+                umark = r.mark()
+                r.cmd("baseddiag %s hatch" % SITE, wait=1.0)
+                line = pick(r.lines(umark), "sewer pallet:")
+                r.check("van: the stand offers its labelled prompt", line is not None and re.search(r"use Default '[^'<]+'", line) is not None, line)
+                where = r.g.call("player_position", {}, timeout_ms=8000)
+                print("      at the stand: %s" % json.dumps(where.get("result") or where)[:160], flush=True)
+                umark = r.mark()
+                res = r.g.call("interact", {"query": "Based_SewerPallet"}, timeout_ms=8000)
+                print("      interact: %s" % json.dumps(res.get("result") or res)[:200], flush=True)
+                used = r.wait_line(umark, r"Sewer pallet: the van's storage opened from the stand", 4)
+                # The menu must stay open beside the stand although the van is 9 m away.
+                time.sleep(2.0)
+                # Only the player walking off may close it early; the van driving off closes it on purpose.
+                closed = r.wait_line(umark, r"Sewer pallet: (the menu closed;|the player walked)", 0.5)
+                r.check("the van's menu stays open at the stand", used is not None and closed is None,
+                        closed or pick(r.lines(umark), "the van left the bay") or "still open after 2 s")
+                r.cmd("baseddiag %s hatch closemenu" % SITE, wait=0.8)
+                back = r.wait_line(umark, r"Sewer pallet: (the menu closed|the van left the bay).*access limit is back at [\d.]+ m", 3)
+                r.check("closing the menu gives the van its access limit back", back is not None, back)
+                r.cmd("baseddiag %s hatch closemenu" % SITE, wait=0.8)
+                r.g.call("teleport", {"x": 49.0, "y": -8.9, "z": 72.3}, timeout_ms=8000)
         at = handler_at(work)
         if at is not None:
             d = math.dist(at, PICKUP)
@@ -198,9 +251,15 @@ def main():
         time.sleep(1.0)
     r.check("the van parks in the alley", van_seen)
     r.check("the hatch opens for the van", opened is not None, opened)
-    r.check("the handler takes the goods at the pallet below the hatch", nearest is not None and nearest[0] < 1.0,
-            "nearest %.2f m at %s" % nearest if nearest is not None else "no position")
+    r.check("the pallet shows the van's goods", checked_goods is not None, checked_goods)
+    r.check("the key at the pallet opens the van's storage", used is not None, used)
+    taken = r.wait_line(delivered, r"Sewer pallet: goods left the van .* nearest worker .* ([\d.]+) m from the stand's pickup point", 2)
+    m = re.search(r"([\d.]+) m from the stand's pickup point", taken or "")
+    r.check("the handler takes the goods at the pallet below the hatch", m is not None and float(m.group(1)) < 1.5,
+            taken or ("polled nearest %.2f m at %s" % nearest if nearest is not None else "no position"))
     r.check("the delivery ends on the rack", moved, pick(work, "racks hold"))
+    empty = r.wait_line(delivered, r"Sewer pallet: (no van in the bay; the stand is empty|the stand shows 0 piece)", 90)
+    r.check("the pallet is empty once the van is unloaded or gone", empty is not None, empty)
     s1(a.slot, "cam", "release")
     sys.exit(r.summary())
 

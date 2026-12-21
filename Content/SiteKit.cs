@@ -138,9 +138,21 @@ internal sealed class SiteKit
         state.Copies.Add(stack);
     }
 
-    private const string Stand = "Map/Hyland Point/Region_Downtown/HardwardStore/PalletStand/Container";
+    // The same stand without crates, for goods shown at run time; the block covers the height the crates would take.
+    internal void StandForGoods(WorldStateDefinition state, string prefix, Vector3 floor, float yaw)
+    {
+        var stand = Copy(prefix + "-stand", Stand, StandPivot, floor, yaw);
+        stand.Exclude.Add("Interaction");
+        state.Copies.Add(stand);
+        var stack = Turned(prefix + "-crates-boxes", floor, yaw);
+        Block(stack, prefix + "-crates-block", floor.x - StandHalf, floor.y, floor.z - StandHalf, floor.x + StandHalf, floor.y + CratesTop, floor.z + StandHalf);
+        state.Copies.Add(stack);
+    }
+
+    internal const string StandRoot = "Map/Hyland Point/Region_Downtown/HardwardStore/PalletStand";
+    private const string Stand = StandRoot + "/Container";
     // The stand's centre on the store's floor (y 0.1); its legs stand 1.76 m apart, its pallet's top lies 0.95 m up.
-    private static readonly Vector3 StandPivot = new(106.5f, .1f, 32.845f);
+    internal static readonly Vector3 StandPivot = new(106.5f, .1f, 32.845f);
     internal const float StandDeck = .95f, StandHalf = .88f;
     // Height of the crates' tops above the floor the stand stands on.
     internal const float CratesTop = StandDeck + .002f + CrateScale + .003f;

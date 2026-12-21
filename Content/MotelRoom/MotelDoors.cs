@@ -10,7 +10,8 @@ internal static class MotelDoors
 {
     internal static readonly CopiedDoor Annex = new("Motel annex door", "BASED-DOOR5:", MotelDefinition.ExpansionId,
         "@Properties/MotelRoom/MotelRoom/Classical Wooden door", null, true,
-        MotelAnnex.CompleteState, MotelCellar.DigState, MotelCellar.ShellState, MotelCellar.State)
+        MotelAnnex.CompleteState, MotelCellar.DigState, MotelCellar.ShellState, MotelCellar.State,
+        MotelTunnel.States[0], MotelTunnel.States[1], MotelTunnel.States[2])
     { Offset = new Vector3(0f, 0f, -5.72f) };
 
     private static bool _subscribed;

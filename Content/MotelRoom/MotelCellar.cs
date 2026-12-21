@@ -81,7 +81,7 @@ internal static class MotelCellar
     internal static float GraffitiShift(int cellar) => cellar == Done ? MotelAnnex.NorthFace - FalseFace : 0f;
 
     // Adds the cellar's stage to a state of the finished annex.
-    internal static void Add(WorldStateDefinition state, CopyDefinition geometry, int cellar)
+    internal static void Add(WorldStateDefinition state, CopyDefinition geometry, int cellar, int tunnel = 0)
     {
         if (cellar < Done)
         {
@@ -112,7 +112,7 @@ internal static class MotelCellar
         Block(geometry, "annex-floor", -74.09f, .51f, 75.69f, -67.79f, MotelAnnex.Floor, FalseFace);
         Block(geometry, "annex-floor-gap", MotelAnnex.GapWest, .51f, FalseFace, -67.79f, MotelAnnex.Floor, 81.19f);
 
-        Shell(geometry);
+        Shell(geometry, tunnel > 0);
         Stairs(geometry);
         Footing(geometry);
         Slot(geometry);
@@ -181,13 +181,20 @@ internal static class MotelCellar
         return extension;
     }
 
-    private static void Shell(CopyDefinition geometry)
+    // With Mr. Vance's tunnel the east wall of the room under the motel room has his hole in it (MotelTunnel.Hole*).
+    private static void Shell(CopyDefinition geometry, bool tunnel)
     {
         float outWest = InnerWest - WallThickness, outEast = InnerEast + WallThickness;
         float outSouth = AnnexDug - WallThickness, outNorth = RoomNorth + WallThickness;
         Solid(geometry, "cellar-floor", Concrete, outWest, CellarFloor - .2f, outSouth, outEast, CellarFloor, outNorth);
         Solid(geometry, "cellar-wall-west", Concrete, outWest, CellarFloor, outSouth, InnerWest, SlabBottom, outNorth);
-        Solid(geometry, "cellar-wall-east", Concrete, InnerEast, CellarFloor, outSouth, outEast, SlabBottom, outNorth);
+        if (!tunnel) Solid(geometry, "cellar-wall-east", Concrete, InnerEast, CellarFloor, outSouth, outEast, SlabBottom, outNorth);
+        else
+        {
+            Solid(geometry, "cellar-wall-east", Concrete, InnerEast, CellarFloor, outSouth, outEast, SlabBottom, MotelTunnel.HoleSouth);
+            Solid(geometry, "cellar-wall-east-north", Concrete, InnerEast, CellarFloor, MotelTunnel.HoleNorth, outEast, SlabBottom, outNorth);
+            Solid(geometry, "cellar-wall-east-head", Concrete, InnerEast, MotelTunnel.HoleTop, MotelTunnel.HoleSouth, outEast, SlabBottom, MotelTunnel.HoleNorth);
+        }
         Solid(geometry, "cellar-wall-south", Concrete, InnerWest, CellarFloor, outSouth, InnerEast, SlabBottom, AnnexSouth);
         Solid(geometry, "cellar-wall-east-annex", Concrete, AnnexEast, CellarFloor, AnnexSouth, InnerEast, SlabBottom, FalseFace);
         Solid(geometry, "cellar-wall-north", Concrete, InnerWest, CellarFloor, RoomNorth, InnerEast, SlabBottom, outNorth);

@@ -88,6 +88,8 @@ internal static partial class MotelVanceCorner
     {
         _root = null;
         _shown = null;
+        ShelfJars.Clear();
+        _jarGlass = _jarLabel = null;
         _buildFailed = false;
         _active = false;
         _animateBroken = false;

@@ -51,7 +51,8 @@ public static class SewerDock
     public static readonly Bounds Bay = BoundsOf(44.8f, Ground - .1f, HatchZ - 1.3f, 51.2f, Ground + 2f, HatchZ + 1.3f);
 
     // Where employees take the goods: south of the stand, facing it, out of the way of the door.
-    private static readonly LocalPoint Pickup = new(new Vector3(HatchX, Floor, HatchZ - StandHalf - .55f), 0f);
+    internal static readonly Vector3 PickupAt = new(HatchX, Floor, HatchZ - StandHalf - .55f);
+    private static readonly LocalPoint Pickup = new(PickupAt, 0f);
 
     // The stand under the shaft and the place an employee takes the goods at stay free of furniture.
     public static readonly IReadOnlyList<Bounds> KeepClear = new[]
@@ -62,6 +63,8 @@ public static class SewerDock
     // The hoist: a beam across the top of the shaft, a cable and the hook. At rest the hook hangs up in the shaft; with a
     // van in the bay it comes down to just over the crates.
     internal const float BeamBottom = Ground - .45f, BeamTop = Ground - .3f;
+    // The cable hangs from the trolley's block under the beam.
+    internal const float CableTop = BeamBottom - .09f;
     internal const float HookRestTop = Ceiling + 1.6f;
     internal const float HookHeight = 1.11f;
     internal const float HookDrop = HookRestTop - (Floor + CratesTop + .15f + HookHeight);
@@ -117,7 +120,9 @@ public static class SewerDock
         return state;
     }
 
-    // Two steel leaves in a concrete rim. SewerHatch swings them open about their outer edges.
+    // Two leaves of diamond plate in a concrete rim, each stiffened underneath by a steel frame and two ribs, with a
+    // lifting handle let into the plate. SewerHatch swings every part whose id starts with the leaf's id about the
+    // leaf's outer edge.
     private static void Hatch(CopyDefinition geometry)
     {
         float top = Ground + .02f;
@@ -125,9 +130,37 @@ public static class SewerDock
         Face(geometry, "hatch-rim-east", Concrete, HoleEast, Ground - .02f, HatchSouth, HatchEast, top, HatchNorth);
         Face(geometry, "hatch-rim-south", Concrete, HoleWest, Ground - .02f, HatchSouth, HoleEast, top, HoleSouth);
         Face(geometry, "hatch-rim-north", Concrete, HoleWest, Ground - .02f, HoleNorth, HoleEast, top, HatchNorth);
-        Face(geometry, LeafSouth, Steel, HoleWest + .004f, LeafBottom, HoleSouth + .004f, HoleEast - .004f, LeafTop, HatchZ - LeafGap);
-        Face(geometry, LeafNorth, Steel, HoleWest + .004f, LeafBottom, HatchZ + LeafGap, HoleEast - .004f, LeafTop, HoleNorth - .004f);
+        Leaf(geometry, LeafSouth, HoleSouth + .004f, HatchZ - LeafGap, HoleSouth);
+        Leaf(geometry, LeafNorth, HatchZ + LeafGap, HoleNorth - .004f, HoleNorth);
     }
+
+    private static void Leaf(CopyDefinition geometry, string id, float south, float north, float hinge)
+    {
+        float west = HoleWest + .004f, east = HoleEast - .004f;
+        Face(geometry, id, Tread, west, LeafBottom, south, east, LeafTop, north);
+        // The frame: a flat bar round the edge under the plate, inset so it clears the rim when the leaf turns.
+        const float bar = .03f, depth = .05f, inset = .025f;
+        float below = LeafBottom - depth;
+        Face(geometry, id + "-frame-w", Steel, west + inset, below, south + inset, west + inset + bar, LeafBottom - .001f, north - inset);
+        Face(geometry, id + "-frame-e", Steel, east - inset - bar, below, south + inset, east - inset, LeafBottom - .001f, north - inset);
+        Face(geometry, id + "-frame-s", Steel, west + inset + bar, below, south + inset, east - inset - bar, LeafBottom - .001f, south + inset + bar);
+        Face(geometry, id + "-frame-n", Steel, west + inset + bar, below, north - inset - bar, east - inset - bar, LeafBottom - .001f, north - inset);
+        for (int i = 1; i <= 2; i++)
+        {
+            float x = west + (east - west) * i / 3f;
+            Face(geometry, id + "-rib-" + i, Steel, x - .012f, below + .01f, south + inset + bar, x + .012f, LeafBottom - .001f, north - inset - bar);
+        }
+        // The handle lies in a recess near the free edge: a bar on two stubs, 2 cm proud of the plate.
+        float free = hinge == HoleSouth ? north - .09f : south + .09f;
+        Face(geometry, id + "-handle", Steel, HatchX - .11f, LeafTop + .016f, free - .012f, HatchX + .11f, LeafTop + .028f, free + .012f);
+        Face(geometry, id + "-handle-w", Steel, HatchX - .11f, LeafTop, free - .012f, HatchX - .09f, LeafTop + .016f, free + .012f);
+        Face(geometry, id + "-handle-e", Steel, HatchX + .09f, LeafTop, free - .012f, HatchX + .11f, LeafTop + .016f, free + .012f);
+    }
+
+    // The diamond plate of vanilla's trailers and ramps.
+    private const string Tread = "diamondplate_darkgrey_mat";
+    // The hoist's paint: the forklifts' plain safety yellow, without the worn texture of the bollards' paint.
+    private const string Hoist = "forklift_yellowbody_mat";
 
     internal const string LeafSouth = "hatch-leaf-south", LeafNorth = "hatch-leaf-north", Cable = "hoist-cable", Hook = "hoist-hook";
 
@@ -153,14 +186,28 @@ public static class SewerDock
         Face(geometry, "shaft-lip-south", Steel, HoleWest + lip, under, HoleSouth, HoleEast - lip, slabTop + .05f, HoleSouth + lip);
         Face(geometry, "shaft-lip-north", Steel, HoleWest + lip, under, HoleNorth - lip, HoleEast - lip, slabTop + .05f, HoleNorth);
 
-        // The beam spans the shaft's top along x, its ends in the walls; the cable runs from it to the hook at rest.
-        Face(geometry, "hoist-beam", Steel, HoleWest - ShaftWall, BeamBottom, HatchZ - .06f, HoleEast + ShaftWall, BeamTop, HatchZ + .06f);
-        Face(geometry, Cable, Steel, HatchX - .01f, HookRestTop - .02f, HatchZ - .01f, HatchX + .01f, BeamBottom, HatchZ + .01f);
+        // The beam spans the shaft's top along x, its ends in the walls: an I-beam painted like the hook, with the hoist's
+        // trolley in the middle; the cable runs from the trolley to the hook at rest.
+        const float flange = .016f, web = .012f, half = .06f;
+        float beamWest = HoleWest - ShaftWall, beamEast = HoleEast + ShaftWall;
+        Face(geometry, "hoist-beam", Hoist, beamWest, BeamTop - flange, HatchZ - half, beamEast, BeamTop, HatchZ + half);
+        Face(geometry, "hoist-beam-web", Hoist, beamWest, BeamBottom + flange, HatchZ - web / 2f, beamEast, BeamTop - flange, HatchZ + web / 2f);
+        Face(geometry, "hoist-beam-foot", Hoist, beamWest, BeamBottom, HatchZ - half, beamEast, BeamBottom + flange, HatchZ + half);
+        Face(geometry, "hoist-trolley-south", Steel, HatchX - .09f, BeamBottom - .05f, HatchZ - half - .018f, HatchX + .09f, BeamTop - .01f, HatchZ - half - .004f);
+        Face(geometry, "hoist-trolley-north", Steel, HatchX - .09f, BeamBottom - .05f, HatchZ + half + .004f, HatchX + .09f, BeamTop - .01f, HatchZ + half + .018f);
+        Face(geometry, "hoist-trolley-block", Steel, HatchX - .06f, BeamBottom - .09f, HatchZ - half - .004f, HatchX + .06f, BeamBottom - .002f, HatchZ + half + .004f);
+        Face(geometry, Cable, Steel, HatchX - .01f, HookRestTop - .02f, HatchZ - .01f, HatchX + .01f, CableTop, HatchZ + .01f);
         var hook = Kit.Copy(Hook, HookTemplate, HookPivot, new Vector3(HatchX, HookRestTop + HookTopBelowPivot, HatchZ), 0f);
         hook.Exclude.Add("SM_Bld_Crane_Hook_Wire_01");
         state.Copies.Add(hook);
 
-        Kit.StandWithCrates(state, "dock", new Vector3(HatchX, Floor, HatchZ), 0f);
+        // The black shell round the whole sewer closes the top of the shaft just under the asphalt; it goes where the shaft
+        // is, so the room shows from the alley.
+        var column = BoundsOf(HoleWest - ShaftWall, -7f, HoleSouth - ShaftWall, HoleEast + ShaftWall, .05f, HoleNorth + ShaftWall);
+        state.Rules.Add(Rule("shaft-shell", "Cube.001", "Sewer shell", ObjectEffect.Cut, column));
+
+        // The stand carries the goods of the van in the bay, shown by SewerPallet; its block keeps people off the stack.
+        Kit.StandForGoods(state, "dock", new Vector3(HatchX, Floor, HatchZ), 0f);
     }
 
     // The hook of the crane at the Manor's building site; its mesh hangs 1.33 m below its pivot.

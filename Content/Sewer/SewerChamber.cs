@@ -111,10 +111,12 @@ public static class SewerChamber
         var cut = BoundsOf(RoomEast - .05f, Floor + .01f, DoorSouth, WallInner + .1f, top, DoorNorth);
         state.Rules.Add(Rule("west-wall", "Roon", "Sewer property", ObjectEffect.Cut, cut));
         state.Rules.Add(Rule("west-infill", "Wall", "Sewer property", ObjectEffect.Cut, cut));
+        // The sides stand 3 mm proud of the opening's planes: the end of the room's south wall and the cut edges of the
+        // office's wall lie in those planes and would show through as dark hairlines.
         const float inset = .003f, skin = .015f;
-        Face(geometry, "reveal-south", Brick, RoomEast + inset, Floor, DoorSouth - skin, WallInner - inset, top, DoorSouth - inset);
-        Face(geometry, "reveal-north", Brick, RoomEast + inset, Floor, DoorNorth + inset, WallInner - inset, top, DoorNorth + skin);
-        Face(geometry, "reveal-head", Brick, RoomEast + inset, top + inset, DoorSouth, WallInner - inset, top + skin, DoorNorth);
+        Face(geometry, "reveal-south", Brick, RoomEast + inset, Floor, DoorSouth - skin, WallInner - inset, top, DoorSouth + inset);
+        Face(geometry, "reveal-north", Brick, RoomEast + inset, Floor, DoorNorth - inset, WallInner - inset, top, DoorNorth + skin);
+        Face(geometry, "reveal-head", Brick, RoomEast + inset, top - inset, DoorSouth, WallInner - inset, top + skin, DoorNorth);
         // The passage's floor through the wall. The cut leaves the wall's lowest centimetre, so the passage stands a
         // little proud of both floors and covers that strip.
         Solid(geometry, "passage-floor", OfficeFloor, RoomEast - .005f, Floor - .2f, DoorSouth, WallInner + .005f, PassageTop, DoorNorth);

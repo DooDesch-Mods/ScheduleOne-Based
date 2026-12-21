@@ -22,6 +22,8 @@ internal static class SewerHatch
     }
 
     private static Part? _south, _north, _hook, _cable;
+    // Each leaf's plate and the frame, ribs and handle that turn with it.
+    private static readonly List<Part> SouthParts = new(), NorthParts = new();
     private static LoadingDock? _dock;
     private static float _leaves, _drop, _nextLookup;
     private static bool _wasOpen, _missingLogged;
@@ -63,27 +65,30 @@ internal static class SewerHatch
     private static bool Ready() =>
         _south?.T != null && _north?.T != null && _hook?.T != null && _cable?.T != null && _dock != null;
 
-    private static bool VanInBay()
+    private static bool VanInBay() => Van() != null;
+
+    /// <summary>The delivery van parked in the alley's bay, or null.</summary>
+    internal static Il2CppScheduleOne.Vehicles.LandVehicle? Van()
     {
-        var van = _dock!.DynamicOccupant;
-        return van != null && van.GetComponent<DeliveryVehicle>() != null;
+        var van = _dock?.DynamicOccupant;
+        return van != null && van.GetComponent<DeliveryVehicle>() != null ? van : null;
     }
 
     private static void Pose()
     {
         float leaf = Smooth(_leaves) * OpenAngle, drop = Smooth(_drop) * SewerDock.HookDrop;
         // Each leaf turns about its outer top edge: the south leaf's north edge rises, the north leaf's south edge.
-        Swing(_south!, new Vector3(0f, SewerDock.LeafTop, SewerDock.HoleSouth), Quaternion.AngleAxis(-leaf, Vector3.right));
-        Swing(_north!, new Vector3(0f, SewerDock.LeafTop, SewerDock.HoleNorth), Quaternion.AngleAxis(leaf, Vector3.right));
+        foreach (var part in SouthParts) Swing(part, new Vector3(0f, SewerDock.LeafTop, SewerDock.HoleSouth), Quaternion.AngleAxis(-leaf, Vector3.right));
+        foreach (var part in NorthParts) Swing(part, new Vector3(0f, SewerDock.LeafTop, SewerDock.HoleNorth), Quaternion.AngleAxis(leaf, Vector3.right));
 
         _hook!.T.position = _hook.Position + Vector3.down * drop;
-        // The cable hangs from the beam to the hook's top: its length grows by the drop about its upper end.
-        float restLength = SewerDock.BeamBottom - (SewerDock.HookRestTop - .02f);
+        // The cable hangs from the trolley to the hook's top: its length grows by the drop about its upper end.
+        float restLength = SewerDock.CableTop - (SewerDock.HookRestTop - .02f);
         float length = restLength + drop;
         var scale = _cable!.Scale;
         scale.y *= length / restLength;
         _cable.T.localScale = scale;
-        _cable.T.position = new Vector3(_cable.Position.x, SewerDock.BeamBottom - length / 2f, _cable.Position.z);
+        _cable.T.position = new Vector3(_cable.Position.x, SewerDock.CableTop - length / 2f, _cable.Position.z);
     }
 
     private static void Swing(Part part, Vector3 hinge, Quaternion turn)
@@ -102,12 +107,14 @@ internal static class SewerHatch
         var room = GameObject.Find("MapExpansions." + SewerDefinition.RoomExpansionId);
         _south = Find(alley, "MapExpansions.Panel." + SewerDock.LeafSouth);
         _north = Find(alley, "MapExpansions.Panel." + SewerDock.LeafNorth);
+        Collect(alley, "MapExpansions.Panel." + SewerDock.LeafSouth, SouthParts);
+        Collect(alley, "MapExpansions.Panel." + SewerDock.LeafNorth, NorthParts);
         _cable = Find(room, "MapExpansions.Panel." + SewerDock.Cable);
         _hook = Find(room, SewerDock.HookName);
         _dock = FindDock();
         if (Ready())
         {
-            Mod.Log($"Sewer hatch: leaves, hook, cable and the dock '{_dock!.name}' found; the hatch follows the bay.");
+            Mod.Log($"Sewer hatch: leaves ({SouthParts.Count}+{NorthParts.Count} parts), hook, cable and the dock '{_dock!.name}' found; the hatch follows the bay.");
             _missingLogged = false;
             Pose();
             return true;
@@ -126,6 +133,16 @@ internal static class SewerHatch
             if (t.name == name)
                 return new Part { T = t, Position = t.position, Rotation = t.rotation, Scale = t.localScale };
         return null;
+    }
+
+    // The plate and every part named after it ("<leaf>-frame-w", "<leaf>-rib-1", ...), each at its closed pose.
+    private static void Collect(GameObject? root, string name, List<Part> parts)
+    {
+        parts.Clear();
+        if (root == null) return;
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == name || t.name.StartsWith(name + "-", StringComparison.Ordinal))
+                parts.Add(new Part { T = t, Position = t.position, Rotation = t.rotation, Scale = t.localScale });
     }
 
     private static LoadingDock? FindDock()
@@ -154,6 +171,8 @@ internal static class SewerHatch
     internal static void Reset()
     {
         _south = _north = _hook = _cable = null;
+        SouthParts.Clear();
+        NorthParts.Clear();
         _dock = null;
         _leaves = _drop = 0f;
         _wasOpen = false;

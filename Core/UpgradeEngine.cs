@@ -269,6 +269,39 @@ public sealed class UpgradeEngine
         }
     }
 
+    // Things the players handed over for this upgrade's story, such as items for a tenant who digs on when he has enough.
+    // Any stage counts. The id makes a resent offering count once; it shares the tips' id list.
+    public TransitionResult AddOffering(string offeringId, string baseId, string upgradeId, int amount)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (string.IsNullOrEmpty(offeringId) || amount <= 0 || amount > MaxOffering) return new(false, "invalid-amount", _state.Revision);
+            if (_state.TipIds.Contains(offeringId)) return new(false, "duplicate", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            state.Offerings = (int)Math.Min(int.MaxValue, (long)state.Offerings + amount);
+            _state.TipIds.Add(offeringId);
+            if (_state.TipIds.Count > MaxTipIds) _state.TipIds.RemoveRange(0, _state.TipIds.Count - MaxTipIds);
+            _state.Revision++;
+            return new(true, "offered", _state.Revision);
+        }
+    }
+
+    // Debug checks start each case from a known total.
+    public TransitionResult SetOfferings(string baseId, string upgradeId, int total)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (total < 0) return new(false, "invalid-amount", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            FindState(baseId, upgradeId).Offerings = total;
+            _state.Revision++;
+            return new(true, "offerings-set", _state.Revision);
+        }
+    }
+
     // Debug checks start each case from a known total.
     public TransitionResult SetTips(string baseId, string upgradeId, int total)
     {
@@ -313,7 +346,7 @@ public sealed class UpgradeEngine
         }
     }
 
-    private const int MaxTip = 1_000_000, MaxTipIds = 64, MaxSeenBy = 64;
+    private const int MaxTip = 1_000_000, MaxTipIds = 64, MaxSeenBy = 64, MaxOffering = 10_000;
 
     // True while a hidden upgrade waits in the world to be found: undiscovered, every prerequisite complete, and
     // RevealAfterSleeps nights processed since the last of them completed.

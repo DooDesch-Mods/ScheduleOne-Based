@@ -132,6 +132,13 @@
     <EmbeddedResource Include="Assets/wares/models/*.png">
       <LogicalName>Based.Assets.wares.models.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Mr. Vance's hidden quest: item icons, and jar labels made by Art/SecretD/icons/make_quest_labels.py. -->
+    <EmbeddedResource Include="Assets/vance-quest/icons/*.png">
+      <LogicalName>Based.Assets.vance-quest.icons.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets/vance-quest/labels/*.png">
+      <LogicalName>Based.Assets.vance-quest.labels.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <!-- Prebuilt cursed-look shader bundle (Runtime/CursedShaders.cs). Built by Unity/CursedShaders/build.ps1 in a

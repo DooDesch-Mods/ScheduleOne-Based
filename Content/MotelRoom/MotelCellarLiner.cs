@@ -324,6 +324,7 @@ internal static class MotelCellarLiner
         }
         _root = root;
         PlaceTally(tallyBase, tallyMain);
+        ApplyHole();
         Physics.SyncTransforms();
         Mod.Log("Motel cellar liner built: " + _placed + "/" + _expected + " panels (" + (shell ? "dug shell for the room" : "flat panels only") + "), tally " + _tally + ".");
     }
@@ -363,6 +364,7 @@ internal static class MotelCellarLiner
         }
         go.transform.rotation = Quaternion.Euler(0f, bestYaw, 0f) * go.transform.rotation;
         go.transform.position = RoomOrigin;
+        _shell = go.transform;
         // The room's north wall stands inside the shell as modelled: a holder at the partition presses it to the room's
         // depth, partition, walls and roots alike.
         float depth = (RoomNorth - RoomSouth) / (MotelCellar.ShellModelNorth - RoomSouth);
@@ -385,6 +387,289 @@ internal static class MotelCellarLiner
         _placed++;
         Mod.Log("Motel cellar liner: room shell turned " + bestYaw + "°, marker off by " + best.ToString("0.000") + " m, depth x" + depth.ToString("0.0000") + ", " + colliders + " collider(s), roots " + (roots != null) + ".");
         return go.transform;
+    }
+
+    /// <summary>The cellar's world-tiled earth, trodden floor or timber ("earth", "floor", "timber"), once the liner made them.</summary>
+    internal static Material? Look(string kind) => kind switch { "earth" => _earth, "floor" => _floor, "timber" => _timber, _ => null };
+
+    // Mr. Vance's hole in the room shell's east wall: the shell's triangles (and its roots') whose middle lies in the hole
+    // go, in copies of the meshes, so the hole can close again. The floor and its rounded foot stay; the tunnel's earth
+    // collar covers the cut's ragged edge.
+    private static Transform? _shell;
+    private static readonly List<(MeshFilter Filter, Mesh Whole, Mesh Holed)> Holes = new();
+    private static bool _holeOpen, _holeWanted;
+    private static GameObject? _skirt;
+    private static readonly List<(Vector3 A, Vector3 B)> Rim = new();
+    // Where the tunnel's own walls begin, east of the shell's cut: the rim strips run from the cut edge to here, so no
+    // slit stays open where the shell's wall bulges west of the tunnel mouth (tunnel.fbx mouth at local x -0.07).
+    private const float TunnelMouthX = -68.12f;
+    private static readonly Bounds Hole = SiteKit.BoundsOf(-68.45f, Floor + .06f, MotelTunnel.HoleSouth + .02f, -67.7f, MotelTunnel.HoleTop - .02f, MotelTunnel.HoleNorth - .02f);
+
+    internal static void TunnelHole(bool open)
+    {
+        _holeWanted = open;
+        ApplyHole();
+    }
+
+    private static void ApplyHole()
+    {
+        if (_shell == null || _holeOpen == _holeWanted) return;
+        try
+        {
+            if (_holeWanted && Holes.Count == 0)
+            {
+                CarveHole();
+                BuildSkirt();
+            }
+            int switched = 0;
+            foreach (var (filter, whole, holed) in Holes)
+            {
+                if (filter == null) continue;
+                var mesh = _holeWanted ? holed : whole;
+                filter.sharedMesh = mesh;
+                var collider = filter.GetComponent<MeshCollider>();
+                if (collider != null)
+                {
+                    collider.sharedMesh = null;
+                    collider.sharedMesh = mesh;
+                }
+                switched++;
+            }
+            _holeOpen = _holeWanted;
+            if (_skirt != null) _skirt.SetActive(_holeOpen);
+            Physics.SyncTransforms();
+            Mod.Log("Motel cellar liner: Mr. Vance's hole " + (_holeOpen ? "opened" : "closed") + " in " + switched + " shell mesh(es).");
+        }
+        catch (Exception error)
+        {
+            _holeOpen = _holeWanted;
+            Mod.Error("Motel cellar liner: Mr. Vance's hole could not be cut into the room shell; the shell stays closed: " + error);
+        }
+    }
+
+    // The shell's triangles that reach into the hole are split along the hole's top, bottom and sides, so the cut runs
+    // straight; the pieces inside the hole go. Splitting keeps the triangles' UVs, normals, tangents and colours.
+    private static void CarveHole()
+    {
+        foreach (var filter in _shell!.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var whole = filter.sharedMesh;
+            if (whole == null || filter.name.Contains("marker")) continue;
+            if (!whole.isReadable)
+            {
+                Mod.Warn("Motel cellar liner: shell mesh " + whole.name + " is not readable; Mr. Vance's hole is not cut into it.");
+                continue;
+            }
+            var cut = new HoleCut(whole, filter.transform);
+            var holed = Object.Instantiate(whole);
+            holed.name = whole.name + "_tunnel";
+            int removed = 0, split = 0;
+            var lists = new List<int[]>();
+            for (int sub = 0; sub < whole.subMeshCount; sub++)
+                lists.Add(cut.Cut(whole.GetTriangles(sub), ref removed, ref split, Rim));
+            cut.WriteVertices(holed);
+            for (int sub = 0; sub < lists.Count; sub++) holed.SetTriangles(lists[sub], sub);
+            holed.RecalculateBounds();
+            holed.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            Holes.Add((filter, whole, holed));
+            Mod.Log("Motel cellar liner: " + removed + " triangle piece(s) of " + filter.name + " lie in Mr. Vance's hole; " + split + " triangle(s) split along its edge.");
+        }
+    }
+
+    // The rim of the cut as earth strips: every cut edge runs east to the tunnel mouth, drawn from both sides.
+    private static void BuildSkirt()
+    {
+        if (Rim.Count == 0 || _root == null)
+        {
+            Mod.Warn("Motel cellar liner: Mr. Vance's hole has no cut rim (" + Rim.Count + " edges, root " + (_root != null) + "); no rim strips.");
+            return;
+        }
+        var material = _earth;
+        if (material == null)
+        {
+            var renderer = _shell != null ? _shell.GetComponentInChildren<MeshRenderer>() : null;
+            material = renderer != null ? renderer.sharedMaterial : null;
+        }
+        if (material == null)
+        {
+            Mod.Warn("Motel cellar liner: no earth material for the rim of Mr. Vance's hole; no rim strips.");
+            return;
+        }
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        foreach (var (a, b) in Rim)
+        {
+            if (a.x >= TunnelMouthX && b.x >= TunnelMouthX) continue;
+            var a2 = new Vector3(TunnelMouthX, a.y, a.z);
+            var b2 = new Vector3(TunnelMouthX, b.y, b.z);
+            int i = verts.Count;
+            verts.Add(a); verts.Add(b); verts.Add(b2); verts.Add(a2);
+            // The top strip lies flat, the side strips stand: each is mapped on its own plane so the earth does not smear.
+            bool flat = Mathf.Abs(a.y - b.y) < .002f && Mathf.Abs(a.y - Hole.max.y) < .01f;
+            foreach (var p in new[] { a, b, b2, a2 }) uvs.Add((flat ? new Vector2(p.x, p.z) : new Vector2(p.x, p.y)) * .5f);
+            tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3, i, i + 2, i + 1, i, i + 3, i + 2 });
+        }
+        var mesh = new Mesh { name = "Based_MotelTunnel_rim" };
+        mesh.vertices = verts.ToArray();
+        mesh.uv = uvs.ToArray();
+        mesh.triangles = tris.ToArray();
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        _skirt = new GameObject("Based_MotelTunnel_rim");
+        _skirt.transform.SetParent(_root.transform, true);
+        _skirt.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        _skirt.transform.localScale = Vector3.one;
+        _skirt.AddComponent<MeshFilter>().sharedMesh = mesh;
+        _skirt.AddComponent<MeshRenderer>().sharedMaterial = material;
+        _skirt.SetActive(false);
+        Mod.Log("Motel cellar liner: rim of Mr. Vance's hole drawn from " + Rim.Count + " cut edge(s), " + (verts.Count / 4) + " strip(s) to x " + TunnelMouthX + ".");
+    }
+
+    // Splits a mesh's triangles by the hole's four edge planes (world y top and bottom, world z south and north) and
+    // drops the pieces whose middle lies in the hole.
+    private sealed class HoleCut
+    {
+
+        private readonly List<Vector3> _pos = new(), _world = new(), _nrm = new();
+        private readonly List<Vector4> _tan = new();
+        private readonly List<Vector2> _uv = new(), _uv2 = new();
+        private readonly List<Color> _col = new();
+        private readonly bool _hasNrm, _hasTan, _hasUv, _hasUv2, _hasCol;
+
+        internal HoleCut(Mesh mesh, Transform t)
+        {
+
+            int n = mesh.vertexCount;
+            var pos = mesh.vertices;
+            var nrm = mesh.normals; _hasNrm = nrm.Length == n;
+            var tan = mesh.tangents; _hasTan = tan.Length == n;
+            var uv = mesh.uv; _hasUv = uv.Length == n;
+            var uv2 = mesh.uv2; _hasUv2 = uv2.Length == n;
+            var col = mesh.colors; _hasCol = col.Length == n;
+            for (int i = 0; i < n; i++)
+            {
+                _pos.Add(pos[i]);
+                _world.Add(t.TransformPoint(pos[i]));
+                if (_hasNrm) _nrm.Add(nrm[i]);
+                if (_hasTan) _tan.Add(tan[i]);
+                if (_hasUv) _uv.Add(uv[i]);
+                if (_hasUv2) _uv2.Add(uv2[i]);
+                if (_hasCol) _col.Add(col[i]);
+            }
+        }
+
+        internal int[] Cut(int[] tris, ref int removed, ref int split, List<(Vector3 A, Vector3 B)> rim)
+        {
+            var kept = new List<int>(tris.Length);
+            var planes = new (int Axis, float Value)[] { (1, Hole.max.y), (1, Hole.min.y), (2, Hole.min.z), (2, Hole.max.z) };
+            for (int i = 0; i + 2 < tris.Length; i += 3)
+            {
+                var polys = new List<List<int>> { new() { tris[i], tris[i + 1], tris[i + 2] } };
+                if (Touches(tris[i], tris[i + 1], tris[i + 2]))
+                {
+                    foreach (var (axis, value) in planes)
+                    {
+                        var next = new List<List<int>>();
+                        foreach (var poly in polys) Split(poly, axis, value, next);
+                        polys = next;
+                    }
+                    if (polys.Count > 1) split++;
+                }
+                foreach (var poly in polys)
+                {
+                    var middle = Vector3.zero;
+                    foreach (int v in poly) middle += _world[v];
+                    middle /= poly.Count;
+                    if (Hole.Contains(middle)) { removed++; continue; }
+                    for (int k = 0; k < poly.Count; k++)
+                    {
+                        var a = _world[poly[k]];
+                        var b = _world[poly[(k + 1) % poly.Count]];
+                        // The bottom edge lies on the cellar floor; only the sides and the top get a rim.
+                        foreach (var (axis, value) in planes)
+                            if ((axis != 1 || value > Hole.min.y + .01f) && OnEdge(a, axis, value) && OnEdge(b, axis, value) && (a - b).sqrMagnitude > 1e-8f) rim.Add((a, b));
+                    }
+                    for (int k = 1; k + 1 < poly.Count; k++)
+                    {
+                        kept.Add(poly[0]);
+                        kept.Add(poly[k]);
+                        kept.Add(poly[k + 1]);
+                    }
+                }
+            }
+            return kept.ToArray();
+        }
+
+        // A point on one of the hole's edge planes and within the hole's span on the other axes.
+        private static bool OnEdge(Vector3 p, int axis, float value)
+        {
+            const float eps = 2e-4f;
+            if (Mathf.Abs(p[axis] - value) > eps) return false;
+            return p.y >= Hole.min.y - eps && p.y <= Hole.max.y + eps && p.z >= Hole.min.z - eps && p.z <= Hole.max.z + eps;
+        }
+
+        private bool Touches(int a, int b, int c)
+        {
+            var box = new Bounds(_world[a], Vector3.zero);
+            box.Encapsulate(_world[b]);
+            box.Encapsulate(_world[c]);
+            return box.Intersects(Hole);
+        }
+
+        // Cuts a convex polygon by one plane into the parts on either side.
+        private void Split(List<int> poly, int axis, float value, List<List<int>> into)
+        {
+            const float eps = 1e-5f;
+            bool below = false, above = false;
+            foreach (int v in poly)
+            {
+                float d = _world[v][axis] - value;
+                if (d < -eps) below = true;
+                else if (d > eps) above = true;
+            }
+            if (!(below && above)) { into.Add(poly); return; }
+            var low = new List<int>();
+            var high = new List<int>();
+            for (int k = 0; k < poly.Count; k++)
+            {
+                int a = poly[k], b = poly[(k + 1) % poly.Count];
+                float da = _world[a][axis] - value, db = _world[b][axis] - value;
+                if (da <= eps) low.Add(a);
+                if (da >= -eps) high.Add(a);
+                if ((da < -eps && db > eps) || (da > eps && db < -eps))
+                {
+                    int m = Between(a, b, da / (da - db));
+                    low.Add(m);
+                    high.Add(m);
+                }
+            }
+            if (low.Count >= 3) into.Add(low);
+            if (high.Count >= 3) into.Add(high);
+        }
+
+        private int Between(int a, int b, float f)
+        {
+            _pos.Add(Vector3.Lerp(_pos[a], _pos[b], f));
+            _world.Add(Vector3.Lerp(_world[a], _world[b], f));
+            if (_hasNrm) _nrm.Add(Vector3.Lerp(_nrm[a], _nrm[b], f).normalized);
+            if (_hasTan) _tan.Add(Vector4.Lerp(_tan[a], _tan[b], f));
+            if (_hasUv) _uv.Add(Vector2.Lerp(_uv[a], _uv[b], f));
+            if (_hasUv2) _uv2.Add(Vector2.Lerp(_uv2[a], _uv2[b], f));
+            if (_hasCol) _col.Add(Color.Lerp(_col[a], _col[b], f));
+            return _pos.Count - 1;
+        }
+
+        internal void WriteVertices(Mesh mesh)
+        {
+            if (_pos.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = _pos.ToArray();
+            if (_hasNrm) mesh.normals = _nrm.ToArray();
+            if (_hasTan) mesh.tangents = _tan.ToArray();
+            if (_hasUv) mesh.uv = _uv.ToArray();
+            if (_hasUv2) mesh.uv2 = _uv2.ToArray();
+            if (_hasCol) mesh.colors = _col.ToArray();
+        }
     }
 
     /// <summary>The dug surface along a ray from <paramref name="from"/>; false when no liner part lies within 3 m.</summary>
@@ -413,6 +698,11 @@ internal static class MotelCellarLiner
         Dug.Clear();
         _earth = _floor = _timber = null;
         _arch = null;
+        _shell = null;
+        Holes.Clear();
+        Rim.Clear();
+        _skirt = null;
+        _holeOpen = _holeWanted = false;
         DugGate.Reset();
         _dugWarned = false;
     }

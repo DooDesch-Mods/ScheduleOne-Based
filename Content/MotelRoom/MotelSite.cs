@@ -22,6 +22,11 @@ public static class MotelDefinition
     public const int BackRent = 1994;
     // The cellar's story steps: 1 the player talked to Vance, 2 the rent is paid, 3 the player told him.
     public const int StoryTalked = 1, StoryPaid = 2, StoryTold = 3;
+    // Mr. Vance's tunnel into the sewer: three stages he digs himself, each in the night after the players filled his
+    // bucket. No crew, no price, no page in the folder; MotelTunnel starts each one. The bucket's count is the cellar's
+    // offerings, counted up for good, so the stages need 3, then 3 + 8, then 3 + 8 + 15.
+    public static readonly string[] TunnelIds = { "vance.tunnel-1", "vance.tunnel-2", "vance.tunnel-3" };
+    public static readonly int[] TunnelDemands = { 3, 8, 15 };
 
     // The crew fells the pines on the day the annex is ordered; the first night clears the lawn, the second pours the
     // foundation, the third closes walls and roof and breaks through the room's end wall, the fourth hands it over. The
@@ -50,8 +55,15 @@ public static class MotelDefinition
                 new ConstructionPhase("cellar-shell", 2, MotelCellar.ShellState)
             }, new[] { new UpgradeEffect("world-state", ExpansionId, MotelCellar.State) },
                 Hidden: true, RevealAfterSleeps: CellarRevealNights),
-            new UpgradeDefinition(BackRentId, BackRent, 0, 0, new[] { CellarId }, Array.Empty<ConstructionPhase>(), Array.Empty<UpgradeEffect>())
+            new UpgradeDefinition(BackRentId, BackRent, 0, 0, new[] { CellarId }, Array.Empty<ConstructionPhase>(), Array.Empty<UpgradeEffect>()),
+            Tunnel(0, new[] { CellarId, BackRentId }),
+            Tunnel(1, new[] { TunnelIds[0] }),
+            Tunnel(2, new[] { TunnelIds[1] })
         });
+
+    private static UpgradeDefinition Tunnel(int stage, string[] prerequisites) =>
+        new(TunnelIds[stage], 0, 0, 1, prerequisites, Array.Empty<ConstructionPhase>(),
+            new[] { new UpgradeEffect("world-state", ExpansionId, MotelTunnel.States[stage]) });
 }
 
 // Donna Martin runs the motel and owns the lawn south of the room; she sells the annex on it.

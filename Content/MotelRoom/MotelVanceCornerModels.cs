@@ -103,8 +103,12 @@ internal static partial class MotelVanceCorner
                 var at = new Vector3(-70.6f + j * .133f + Rf(-.004f, .004f), tops[b], 86.17f + MotelCellar.NorthShift + Rf(-.012f, .012f));
                 var jar = Model("jar", root, at, Quaternion.Euler(0f, Rf(-8f, 8f), 0f), shadow: false);
                 if (jar == null) return true;
-                ModelPart(jar, "jar", "jar_lid");
+                var slot = new List<GameObject> { jar };
+                ShelfJars[(b, j)] = slot;
+                var lid = ModelPart(jar, "jar", "jar_lid");
+                if (lid != null) slot.Add(lid);
                 var label = ModelPart(jar, "jar", "jar_label");
+                if (label != null) slot.Add(label);
                 var labelRenderer = label != null ? label.GetComponentInChildren<Renderer>() : null;
                 if (labelRenderer != null)
                 {
@@ -117,8 +121,10 @@ internal static partial class MotelVanceCorner
                         at + new Vector3(Rf(-.014f, .014f), .009f + k * .004f, Rf(-.014f, .014f)),
                         Quaternion.Euler(Rf(0f, 90f), Rf(0f, 180f), Rf(0f, 90f)), Vector3.one * .8f, shadow: false);
                     if (tooth == null) break;
+                    slot.Add(tooth);
                 }
-                glassLook ??= JarGlass(jar.GetComponentInChildren<MeshRenderer>());
+                glassLook ??= _jarGlass ??= JarGlass(jar.GetComponentInChildren<MeshRenderer>());
+                _jarLabel ??= labelBase;
                 var glass = jar.GetComponentInChildren<MeshRenderer>();
                 if (glass != null && glassLook != null)
                 {
@@ -127,6 +133,127 @@ internal static partial class MotelVanceCorner
                 }
             }
         return true;
+    }
+
+    private static Material? _jarGlass, _jarLabel;
+    // The shelf's jars and their teeth by board (0 bottom) and place from the west; a quest jar takes one of these places.
+    private static readonly Dictionary<(int Board, int Place), List<GameObject>> ShelfJars = new();
+
+    /// <summary>Hides or shows the shelf's jar at a place, while one of the hidden quest's jars stands there.</summary>
+    internal static void ShelfJar(int board, int place, bool shown)
+    {
+        if (!ShelfJars.TryGetValue((board, place), out var slot))
+        {
+            Mod.Warn("Motel Vance corner: no shelf jar at board " + board + ", place " + place + " to " + (shown ? "show" : "hide") + ".");
+            return;
+        }
+        foreach (var go in slot)
+            if (go != null) go.SetActive(shown);
+    }
+
+    /// <summary>
+    /// One of the shelf's jars for Mr. Vance's hidden quest, standing at <paramref name="at"/> (its foot) under
+    /// <paramref name="parent"/>: the same model, lid and dirty glass, teeth like the shelf's jars, the ware itself inside
+    /// (<paramref name="wareId"/>: Cave Candy's donuts, Spoon Dust's pills, Wall Sweat as a thick dark mass) and the label
+    /// <paramref name="label"/>. Null when the jar model is missing.
+    /// </summary>
+    internal static GameObject? QuestJar(Transform parent, Vector3 at, Texture2D? label, string wareId, Color tint)
+    {
+        _lit ??= Shader.Find("Universal Render Pipeline/Lit");
+        var jar = Model("jar", parent, at, Quaternion.Euler(0f, Rf(-6f, 6f), 0f), shadow: false);
+        if (jar == null) return null;
+        ModelPart(jar, "jar", "jar_lid");
+        var glass = jar.GetComponentInChildren<MeshRenderer>();
+        _jarGlass ??= JarGlass(glass);
+        if (glass != null && _jarGlass != null) glass.sharedMaterial = _jarGlass;
+        var labelPart = ModelPart(jar, "jar", "jar_label");
+        var labelRenderer = labelPart != null ? labelPart.GetComponentInChildren<Renderer>() : null;
+        if (labelRenderer != null && label != null)
+        {
+            var m = new Material(_jarLabel ?? labelRenderer.sharedMaterial) { name = "Based_VanceQuestJarLabel_" + label.name };
+            m.SetTexture("_BaseMap", label);
+            m.SetTextureScale("_BaseMap", Vector2.one);
+            m.SetTextureOffset("_BaseMap", Vector2.zero);
+            Assets.Add(m);
+            labelRenderer.sharedMaterial = m;
+        }
+        else Mod.Warn("Motel Vance corner: quest jar label " + (labelRenderer == null ? "part missing" : "texture missing") + "; the jar shows the model's own label.");
+
+        var bounds = glass != null ? glass.bounds : new Bounds(at + new Vector3(0f, .045f, 0f), new Vector3(.06f, .09f, .06f));
+        float radius = Mathf.Min(bounds.size.x, bounds.size.z) * .39f, floor = bounds.min.y + bounds.size.y * .05f;
+        var rng = new System.Random(wareId.Sum(c => c));
+        float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+        for (int k = 0; k < 3; k++)
+        {
+            var tooth = Model(k % 2 == 0 ? "tooth_molar" : "tooth_incisor", parent,
+                new Vector3(bounds.center.x + R(-.012f, .012f), floor + .002f + k * .003f, bounds.center.z + R(-.012f, .012f)),
+                Quaternion.Euler(R(0f, 90f), R(0f, 180f), R(0f, 90f)), Vector3.one * .8f, shadow: false);
+            if (tooth == null) break;
+        }
+
+        string what;
+        var piece = wareId == MotelVanceWares.WallSweat ? null : MotelVanceWares.Piece(wareId);
+        if (piece.HasValue)
+        {
+            var mesh = piece.Value.Mesh;
+            var material = piece.Value.Material;
+            bool donut = wareId == MotelVanceWares.CaveCandy;
+            float size = donut ? .019f : .0095f;
+            int count = donut ? 12 : 34, perLayer = donut ? 4 : 9;
+            float scale = size / Mathf.Max(.0001f, Mathf.Max(mesh.bounds.size.x, Mathf.Max(mesh.bounds.size.y, mesh.bounds.size.z)));
+            for (int i = 0; i < count; i++)
+            {
+                float angle = R(0f, Mathf.PI * 2f), reach = Mathf.Sqrt(R(0f, 1f)) * (radius - size * .5f);
+                var go = new GameObject("Ware");
+                go.transform.SetParent(parent, false);
+                go.transform.position = new Vector3(bounds.center.x + Mathf.Cos(angle) * reach,
+                    floor + size * .45f + (i / perLayer) * size * .62f + R(0f, size * .2f), bounds.center.z + Mathf.Sin(angle) * reach);
+                go.transform.rotation = Quaternion.Euler(R(0f, 360f), R(0f, 360f), R(0f, 360f));
+                go.transform.localScale = Vector3.one * scale;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            what = count + " pieces of " + mesh.name;
+        }
+        else
+        {
+            // Wall Sweat (its ware is a canister) and any ware whose model is missing: a thick, glossy liquid.
+            bool sweat = wareId == MotelVanceWares.WallSweat;
+            float height = bounds.size.y * (sweat ? .42f : .5f);
+            var mass = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            mass.name = "Based_VanceQuestJarLiquid";
+            Object.Destroy(mass.GetComponent<Collider>());
+            mass.transform.SetParent(parent, false);
+            mass.transform.position = new Vector3(bounds.center.x, floor + height / 2f, bounds.center.z);
+            mass.transform.rotation = Quaternion.identity;
+            mass.transform.localScale = new Vector3(radius * 2f, height / 2f, radius * 2f);
+            var renderer = mass.GetComponent<MeshRenderer>();
+            var colour = sweat ? new Color(.42f, .27f, .05f, .88f) : new Color(tint.r, tint.g, tint.b, .88f);
+            renderer.sharedMaterial = Liquid(colour) ?? Lit("Based_VanceQuestJarMass", colour, .9f);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            what = sweat ? "a thick amber liquid" : "a liquid in the ware's colour (no ware model)";
+        }
+        Mod.Log("Motel Vance corner: quest jar of " + wareId + " filled with " + what + " and three teeth.");
+        return jar;
+    }
+
+    // A see-through, glossy liquid made like the jar glass, drawn before the glass so it shows through it.
+    private static Material? Liquid(Color colour)
+    {
+        if (_jarGlass == null)
+        {
+            Mod.Warn("Motel Vance corner: no jar glass to make the liquid from; the liquid is opaque.");
+            return null;
+        }
+        var m = new Material(_jarGlass) { name = "Based_VanceQuestJarLiquid" };
+        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
+        m.SetColor("_BaseColor", colour);
+        m.SetFloat("_Smoothness", .92f);
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 1;
+        Assets.Add(m);
+        return m;
     }
 
     // Dirty see-through glass on the game's Lit shader, so the teeth inside and the year label read from the room.

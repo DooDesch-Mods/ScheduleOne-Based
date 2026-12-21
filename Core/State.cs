@@ -94,6 +94,8 @@ public sealed class UpgradeState
     public long NoticeCycle { get; set; } = -1;
     // Progress of the story that comes with this upgrade, such as a quest that starts once it is built. Only moves forward.
     public int StoryStep { get; set; }
+    // How many things the players handed over for this upgrade's story, counted up for good.
+    public int Offerings { get; set; }
     // Players who already had the one-time event of this upgrade, such as a scare on first entry.
     public List<string> SeenBy { get; set; } = new();
     public UpgradeState Copy()
