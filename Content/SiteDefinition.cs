@@ -32,6 +32,10 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
     // A hidden build: what the vendor texts the morning after a night the player could have found it and did not, and
     // once the player found it. Nothing when empty.
     public string MissedLine { get; init; } = "";
+    // Missed-night texts that grow clearer with every miss, one per stage and then silence. The story fact MissedFact counts
+    // how many went out; without stages every miss sends MissedLine.
+    public IReadOnlyList<string> MissedStages { get; init; } = Array.Empty<string>();
+    public string MissedFact { get; init; } = "";
     public string DiscoveredLine { get; init; } = "";
     // Ground areas that must hold no vehicle when the build is ordered, and the refusal that names the vehicles in
     // them ({0} is the list).
