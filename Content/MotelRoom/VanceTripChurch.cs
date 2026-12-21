@@ -43,10 +43,10 @@ internal static class VanceTripChurch
         _played = VanceStory.Choice.None;
         Congregation.Clear();
         const float w = 10f, l = 22f, h = 6f;
-        var brick = VanceTripKit.Mat("church-brick", Color.white, .25f, VanceTripKit.Cached("church-brick", () => VanceTripKit.Wallpaper("church-brick", new Color(.3f, .27f, .22f), new Color(.22f, .22f, .18f), 61)), new Vector2(6f, 3f));
-        var wet = VanceTripKit.Mat("church-floor", Color.white, .7f, VanceTripKit.Cached("church-floor", () => VanceTripKit.Speckle("church-floor", new Color(.2f, .21f, .18f), new Color(.1f, .11f, .09f), .1f, 67)), new Vector2(5f, 10f));
-        var pipe = VanceTripKit.Mat("church-pipe", new Color(.32f, .3f, .24f), .5f);
-        var water = VanceTripKit.Mat("church-water", new Color(.12f, .16f, .1f), .9f);
+        var brick = VanceTripKit.GameMat("A tunnels walls", () => VanceTripKit.Mat("church-brick", Color.white, .25f, VanceTripKit.Cached("church-brick", () => VanceTripKit.Wallpaper("church-brick", new Color(.3f, .27f, .22f), new Color(.22f, .22f, .18f), 61)), new Vector2(6f, 3f)));
+        var wet = VanceTripKit.GameMat("A tunnels walkway", () => VanceTripKit.Mat("church-floor", Color.white, .7f, VanceTripKit.Cached("church-floor", () => VanceTripKit.Speckle("church-floor", new Color(.2f, .21f, .18f), new Color(.1f, .11f, .09f), .1f, 67)), new Vector2(5f, 10f)));
+        var pipe = VanceTripKit.GameMat("sewer pipe material", () => VanceTripKit.Mat("church-pipe", new Color(.32f, .3f, .24f), .5f));
+        var water = VanceTripKit.GameMat("A tunnels canal", () => VanceTripKit.Mat("church-water", new Color(.12f, .16f, .1f), .9f));
 
         VanceTripKit.Box(root, "Floor", new Vector3(0f, -.1f, l / 2f), new Vector3(w, .2f, l), wet);
         VanceTripKit.Box(root, "Vault", new Vector3(0f, h + .1f, l / 2f), new Vector3(w, .2f, l), brick);

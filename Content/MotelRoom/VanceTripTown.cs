@@ -152,8 +152,8 @@ internal static class VanceTripTown
         var hall = new GameObject("Hall").transform;
         hall.SetParent(root, false);
         hall.localPosition = HallRoom;
-        var panel = VanceTripKit.Mat("hall-wall", Color.white, .25f, VanceTripKit.Cached("hall-wall", () => VanceTripKit.Wallpaper("hall-wall", new Color(.3f, .2f, .12f), new Color(.24f, .15f, .09f), 29)), new Vector2(3f, 1f));
-        var floor = VanceTripKit.Mat("hall-floor", Color.white, .3f, VanceTripKit.Cached("hall-floor", () => VanceTripKit.Speckle("hall-floor", new Color(.3f, .24f, .18f), new Color(.2f, .15f, .1f), .2f, 53)), new Vector2(4f, 4f));
+        var panel = VanceTripKit.GameMat("mansion_brownwood_mat", () => VanceTripKit.Mat("hall-wall", Color.white, .25f, VanceTripKit.Cached("hall-wall", () => VanceTripKit.Wallpaper("hall-wall", new Color(.3f, .2f, .12f), new Color(.24f, .15f, .09f), 29)), new Vector2(3f, 1f)));
+        var floor = VanceTripKit.GameMat("wood herringbone brown", () => VanceTripKit.Mat("hall-floor", Color.white, .3f, VanceTripKit.Cached("hall-floor", () => VanceTripKit.Speckle("hall-floor", new Color(.3f, .24f, .18f), new Color(.2f, .15f, .1f), .2f, 53)), new Vector2(4f, 4f)));
         const float w = 8f, d = 10f, h = 4f;
         VanceTripKit.Box(hall, "Floor", new Vector3(0f, -.1f, d / 2f), new Vector3(w, .2f, d), floor);
         VanceTripKit.Box(hall, "Ceiling", new Vector3(0f, h + .1f, d / 2f), new Vector3(w, .2f, d), panel);

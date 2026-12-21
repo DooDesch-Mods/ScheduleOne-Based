@@ -407,9 +407,9 @@ internal static class VanceThroneTrip
             foreach (var r in Rooms)
                 if (cx > r.X0 && cx < r.X1 && cz > r.Z0 && cz < r.Z1) h[i, j] = Math.Max(h[i, j], r.H);
         }
-        var sludge = VanceTripKit.Mat("throne-floor", Color.white, .65f, VanceTripKit.Cached("throne-floor", () => VanceTripKit.Speckle("throne-floor", new Color(.2f, .19f, .13f), new Color(.09f, .1f, .06f), .14f, 401)), new Vector2(2f, 2f));
-        var pipeWall = VanceTripKit.Mat("throne-pipe", Color.white, .35f, VanceTripKit.Cached("throne-pipe", () => VanceTripKit.Speckle("throne-pipe", new Color(.3f, .27f, .21f), new Color(.2f, .14f, .09f), .08f, 403)), new Vector2(2f, 1f));
-        var naveWall = VanceTripKit.Mat("throne-nave", Color.white, .2f, VanceTripKit.Cached("throne-nave", () => VanceTripKit.Wallpaper("throne-nave", new Color(.24f, .2f, .15f), new Color(.17f, .17f, .12f), 409)), new Vector2(3f, 3f));
+        var sludge = VanceTripKit.GameMat("A tunnels walkway", () => VanceTripKit.Mat("throne-floor", Color.white, .65f, VanceTripKit.Cached("throne-floor", () => VanceTripKit.Speckle("throne-floor", new Color(.2f, .19f, .13f), new Color(.09f, .1f, .06f), .14f, 401)), new Vector2(2f, 2f)));
+        var pipeWall = VanceTripKit.GameMat("B tunnels walls", () => VanceTripKit.Mat("throne-pipe", Color.white, .35f, VanceTripKit.Cached("throne-pipe", () => VanceTripKit.Speckle("throne-pipe", new Color(.3f, .27f, .21f), new Color(.2f, .14f, .09f), .08f, 403)), new Vector2(2f, 1f)));
+        var naveWall = VanceTripKit.GameMat("C tunnels walls", () => VanceTripKit.Mat("throne-nave", Color.white, .2f, VanceTripKit.Cached("throne-nave", () => VanceTripKit.Wallpaper("throne-nave", new Color(.24f, .2f, .15f), new Color(.17f, .17f, .12f), 409)), new Vector2(3f, 3f)));
         int floors = Rects(h, (a, b) => a > 0 && b > 0, (x0, z0, w, d, _) => VanceTripKit.Box(root, "Floor", new Vector3(x0 + w / 2f, -.15f, z0 + d / 2f), new Vector3(w, .3f, d), sludge));
         int ceilings = Rects(h, (a, b) => a > 0 && a == b, (x0, z0, w, d, height) => VanceTripKit.Box(root, "Ceiling", new Vector3(x0 + w / 2f, height + .15f, z0 + d / 2f), new Vector3(w, .3f, d), height > 8f ? naveWall : pipeWall));
         int walls = Walls(root, h, pipeWall, naveWall);
@@ -504,8 +504,8 @@ internal static class VanceThroneTrip
     // pipes along the walls and a green lamp every ten metres.
     private static void DressPipes(Transform root, System.Random rng)
     {
-        var rib = VanceTripKit.Mat("throne-rib", new Color(.26f, .17f, .1f), .5f);
-        var water = VanceTripKit.Mat("throne-water", new Color(.08f, .1f, .05f), .95f);
+        var rib = VanceTripKit.GameMat("A tunnels trim", () => VanceTripKit.Mat("throne-rib", new Color(.26f, .17f, .1f), .5f));
+        var water = VanceTripKit.GameMat("A tunnels canal", () => VanceTripKit.Mat("throne-water", new Color(.08f, .1f, .05f), .95f));
         var small = VanceTripKit.Mat("throne-smallpipe", new Color(.33f, .31f, .25f), .55f);
         // Each run: start, end (centre line), and the axis across it.
         var runs = new (Vector3 A, Vector3 B)[]

@@ -63,7 +63,7 @@ internal static class VanceTripMotel
         // The real motel rooms' wallpaper and carpet: their world-space UVs keep the pattern even on boxes of any length.
         var wall = VanceTripKit.GameMat("wallpaper light yellow", () => VanceTripKit.Mat("motel-wall", Color.white, .05f, VanceTripKit.Cached("motel-wall", () => VanceTripKit.Wallpaper("motel-wall", new Color(.46f, .44f, .3f), new Color(.38f, .4f, .28f), 3)), new Vector2(2f, 1f)));
         var carpet = VanceTripKit.GameMat("carpet green mat", () => VanceTripKit.Mat("motel-carpet", Color.white, .02f, VanceTripKit.Cached("motel-carpet", () => VanceTripKit.Speckle("motel-carpet", new Color(.28f, .07f, .06f), new Color(.14f, .04f, .04f), .12f, 5)), new Vector2(8f, 1f)));
-        var ceiling = VanceTripKit.Mat("motel-ceiling", Color.white, .02f, VanceTripKit.Cached("motel-ceiling", () => VanceTripKit.Speckle("motel-ceiling", new Color(.62f, .58f, .48f), new Color(.42f, .38f, .3f), .05f, 9)), new Vector2(8f, 1f));
+        var ceiling = VanceTripKit.GameMat("concrete light beige", () => VanceTripKit.Mat("motel-ceiling", Color.white, .02f, VanceTripKit.Cached("motel-ceiling", () => VanceTripKit.Speckle("motel-ceiling", new Color(.62f, .58f, .48f), new Color(.42f, .38f, .3f), .05f, 9)), new Vector2(8f, 1f)));
         var trim = VanceTripKit.GameMat("wood_mediumbrown", () => VanceTripKit.Mat("motel-trim", new Color(.22f, .14f, .09f), .2f));
 
         var corridor = new GameObject("Corridor").transform;
