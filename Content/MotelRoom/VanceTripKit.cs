@@ -755,7 +755,7 @@ internal static class VanceTripKit
     {
         if (Clips.TryGetValue(name, out var cached)) return cached;
         AudioClip? clip = null;
-        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), _ => null }; }
+        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), _ => null }; }
         catch (Exception error) { Mod.Warn("Vance trips: the sound " + name + " could not be built: " + error.Message); }
         if (clip == null) WarnOnce("clip " + name, "Vance trips: no sound named " + name + ".");
         Clips[name] = clip;
@@ -838,6 +838,23 @@ internal static class VanceTripKit
             data[i] = low * bite * .9f;
         }
         return Make("chew", data, rate);
+    }
+
+    // A giant's footfall: a low thud that drops in pitch, with a slap of wet trash on top.
+    private static AudioClip Stomp()
+    {
+        const int rate = 22050;
+        var data = new float[(int)(rate * .45f)];
+        var rng = new System.Random(29);
+        float low = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = i / (float)rate;
+            float thud = Mathf.Sin(t * Mathf.PI * 2f * (62f - t * 50f)) * Mathf.Exp(-t * 9f);
+            low += ((float)(rng.NextDouble() * 2 - 1) - low) * .25f;
+            data[i] = thud * .9f + low * Mathf.Exp(-t * 30f) * .6f;
+        }
+        return Make("stomp", data, rate);
     }
 
     /// <summary>Plays a clip at a point in the world (3D) or flat at the camera when position is null.</summary>

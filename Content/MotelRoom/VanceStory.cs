@@ -46,6 +46,9 @@ internal static class VanceStory
 
     internal delegate (bool Ok, string Reason) HostHandler(int peer, string playerId, int arg);
 
+    /// <summary>A host handler that also reads a text payload from the asker and answers with one (items as game JSON).</summary>
+    internal delegate (bool Ok, string Reason, string Data) DataHandler(int peer, string playerId, int arg, string data);
+
     private sealed class Packet
     {
         public string Kind { get; set; } = "";
@@ -55,19 +58,21 @@ internal static class VanceStory
         public int Arg { get; set; }
         public bool Accepted { get; set; }
         public string Reason { get; set; } = "";
+        public string Data { get; set; } = "";
     }
 
     private sealed class Pending
     {
         public Packet Packet = null!;
-        public Action<bool, string>? Done;
+        public Action<bool, string, string>? Done;
         public float NextSend;
         public int Sends;
     }
 
     private static readonly Dictionary<string, HostHandler> Handlers = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Pending> Waiting = new(StringComparer.Ordinal);
-    private static readonly Dictionary<string, (bool Ok, string Reason)> Answered = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, DataHandler> DataHandlers = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (bool Ok, string Reason, string Data)> Answered = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Warned = new();
     private static bool _listening;
     private static int _lastChapter = -1;
@@ -293,55 +298,72 @@ internal static class VanceStory
         Handlers[kind] = handler;
     }
 
+    /// <summary>Registers a host handler that takes and gives a text payload. One handler per kind.</summary>
+    internal static void HandleData(string kind, DataHandler handler)
+    {
+        if (DataHandlers.ContainsKey(kind)) Mod.Warn("Vance story: the data handler for '" + kind + "' is replaced.");
+        DataHandlers[kind] = handler;
+    }
+
     /// <summary>
     /// Asks the host to apply a request for this peer's player. On the host it runs at once. Done runs on this peer with the
     /// host's answer; a client that hears nothing after the resends gets (false, "no-answer").
     /// </summary>
-    internal static void Request(string kind, int arg, Action<bool, string>? done = null)
+    internal static void Request(string kind, int arg, Action<bool, string>? done = null) =>
+        RequestData(kind, arg, "", done == null ? null : (ok, reason, _) => done(ok, reason));
+
+    /// <summary>A request with a text payload both ways; the payload goes to a handler registered with HandleData.</summary>
+    internal static void RequestData(string kind, int arg, string data, Action<bool, string, string>? done)
     {
-        string player = NativeBus.LocalPlayerId;
-        if (player.Length == 0) player = "local";
         string id = Guid.NewGuid().ToString("N");
+        var packet = new Packet { Kind = "ask", Id = id, Request = kind, Player = LocalPlayer, Arg = arg, Data = data ?? "" };
         if (NativeBus.IsHost)
         {
-            var answer = Apply(-1, new Packet { Kind = "ask", Id = id, Request = kind, Player = player, Arg = arg });
-            Finish(done, answer.Ok, answer.Reason, kind);
+            var answer = Apply(-1, packet);
+            Finish(done, answer.Ok, answer.Reason, answer.Data, kind);
             return;
         }
-        var packet = new Packet { Kind = "ask", Id = id, Request = kind, Player = player, Arg = arg };
         Waiting[id] = new Pending { Packet = packet, Done = done };
-        Mod.Log("Vance story: asking the host for '" + kind + "' (" + arg + ", " + id + ").");
+        Mod.Log("Vance story: asking the host for '" + kind + "' (" + arg + (packet.Data.Length > 0 ? ", " + packet.Data.Length + " chars" : "") + ", " + id + ").");
         ResendTick();
     }
 
-    private static void Finish(Action<bool, string>? done, bool ok, string reason, string kind)
+    /// <summary>The player id requests carry for this peer ("local" before the network names one).</summary>
+    internal static string LocalPlayer => NativeBus.LocalPlayerId.Length > 0 ? NativeBus.LocalPlayerId : "local";
+
+    private static void Finish(Action<bool, string, string>? done, bool ok, string reason, string data, string kind)
     {
         if (done == null) return;
-        try { done(ok, reason); }
+        try { done(ok, reason, data); }
         catch (Exception error) { Mod.Error("Vance story: the answer to '" + kind + "' could not be handled: " + error); }
     }
 
-    private static (bool Ok, string Reason) Apply(int peer, Packet packet)
+    private static (bool Ok, string Reason, string Data) Apply(int peer, Packet packet)
     {
         if (Answered.TryGetValue(packet.Id, out var before))
         {
             Mod.Log("Vance story: request " + packet.Id + " ('" + packet.Request + "') arrived again; answered " + (before.Ok ? "yes" : "no") + " before.");
             return before;
         }
-        (bool Ok, string Reason) answer;
-        if (!Handlers.TryGetValue(packet.Request, out var handler))
+        (bool Ok, string Reason, string Data) answer;
+        try
         {
-            Mod.Warn("Vance story: no handler for request '" + packet.Request + "' from " + (peer < 0 ? "the host" : "peer " + peer) + ".");
-            answer = (false, "unknown-request");
-        }
-        else
-        {
-            try { answer = handler(peer, packet.Player, packet.Arg); }
-            catch (Exception error)
+            if (DataHandlers.TryGetValue(packet.Request, out var dataHandler)) answer = dataHandler(peer, packet.Player, packet.Arg, packet.Data ?? "");
+            else if (Handlers.TryGetValue(packet.Request, out var handler))
             {
-                Mod.Error("Vance story: the request '" + packet.Request + "' failed on the host: " + error);
-                answer = (false, "error");
+                var plain = handler(peer, packet.Player, packet.Arg);
+                answer = (plain.Ok, plain.Reason, "");
             }
+            else
+            {
+                Mod.Warn("Vance story: no handler for request '" + packet.Request + "' from " + (peer < 0 ? "the host" : "peer " + peer) + ".");
+                answer = (false, "unknown-request", "");
+            }
+        }
+        catch (Exception error)
+        {
+            Mod.Error("Vance story: the request '" + packet.Request + "' failed on the host: " + error);
+            answer = (false, "error", "");
         }
         Answered[packet.Id] = answer;
         if (Answered.Count > 256) Answered.Clear();
@@ -371,7 +393,7 @@ internal static class VanceStory
             {
                 Waiting.Remove(pair.Key);
                 Mod.Warn("Vance story: the host never answered '" + pending.Packet.Request + "' after " + pending.Sends + " sends; giving up.");
-                Finish(pending.Done, false, "no-answer", pending.Packet.Request);
+                Finish(pending.Done, false, "no-answer", "", pending.Packet.Request);
                 continue;
             }
             pending.NextSend = now + ResendInterval;
@@ -390,7 +412,7 @@ internal static class VanceStory
             if (packet.Kind != "ask") throw new InvalidOperationException("Unexpected kind '" + packet.Kind + "'.");
             if (string.IsNullOrWhiteSpace(packet.Player) || string.IsNullOrWhiteSpace(packet.Request)) throw new InvalidOperationException("Request without player or kind.");
             var answer = Apply(peer, packet);
-            NativeBus.SendToPeer(peer, Wire + JsonConvert.SerializeObject(new Packet { Kind = "ack", Id = packet.Id, Request = packet.Request, Player = packet.Player, Arg = packet.Arg, Accepted = answer.Ok, Reason = answer.Reason }));
+            NativeBus.SendToPeer(peer, Wire + JsonConvert.SerializeObject(new Packet { Kind = "ack", Id = packet.Id, Request = packet.Request, Player = packet.Player, Arg = packet.Arg, Accepted = answer.Ok, Reason = answer.Reason, Data = answer.Data }));
         }
         catch (Exception error) { Mod.Warn("Vance story: rejected message from peer " + peer + ": " + error.Message); }
     }
@@ -409,7 +431,7 @@ internal static class VanceStory
             }
             Waiting.Remove(packet.Id);
             Mod.Log("Vance story: the host answered '" + packet.Request + "' after " + pending.Sends + " send(s): " + (packet.Accepted ? "yes" : "no") + ", " + packet.Reason + ".");
-            Finish(pending.Done, packet.Accepted, packet.Reason, packet.Request);
+            Finish(pending.Done, packet.Accepted, packet.Reason, packet.Data ?? "", packet.Request);
         }
         catch (Exception error) { Mod.Warn("Vance story: rejected answer from the host: " + error.Message); }
     }

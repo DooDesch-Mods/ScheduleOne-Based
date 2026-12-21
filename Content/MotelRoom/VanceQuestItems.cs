@@ -19,7 +19,10 @@ internal static class VanceQuestItems
     // The favours' items: the five letters from Donna's desk and the tooth from his bucket.
     internal const string Letters = "based_vance_letters", Tooth = "based_vance_tooth";
 
-    internal static readonly string[] Ids = { Flyer, Hymn, JarWall, JarSpoon, JarCandy, Letters, Tooth, Polaroid };
+    // The Sewer King's note on his throne after the throne trip (VanceThroneTrip).
+    internal const string KingNote = "based_vance_kingnote";
+
+    internal static readonly string[] Ids = { Flyer, Hymn, JarWall, JarSpoon, JarCandy, Letters, Tooth, Polaroid, KingNote };
 
     // What a note says when it is read in the hand. The years order the jars: Wall Sweat 1994, Spoon Dust 1997, Cave Candy 2003.
     internal const string FlyerTitle = "Congregation of the Long Night";
@@ -39,18 +42,36 @@ internal static class VanceQuestItems
         new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false),
         new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true, "letters"),
         new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false, "tooth"),
-        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true)
+        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true),
+        new(KingNote, "Note from the King", "A greasy note from the throne. Left click to read.", new Color(.78f, .72f, .52f), true, "kingnote")
     };
 
     private static bool _registered;
     private static readonly Dictionary<string, string> Outcome = new();
+    private static readonly Dictionary<string, NativeStorable> Built = new();
 
     internal static Item? Of(string? id) => id == null ? null : Array.Find(All, i => i.Id == id);
 
     // Called when the Main scene loads, before the save's items are read; the items stay registered for later loads.
     internal static void Register()
     {
-        if (_registered) return;
+        if (_registered)
+        {
+            // The game drops every runtime item from the registry before a scene change (Registry.RemoveRuntimeItems), so
+            // a load through the menu finds them gone: the kept definitions go back in, as the project folder does.
+            int back = 0;
+            var dead = new List<string>();
+            foreach (var pair in Built)
+            {
+                if (pair.Value == null) { dead.Add(pair.Key); continue; }
+                if (Il2CppScheduleOne.Registry.ItemExists(pair.Key)) continue;
+                Il2CppScheduleOne.Registry.Instance.AddToRegistry(pair.Value);
+                back++;
+            }
+            if (dead.Count > 0) Mod.Error("Vance quest items lost their definitions after the scene change: " + string.Join(", ", dead) + ".");
+            Mod.Log("Vance quest items are registered again: " + back + " put back, " + (Built.Count - back - dead.Count) + " still there.");
+            return;
+        }
         _registered = true;
         foreach (var item in All)
         {
@@ -70,8 +91,17 @@ internal static class VanceQuestItems
             stackLimit: 1, basePurchasePrice: 0f, resellMultiplier: 0f);
         var built = Il2CppScheduleOne.Registry.GetItem(item.Id)?.TryCast<NativeStorable>()
             ?? throw new InvalidOperationException("the item is missing from the registry after its build");
+        // Kept for the next Main scene, which finds the registry without it; nothing else holds it, so the unload of unused
+        // assets on that scene change must leave it alone.
+        built.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        Built[item.Id] = built;
         var icon = Icon(item);
-        if (icon != null) DooDesch.Compat.GameCompat.Set(built, icon, "_icon", "Icon");
+        if (icon != null)
+        {
+            icon.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            if (icon.texture != null) icon.texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            DooDesch.Compat.GameCompat.Set(built, icon, "_icon", "Icon");
+        }
         return icon != null ? "own icon" : "vanilla icon";
     }
 
@@ -127,6 +157,7 @@ internal static class VanceQuestItems
         JarWall => "jar-wallsweat",
         JarSpoon => "jar-spoondust",
         Polaroid => "polaroid",
+        KingNote => "kingnote",
         _ => "jar-cavecandy"
     };
 
@@ -214,7 +245,22 @@ internal static class VanceQuestItems
             for (int x = 0; x < S; x++)
             {
                 Color c = Color.clear;
-                if (item.Shape == "letters")
+                if (item.Shape == "kingnote")
+                {
+                    // A crumpled, greasy page with a crude crown scrawled at the top and a few lines below it.
+                    int edge = (x * 7 + y * 3) % 5 == 0 ? 1 : 0;
+                    bool inside = x >= 12 + edge && x < 52 - edge && y >= 6 + edge && y < 58 - edge;
+                    if (inside)
+                    {
+                        float grease = Mathf.PerlinNoise(x * .13f, y * .13f);
+                        c = Color.Lerp(item.Tint, new Color(.42f, .34f, .18f), grease > .6f ? .5f : grease * .25f);
+                        bool crownBase = y >= 40 && y < 43 && x >= 22 && x < 42;
+                        bool crownPeaks = y >= 43 && y < 51 && (Math.Abs(x - 23) <= (51 - y) / 3 || Math.Abs(x - 32) <= (51 - y) / 3 || Math.Abs(x - 41) <= (51 - y) / 3);
+                        bool ink = (y - 12) % 6 == 0 && y < 34 && x >= 17 && x < 47 - (y % 4) * 3;
+                        if (crownBase || crownPeaks || ink) c = new Color(.16f, .1f, .06f);
+                    }
+                }
+                else if (item.Shape == "letters")
                 {
                     // Three envelopes fanned out, the top one with its flap and a seal.
                     for (int k = 0; k < 3; k++)
