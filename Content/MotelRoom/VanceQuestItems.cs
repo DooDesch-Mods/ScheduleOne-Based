@@ -14,7 +14,10 @@ internal static class VanceQuestItems
     internal const string Flyer = "based_vance_flyer", Hymn = "based_vance_hymn";
     internal const string JarWall = "based_vance_jar_wallsweat", JarSpoon = "based_vance_jar_spoondust", JarCandy = "based_vance_jar_cavecandy";
 
-    internal static readonly string[] Ids = { Flyer, Hymn, JarWall, JarSpoon, JarCandy };
+    // The favours' items: the five letters from Donna's desk and the tooth from his bucket.
+    internal const string Letters = "based_vance_letters", Tooth = "based_vance_tooth";
+
+    internal static readonly string[] Ids = { Flyer, Hymn, JarWall, JarSpoon, JarCandy, Letters, Tooth };
 
     // What a note says when it is read in the hand. The years order the jars: Wall Sweat 1994, Spoon Dust 1997, Cave Candy 2003.
     internal const string FlyerTitle = "Congregation of the Long Night";
@@ -22,7 +25,8 @@ internal static class VanceQuestItems
     internal const string HymnTitle = "Hymn, in pencil";
     internal const string HymnBody = "The wall weeps first,\nthe spoon comes after,\nthe sweet one last.\nWe count the years, we count the years.";
 
-    internal sealed record Item(string Id, string Name, string Description, Color Tint, bool Paper);
+    // Shape: "" for the paper and jar icons, "letters" or "tooth" for the favours' items, which are drawn at load.
+    internal sealed record Item(string Id, string Name, string Description, Color Tint, bool Paper, string Shape = "");
 
     internal static readonly Item[] All =
     {
@@ -30,7 +34,9 @@ internal static class VanceQuestItems
         new(Hymn, "Hymn note", "A hymn in pencil on a torn page. Left click to read.", new Color(.8f, .76f, .62f), true),
         new(JarWall, "Jar: Wall Sweat, 1994", "A jar from Mr. Vance's shelf. The label says Wall Sweat, 1994.", new Color(.62f, .5f, .18f), false),
         new(JarSpoon, "Jar: Spoon Dust, 1997", "A jar from Mr. Vance's shelf. The label says Spoon Dust, 1997.", new Color(.82f, .84f, .86f), false),
-        new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false)
+        new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false),
+        new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true, "letters"),
+        new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false, "tooth")
     };
 
     private static bool _registered;
@@ -113,6 +119,8 @@ internal static class VanceQuestItems
     {
         Flyer => "flyer",
         Hymn => "hymn",
+        Letters => "letters",
+        Tooth => "tooth",
         JarWall => "jar-wallsweat",
         JarSpoon => "jar-spoondust",
         _ => "jar-cavecandy"
@@ -121,6 +129,7 @@ internal static class VanceQuestItems
     // The item's rendered icon (Assets/vance-quest/icons); without it a 64 x 64 picture drawn here.
     private static Sprite? Icon(Item item)
     {
+        if (item.Shape.Length > 0) return DrawnIcon(item);
         var rendered = Png("icons." + IconName(item.Id), FilterMode.Bilinear);
         if (rendered != null)
         {
@@ -158,6 +167,63 @@ internal static class VanceQuestItems
                     if (lid) c = new Color(.2f, .2f, .19f);
                     if (label) c = new Color(.88f, .84f, .74f);
                     if (label && (x % 4 == 0) && y % 5 != 0) c = new Color(.19f, .13f, .09f);
+                }
+                px[y * S + x] = c;
+            }
+            var texture = new Texture2D(S, S, TextureFormat.RGBA32, false) { name = "Based_VanceQuest_" + item.Id, filterMode = FilterMode.Bilinear };
+            texture.SetPixels32(px);
+            texture.Apply();
+            texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, S, S), new Vector2(.5f, .5f), 100f);
+            sprite.name = "Based_VanceQuest_" + item.Id;
+            sprite.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            return sprite;
+        }
+        catch (Exception error)
+        {
+            Mod.Warn("Vance quest item " + item.Id + ": its icon could not be drawn, it keeps the default icon: " + error.Message);
+            return null;
+        }
+    }
+
+    // The letters' stack of envelopes and the tooth, drawn on a 64 x 64 canvas; no rendered icon exists for them.
+    private static Sprite? DrawnIcon(Item item)
+    {
+        try
+        {
+            const int S = 64;
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                Color c = Color.clear;
+                if (item.Shape == "letters")
+                {
+                    // Three envelopes fanned out, the top one with its flap and a seal.
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int dx = k * 5 - 5, dy = k * 3 - 3;
+                        bool inside = x >= 8 + dx + 4 && x < 48 + dx + 4 && y >= 16 + dy + 4 && y < 44 + dy + 4;
+                        if (!inside) continue;
+                        c = Color.Lerp(item.Tint, new Color(.5f, .42f, .3f), .18f * (2 - k));
+                        int lx = x - (8 + dx + 4), ly = y - (16 + dy + 4);
+                        bool flap = ly >= 28 - Math.Abs(lx - 20) * 28 / 20 && ly < 28 && ly >= 14;
+                        if (flap && Math.Abs(ly - (28 - Math.Abs(lx - 20) * 28 / 20)) <= 1) c = new Color(.3f, .22f, .15f);
+                        if (k == 2 && lx >= 17 && lx < 24 && ly >= 12 && ly < 19) c = new Color(.6f, .1f, .08f);
+                    }
+                }
+                else
+                {
+                    // A molar: a rounded crown, two roots.
+                    float cx = x - 31.5f, cy = y - 36f;
+                    bool crown = cx * cx / (19f * 19f) + cy * cy / (15f * 15f) <= 1f && y >= 28;
+                    bool rootL = Math.Abs(x - 24) < 5 - (28 - y) / 8 && y >= 6 && y < 30;
+                    bool rootR = Math.Abs(x - 39) < 5 - (28 - y) / 8 && y >= 6 && y < 30;
+                    if (crown || rootL || rootR)
+                    {
+                        c = Color.Lerp(item.Tint, new Color(.5f, .4f, .2f), y < 22 ? .35f : (x + y) % 9 == 0 ? .2f : 0f);
+                        if (y > 44 && x > 22 && x < 30) c = Color.Lerp(c, Color.white, .5f);
+                    }
                 }
                 px[y * S + x] = c;
             }
