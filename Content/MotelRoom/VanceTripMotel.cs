@@ -248,12 +248,17 @@ internal static class VanceTripMotel
             var bed = new GameObject("Bed " + i).transform;
             bed.SetParent(room, false);
             bed.localPosition = new Vector3(x, 0f, 2.6f);
-            VanceTripKit.Box(bed, "Frame", new Vector3(0f, .2f, 0f), new Vector3(.95f, .4f, 2.05f), frame);
-            VanceTripKit.Box(bed, "Mattress", new Vector3(0f, .48f, 0f), new Vector3(.9f, .16f, 1.95f), sheet, false);
-            VanceTripKit.Box(bed, "Headboard", new Vector3(0f, .65f, 1.04f), new Vector3(.95f, .9f, .06f), frame);
-            VanceTripKit.Box(bed, "Pillow", new Vector3(0f, .6f, .78f), new Vector3(.6f, .1f, .3f), sheet, false);
+            // The motel bed (Bob model, headboard towards +z); the plain boxes stay as its colliders and as the stand-in.
+            bool modelled = VanceTripKit.Model("30_motel_bed", bed, Vector3.zero, Quaternion.identity) != null;
+            VanceTripKit.Box(bed, "Frame", new Vector3(0f, .2f, 0f), new Vector3(.95f, .4f, 2.05f), frame).GetComponent<MeshRenderer>().enabled = !modelled;
+            VanceTripKit.Box(bed, "Headboard", new Vector3(0f, .65f, 1.04f), new Vector3(.95f, .9f, .06f), frame).GetComponent<MeshRenderer>().enabled = !modelled;
+            if (!modelled)
+            {
+                VanceTripKit.Box(bed, "Mattress", new Vector3(0f, .48f, 0f), new Vector3(.9f, .16f, 1.95f), sheet, false);
+                VanceTripKit.Box(bed, "Pillow", new Vector3(0f, .6f, .78f), new Vector3(.6f, .1f, .3f), sheet, false);
+                VanceTripKit.Box(bed, "Blanket", new Vector3(0f, .66f, -.25f), new Vector3(.94f, .14f, 1.4f), blanket, false);
+            }
             if (i < sleepers.Count) VanceTripFigures.Lying(sleepers[i], bed, new Vector3(0f, .6f, -.85f), "Sleeper " + i);
-            VanceTripKit.Box(bed, "Blanket", new Vector3(0f, .66f, -.25f), new Vector3(.94f, .14f, 1.4f), blanket, false);
         }
         VanceTripKit.Play("snore", room, new Vector3(0f, .8f, 2.6f), .35f, true);
     }
