@@ -657,13 +657,15 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             case "hang": ProjectFolder.DebugHang(); break;
             case "wall": Mod.Log("baseddiag: folder hung on the " + ProjectFolder.DebugWall(_site) + "."); break;
             case "state": Mod.Log("baseddiag: folder " + ProjectFolder.DebugState(_site)); break;
+            case "lose": Based.UI.PlanBoard.DebugLose(_site); Mod.Log("baseddiag: folder page texture released."); break;
+            case "pixel": Mod.Log("baseddiag: folder pixel " + Based.UI.PlanBoard.DebugPixel(_site) + "."); break;
             case "hold": Mod.Log("baseddiag: folder in hand from hotbar " + ProjectFolder.DebugHold(_site) + "."); break;
             case "drop": Mod.Log("baseddiag: hands free on hotbar " + ProjectFolder.DebugHold(_site, empty: true) + "."); break;
             case "close":
                 Based.UI.BuildPlan.Close("console");
                 Mod.Log("baseddiag: folder plan closed.");
                 break;
-            default: throw new ArgumentException("baseddiag folder give|open|close|hang|wall|state|hold|drop");
+            default: throw new ArgumentException("baseddiag folder give|open|close|hang|wall|state|hold|drop|lose|pixel");
         }
     }
 
