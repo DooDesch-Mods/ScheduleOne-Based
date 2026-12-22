@@ -64,6 +64,15 @@ class Peer(bo.Offering):
         return " ".join(self.run("baseddiag brew have %s %d" % (item, count), "in the pockets", 5000))
 
 
+def out_of_creator(client):
+    """A player who is new to the save stands in the character creator some time after the join, and no task starts over it."""
+    for _ in range(12):
+        if "not open" not in " ".join(client.run(bo.MOTEL + "creator", "creator", 8000)):
+            return True
+        time.sleep(2)
+    return False
+
+
 def builds(host, client):
     host.run("setowned barn")
     host.run("changecash 40000")
@@ -75,7 +84,7 @@ def builds(host, client):
     client.run("baseddiag tip wallet 20000", "wallet", 5000)
     time.sleep(1)
     line = " ".join(client.run("baseddiag site=barn buy construction ray.barn-greenhouse", "buy construction", 8000))
-    client.check("orders the greenhouse", host.seen(r"Purchase requested: Construction of ray\.barn/ray\.barn-greenhouse|ray\.barn-greenhouse.*Constructing", marks[0], 15), line[-300:])
+    client.check("orders the greenhouse", host.seen(r"Construction quest of ray\.barn/ray\.barn-greenhouse started", marks[0], 15), line[-300:])
     client.check("sees the order day", client.seen(r"world state: 'based_barn_greenhouse' applied 'order'", marks[1], 30))
     for build in ("greenhouse", "cellar", "dock", "lean-to"):
         host.run("baseddiag site=barn phase %s:complete" % build, "construction moved to|Exception", 90000)
@@ -138,8 +147,9 @@ def offering(host, client):
     host.shot("coop-host-circle", (184.0, 1.8, -13.4), (187.2, .3, -11.0), 55)
     ok, line = client.until(r"offering scene: not running, last played", 80)
     client.check("the scene plays to its end", ok, "" if ok else line[-500:])
-    for peer in (client, host):
-        ok, line = peer.until(r"done True, day [1-9]", 20)
+    # Whoever brought the bread is through with it; the other one can still do it.
+    for peer, pattern in ((client, r"done True, day [1-9]"), (host, r"done False, day [1-9]")):
+        ok, line = peer.until(pattern, 20)
         peer.check("the offering is done", ok, "" if ok else line[-500:])
         line = peer.ask("status")
         peer.check("the field gives 12 ears and the circle lies in the nave", "ears 12" in line and "marks True" in line, line[-500:])
@@ -190,6 +200,7 @@ def brew(host, client):
 def beerstory(host, client):
     """The recipe, Ray's sale and the loaves on the tray, each read by the other peer."""
     bc.enter(host, "cellar")
+    out_of_creator(client)
     client.run("baseddiag brew gear read", "baseddiag brew:", 5000)
     time.sleep(1)
     client.shot("coop-client-recipe")
@@ -214,6 +225,8 @@ def beerstory(host, client):
     for peer in (host, client):
         ok, line = peer.until(r"batches 1 of 8", 12, "oven state", "bread")
         peer.check("eight loaves lie in the oven", ok, "" if ok else line[:300])
+    # Every peer counts the oven's minutes itself; "bake" let them pass at the host alone.
+    client.ask("oven done", topic="bread")
     client.ask("oven open", topic="bread")
     time.sleep(1)
     client.ask("oven begin", topic="bread")
@@ -239,7 +252,9 @@ def trips(host, client):
         host.check("sees the client on " + what, ok, "" if ok else line[-400:])
         time.sleep(3)
         host.shot("coop-host-sees-" + what)
-        client.run("baseddiag barntrip sober", "baseddiag barntrip:", 5000)
+        host.shot("coop-face-" + what, (29.0, 1.75, 5.9), (29.4, 1.65, 6.75), 40)
+        for peer in (client, host):
+            peer.run("baseddiag barntrip sober", "baseddiag barntrip:", 5000)
         ok, line = host.until(r"others: bread 0, beer 0", 15, "status", "barntrip")
         host.check("sees the client sober again", ok, "" if ok else line[-400:])
 
@@ -272,8 +287,7 @@ def main():
         os.makedirs(args.out, exist_ok=True)
         host.out = client.out = args.out
     begin = host.size(), client.size()
-    # A player who is new to the save stands in the character creator, and no scene starts over an open menu.
-    client.run(bo.MOTEL + "creator", "creator", 8000)
+    out_of_creator(client)
     for peer in (host, client):
         peer.run("setpoliceignoreplayers true")
     steps = {"builds": builds, "sack": sack, "offering": offering, "brew": brew, "beerstory": beerstory, "trips": trips, "decor": decor}

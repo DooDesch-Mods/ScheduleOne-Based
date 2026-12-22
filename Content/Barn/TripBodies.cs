@@ -49,14 +49,26 @@ internal sealed class Drunk
         }
         if (_beard == null)
         {
-            _beard = BeerTrip.Froth(_avatar.transform, "Based_FoamBeard", 8, .042f);
+            _beard = Beard(eyes);
             _hum = TripSounds.Play("song", _avatar.transform, Vector3.up * 1.6f, .22f, true, UnityEngine.Random.Range(.94f, 1.03f), 13f);
             if (_hum != null) _hum.time = UnityEngine.Random.Range(0f, 8f);
         }
-        var middle = (eyes.LeftEye.transform.position + eyes.RightEye.transform.position) * .5f;
-        var head = VanceTripKit.Bone(_avatar, "Head");
-        var ahead = head != null ? Vector3.ProjectOnPlane(middle - head.position, _avatar.transform.up).normalized : _avatar.transform.forward;
-        _beard.SetPositionAndRotation(middle - _avatar.transform.up * .088f + ahead * .012f, Quaternion.LookRotation(ahead, _avatar.transform.up) * Quaternion.Euler(80f, 0f, 0f));
+    }
+
+    // Hung on the head once: the game bends the head after this frame's turn, and a beard placed by hand would stay behind.
+    private Transform Beard(Il2CppScheduleOne.AvatarFramework.EyeController eyes)
+    {
+        var head = VanceTripKit.Bone(_avatar, "Head") ?? _avatar.transform;
+        Vector3 left = TripBodies.EyeAt(eyes.LeftEye), right = TripBodies.EyeAt(eyes.RightEye), middle = (left + right) * .5f;
+        var up = head.up;
+        var ahead = Vector3.Cross(right - left, up).normalized;
+        if (Vector3.Dot(ahead, middle - head.position) < 0f) ahead = -ahead;
+        // Faintly lit by itself, or the foam turns green in the shade.
+        var beard = BeerTrip.Froth(_avatar.transform, "Based_FoamBeard", 11, .046f, VanceTripKit.Glow("beer-beard", new Color(1f, .97f, .9f), .28f));
+        beard.localScale = new Vector3(1.3f, 1f, .8f);
+        beard.SetPositionAndRotation(middle - up * .108f + ahead * .008f, Quaternion.LookRotation(ahead, up) * Quaternion.Euler(80f, 0f, 0f));
+        beard.SetParent(head, true);
+        return beard;
     }
 
     internal void Sober()
@@ -147,24 +159,35 @@ internal static class TripBodies
             if (eyes == null || eyes.LeftEye == null || eyes.RightEye == null) continue;
             if (seer.Left == null)
             {
-                seer.Left = Ball(seer.Player!.Avatar.transform);
-                seer.Right = Ball(seer.Player.Avatar.transform);
-                seer.Murmur = VanceTripKit.Play("mumble", seer.Player.Avatar.transform, Vector3.up * 1.6f, .4f, true);
+                seer.Left = Ball(eyes.LeftEye);
+                seer.Right = Ball(eyes.RightEye);
+                seer.Murmur = VanceTripKit.Play("mumble", seer.Player!.Avatar.transform, Vector3.up * 1.6f, .4f, true);
             }
-            var ahead = seer.Player!.Avatar.transform.forward * .012f;
-            float size = .052f * (1f + .12f * Mathf.Sin(Time.time * 2.3f));
-            seer.Left.position = eyes.LeftEye.transform.position + ahead;
-            seer.Right!.position = eyes.RightEye.transform.position + ahead;
-            seer.Left.localScale = seer.Right.localScale = Vector3.one * size;
+            float size = .078f * (1f + .1f * Mathf.Sin(Time.time * 2.3f));
+            Swell(seer.Left, size);
+            Swell(seer.Right!, size);
         }
     }
 
-    private static Transform Ball(Transform parent)
+    /// <summary>The middle of the eyeball one sees. The eye's own object sits eleven centimetres behind it, inside the head.</summary>
+    internal static Vector3 EyeAt(Il2CppScheduleOne.AvatarFramework.Eye eye) =>
+        eye._eyeballRenderer != null ? eye._eyeballRenderer.bounds.center : eye.transform.position;
+
+    // The eyeball is squeezed flat, so each axis is freed of its parent's scale.
+    private static void Swell(Transform ball, float size)
+    {
+        var held = ball.parent.lossyScale;
+        ball.localScale = new Vector3(size / Mathf.Max(.0001f, Mathf.Abs(held.x)), size / Mathf.Max(.0001f, Mathf.Abs(held.y)), size / Mathf.Max(.0001f, Mathf.Abs(held.z)));
+    }
+
+    // A child of the eyeball: the game bends the head after this frame's turn, and a ball placed by hand would stay behind.
+    private static Transform Ball(Il2CppScheduleOne.AvatarFramework.Eye eye)
     {
         var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         Object.Destroy(ball.GetComponent<Collider>());
         ball.name = "Based_GlowingEye";
-        ball.transform.SetParent(parent, false);
+        ball.transform.SetParent(eye._eyeballRenderer != null ? eye._eyeballRenderer.transform : eye.transform, false);
+        ball.transform.position = EyeAt(eye);
         ball.GetComponent<MeshRenderer>().sharedMaterial = VanceTripKit.Glow("trip-seer-eye", new Color(1f, .82f, .36f), 4.5f);
         return ball.transform;
     }

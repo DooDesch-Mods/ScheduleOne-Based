@@ -41,7 +41,8 @@ internal static class TripDebug
             case "sober":
                 Enlightenment.Force(false);
                 AnthonysFire.Force(false);
-                Player.Local.ClearProduct();
+                // Each peer lets the product of every player run out by itself, so this ends all of them here.
+                foreach (var player in Player.PlayerList) player.ClearProduct();
                 break;
             case "guest":
                 // guest <npcId> bread|beer|off [<ahead> <right>]: the last two put him that far before the player.

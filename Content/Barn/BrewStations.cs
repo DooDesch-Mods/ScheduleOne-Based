@@ -266,6 +266,8 @@ internal static class BrewFinishPatch
     {
         string? id = BrewStations.IdOf(__instance);
         if (id == null || !__instance.IsClientInitialized) return true;
+        // Every peer counts the minutes itself; one that is behind the host would still call the station busy.
+        __instance.RemainingCookTime = 0;
         if (Runtime.NativeBus.IsHost) BrewStations.Give(__instance, id);
         if (__instance.CauldronFillable != null) __instance.CauldronFillable.ResetContents();
         __instance.onCookEnd?.Invoke();

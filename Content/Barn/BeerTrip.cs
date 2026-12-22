@@ -329,7 +329,7 @@ internal static class BeerTrip
     }
 
     /// <summary>A handful of foam: balls that grow into each other.</summary>
-    internal static Transform Froth(Transform parent, string name, int balls, float reach)
+    internal static Transform Froth(Transform parent, string name, int balls, float reach, Material? foam = null)
     {
         var root = new GameObject(name).transform;
         root.SetParent(parent, false);
@@ -342,7 +342,7 @@ internal static class BeerTrip
             ball.transform.localPosition = new Vector3(Mathf.Cos(a) * d, reach * .45f * (1f - i / (float)balls), Mathf.Sin(a) * d);
             ball.transform.localScale = Vector3.one * reach * (1.15f - .45f * i / balls);
             var renderer = ball.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = VanceTripKit.Mat("beer-head", new Color(.93f, .84f, .66f), .3f);
+            renderer.sharedMaterial = foam ?? VanceTripKit.Mat("beer-head", new Color(.93f, .84f, .66f), .3f);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         return root;
