@@ -91,6 +91,7 @@ internal static class VanceTrips
         VanceStory.Handle("trip", HostTrip);
         VanceStory.Handle("choice", HostChoice);
         VanceThroneTrip.Listen();
+        VanceBreach.Listen();
         foreach (var entrance in VanceTripPath.Entrances) VanceJournal.Points["trip" + entrance.Trip] = entrance.Stand;
     }
 
@@ -150,6 +151,7 @@ internal static class VanceTrips
 
     internal static void Tick()
     {
+        VanceJuice.Tick();
         VanceTripUi.Tick();
         VanceTripPath.Tick(_phase == Phase.Idle && PathWanted());
         VanceTripSleepwalkers.Tick();
@@ -198,6 +200,7 @@ internal static class VanceTrips
         // Before the gags: a head hidden inside Mr. Vance's stays hidden.
         VanceBadTrip.LateTick();
         VanceTripGags.LateTick();
+        VanceJuice.LateTick();
     }
 
     /// <summary>True while the eyes close or open between two worlds.</summary>
@@ -310,6 +313,7 @@ internal static class VanceTrips
             _retryAt = Time.unscaledTime + 2f;
             return false;
         }
+        VanceJuiceMoments.Suck(2.2f);
         return true;
     }
 
@@ -327,6 +331,7 @@ internal static class VanceTrips
             _phase = Phase.Inside;
             _phaseAt = Time.unscaledTime;
             VanceTripPath.Clear("the trip began");
+            VanceJuiceMoments.Land(.8f);
         }
         catch (Exception error)
         {
@@ -426,7 +431,7 @@ internal static class VanceTrips
             LockMovement = true,
             LockCamera = true,
             Key = TransitionKey,
-            DuringBlack = () => Arrive(wake, story),
+            DuringBlack = () => { Arrive(wake, story); VanceJuiceMoments.Wake(slow ? 1.2f : .4f); },
         });
         if (!started)
         {
@@ -547,6 +552,8 @@ internal static class VanceTrips
         VanceThroneTrip.Reset();
         VanceTripGags.Reset();
         VanceBadTrip.Reset();
+        VanceJuice.Reset();
+        VanceBreach.Reset();
         ScreenTransition.ForceReset(TransitionKey);
         Animations.Clear();
         _phase = Phase.Idle;
@@ -608,6 +615,8 @@ internal static class VanceTrips
                 Out("console", slow: true);
                 return "trip wake at " + wake;
             }
+            case "juice":
+                return VanceJuiceMoments.Debug(args.Skip(2).ToArray());
             case "bad":
                 return VanceBadTrip.Debug(args.Skip(2).ToArray());
             case "finish":

@@ -41,6 +41,9 @@ internal static class VanceBadTrip
     // ---- the view -------------------------------------------------------------------------------------------------
     private static bool _on, _ownPsychedelic, _lookHeld, _speedHeld, _lidsHeld, _heartHeld;
     private static float _level, _wave, _calm = 1f, _waveAt = -1f, _nextWave, _nextPoll, _nextWrite, _tilt;
+
+    /// <summary>The lean of the trip now, in degrees; VanceJuice writes it along with its own turn of the camera.</summary>
+    internal static float Tilt => _tilt;
     private static int _waves, _voicesLeft, _side = 1, _lean = 1;
     private static float _nextVoice;
     private static bool _wanted;
@@ -423,8 +426,7 @@ internal static class VanceBadTrip
         internal void Bend(Vector3 scale, Quaternion turn)
         {
             if (_t == null) return;
-            if (!_written || _t.localScale != _myScale) _scale = _t.localScale;
-            if (!_written || _t.localRotation != _myTurn) _turn = _t.localRotation;
+            Read();
             _t.localScale = Vector3.Scale(_scale, scale);
             _t.localRotation = _turn * turn;
             _myScale = _t.localScale;
@@ -432,12 +434,128 @@ internal static class VanceBadTrip
             _written = true;
         }
 
+        /// <summary>Takes what the game wrote since the last bend as the pose to bend; returns its turn.</summary>
+        internal Quaternion Read()
+        {
+            if (!_written || _t.localScale != _myScale) _scale = _t.localScale;
+            if (!_written || _t.localRotation != _myTurn) _turn = _t.localRotation;
+            return _turn;
+        }
+
+        internal Transform Bone => _t;
+
         internal void Restore()
         {
             if (_t == null || !_written) return;
             if (_t.localScale == _myScale) _t.localScale = _scale;
             if (_t.localRotation == _myTurn) _t.localRotation = _turn;
             _written = false;
+        }
+    }
+
+    // Bones that hang on each other, each with a size of its own. Y runs along a bone. A plain scale would be handed down
+    // and squash a bent forearm along its length, so every bone is aimed where the pose wants it and sized from what its
+    // parent has done to it.
+    private sealed class Limb
+    {
+        private readonly Part[] _bones;
+
+        private Limb(Part[] bones) { _bones = bones; }
+
+        internal Transform End => _bones[_bones.Length - 1].Bone;
+
+        internal static Limb? Of(Transform root, string body, params string[] names)
+        {
+            var bones = new List<Part>();
+            var missing = new List<string>();
+            foreach (string name in names)
+            {
+                var bone = Find(root, "mixamorig:" + name);
+                if (bone != null) bones.Add(new Part(bone));
+                else missing.Add(name);
+            }
+            if (missing.Count == 0) return new Limb(bones.ToArray());
+            Mod.Warn("Vance bad trip: " + body + " has no bone " + string.Join(", ", missing) + "; that limb keeps its shape.");
+            return null;
+        }
+
+        private static Transform? Find(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var found = Find(root.GetChild(i), name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        /// <summary>Gives each bone its size (one is as the game has it). A ragdoll keeps its own turns.</summary>
+        internal void Shape(bool ragdoll, params Vector3[] sizes)
+        {
+            var parent = _bones[0].Bone != null ? _bones[0].Bone.parent : null;
+            if (parent == null) return;
+            var pose = parent.rotation;
+            float unit = parent.TransformVector(Vector3.up).magnitude;
+            if (unit < .0001f) return;
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                var bone = _bones[i].Bone;
+                if (bone == null) return;
+                var own = _bones[i].Read();
+                pose *= own;
+                parent = bone.parent;
+                var turn = own;
+                if (!ragdoll && i > 0)
+                {
+                    var along = parent.InverseTransformVector(pose * Vector3.up);
+                    if (along.sqrMagnitude > .000001f) turn = Quaternion.FromToRotation(own * Vector3.up, along.normalized) * own;
+                }
+                Vector3 size = default;
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    var direction = Vector3.zero;
+                    direction[axis] = 1f;
+                    size[axis] = sizes[i][axis] * unit / Mathf.Max(.0001f, parent.TransformVector(turn * direction).magnitude);
+                }
+                _bones[i].Bend(size, Quaternion.Inverse(own) * turn);
+            }
+        }
+
+        internal void Restore()
+        {
+            foreach (var bone in _bones) bone.Restore();
+        }
+    }
+
+    // What a hand holds: the game hangs it on the hand bone, next to the finger bones.
+    private sealed class Grip
+    {
+        private readonly Transform _hand;
+        private readonly Dictionary<int, Part> _items = new();
+
+        internal Grip(Transform hand) { _hand = hand; }
+
+        internal void Keep(float scale)
+        {
+            if (_hand == null) return;
+            for (int i = 0; i < _hand.childCount; i++)
+            {
+                var child = _hand.GetChild(i);
+                int id = child.GetInstanceID();
+                if (!_items.TryGetValue(id, out var item))
+                {
+                    if (child.name.StartsWith("mixamorig", StringComparison.Ordinal)) continue;
+                    _items[id] = item = new Part(child);
+                }
+                item.Bend(Vector3.one * scale, Quaternion.identity);
+            }
+        }
+
+        internal void Restore()
+        {
+            foreach (var item in _items.Values) item.Restore();
+            _items.Clear();
         }
     }
 
@@ -514,6 +632,24 @@ internal static class VanceBadTrip
         internal AvatarEffects Effects = null!;
         internal Part? Head, Neck;
         internal Bulge? Left, Right;
+        internal Limb? Belly, LeftArm, RightArm, LeftLeg, RightLeg;
+        // What the player holds hangs on the hand and keeps its own size.
+        internal readonly List<Grip> Held = new();
+        internal bool FirstPerson;
+
+        internal void Restore()
+        {
+            Head?.Restore();
+            Neck?.Restore();
+            Left?.Restore();
+            Right?.Restore();
+            foreach (var grip in Held) grip.Restore();
+            Belly?.Restore();
+            LeftArm?.Restore();
+            RightArm?.Restore();
+            LeftLeg?.Restore();
+            RightLeg?.Restore();
+        }
     }
 
     private sealed class Body
@@ -545,7 +681,19 @@ internal static class VanceBadTrip
                 if (mirrors[i] != null) all.Add(mirrors[i]);
             foreach (var effects in all)
             {
-                var face = new Face { Effects = effects };
+                var face = new Face { Effects = effects, FirstPerson = effects.DisableHead };
+                string whose = Name + (face.FirstPerson ? " (first person)" : "");
+                var root = effects.Avatar != null ? effects.Avatar.transform : effects.transform;
+                face.LeftArm = Limb.Of(root, whose, "LeftArm", "LeftForeArm", "LeftHand");
+                face.RightArm = Limb.Of(root, whose, "RightArm", "RightForeArm", "RightHand");
+                if (!face.FirstPerson)
+                {
+                    face.Belly = Limb.Of(root, whose, "Spine", "Spine1");
+                    face.LeftLeg = Limb.Of(root, whose, "LeftUpLeg", "LeftLeg", "LeftFoot");
+                    face.RightLeg = Limb.Of(root, whose, "RightUpLeg", "RightLeg", "RightFoot");
+                }
+                foreach (var limb in new[] { face.LeftArm, face.RightArm })
+                    if (limb != null) face.Held.Add(new Grip(limb.End));
                 // The smoother holds the player's own skin; its serialized default is plain white.
                 var skin = effects.SkinColorSmoother.CurrentValue;
                 float grey = skin.grayscale;
@@ -600,6 +748,7 @@ internal static class VanceBadTrip
             float neck = 1f + 1.15f * stretch;
             foreach (var face in _faces)
             {
+                Shape(face, now, beat, fit, stretch);
                 face.Neck?.Bend(new Vector3(1f, neck, 1f), Quaternion.identity);
                 face.Head?.Bend(new Vector3(1f + pump, (1f + pump) / neck, 1f + pump), turn);
                 face.Left?.Draw(Level, fit, colour);
@@ -608,14 +757,35 @@ internal static class VanceBadTrip
             return true;
         }
 
+        // Arms and shins like sticks, hands and feet too big for them, a belly that breathes. The arms waste away in turn and
+        // grow longer while the neck does. The first-person arms keep their length, so what they hold stays where it is.
+        private void Shape(Face face, float now, float beat, float fit, float stretch)
+        {
+            bool ragdoll = _avatar.Ragdolled;
+            Vector3 Bone(float thick, float length) => new(Mathf.Lerp(1f, thick, Level), Mathf.Lerp(1f, length, Level), Mathf.Lerp(1f, thick, Level));
+            float hand = face.FirstPerson ? 1.12f + .06f * beat : 1.95f + .18f * beat + .25f * fit;
+            void Arm(Limb? limb, float phase)
+            {
+                float waste = .5f + .5f * Mathf.Sin(now * .9f + phase);
+                float thick = face.FirstPerson ? Mathf.Lerp(.55f, .4f, waste) : Mathf.Lerp(.48f, .3f, waste);
+                float length = face.FirstPerson ? 1f : 1f + .28f * stretch;
+                limb?.Shape(ragdoll, Bone(thick * 1.1f, length), Bone(thick, length), Bone(hand, hand));
+            }
+            float breath = .5f + .5f * Mathf.Sin(now * 1.7f);
+            face.Belly?.Shape(ragdoll, new Vector3(1f + Level * (.1f + .12f * breath), 1f, 1f + Level * (.22f + .3f * breath)), Vector3.one);
+            Arm(face.LeftArm, 0f);
+            Arm(face.RightArm, 2.2f);
+            face.LeftLeg?.Shape(ragdoll, Bone(.72f, 1f), Bone(.5f, 1f), Bone(1.2f, 1.2f));
+            face.RightLeg?.Shape(ragdoll, Bone(.72f, 1f), Bone(.5f, 1f), Bone(1.2f, 1.2f));
+            float held = 1f / Mathf.Lerp(1f, hand, Level);
+            foreach (var grip in face.Held) grip.Keep(held);
+        }
+
         internal void Restore()
         {
             foreach (var face in _faces)
             {
-                face.Head?.Restore();
-                face.Neck?.Restore();
-                face.Left?.Restore();
-                face.Right?.Restore();
+                face.Restore();
                 if (face.Effects != null) face.Effects.SkinColorSmoother.RemoveOverride(Label);
             }
             if (_avatar != null && _dressed) _avatar.EmotionManager.RemoveEmotionOverride(Label);
@@ -668,6 +838,18 @@ internal static class VanceBadTrip
         }
     }
 
+    // The local size of the bones the trip reshapes, and how thick the left upper arm is.
+    private static string Limbs(NativeAvatar avatar)
+    {
+        var parts = new List<string>();
+        foreach (string name in new[] { "LeftArm", "RightForeArm", "RightHand", "Spine", "LeftLeg", "RightFoot" })
+        {
+            var bone = avatar.GetComponentsInChildren<Transform>(true).FirstOrDefault(b => b.name == "mixamorig:" + name);
+            if (bone != null) parts.Add(name.ToLowerInvariant() + "=" + bone.localScale.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return " " + string.Join(" ", parts);
+    }
+
     // Everything the effect touches, as the game holds it now, so a script can compare before and after.
     private static string Values()
     {
@@ -683,7 +865,7 @@ internal static class VanceBadTrip
             + " smooth=" + camera.SmoothLook + " speed=" + F(PlayerSingleton<PlayerMovement>.Instance.MoveSpeedMultiplierStack.Value)
             + " lids=" + F(Singleton<EyelidOverlay>.Instance.OpenMultiplier.CurrentValue) + " heart=" + F(camera.HeartbeatSoundController.VolumeController.CurrentValue)
             + " cutoff=" + (_dull != null ? _dull.cutoffFrequency.ToString("0") : "none")
-            + " | skin=" + C(head.SkinColorSmoother.CurrentValue) + " head=" + F(head.HeadBone.localScale.x) + " neck=" + F(head.NeckBone.localScale.y)
+            + " | skin=" + C(head.SkinColorSmoother.CurrentValue) + " head=" + F(head.HeadBone.localScale.x) + " neck=" + F(head.NeckBone.localScale.y) + Limbs(avatar)
             + " eyes=" + F(avatar.Eyes.LeftEye.transform.localScale.x) + "/" + F(avatar.Eyes.RightEye.transform.localScale.x) + " emotion=" + avatar.EmotionManager.CurrentEmotion;
     }
 #endif

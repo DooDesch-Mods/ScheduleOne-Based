@@ -75,11 +75,13 @@ internal static class VanceTripUi
         _flashUntil = _flashFrom + seconds;
     }
 
-    /// <summary>Fades a black cover in (true) or out (false).</summary>
-    internal static void Black(bool on)
+    /// <summary>Fades a black cover in (true) or out (false), or puts it there at once.</summary>
+    internal static void Black(bool on, bool atOnce = false)
     {
+        if (!on && _canvas == null) return;
         if (!Ensure()) return;
         _blackTarget = on ? 1f : 0f;
+        if (atOnce) _blackLevel = _blackTarget;
     }
 
     private static bool Ensure()

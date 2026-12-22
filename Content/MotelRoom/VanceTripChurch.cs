@@ -34,6 +34,9 @@ internal static class VanceTripChurch
     private static readonly List<Transform> Congregation = new();
     private static VanceStory.Choice _played;
     private static AudioSource? _snore;
+    // Where Mr. Vance faces at the pulpit, and whether he has landed when he topples.
+    private static float _vanceYaw = 200f;
+    private static bool _landed;
 
     internal static (Vector3 At, float Yaw) Build(Transform root, System.Random rng)
     {
@@ -112,6 +115,8 @@ internal static class VanceTripChurch
         var stepAt = pulpitAt + new Vector3(.25f, 0f, .75f);
         if (VanceTripKit.Part("31_trip_props", "pulpit_step", root, stepAt, Quaternion.identity) == null)
             VanceTripKit.Box(root, "PulpitStep", stepAt + new Vector3(0f, .2f, 0f), new Vector3(1.1f, .4f, .9f), VanceTripKit.Mat("pulpit-step", new Color(.26f, .18f, .12f), .3f));
+        _vanceYaw = 200f;
+        _landed = false;
         _vance = VanceTripFigures.Standing(MotelVance.Native?.Avatar, root, stepAt + new Vector3(0f, .4f, 0f), 200f, "Vance");
         VanceTripKit.Lamp(root, "PulpitLight", pulpitAt + new Vector3(-.3f, 2.3f, -.5f), new Color(1f, .8f, .55f), 5f, 2.6f);
         var king = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerKing>();
@@ -223,6 +228,33 @@ internal static class VanceTripChurch
         });
     }
 
+    // Every head in the church snaps round to the player and stays on them, further than a neck goes; the bodies on the
+    // pews never move. The three at the altar turn whole.
+    private static void Watch(Vector3 player)
+    {
+        float snap = 700f * Time.deltaTime;
+        foreach (var member in Congregation)
+        {
+            if (member == null) continue;
+            float yaw = Towards(member.localPosition, player) - member.localEulerAngles.y;
+            foreach (string part in new[] { "Face", "Hood" })
+            {
+                var head = member.Find(part);
+                if (head != null) head.localRotation = Quaternion.RotateTowards(head.localRotation, Quaternion.Euler(0f, yaw, 0f), snap);
+            }
+        }
+        foreach (string name in new[] { "King", "Goblin" })
+        {
+            var one = _root!.Find(name);
+            if (one != null) one.localRotation = Quaternion.RotateTowards(one.localRotation, Quaternion.Euler(0f, Towards(one.localPosition, player), 0f), snap);
+        }
+        if (_vance == null) return;
+        _vanceYaw = Mathf.MoveTowardsAngle(_vanceYaw, Towards(_vance.transform.localPosition, player), snap);
+        _vance.transform.localRotation = Quaternion.Euler(0f, _vanceYaw, 0f);
+    }
+
+    private static float Towards(Vector3 from, Vector3 to) => Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
+
     // Per frame: the sermon as the player comes near, and the stored choice playing out for everyone in the church.
     private static void Step()
     {
@@ -231,9 +263,11 @@ internal static class VanceTripChurch
         if (!_preached && feet.z > 9f)
         {
             _preached = true;
+            VanceJuiceMoments.Seen();
             VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(LineSermon1), 3f);
             VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(LineSermon2), 4.5f);
         }
+        if (_preached && _stage != Stage.Playing && _stage != Stage.Done) Watch(feet);
         var chosen = VanceStory.Chosen;
         if (chosen != VanceStory.Choice.None && _played == VanceStory.Choice.None && _stage != Stage.Done)
         {
@@ -244,7 +278,12 @@ internal static class VanceTripChurch
             VanceTripUi.ClearLines();
             VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(chosen == VanceStory.Choice.WakeThem ? LineWoken : LineAsleep), 3.5f);
             if (chosen == VanceStory.Choice.LetThemSleep && _vance != null) _snore = VanceTripKit.Play("snore", _vance.transform, new Vector3(0f, 1.2f, 0f), .9f, true);
-            if (chosen == VanceStory.Choice.WakeThem) VanceTripKit.Play("horror tremolo", _root, null, .9f, false);
+            _landed = false;
+            if (chosen == VanceStory.Choice.WakeThem)
+            {
+                VanceTripKit.Play("horror tremolo", _root, null, .9f, false);
+                VanceJuiceMoments.Risen();
+            }
             Mod.Log("Vance trips: the church plays the choice " + chosen + ".");
         }
         if (_stage != Stage.Playing) return;
@@ -266,7 +305,12 @@ internal static class VanceTripChurch
         {
             // He lies down where he preached: a slow topple onto his back.
             float t = Mathf.Clamp01(age / 2.5f);
-            _vance.transform.localRotation = Quaternion.Euler(-88f * t * t, 200f, 0f);
+            _vance.transform.localRotation = Quaternion.Euler(-88f * t * t, _vanceYaw, 0f);
+            if (t >= 1f && !_landed)
+            {
+                _landed = true;
+                VanceJuiceMoments.Toppled(_vance.transform.position);
+            }
         }
         if (age > 8f)
         {

@@ -56,13 +56,13 @@ SCENES = [
           "Setz dich zu ihm auf die Matratze. Achte auf Kamera, Untertitel, Atmen und Schmatzen.",
           VANCE, 342, 1, tunnel=0, quest=0),
     Scene("Der Eimer",
-          "Leg 3 Produkte in den Eimer rechts neben ihm. Er schnüffelt, leckt und nimmt sie an.",
+          "Leg 3 Produkte in den Eimer rechts neben ihm. Der Eimer schwappt über, die Fliegen steigen hoch, er schnüffelt, leckt und nimmt sie an.",
           VANCE, 342, 1, "Talk1", tunnel=0, quest=0, items=["give {p} 20", "give {p} 6"]),
     Scene("Zehennägel",
-          "Schneid ihm mit der Schere die Zehennägel. Danach steht ein Glas mit Datum in seinem Regal.",
+          "Schneid ihm mit der Schere die Zehennägel. Jeder Nagel fliegt weg und klirrt, der letzte nimmt etwas mit. Danach steht ein Glas mit Datum in seinem Regal.",
           VANCE, 342, 1, "Talk1", tunnel=2, quest=0, items=["give trimmers 1", "give {p} 15"]),
     Scene("Der Durchbruch",
-          "Der Tunnel ist fertig. Geh durch zur Kanalisation und heb das Flugblatt am Durchbruch auf.",
+          "Der Tunnel ist fast fertig, am Ende stehen noch Ziegel. Geh hin: drei Schläge, dann kommt die Wand runter. Dahinter liegt das Flugblatt.",
           (-59.0, -4.6, 88.0), 45, 1, "Nails", quest=0, sure=("quest status", r"pick-ups built: Flyer")),
     Scene("Drei Gläser und das Lied",
           "Nimm die drei Gläser aus seinem Regal. Der Zettel mit dem Lied liegt im Westarm der Kanalisation.",
@@ -74,16 +74,16 @@ SCENES = [
           "Setz dich wieder zu ihm auf die Matratze.",
           VANCE, 342, 2, "MailOut"),
     Scene("Briefe von 1994",
-          "Fünf Briefe liegen auf Donnas Tisch. Nimm sie und bring sie Vance. Er isst sie.",
+          "Fünf Briefe liegen auf Donnas Tisch. Nimm sie und bring sie Vance. Er isst sie, die Fetzen fliegen.",
           (-64.4, .95, 76.0), 90, 2, "Talk2", hour=1200, sure=("favour status", r"places [^,]*Letters")),
     Scene("Ernte im Westarm",
-          "Vance wartet im Westarm. Hilf ihm bei der Ernte. Du bekommst von jeder Ware eine.",
+          "Vance wartet im Westarm. Hilf ihm bei der Ernte: er leckt, spuckt und bricht die Wand auf. Du bekommst von jeder Ware eine.",
           WEST, 275, 2, "Mail", items=["give flashlight 1"], sure=("favour status", r"places [^,]*Harvest")),
     Scene("Die richtige Mischung",
           "Du hast die Vigil-Mischung dabei. Sprich mit ihm und zeig sie ihm. Er sagt „Tonight.“ Nimm sie hier noch nicht selbst.",
           VANCE, 342, 2, "Harvest", items=[MIX]),
     Scene("Reise 1: das Motel",
-          "Nimm die Vigil-Mischung und warte eine Welle ab (nach etwa 10 Sekunden): Bild, Ton, Herzschlag, Stimmen. Mit gehaltener V-Taste siehst du deine Figur. Dann folge den Strichen neben seiner Matratze.",
+          "Nimm die Vigil-Mischung: Schlucken, Stille, dann der Schlag. Warte eine Welle ab (nach etwa 10 Sekunden): Bild, Ton, Herzschlag, Stimmen. Mit gehaltener V-Taste siehst du deine Figur. Dann folge den Strichen neben seiner Matratze, der Eingang saugt dich ein.",
           VANCE, 342, 2, "Tonight", items=[MIX]),
     Scene("Dritte Nacht",
           "Setz dich zu ihm. Er redet über deine Reise.",
@@ -104,7 +104,7 @@ SCENES = [
           "Setz dich zu ihm. Danach ist der Weg zur Gemeinde offen.",
           VANCE, 342, 5, "Talk4"),
     Scene("Reise 3: die Gemeinde",
-          "Nimm die Mischung und folge den Strichen. In der Kirche entscheidest du: wecken oder schlafen lassen. Achte auf Kerzen, Grollen und das Aufwachen.",
+          "Nimm die Mischung und folge den Strichen. In der Kirche entscheidest du: wecken oder schlafen lassen. Geh nach vorn, dann drehen sich alle Köpfe zu dir. Achte auf Kerzen, Grollen und das Aufwachen.",
           (41.5, -7.9, 75.3), 270, 5, "Talk5", items=[MIX, "give flashlight 1"]),
     Scene("Letzte Nacht",
           "Setz dich ein letztes Mal zu ihm. Diese Fassung gilt nach „Wecken“.",
@@ -113,13 +113,14 @@ SCENES = [
           "Im Westarm liegen die leeren Roben. Danach kommt der Kobold zu dir und schenkt dir eine von Vances Waren.",
           WEST, 270, 5, "Talk6", items=["give flashlight 1"], after=["story choice wake", "trip robes", "reward goblin deploy"], sure=("trip status", r"robes (?!none)")),
     Scene("Der Thron",
-          "Nimm die Mischung und setz dich auf den Müllthron. In der Kathedrale jagt dich der King, achte auf den Herzschlag. Danach liegt dein Kram im Müllsack vorm Thron.",
+          "Nimm die Mischung und setz dich auf den Müllthron. In der Kathedrale jagt dich der King, sein Herzschlag wird schneller, je näher er ist. Lass dich einmal erwischen. Danach liegt dein Kram im Müllsack vorm Thron.",
           (48.5, -7.9, 72.05), 90, 5, "Talk6", items=[MIX, "give baseballbat 1", "give {p} 5"], before=["sewerking"], after=["story choice wake"]),
     Scene("Vigil über der Erde",
           "Nimm die Mischung und nimm den Baseballschläger in die Hand. Er sieht aus wie eine Schrotflinte, Leute tragen Vances Kopf, die Gemeinde steht hinter dir. Gib den Gestalten etwa 30 Sekunden.",
           (-60.0, 1.0, 70.0), 180, 5, "Talk6", hour=2000, items=[MIX, "give baseballbat 1"], after=["story choice wake"]),
 ]
 
+BREACH = 1 + next(i for i, scene in enumerate(SCENES) if scene.title == "Der Durchbruch")
 CALL = 1 + next(i for i, scene in enumerate(SCENES) if "quest call now" in scene.after)
 
 
@@ -159,6 +160,11 @@ def jump(r, slot, number, product):
     # The call at 3:33 belongs to one scene; after it, it counts as answered.
     if number > CALL:
         diag(r, "quest call answer", .5)
+    # The last bricks fall in "Der Durchbruch"; before it they stand, after it the hole is open.
+    if number > BREACH:
+        diag(r, "story mark Breach")
+    else:
+        diag(r, "trip juice breach again")
     for command in scene.before:
         diag(r, command, .5)
 

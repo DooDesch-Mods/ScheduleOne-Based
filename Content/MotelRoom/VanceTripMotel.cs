@@ -507,6 +507,7 @@ internal static class VanceTripMotel
             }
         }
         VanceTripKit.Play("chew", _mouth.transform, Vector3.zero, .9f, false);
+        VanceJuiceMoments.Rent(_mouth.transform.position);
         VanceTripUi.Say(Text.T(VanceTrips.SpeakerDonna), Text.T(LineCount), 2.6f);
         VanceTripUi.Say(Text.T(VanceTrips.SpeakerDonna), Text.T(LineShort), 3f);
         Mod.Log("Vance trips: the rent is paid into the mouth (" + how + ").");

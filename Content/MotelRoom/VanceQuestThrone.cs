@@ -146,6 +146,7 @@ internal static class VanceQuestThrone
                     if (PlayerSingleton<PlayerCamera>.InstanceExists)
                         PlayerSingleton<PlayerCamera>.Instance.OverrideTransform(SeatEye + new Vector3(.2f, -.75f, 0f), Quaternion.LookRotation(new Vector3(-1f, .9f, 0f).normalized), SinkSeconds);
                     VanceQuestUi.Whisper();
+                    VanceJuiceMoments.Swallowed(SeatEye + new Vector3(0f, -.9f, 0f));
                     Mod.Log("Vance quest: the throne swallows the player, the camera sinks.");
                 }
                 if (age >= TripAt)

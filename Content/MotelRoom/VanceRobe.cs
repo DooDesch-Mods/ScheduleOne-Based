@@ -208,6 +208,7 @@ internal static class VanceRobe
                 return;
             }
             inventory.AddItemToInventory(instance);
+            VanceJuiceMoments.Find("robe");
             Mod.Log("Robe: the congregation robe is in the inventory.");
             done?.Invoke(true, reason);
         });

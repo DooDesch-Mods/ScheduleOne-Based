@@ -27,7 +27,8 @@ PLACE = (-71.0, 1.0, 77.0)
 TROUBLE = r"Vance bad trip: .*(not be given back|is given up|incomplete|missing|stays)|Vance (sounds|quest): .*could not|Exception"
 # How far a value may be from where it was before.
 # The game moves the saturation with the hour, so that one gets more room.
-SLACK = {"saturation": 5.0, "zoom": .2, "fov": .5, "roll": .1, "head": .02, "neck": .02, "heart": .03, "blend": .001}
+SLACK = {"saturation": 5.0, "zoom": .2, "fov": .5, "roll": .1, "head": .02, "neck": .02, "heart": .03, "blend": .001,
+         "leftarm": .02, "rightforearm": .02, "righthand": .02, "spine": .02, "leftleg": .02, "rightfoot": .02}
 
 
 def trip(r, text, wait=.4):
@@ -122,6 +123,8 @@ def waves(r, slot):
         r.check("wave %s: control is back" % name, after.get("smooth") == "False" and abs(after.get("roll", 99)) < 2.5 and after.get("speed", 0) > .95, after)
     neck = [values(r) for _ in range(40)]
     r.check("body: the neck stretches", spread(neck, "neck")[1] > 1.4, spread(neck, "neck"))
+    r.check("body: the arms are sticks and waste on", spread(neck, "leftarm")[1] < .6 and spread(neck, "leftarm")[1] - spread(neck, "leftarm")[0] > .03, spread(neck, "leftarm"))
+    r.check("body: the belly breathes", spread(neck, "spine")[0] > 1.05 and spread(neck, "spine")[1] - spread(neck, "spine")[0] > .04, spread(neck, "spine"))
     r.check("body: the head pumps", spread(neck, "head")[1] - spread(neck, "head")[0] > .05, spread(neck, "head"))
 
 

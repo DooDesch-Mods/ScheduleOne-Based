@@ -320,6 +320,7 @@ internal static class MotelTunnel
         var refund = item.GetCopy(take);
         string what = take + "x " + item.ID + " (" + units + " unit" + (units == 1 ? "" : "s") + ")";
         slot.ChangeQuantity(-take);
+        VanceJuiceMoments.Bucket();
         Mod.Log("Mr. Vance's bucket: " + what + " taken from the hand (" + have + " -> " + Math.Min(need, have + units) + " of " + need + ").");
         var packet = new Packet { Kind = "offer", Id = Guid.NewGuid().ToString("N"), Amount = units, What = what };
         void GiveBack()
@@ -516,6 +517,7 @@ internal static class MotelTunnel
             Check();
         }
         Dig();
+        VanceBreach.Tick(_built >= 3 && _root != null);
     }
 
     private static void Check()
@@ -719,6 +721,7 @@ internal static class MotelTunnel
         _sound.pitch = UnityEngine.Random.Range(.9f, 1.08f);
         _sound.clip = Scrapes[UnityEngine.Random.Range(0, Scrapes.Count)];
         _sound.Play();
+        VanceJuiceMoments.DigStrike(_sound.transform.position, Lights);
         _nextSound = Time.unscaledTime + _sound.clip.length + UnityEngine.Random.Range(2f, 9f);
     }
 

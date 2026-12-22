@@ -155,6 +155,7 @@ internal static class VanceTripWake
                 return;
             }
             inventory.AddItemToInventory(instance);
+            VanceJuiceMoments.Find(VanceQuestItems.Polaroid);
             Mod.Log("Vance trips: the polaroid is in the pocket (" + reason + ", " + why + ").");
         });
     }

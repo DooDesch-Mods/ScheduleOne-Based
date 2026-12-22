@@ -115,6 +115,7 @@ internal static class VanceGoblin
                 return;
             }
             inventory.AddItemToInventory(instance);
+            VanceJuiceMoments.Find(packet.Ware);
             Notices.Send(Text.T(Title), Text.T(GiftLine), null, 8f, false);
             Mod.Log("Goblin: " + packet.Ware + " is in the inventory.");
         }

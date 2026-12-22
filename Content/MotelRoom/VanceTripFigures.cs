@@ -158,7 +158,11 @@ internal static class VanceTripFigures
         // The robe and hood (Bob models: folds at the hem, sleeves folded in front); primitives when they are missing.
         var robeModel = VanceTripKit.Part("32_sewer_props", sitting ? "robe_sit" : "robe_stand", holder, Vector3.zero, Quaternion.identity, ownDepth: true);
         var hoodModel = VanceTripKit.Part("32_sewer_props", "robe_hood", holder, new Vector3(0f, neck + headOverNeck - hoodMiddle - drop, 0f), Quaternion.identity, ownDepth: true);
-        if (robeModel != null && hoodModel != null) return holder.gameObject;
+        if (robeModel != null && hoodModel != null)
+        {
+            hoodModel.name = "Hood";
+            return holder.gameObject;
+        }
         if (robeModel != null) Object.Destroy(robeModel);
         if (hoodModel != null) Object.Destroy(hoodModel);
         var cloth = VanceTripKit.Mat("robe-cloth", Color.white, .05f, VanceTripKit.Cached("robe", () => VanceTripKit.Speckle("robe", new Color(.32f, .07f, .06f), new Color(.18f, .04f, .04f), .09f, 71)));

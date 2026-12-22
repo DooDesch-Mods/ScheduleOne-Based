@@ -129,6 +129,7 @@ internal static class VanceFavours
             return false;
         }
         inventory.AddItemToInventory(instance);
+        VanceJuiceMoments.Find(id);
         Mod.Log("Vance favours: " + quantity + " x " + id + " added to the inventory.");
         return true;
     }
@@ -262,6 +263,7 @@ internal static class VanceFavours
             }
             int removed = Remove(VanceQuestItems.Letters, 1);
             VanceSounds.Play(VanceSounds.Kind.Chew, .6f);
+            VanceJuiceMoments.Fed(trash: false);
             Mod.Log("Vance favours: he ate the letters (" + removed + " taken from the inventory).");
         });
     }
@@ -284,6 +286,7 @@ internal static class VanceFavours
             int fed = reason.StartsWith("fed:", StringComparison.Ordinal) && int.TryParse(reason.Substring(4), out int n) ? n : offered;
             int removed = Remove(TrashBagId, fed);
             VanceSounds.Play(VanceSounds.Kind.Chew, .7f);
+            VanceJuiceMoments.Fed(trash: true);
             Mod.Log("Vance favours: he ate " + removed + " trash bag(s); the host counts " + (VanceStory.TrashFed) + " of " + TrashNeeded + ".");
         });
     }
@@ -421,6 +424,12 @@ internal static class VanceFavours
         Mod.Log("Vance favours: his feet are a place to cut at " + FeetAt + ".");
     }
 
+    private static void Snip(float volume, bool last)
+    {
+        VanceSounds.Play(VanceSounds.Kind.Crack, volume);
+        VanceJuiceMoments.NailCut(last);
+    }
+
     internal static bool CutNails()
     {
         var feet = MotelVance.Spot + new Vector3(0f, .05f, 0f);
@@ -428,11 +437,11 @@ internal static class VanceFavours
         var beats = new List<VanceScene.Beat>
         {
             new(.8f, () => VanceScene.Subtitle(Text.T(LineNails1), 3.2f)),
-            new(1.4f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .8f)),
-            new(2.2f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .8f)),
-            new(2.9f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .9f)),
-            new(3.8f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .8f)),
-            new(4.4f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .9f)),
+            new(1.4f, () => Snip(.8f, last: false)),
+            new(2.2f, () => Snip(.8f, last: false)),
+            new(2.9f, () => Snip(.9f, last: false)),
+            new(3.8f, () => Snip(.8f, last: false)),
+            new(4.4f, () => Snip(.9f, last: true)),
             new(5.0f, () => VanceScene.Subtitle(Text.T(LineNails2), 3.2f))
         };
         return VanceScene.Begin("nails", eye, feet, .8f, beats, 8.2f, why =>
@@ -685,20 +694,25 @@ internal static class VanceFavours
         {
             if (figure != null) VanceTweens.Move(figure.transform, to, rot, seconds);
         }
+        void Break(float power)
+        {
+            VanceSounds.Play(VanceSounds.Kind.Crack, .6f);
+            VanceJuiceMoments.Snap(wall, power);
+        }
         if (figure != null) figure.transform.rotation = faceUs;
         var beats = new List<VanceScene.Beat>
         {
             new(.9f, () => VanceScene.Subtitle(Text.T(LineHarvest1), 1.8f)),
             new(2.0f, () => Tween(wall, wallFacing, 1.6f)),
-            new(3.8f, () => { VanceScene.Subtitle(Text.T(LineHarvest2), 3.4f); VanceSounds.Play(VanceSounds.Kind.Lick, .8f); }),
-            new(5.3f, () => { VanceSounds.Play(VanceSounds.Kind.Lick, .7f); }),
-            new(6.4f, () => VanceSounds.Play(VanceSounds.Kind.Spit, .9f)),
+            new(3.8f, () => { VanceScene.Subtitle(Text.T(LineHarvest2), 3.4f); VanceSounds.Play(VanceSounds.Kind.Lick, .8f); VanceJuiceMoments.Lick(); }),
+            new(5.3f, () => { VanceSounds.Play(VanceSounds.Kind.Lick, .7f); VanceJuiceMoments.Lick(); }),
+            new(6.4f, () => { VanceSounds.Play(VanceSounds.Kind.Spit, .9f); VanceJuiceMoments.Spit(wall); }),
             new(7.2f, () => Tween(spot, faceUs, 1.2f)),
-            new(8.6f, () => { VanceScene.Subtitle(Text.T(LineHarvest3), 3.4f); VanceSounds.Play(VanceSounds.Kind.Scrape, .8f); }),
-            new(9.7f, () => VanceSounds.Play(VanceSounds.Kind.Scrape, .7f)),
-            new(11.6f, () => { VanceScene.Subtitle(Text.T(LineHarvest4), 3.4f); VanceSounds.Play(VanceSounds.Kind.Crack, .6f); }),
-            new(12.2f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .6f)),
-            new(12.8f, () => VanceSounds.Play(VanceSounds.Kind.Crack, .6f)),
+            new(8.6f, () => { VanceScene.Subtitle(Text.T(LineHarvest3), 3.4f); VanceSounds.Play(VanceSounds.Kind.Scrape, .8f); VanceJuiceMoments.ScrapeWall(wall); }),
+            new(9.7f, () => { VanceSounds.Play(VanceSounds.Kind.Scrape, .7f); VanceJuiceMoments.ScrapeWall(wall); }),
+            new(11.6f, () => { VanceScene.Subtitle(Text.T(LineHarvest4), 3.4f); Break(.6f); }),
+            new(12.2f, () => Break(.8f)),
+            new(12.8f, () => Break(1.2f)),
             new(14.6f, () => VanceScene.Subtitle(Text.T(LineHarvest5), 3.2f))
         };
         return VanceScene.Begin("harvest", eye, look, .8f, beats, 17.5f, why =>
@@ -757,6 +771,7 @@ internal static class VanceFavours
                 Mod.Warn("Vance favours: the host did not give the tooth (" + reason + ").");
                 return;
             }
+            VanceJuiceMoments.ToothOut();
             Give(VanceQuestItems.Tooth, 1);
             Remove(Spot.Tooth, "taken by this player");
         });

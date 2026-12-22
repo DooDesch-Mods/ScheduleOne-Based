@@ -7,10 +7,12 @@ using Object = UnityEngine.Object;
 namespace Based.Content.MotelRoom;
 
 // The small noises of Mr. Vance's hangouts, built from shaped noise once and played from one source: his breathing and
-// smacking, the snore, chewing, the crack of a toenail, a lick, a spit and the scrape of his spoon. No sound files ship for them.
+// smacking, the snore, chewing, the crack of a toenail, a lick, a spit and the scrape of his spoon, and the heavy ones
+// under the big moments (VanceJuice): a thud, a boom, a gulp, a rise, a gasp, a squelch and the note of a find. No sound
+// files ship for them.
 internal static class VanceSounds
 {
-    internal enum Kind { Breath, Smack, Snore, Chew, Crack, Lick, Spit, Scrape }
+    internal enum Kind { Breath, Smack, Snore, Chew, Crack, Lick, Spit, Scrape, Thud, Boom, Gulp, Rise, Gasp, Squelch, Find }
 
     private const int Rate = 22050;
     private static readonly Dictionary<Kind, AudioClip?> Clips = new();
@@ -120,7 +122,8 @@ internal static class VanceSounds
         _ear = null;
     }
 
-    private static AudioClip? ClipOf(Kind kind)
+    /// <summary>The noise as a clip, built on first use; null (with an error in the log) when it could not be built.</summary>
+    internal static AudioClip? ClipOf(Kind kind)
     {
         if (Clips.TryGetValue(kind, out var known) && known != null) return known;
         AudioClip? built = null;
@@ -208,6 +211,77 @@ internal static class VanceSounds
                     float burst = t < .12f ? 1f : 0f;
                     float plop = t >= .15f ? Mathf.Exp(-(t - .15f) * 45f) * Mathf.Sin(t * 2f * Mathf.PI * (260f - (t - .15f) * 400f)) : 0f;
                     return Noise() * burst * Mathf.Exp(-t * 20f) * .6f + plop * .9f;
+                };
+                break;
+            case Kind.Thud:
+                length = .55f;
+                // A fist on a wall from the other side: a falling low note under a short dull knock.
+                sample = t =>
+                {
+                    float body = Mathf.Sin(2f * Mathf.PI * (34f * t + 52f * (1f - Mathf.Exp(-t * 16f)) / 16f)) * Mathf.Exp(-t * 9f);
+                    return body + Lp(Noise(), .12f) * Mathf.Exp(-t * 38f) * 1.6f;
+                };
+                break;
+            case Kind.Boom:
+                length = 2.4f;
+                // The low note of a collapse, with rubble rolling out behind it.
+                sample = t =>
+                {
+                    float body = Mathf.Sin(2f * Mathf.PI * (27f * t + 60f * (1f - Mathf.Exp(-t * 9f)) / 9f)) * Mathf.Exp(-t * 2.4f);
+                    float front = Lp(Noise(), .35f) * Mathf.Exp(-t * 13f) * 1.3f;
+                    float roll = Lp2(Noise(), .045f) * Mathf.Exp(-t * 1.9f) * (1.6f + 1.2f * Mathf.Sin(t * 31f));
+                    return (float)Math.Tanh((body + front + roll) * 1.5f);
+                };
+                break;
+            case Kind.Gulp:
+                length = .42f;
+                // The throat closes, then the swallow drops.
+                sample = t =>
+                {
+                    float open = t < .07f ? Mathf.Exp(-t * 55f) : 0f;
+                    float drop = t >= .09f ? Mathf.Exp(-(t - .09f) * 13f) * Mathf.Clamp01((t - .09f) * 90f) : 0f;
+                    float tone = Mathf.Sin(2f * Mathf.PI * (t * 118f + 9f * Mathf.Exp(-t * 14f)));
+                    return tone * drop + Lp(Noise(), .28f) * (open * 1.2f + drop * .35f);
+                };
+                break;
+            case Kind.Rise:
+                length = 2.4f;
+                // Air sucked in ever faster over a climbing pair of notes that beat against each other; it ends in a hard cut.
+                sample = t =>
+                {
+                    float k = t / 2.4f, swell = k * k * k;
+                    float climb = 2f * Mathf.PI * (48f * t + 70f * t * t / 2.4f);
+                    float tones = Mathf.Sin(climb) * .5f + Mathf.Sin(climb * 1.06f) * .5f;
+                    return (Lp(Noise(), .04f + .5f * k * k) * 1.5f + tones * .8f) * swell * (.7f + .3f * Mathf.Sin(t * (20f + 50f * k)));
+                };
+                break;
+            case Kind.Gasp:
+                length = 1.1f;
+                // The first breath after too long: a sharp pull in, then a shaking one out.
+                sample = t =>
+                {
+                    float pull = t < .5f ? Mathf.Pow(t / .5f, 1.6f) : 0f;
+                    float push = t >= .58f ? Mathf.Sin((t - .58f) / .52f * Mathf.PI) * .45f * (.7f + .3f * Mathf.Sin(t * 60f)) : 0f;
+                    float throat = Mathf.Sin(2f * Mathf.PI * (260f * t + 180f * t * t)) * .16f;
+                    return (Noise() - Lp(Noise(), .18f)) * pull * .5f + throat * pull + Lp2(Noise(), .2f) * push * 1.6f;
+                };
+                break;
+            case Kind.Squelch:
+                length = .5f;
+                sample = t =>
+                {
+                    float phase = t * 11f % 1f;
+                    float wet = Mathf.Exp(-phase * 7f) * Mathf.Exp(-t * 5f);
+                    return (Lp(Noise(), .3f) * 1.4f + Mathf.Sin(2f * Mathf.PI * t * (210f - 260f * t)) * .5f) * wet;
+                };
+                break;
+            case Kind.Find:
+                length = 1.2f;
+                // Two low struck notes a little out of tune, over the thump of something heavy put down.
+                sample = t =>
+                {
+                    float Struck(float at, float f) => t < at ? 0f : Mathf.Exp(-(t - at) * 5f) * (Mathf.Sin(2f * Mathf.PI * f * (t - at)) + .45f * Mathf.Sin(2f * Mathf.PI * f * 2.76f * (t - at)) * Mathf.Exp(-(t - at) * 9f) + .3f * Mathf.Sin(2f * Mathf.PI * f * 1.012f * (t - at)));
+                    return Struck(0f, 196f) * .7f + Struck(.11f, 293f) * .8f + Mathf.Sin(2f * Mathf.PI * 52f * t) * Mathf.Exp(-t * 16f) * 1.1f;
                 };
                 break;
             default:

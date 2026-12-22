@@ -44,7 +44,7 @@ internal static class VanceQuest
 
     private const string Wire = "BASED-VANCEQUEST1:";
     private const string CallId = "based.vance.roomone";
-    private const float ResendInterval = 3f, RingSeconds = 90f, MixRefresh = .5f, TripDelay = 1.5f, EyesSeconds = 1f;
+    private const float ResendInterval = 3f, RingSeconds = 90f, MixRefresh = .5f, TripDelay = VanceJuiceMoments.SwallowSeconds, EyesSeconds = 1f;
     private const int MaxSends = 20;
 
     private static string UpgradeId => MotelDefinition.TunnelIds[2];
@@ -129,6 +129,7 @@ internal static class VanceQuest
         if (_tripAt > 0f && Time.unscaledTime >= _tripAt)
         {
             _tripAt = 0f;
+            VanceJuiceMoments.Hit();
             bool whispered = VanceQuestUi.Whisper();
             int eyes = VanceQuestUi.ShowEyes(EyesSeconds);
             Mod.Log("Vance quest: the mix takes hold: whisper " + (whispered ? "played" : "not played") + ", " + eyes + " pair(s) of eyes on the walls for " + EyesSeconds.ToString("0.0") + " s.");
@@ -223,6 +224,7 @@ internal static class VanceQuest
             return;
         }
         inventory.AddItemToInventory(instance);
+        VanceJuiceMoments.Find(ItemId(piece));
         VanceQuestWorld.Remove(piece, "taken by this player");
         Mod.Log("Vance quest: " + ItemId(piece) + " added to the inventory.");
     }
@@ -633,6 +635,7 @@ internal static class VanceQuest
             return;
         }
         _tripAt = Time.unscaledTime + TripDelay;
+        VanceJuiceMoments.Swallow();
         Mod.Log("Vance quest: the right mix (" + definition.ID + ") was taken; the whisper and the eyes follow in " + TripDelay.ToString("0.0") + " s.");
     }
 

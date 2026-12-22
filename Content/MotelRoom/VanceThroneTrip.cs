@@ -818,6 +818,7 @@ internal static class VanceThroneTrip
                     Face(to, dt);
                 }
                 Walk(kingAt, speed, dt);
+                VanceJuiceMoments.Hunted(_king.position, _heart);
                 var flat = player - kingAt;
                 flat.y = 0f;
                 if (flat.magnitude < CatchDistance) End(caught: true);
@@ -871,7 +872,11 @@ internal static class VanceThroneTrip
         float now = Mathf.Sin(_stepPhase);
         _king.localPosition = new Vector3(at.x, Mathf.Abs(now) * .28f, at.z);
         _king.localRotation = Quaternion.Euler(7f, _kingYaw, now * 4f);
-        if (Math.Sign(before) != Math.Sign(now)) VanceTripKit.Play("stomp", _king, Vector3.zero, 1f, false);
+        if (Math.Sign(before) != Math.Sign(now))
+        {
+            VanceTripKit.Play("stomp", _king, Vector3.zero, 1f, false);
+            VanceJuiceMoments.Footfall(_king.position);
+        }
     }
 
     // The player's own heart, beating while the King is after them.
@@ -887,7 +892,12 @@ internal static class VanceThroneTrip
         _state =(caught ? "caught" : "ran out of time") + " after " + _chaseTime.ToString("0") + " s";
         VanceTripUi.ClearLines();
         VanceTripUi.Say(Text.T(SpeakerKing), Text.T(caught ? LineCaught : LineTimeout), 3.4f);
-        if (caught) VanceQuestUi.Whisper();
+        if (caught)
+        {
+            VanceQuestUi.Whisper();
+            VanceJuiceMoments.Caught();
+        }
+        else VanceJuiceMoments.HuntOver();
         Mod.Log("Vance throne: the chase ends: " + _state + ".");
     }
 
@@ -1020,6 +1030,9 @@ internal static class VanceThroneTrip
         _king = null;
         _stage = Stage.Off;
         Trail.Clear();
+        VanceJuiceMoments.HuntOver();
+        // The black of the blow goes while the screen is black anyway.
+        VanceTripUi.Black(false, atOnce: true);
     }
 
     internal static void Reset()

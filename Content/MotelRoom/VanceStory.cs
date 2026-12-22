@@ -29,7 +29,7 @@ internal static class VanceStory
         Talk1 = 1 << 0, Talk2 = 1 << 1, Talk3 = 1 << 2, Talk4 = 1 << 3, Talk5 = 1 << 4, Talk6 = 1 << 5,
         Nails = 1 << 6, MailOut = 1 << 7, Mail = 1 << 8, Harvest = 1 << 9, Tonight = 1 << 10,
         Trip1 = 1 << 11, Trash = 1 << 12, Tooth = 1 << 13, ToothTaken = 1 << 14, Trip2 = 1 << 15, Trip3 = 1 << 16,
-        BarnPolaroid = 1 << 17, Polaroid = 1 << 18
+        BarnPolaroid = 1 << 17, Polaroid = 1 << 18, Breach = 1 << 19
     }
 
     internal enum Choice { None = 0, WakeThem = 1, LetThemSleep = 2 }
