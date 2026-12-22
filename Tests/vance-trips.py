@@ -172,6 +172,14 @@ def main():
         r.check("trip 1 opens the motel world", entered is not None, entered)
         built = r.wait_line(mark, r"trip 1 built: 58 doors, rooms Congregation,Polaroids,Teeth,Office,Circle,Bathroom,Dealer,Birthday", 5)
         r.check("the corridor has 58 doors and the eight rooms in story order", built is not None, built)
+        # The world is built in one frame: the game stands still for this long, and Windows offers to close a game that does.
+        opened = r.wait_line(mark, r"Vance world: 'motel' opened", 2)
+        stamps = [re.match(r"\[(\d+):(\d+):([\d.]+)\]", line or "") for line in (opened, built)]
+        seconds = None
+        if all(stamps):
+            first, last = [int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) for m in stamps]
+            seconds = (last - first) % 86400
+        r.check("the motel world is built within 8 s", seconds is not None and seconds < 8, "%s s" % seconds)
         shot(r, a.slot, "trip1-corridor", (-882.0, -2998.4, -1500.0), (-860.0, -2998.6, -1500.0), 75)
         shot(r, a.slot, "trip1-door", (-866.0, -2998.5, -1500.6), (-864.0, -2998.8, -1498.6), 70)
         shot(r, a.slot, "trip1-congregation", (-879.6, -2998.2, -1498.0), (-877.5, -2999.4, -1495.0), 90)

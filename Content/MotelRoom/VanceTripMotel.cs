@@ -75,6 +75,8 @@ internal static class VanceTripMotel
     internal static (Vector3 At, float Yaw) Build(Transform root, System.Random rng, bool replay)
     {
         _root = root;
+        // One line before each part: a game that stops while building then names the part in its log.
+        Mod.Log("Vance trips: trip 1 builds its sound and materials.");
         VanceTripKit.Play("Factory_Ambience_Low_Pulsating_Tone_02", root, null, .3f, true);
         Doors.Clear();
         Bills.Clear();
@@ -93,6 +95,7 @@ internal static class VanceTripMotel
         var ceiling = VanceTripKit.GameMat("concrete light beige", () => VanceTripKit.Mat("motel-ceiling", Color.white, .02f, VanceTripKit.Cached("motel-ceiling", () => VanceTripKit.Speckle("motel-ceiling", new Color(.62f, .58f, .48f), new Color(.42f, .38f, .3f), .05f, 9)), new Vector2(8f, 1f)));
         var trim = VanceTripKit.GameMat("wood_mediumbrown", () => VanceTripKit.Mat("motel-trim", new Color(.22f, .14f, .09f), .2f));
 
+        Mod.Log("Vance trips: trip 1 builds its corridor.");
         var corridor = new GameObject("Corridor").transform;
         corridor.SetParent(root, false);
         const float from = First * Segment, to = (Last + 1) * Segment, length = to - from, midway = (from + to) / 2f;
@@ -353,6 +356,7 @@ internal static class VanceTripMotel
 
     private static void BuildRoom(Transform root, Content content, float centre, int side, System.Random rng, Material wall, Material carpet, Material ceiling)
     {
+        Mod.Log("Vance trips: trip 1 builds room " + content + ".");
         var room = new GameObject("Room " + content).transform;
         room.SetParent(root, false);
         // The room's own space: x along the corridor, z away from it (into the room), origin at the doorway's floor.
