@@ -8,7 +8,7 @@
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 > - **MapExpansions:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3033) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-MapExpansions/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.7.3-blue)
+![Version](https://img.shields.io/badge/version-1.8.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -17,7 +17,7 @@
 
 ![Based](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/header.jpg)
 
-> Too little room? Expand the Sweatshop, the Storage Unit, the Bungalow or the Motel Room, order the work and watch a crew build it night by night.
+> Too little room? Expand the Sweatshop, the Storage Unit, the Bungalow, the Motel Room or the Sewer Office, order the work and watch a crew build it night by night.
 
 ## What it does
 
@@ -88,6 +88,28 @@ build at a time:
 The crew fells the pines on the day you order, then builds one stage per night. Once the annex stands, Manny offers
 the Motel Room when you hire. Keep the turning circle clear: a parked car blocks the dock.
 
+## Sewer Office
+
+Own the Sewer Office and ask Jen for the plan. She sells the rights and the project folder, then one build at a time:
+
+| Build | Price | Nights | What you get |
+|---|---|---|---|
+| Rights | $1,000 | - | The plans and a project folder |
+| North hall | $7,000 | 3 | A hall behind the north wall, room for 4 employees |
+| Mushroom room | $4,000 | 2 | A cool room behind the old west door, 2 more employees, mushrooms grow without an air conditioner |
+| Loading hatch | $1,500 | 1 | A shaft from the alley behind the restaurant; employees take deliveries at the pallet below |
+
+The loading hatch needs the mushroom room. Keep the alley clear, or the van cannot back in.
+
+## Mr. Vance
+
+Something lives under Room One. Expand the Motel Room, listen on a rainy night and find out who.
+
+- His story runs over five chapters, from his rent to an ending you choose. The journal lists every step.
+- He trades wares nobody else has, asks for favours and has more to say each night.
+- Three trips lead into his world. What you see there is up to him.
+- In co-op everyone can take part, and your friends see what a trip does to you.
+
 ## Your crew has a life
 
 - Waiting employees smoke, drink coffee or Cuke and check their phone.
@@ -97,7 +119,7 @@ the Motel Room when you hire. Keep the turning circle clear: a parked car blocks
 - Your own lines go into `UserData/Based/Chatter/` as JSON packs. Other mods add lines through `BasedApi`.
 ## You pick the next base
 
-The Sweatshop, the Storage Unit, the Bungalow and the Motel Room are done. The Discord votes on which property comes next:
+The Sweatshop, the Storage Unit, the Bungalow, the Motel Room and the Sewer Office are done. The Discord votes on which property comes next:
 [mods.doodesch.de](https://mods.doodesch.de).
 
 ## Co-op
@@ -108,9 +130,13 @@ money comes from the player who clicks.
 ## Removing the mod
 
 Pick up what stands in the new rooms first. It disappears with the mod, and the Sweatshop keeps only its first employee.
-Wait until no delivery is on its way to the Sweatshop or the Motel Room, since the docks go with the mod.
+Wait until no delivery is on its way to the Sweatshop, the Motel Room or the Sewer Office, since the docks go with the mod.
 
 ## Screenshots
+
+![The north hall under the city](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-hall.jpg)
+
+![Mr. Vance at home](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/vance.jpg)
 
 ![The crew stares back at the boss](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/staff-chatter.jpg)
 
@@ -133,9 +159,9 @@ Wait until no delivery is on its way to the Sweatshop or the Motel Room, since t
 
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
-- [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.9.4 or newer
+- [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.9.8 or newer
 - [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.38.2 or newer
-- [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.8.6 or newer
+- [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.9.0 or newer
 
 ## Community
 
