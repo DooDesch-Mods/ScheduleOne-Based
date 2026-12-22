@@ -374,7 +374,9 @@ internal static class VanceThroneTunnel
         var bumps = meat.GetTexture("_BumpMap");
         if (bumps != null && m.HasProperty("_NormalTexture")) m.SetTexture("_NormalTexture", bumps);
         if (m.HasProperty("_Tiling")) m.SetFloat("_Tiling", .45f);
-        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", .7f);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", .42f);
+        // Steep bumps under a wet gloss break into coloured sparks that flicker with every step.
+        if (m.HasProperty("_NormalStrength")) m.SetFloat("_NormalStrength", .8f);
         m.SetColor("_Color", FleshColour);
         return m;
     }

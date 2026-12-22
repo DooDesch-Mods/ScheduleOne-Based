@@ -60,7 +60,9 @@ def main():
                 break
             g.call("dialogue_continue", {}, timeout_ms=5000)
             time.sleep(.5)
-        r.check("round %d: the gift is asked for" % (turn + 1), took, choices())
+        # He gives once a day: only the first talk can ask for it.
+        if turn == 0:
+            r.check("round 1: the gift is asked for", took, choices())
         since, last, state = time.time(), None, None
         freed = None
         while time.time() - since < 14:
