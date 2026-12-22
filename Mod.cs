@@ -275,6 +275,8 @@ public sealed class Mod : MelonMod
             _worldDirty = true;
             try { Content.MotelRoom.MotelCurtains.AddSlots(); }
             catch (Exception error) { Contain("motel curtain slots", error); }
+            try { MotelRoofKeepOut.Apply(); }
+            catch (Exception error) { Contain("keeping employees off the motel roof", error); }
         }
     }
 
