@@ -1,0 +1,633 @@
+{
+ "tunnel_alcove": {
+  "tris": 5804,
+  "bbox_min": [
+   -0.07,
+   -0.8548,
+   -0.0554
+  ],
+  "bbox_max": [
+   1.61,
+   0.856,
+   2.2555
+  ],
+  "size": [
+   1.68,
+   1.7108,
+   2.311
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_earth",
+   "tunnel_floor",
+   "tunnel_metal"
+  ]
+ },
+ "tunnel_alcove_col": {
+  "tris": 420,
+  "bbox_min": [
+   -0.07,
+   -0.758,
+   0.0
+  ],
+  "bbox_max": [
+   1.5,
+   0.7766,
+   2.1947
+  ],
+  "size": [
+   1.57,
+   1.5346,
+   2.1947
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_earth"
+  ]
+ },
+ "tunnel_breach": {
+  "tris": 7336,
+  "bbox_min": [
+   13.9,
+   5.62,
+   -5.114
+  ],
+  "bbox_max": [
+   15.6686,
+   7.28,
+   -2.84
+  ],
+  "size": [
+   1.7686,
+   1.66,
+   2.274
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_brick",
+   "tunnel_earth",
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_breach_col": {
+  "tris": 36,
+  "bbox_min": [
+   14.58,
+   5.62,
+   -5.1
+  ],
+  "bbox_max": [
+   14.7,
+   7.28,
+   -2.84
+  ],
+  "size": [
+   0.12,
+   1.66,
+   2.26
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_brick"
+  ]
+ },
+ "tunnel_bulb_1": {
+  "tris": 168,
+  "bbox_min": [
+   1.8351,
+   0.617,
+   1.5567
+  ],
+  "bbox_max": [
+   1.8951,
+   0.677,
+   1.6507
+  ],
+  "size": [
+   0.06,
+   0.06,
+   0.094
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_bulb"
+  ]
+ },
+ "tunnel_bulb_2": {
+  "tris": 168,
+  "bbox_min": [
+   4.5746,
+   1.7576,
+   0.3172
+  ],
+  "bbox_max": [
+   4.6346,
+   1.8176,
+   0.4112
+  ],
+  "size": [
+   0.06,
+   0.06,
+   0.094
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_bulb"
+  ]
+ },
+ "tunnel_bulb_3": {
+  "tris": 168,
+  "bbox_min": [
+   7.3598,
+   3.3451,
+   -0.9774
+  ],
+  "bbox_max": [
+   7.4198,
+   3.4051,
+   -0.8834
+  ],
+  "size": [
+   0.06,
+   0.06,
+   0.094
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_bulb"
+  ]
+ },
+ "tunnel_bulb_4": {
+  "tris": 168,
+  "bbox_min": [
+   9.5613,
+   5.7134,
+   -2.2433
+  ],
+  "bbox_max": [
+   9.6213,
+   5.7734,
+   -2.1493
+  ],
+  "size": [
+   0.06,
+   0.06,
+   0.094
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_bulb"
+  ]
+ },
+ "tunnel_bulb_5": {
+  "tris": 168,
+  "bbox_min": [
+   12.8243,
+   6.9972,
+   -3.2387
+  ],
+  "bbox_max": [
+   12.8843,
+   7.0572,
+   -3.1447
+  ],
+  "size": [
+   0.06,
+   0.06,
+   0.094
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_bulb"
+  ]
+ },
+ "tunnel_cable": {
+  "tris": 2712,
+  "bbox_min": [
+   -0.0306,
+   0.556,
+   -3.1467
+  ],
+  "bbox_max": [
+   14.282,
+   7.0442,
+   2.1909
+  ],
+  "size": [
+   14.3127,
+   6.4882,
+   5.3376
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_cable",
+   "tunnel_metal"
+  ]
+ },
+ "tunnel_end_brick": {
+  "tris": 3238,
+  "bbox_min": [
+   14.49,
+   5.62,
+   -5.16
+  ],
+  "bbox_max": [
+   14.562,
+   7.28,
+   -2.84
+  ],
+  "size": [
+   0.072,
+   1.66,
+   2.32
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_brick",
+   "tunnel_earth"
+  ]
+ },
+ "tunnel_gallery": {
+  "tris": 40888,
+  "bbox_min": [
+   -0.07,
+   -0.8548,
+   -5.1
+  ],
+  "bbox_max": [
+   14.58,
+   7.2054,
+   2.2555
+  ],
+  "size": [
+   14.65,
+   8.0602,
+   7.3555
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_earth",
+   "tunnel_floor"
+  ]
+ },
+ "tunnel_gallery_col": {
+  "tris": 2550,
+  "bbox_min": [
+   -0.07,
+   -0.758,
+   -5.1
+  ],
+  "bbox_max": [
+   14.58,
+   7.2179,
+   2.1947
+  ],
+  "size": [
+   14.65,
+   7.9759,
+   7.2947
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_earth"
+  ]
+ },
+ "tunnel_lastbrick_1": {
+  "tris": 332,
+  "bbox_min": [
+   -0.1075,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.1075,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_2": {
+  "tris": 332,
+  "bbox_min": [
+   -0.1075,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.1075,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_3": {
+  "tris": 332,
+  "bbox_min": [
+   -0.1075,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.1075,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_4": {
+  "tris": 332,
+  "bbox_min": [
+   -0.1075,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.1075,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_5": {
+  "tris": 332,
+  "bbox_min": [
+   -0.1075,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.1075,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_6": {
+  "tris": 332,
+  "bbox_min": [
+   -0.1075,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.1075,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_half_1": {
+  "tris": 260,
+  "bbox_min": [
+   -0.0538,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.0648,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.1185,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_lastbrick_half_2": {
+  "tris": 260,
+  "bbox_min": [
+   -0.0538,
+   -0.0512,
+   -0.0325
+  ],
+  "bbox_max": [
+   0.058,
+   0.0512,
+   0.0325
+  ],
+  "size": [
+   0.1118,
+   0.1025,
+   0.065
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_loosebrick"
+  ]
+ },
+ "tunnel_marker_f": {
+  "tris": 12,
+  "bbox_min": [
+   14.56,
+   6.43,
+   -5.12
+  ],
+  "bbox_max": [
+   14.6,
+   6.47,
+   -5.08
+  ],
+  "size": [
+   0.04,
+   0.04,
+   0.04
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_earth"
+  ]
+ },
+ "tunnel_marker_o": {
+  "tris": 12,
+  "bbox_min": [
+   -0.02,
+   -0.02,
+   -0.02
+  ],
+  "bbox_max": [
+   0.02,
+   0.02,
+   0.02
+  ],
+  "size": [
+   0.04,
+   0.04,
+   0.04
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_earth"
+  ]
+ },
+ "tunnel_timbers": {
+  "tris": 3472,
+  "bbox_min": [
+   1.6354,
+   -0.7785,
+   -5.12
+  ],
+  "bbox_max": [
+   12.7355,
+   7.2677,
+   2.0109
+  ],
+  "size": [
+   11.1001,
+   8.0461,
+   7.1309
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "materials": [
+   "tunnel_timber"
+  ]
+ }
+}

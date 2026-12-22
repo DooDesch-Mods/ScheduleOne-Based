@@ -14,7 +14,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
 {
     public override string CommandWord => "baseddiag";
     public override string CommandDescription => "Based construction state and isolated runtime diagnostics.";
-    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street|copy|listing|end] | creator | dock | dockroute [build|route|routes|work|deliver] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | idle [status|fast|normal|start <name|all> <activity>|stop|on|off] | limit <n> [check] | limit check | advance | sleep [count] | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | stuck [list|look <name>|open <name>|aim <name>|shove <name> dx dy dz|put <name> x y z|roofscan x1 z1 x2 z2 minY [maxY]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback] | " + DebugNpcHit.Usage;
+    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street|copy|listing|end] | jen | sewerking | creator | dock | dockroute [build|route|routes|work|deliver] | hatch [open|shut|bay|emptyhand|closemenu] | tunnel [set <0-3> [dig]|offer <n>|give|hold <item>] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | idle [status|fast|normal|start <name|all> <activity>|stop|on|off] | limit <n> [check] | limit check | advance | sleep [count] | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | stuck [list|look <name>|open <name>|aim <name>|shove <name> dx dy dz|put <name> x y z|roofscan x1 z1 x2 z2 minY [maxY]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback] | " + DebugNpcHit.Usage;
 
     // The site a command works on; "site=<id>" anywhere in the arguments picks it, without one it is the first site.
     private static SiteDefinition _site = null!;
@@ -71,6 +71,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "ray":
                     PlanCopies.DebugTalk(args.Count > 1 ? args[1] : "");
+                    break;
+                case "jen":
+                    JenDesk.DebugTalk();
+                    break;
+                case "sewerking":
+                    Mod.Log("baseddiag: " + Content.Sewer.SewerSite.DebugDefeatKing() + ".");
                     break;
                 case "raythief":
                     if (args.Count > 1 && args[1] == "status") RayMenuGuard.DebugThiefStatus();
@@ -234,6 +240,24 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "room":
                     RoomProbe.Execute(_site, args.Skip(1).ToArray());
                     break;
+                case "hatch":
+                    // hatch [open|shut|bay]: hold it open or shut, or let the bay drive it again; no argument only reports. emptyhand and
+                // closemenu set up and end a check of the stand under the hatch.
+                    if (args.Count > 1 && args[1] == "closemenu") Content.Sewer.SewerPallet.DebugCloseMenu();
+                    else if (args.Count > 1 && args[1] == "emptyhand") Content.Sewer.SewerPallet.DebugEmptyHand();
+                    else if (args.Count > 1) Content.Sewer.SewerHatch.Force(args[1] == "open" ? true : args[1] == "shut" ? false : null);
+                    Mod.Log("baseddiag: " + Content.Sewer.SewerHatch.Describe());
+                    Mod.Log("baseddiag: " + Content.Sewer.SewerPallet.Report());
+                    break;
+                case "tunnel":
+                    // tunnel set <0-3> [dig]: finished stages (and the next one under way); tunnel offer <n>: the bucket
+                    // counts n things; tunnel give: the held stack goes in as the bucket's key does; no argument only reports.
+                    if (args.Count > 2 && args[1] == "set") Content.MotelRoom.MotelTunnel.DebugStage(int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args.Count > 3 && args[3] == "dig");
+                    else if (args.Count > 2 && args[1] == "offer") Content.MotelRoom.MotelTunnel.DebugOffer(int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
+                    else if (args.Count > 1 && args[1] == "give") Content.MotelRoom.MotelTunnel.DebugOfferHeld();
+                    else if (args.Count > 2 && args[1] == "hold") Content.MotelRoom.MotelTunnel.DebugHold(args[2]);
+                    Mod.Log("baseddiag: " + Content.MotelRoom.MotelTunnel.Describe());
+                    break;
                 case "dockroute":
                     if (args.Count > 3 && args[1] == "deliver") DockDeliver(int.Parse(args[2]), args[3], args.Count > 4 ? int.Parse(args[4]) : 0);
                     else if (args.Count > 1 && args[1] == "route") SetDockRoute();
@@ -379,6 +403,29 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "heal":
                 case "npcstate":
                     DebugNpcHit.Run(args);
+                    break;
+                case "quest":
+                    // quest status|step|spawn|take|night|call|mix|eyes|whisper|read|throne|vance: Mr. Vance's hidden quest.
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceQuest.Debug(args));
+                    break;
+                case "story":
+                    // story status|chapter|mark|clear|choice|talkreset|morning: the Room One chapters.
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceStory.Debug(args));
+                    break;
+                case "hangout":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceHangouts.Debug(args));
+                    break;
+                case "favour":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceFavours.Debug(args));
+                    break;
+                case "trip":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceTrips.Debug(args));
+                    break;
+                case "reward":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceRewards.Debug(args));
+                    break;
+                case "roomone":
+                    Mod.Log("baseddiag: " + Content.MotelRoom.VanceJournal.Describe() + " | " + Content.MotelRoom.VanceJournal.DescriptionNow().Replace("\n", " "));
                     break;
                 case "secret":
                     Secret(args);

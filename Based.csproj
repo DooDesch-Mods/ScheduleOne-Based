@@ -25,6 +25,13 @@
   <!-- Must come after the Remove above, or it would drop these generated and linked files again. -->
   <Import Project="$(MSBuildThisFileDirectory)../Workspace/build/ModVersion.props" Condition="Exists('$(MSBuildThisFileDirectory)../Workspace/build/ModVersion.props')" />
   <Import Project="$(MSBuildThisFileDirectory)Workspace/build/ModVersion.props" Condition="Exists('$(MSBuildThisFileDirectory)Workspace/build/ModVersion.props')" />
+  <!-- The shared eyes-close transition (DooDesch.Transition) for the Vigil trips: linked source, same placement rule. Its
+       backend gate needs IL2CPP defined; nothing else in Based reads that symbol. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);IL2CPP</DefineConstants>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)../Workspace/build/ScreenTransition.props" Condition="Exists('$(MSBuildThisFileDirectory)../Workspace/build/ScreenTransition.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)Workspace/build/ScreenTransition.props" Condition="Exists('$(MSBuildThisFileDirectory)Workspace/build/ScreenTransition.props')" />
   <Import Project="$(MSBuildThisFileDirectory)../Workspace/build/L10n.props" Condition="Exists('$(MSBuildThisFileDirectory)../Workspace/build/L10n.props')" />
   <Import Project="$(MSBuildThisFileDirectory)Workspace/build/L10n.props" Condition="Exists('$(MSBuildThisFileDirectory)Workspace/build/L10n.props')" />
   <!-- One DLL for game 0.4.7 and 0.4.8 (DooDesch.Compat.GameCompat): linked source, same placement rule as L10n. -->
@@ -72,6 +79,7 @@
     <Reference Include="UnityEngine.AudioModule"><HintPath>$(WorkspaceLibPath)/game/UnityEngine.AudioModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AnimationModule"><HintPath>$(WorkspaceLibPath)/game/UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.AIModule"><HintPath>$(WorkspaceLibPath)/game/UnityEngine.AIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime"><HintPath>$(WorkspaceLibPath)/game/Unity.RenderPipelines.Core.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.RenderPipelines.Universal.Runtime"><HintPath>$(WorkspaceLibPath)/game/Unity.RenderPipelines.Universal.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(WorkspaceLibPath)/game/UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.TextMeshPro"><HintPath>$(WorkspaceLibPath)/game/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
@@ -117,6 +125,7 @@
       <LogicalName>Based.Assets.based.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Assets/quest-icon.png" LogicalName="Based.Assets.quest-icon.png" />
+    <EmbeddedResource Include="Assets/quest-icon-room-one.png" LogicalName="Based.Assets.quest-icon-room-one.png" />
     <!-- Staff chatter packs; the default manifest name is Based.Chatter.<lang>.<topic>.json. -->
     <EmbeddedResource Include="Chatter/**/*.json" />
     <EmbeddedResource Include="Assets/folder-icon.png" LogicalName="Based.Assets.folder-icon.png" />
@@ -131,6 +140,18 @@
     <!-- Their model textures, made from the vanilla model textures by Art/SecretD/icons/make_model_textures.py. -->
     <EmbeddedResource Include="Assets/wares/models/*.png">
       <LogicalName>Based.Assets.wares.models.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <!-- Mr. Vance's hidden quest: item icons, and jar labels made by Art/SecretD/icons/make_quest_labels.py. -->
+    <EmbeddedResource Include="Assets/vance-quest/icons/*.png">
+      <LogicalName>Based.Assets.vance-quest.icons.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets/vance-quest/labels/*.png">
+      <LogicalName>Based.Assets.vance-quest.labels.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <!-- The Vigil trips: Bob models (_drafts/bob-trial/v2/final, GLB with UVs and textures), read at runtime by
+         MapExpansions' glTF reader (Content/MotelRoom/VanceTripKit.cs). -->
+    <EmbeddedResource Include="Assets/vance-trips/models/*.glb">
+      <LogicalName>Based.Assets.vance-trips.models.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

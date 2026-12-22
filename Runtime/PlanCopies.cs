@@ -52,9 +52,10 @@ internal static class PlanCopies
         _choice!.Enabled = offered;
     }
 
+    // Jen keeps the copies of the plans she hands out herself (JenDesk).
     private static SiteDefinition[] Eligible()
     {
-        return Mod.Sites.Where(site => !ProjectFolder.Present(site) && Mod.Owns(site) &&
+        return Mod.Sites.Where(site => site.VendorNpcId != JenDesk.JenId && !ProjectFolder.Present(site) && Mod.Owns(site) &&
             Mod.Engine.GetUpgrade(site.Base.Id, site.UpgradeId).Stage != UpgradeStage.RightsMissing).ToArray();
     }
 

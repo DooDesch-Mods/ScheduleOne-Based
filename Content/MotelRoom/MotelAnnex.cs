@@ -115,12 +115,15 @@ public static class MotelAnnex
         definition.WorldStates.Add(BuildState(MotelCellar.DigState, 4, MotelCellar.Dig));
         definition.WorldStates.Add(BuildState(MotelCellar.ShellState, 4, MotelCellar.Walls));
         definition.WorldStates.Add(BuildState(MotelCellar.State, 4, MotelCellar.Done));
+        for (int i = 0; i < MotelTunnel.States.Length; i++)
+            definition.WorldStates.Add(BuildState(MotelTunnel.States[i], 4, MotelCellar.Done, i + 1));
         return definition;
     }
 
     // Stage 0 is the order day, 1 the cleared lawn, 2 the base with the studs, 3 the unit with the breakthrough, 4 the
-    // finished annex. A cellar stage above 0 builds the hidden cellar into the finished annex (MotelCellar).
-    private static WorldStateDefinition BuildState(string id, int stage, int cellar = 0)
+    // finished annex. A cellar stage above 0 builds the hidden cellar into the finished annex (MotelCellar), a tunnel
+    // stage above 0 Mr. Vance's tunnel out of the finished cellar (MotelTunnel).
+    private static WorldStateDefinition BuildState(string id, int stage, int cellar = 0, int tunnel = 0)
     {
         var state = new WorldStateDefinition { Id = id };
         MapTrees.Remove(state, "pine-table", TablePine.x, TablePine.y);
@@ -164,7 +167,8 @@ public static class MotelAnnex
             Navigation(state, stage, cellar == MotelCellar.Done);
             FrankSpot(state);
         }
-        if (cellar > 0) MotelCellar.Add(state, geometry, cellar);
+        if (cellar > 0) MotelCellar.Add(state, geometry, cellar, tunnel);
+        if (tunnel > 0) MotelTunnel.Add(state, geometry, tunnel);
         if (stage == 4)
         {
             Finish(state, cellar == MotelCellar.Done);

@@ -195,6 +195,9 @@ internal static class MotelCellarLights
     private static GameObject? _root;
     private static float _next, _flickerUntil, _nextFlicker;
     private static bool? _shown;
+
+    /// <summary>True once the cellar is finished; he lives in it from then on.</summary>
+    internal static bool Shown => _shown == true;
     private static bool _buildFailed;
     private static readonly List<(Light Light, float Intensity)> Lights = new();
 
@@ -251,7 +254,7 @@ internal static class MotelCellarLights
     }
 
     /// <summary>The cellar's share of the ambient light for a camera at this point.</summary>
-    internal static float ShareAt(Vector3 at) => Near.Contains(at) ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BlendTop, BlendBottom, at.y)) : 0f;
+    internal static float ShareAt(Vector3 at) => Near.Contains(at) || MotelTunnel.Contains(at) ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(BlendTop, BlendBottom, at.y)) : 0f;
 
     // Each line at most every 5 s, so a player pacing on the stair's head does not fill the log.
     private static void LogBlend(string line)
@@ -303,7 +306,8 @@ internal static class MotelCellarLights
         // The stair is seen at grazing angles from the annex as well, so the filter covers the annex too.
         bool near = _root != null && _root.activeSelf
             && PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists
-            && Near.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position);
+            && (Near.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position)
+                || MotelTunnel.Contains(PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position));
         if (near && !_filtering) EnterFiltering();
         else if (!near) LeaveFiltering();
     }

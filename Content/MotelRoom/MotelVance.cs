@@ -27,7 +27,7 @@ internal static class MotelVance
     private const float StandDistance = 4f, HeadFirst = .7f, ScanInterval = 1f, DriftCheck = 3f, DriftLimit = 1.2f;
     private const string Container = "based_motel_vance";
     private const string InteriorArea = "PropertyInterior";
-    private const string ChoiceWho = "VANCE_WHO", ChoiceWant = "VANCE_WANT", ChoicePay = "VANCE_IF_I_PAY", ChoiceTold = "VANCE_RENT_PAID";
+    private const string ChoiceWho = "VANCE_WHO", ChoiceWant = "VANCE_WANT", ChoicePay = "VANCE_IF_I_PAY", ChoiceTold = "VANCE_RENT_PAID", ChoiceMix = "VANCE_SHOW_MIX";
 
     // Player-visible lines, as in the approved persona.
     internal const string LineFound = "Landlord! You found me. I found you first. Years ago.";
@@ -154,7 +154,7 @@ internal static class MotelVance
         var cellar = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId);
         // The game picks his talk when the player presses the key, before the conversation-start hook runs; a story step
         // that moved since (his own choice, Donna's payment, the host's sync) needs his talk rebuilt right away.
-        if (cellar.StoryStep != _dialogueStep && !_npc.Dialogue.IsDialogueInProgress) RefreshDialogue();
+        if (TalkKey(cellar.StoryStep) != _dialogueStep && !_npc.Dialogue.IsDialogueInProgress) RefreshDialogue();
         bool present = cellar.Stage == UpgradeStage.Complete;
         if (!present)
         {
@@ -227,6 +227,15 @@ internal static class MotelVance
             npc.Dialogue.OnConversationStart(RefreshDialogue);
             npc.Dialogue.OnChoiceSelected(ChoicePay, () => Advance(MotelDefinition.StoryTalked, "he named his deal"));
             npc.Dialogue.OnChoiceSelected(ChoiceTold, () => Advance(MotelDefinition.StoryTold, "the player told him the rent is paid"));
+            npc.Dialogue.OnChoiceSelected(ChoiceMix, VanceQuest.MixShown);
+            // The hints he gives are counted when the answer that held them is displayed; the extra choices of his talk run their own part.
+            npc.Dialogue.OnNodeDisplayed("ENTRY", () => VanceHangouts.AnswerShown(0));
+            npc.Dialogue.OnNodeDisplayed("MIX", () => VanceHangouts.AnswerShown(1));
+            foreach (string id in VanceHangouts.ChoiceIds)
+            {
+                string choice = id;
+                npc.Dialogue.OnChoiceSelected(choice, () => VanceHangouts.ChoiceSelected(choice));
+            }
             _hooked = true;
         }
         RefreshDialogue();
@@ -357,7 +366,8 @@ internal static class MotelVance
             : player.transform.position + Vector3.up * 1.6f;
         var flat = eye - _npc.Position;
         bool near = Mathf.Abs(flat.y) < 3f && new Vector2(flat.x, flat.z).magnitude < StandDistance;
-        bool stand = near || _npc.Dialogue.IsDialogueInProgress;
+        // Asleep he kneels still, whoever comes near.
+        bool stand = (near || _npc.Dialogue.IsDialogueInProgress) && !VanceStory.Asleep;
         if (stand != _standing)
         {
             _standing = stand;
@@ -507,8 +517,11 @@ internal static class MotelVance
         try
         {
             int step = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId).StoryStep;
-            if (step != _dialogueStep) Mod.Log("Mr. Vance's talk follows story step " + step + ".");
-            _dialogueStep = step;
+            int key = TalkKey(step);
+            string? tunnel = MotelTunnel.VanceLine();
+            var mix = VanceQuest.MixOffer(refresh: true);
+            if (key != _dialogueStep) Mod.Log("Mr. Vance's talk follows story step " + step + (tunnel != null ? " and his tunnel (" + tunnel + ")" : "") + (mix != VanceQuest.Mix.None ? " and the mix the player carries (" + mix + ")" : "") + ".");
+            _dialogueStep = key;
             _npc.Dialogue.BuildAndRegisterContainer(Container, b =>
             {
                 switch (step)
@@ -527,8 +540,26 @@ internal static class MotelVance
                         b.AddNode("PAID", Text.T(LinePaid));
                         break;
                     default:
-                        b.AddNode("ENTRY", Text.T(NextGeneral()));
+                    {
+                        // The quest's hangouts add to his talk: asleep he only snores, else the flyer, the tunnel and what is due
+                        // come first, then his general lines; the gift, the letters and the trash bags are extra choices, and
+                        // while the player carries a mix of his three wares he offers to look at it.
+                        VanceHangouts.ClearPending();
+                        bool asleep = VanceStory.Asleep;
+                        var offers = VanceHangouts.Offers();
+                        string entry = asleep
+                            ? VanceHangouts.EntryLine() ?? NextGeneral()
+                            : VanceQuest.FlyerLine() ?? tunnel ?? VanceHangouts.EntryLine() ?? NextGeneral();
+                        bool showMix = mix != VanceQuest.Mix.None && !asleep;
+                        b.AddNode("ENTRY", Text.T(entry), c =>
+                        {
+                            if (showMix) c.Add(ChoiceMix, Text.T(VanceQuest.ChoiceMixText), "MIX");
+                            foreach (var offer in offers) c.Add(offer.Choice, Text.T(offer.Text), offer.Node);
+                        });
+                        if (showMix) b.AddNode("MIX", VanceHangouts.MixLine(mix));
+                        foreach (var offer in offers) b.AddNode(offer.Node, offer.Reply);
                         break;
+                    }
                 }
             });
             if (!_npc.Dialogue.UseContainerOnInteract(Container)) Mod.Warn("Mr. Vance's talk could not bind to his interaction (story step " + step + ").");
@@ -536,12 +567,18 @@ internal static class MotelVance
         catch (Exception error) { Mod.Error("Mr. Vance's talk could not be built: " + error); }
     }
 
+    // His talk changes with the cellar's story and, once he was told, with his tunnel.
+    private static int TalkKey(int step) => HashCode.Combine(step * 100 + MotelTunnel.TalkKey() + VanceQuest.TalkKey() * 100000, VanceHangouts.TalkKey());
+
+    // A random general line; at night after the flyer the hidden quest adds the lines about shrooms from below.
     private static string NextGeneral()
     {
-        int next = UnityEngine.Random.Range(0, General.Length);
-        if (next == _lastLine) next = (next + 1) % General.Length;
+        var extra = VanceQuest.ExtraGeneral();
+        int total = General.Length + extra.Length;
+        int next = UnityEngine.Random.Range(0, total);
+        if (next == _lastLine) next = (next + 1) % total;
         _lastLine = next;
-        return General[next];
+        return next < General.Length ? General[next] : extra[next - General.Length];
     }
 
     private static void Advance(int step, string why)
@@ -572,6 +609,18 @@ internal static class MotelVance
             return;
         }
         UnlockSupplier("the morning after he was told");
+    }
+
+    /// <summary>Host: a text from Mr. Vance to every player; the game keeps it in his conversation.</summary>
+    internal static void SendText(string line, string why)
+    {
+        if (_npc == null)
+        {
+            Mod.Warn("Mr. Vance could not text (" + why + "): he is not attached.");
+            return;
+        }
+        _npc.SendTextMessage(Text.T(line), null, 1f, true);
+        Mod.Log("Mr. Vance texted (" + why + "): " + line);
     }
 
     internal static void UnlockSupplier(string why)

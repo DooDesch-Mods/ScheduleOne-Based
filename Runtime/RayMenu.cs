@@ -23,7 +23,7 @@ internal static class RayMenu
     private static DialogueHandler? _handler;
     private static bool _missingReported, _offered;
 
-    private static IEnumerable<SiteDefinition> MenuSites => Mod.Sites.Where(s => s.Menu);
+    private static IEnumerable<SiteDefinition> MenuSites => Mod.Sites.Where(s => s.Menu && s.VendorNpcId == PlanCopies.RayId);
 
     internal static void Reset()
     {

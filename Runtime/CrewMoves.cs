@@ -32,6 +32,8 @@ internal static class CrewMoves
     private const float RoomMargin = 1f;
     // How far from its old spot a wall object may go back onto another wall.
     private const float SurfaceSearch = 8f;
+    // Metres a turned spot counts as farther than one in the item's own facing.
+    private const float RotationCost = 1f;
     private static float _nextTick, _nextLockNotice = -1;
     private static long _lockRevision = -1;
     private static readonly HashSet<string> Locked = new(StringComparer.Ordinal);
@@ -367,21 +369,25 @@ internal static class CrewMoves
             foreach (var grid in property.Grids)
                 if (grid != null && (own == null || grid.Pointer != own.Pointer)) grids.Add(grid);
             int[] rotations = { rotation, (rotation + 90) % 360, (rotation + 180) % 360, (rotation + 270) % 360 };
-            foreach (var grid in grids)
+            // The nearest spot wins; a turned item counts as RotationCost metres farther, so it keeps its own facing
+            // unless that costs a long way. Grids other than its own come after every spot on its own grid.
+            var candidates = new List<(Grid Grid, Tile Tile, int Rotation, float Cost)>();
+            for (int g = 0; g < grids.Count; g++)
+                foreach (var tile in grids[g].Tiles)
+                {
+                    if (tile == null) continue;
+                    float distance = Vector3.Distance(tile.transform.position, at) + g * 1000f;
+                    foreach (int r in rotations) candidates.Add((grids[g], tile, r, distance + (r == rotation ? 0f : RotationCost)));
+                }
+            foreach (var (grid, tile, r, _) in candidates.OrderBy(c => c.Cost))
             {
-                var tiles = new List<Tile>();
-                foreach (var tile in grid.Tiles) if (tile != null) tiles.Add(tile);
-                foreach (var tile in tiles.OrderBy(t => (t.transform.position - at).sqrMagnitude))
-                    foreach (int r in rotations)
-                    {
-                        if (!GridSpotValid(handler, grid, tile.x, tile.y, r, out _)) continue;
-                        item["GridGUID"] = grid.GUID.ToString();
-                        origin["x"] = tile.x;
-                        origin["y"] = tile.y;
-                        item["Rotation"] = r;
-                        where = "on grid " + grid.name + " at [" + tile.x + "," + tile.y + "] rotation " + r + ", its own spot failed: " + first;
-                        return true;
-                    }
+                if (!GridSpotValid(handler, grid, tile.x, tile.y, r, out _)) continue;
+                item["GridGUID"] = grid.GUID.ToString();
+                origin["x"] = tile.x;
+                origin["y"] = tile.y;
+                item["Rotation"] = r;
+                where = "on grid " + grid.name + " at [" + tile.x + "," + tile.y + "] rotation " + r + ", its own spot failed: " + first;
+                return true;
             }
             where = "its own spot failed (" + first + ") and no grid of the property has room";
             return false;
@@ -421,6 +427,7 @@ internal static class CrewMoves
         }
         if (ghost.GetPenetration(out float px, out float pz, out float py) && Mathf.Max(Mathf.Abs(px), Mathf.Max(Mathf.Abs(pz), Mathf.Abs(py))) > .01f)
         { reason = $"it would stand in a wall (x={px:0.00}, z={pz:0.00}, y={py:0.00})"; return false; }
+        if (WallOpenings.Blocks(DrawnBounds(ghost))) { reason = "it would stand in the way through a breakthrough"; return false; }
         ghost.CalculateFootprintTileIntersections();
         handler.CheckIntersections();
         if (!handler._validPosition || handler.closestIntersection?.tile?.OwnerGrid?.Pointer != grid.Pointer)
@@ -434,7 +441,8 @@ internal static class CrewMoves
         home = false;
         string surfaceGuid = (string?)item["ParentSurfaceGUID"] ?? "";
         var own = Il2Cpp.GUIDManager.GetObject<Surface>(new Il2CppSystem.Guid(surfaceGuid));
-        if (own != null && own.gameObject.activeInHierarchy)
+        // A wall that stands still counts as the item's home, unless a breakthrough has opened the wall at the old spot.
+        if (own != null && own.gameObject.activeInHierarchy && !WallOpenings.Open(at))
         {
             home = true;
             where = "on its wall";
@@ -456,32 +464,44 @@ internal static class CrewMoves
                 var box = surface.GetComponent<BoxCollider>();
                 if (box != null) candidates.Add((surface, box, (box.ClosestPoint(at) - at).sqrMagnitude));
             }
-            foreach (var (surface, box, _) in candidates.OrderBy(c => c.Distance))
+            // Each face offers the point nearest to the old spot and points beside it along the face, every 0.6 m up to
+            // 3 m, kept a little inside its edges; the nearest of all is tried first.
+            var spots = new List<(Surface Surface, BoxCollider Box, Vector3 Normal, Vector3 Point, float Distance)>();
+            foreach (var (surface, box, _) in candidates)
                 foreach (var face in surface.ValidFaces)
                 {
                     Vector3 normalLocal = Face(face);
                     Vector3 local = box.transform.InverseTransformPoint(at) - box.center;
                     Vector3 half = box.size * .5f;
-                    // The point on this face nearest to the old spot, kept a little inside its edges.
-                    Vector3 onFace = new(
-                        normalLocal.x != 0 ? normalLocal.x * half.x : Mathf.Clamp(local.x, -half.x * .9f, half.x * .9f),
-                        normalLocal.y != 0 ? normalLocal.y * half.y : Mathf.Clamp(local.y, -half.y * .9f, half.y * .9f),
-                        normalLocal.z != 0 ? normalLocal.z * half.z : Mathf.Clamp(local.z, -half.z * .9f, half.z * .9f));
-                    Vector3 point = box.transform.TransformPoint(box.center + onFace);
-                    if (!handler.IsSurfaceValidForItem(surface, box, point)) continue;
+                    Vector3 along = normalLocal.y != 0 ? Vector3.zero : normalLocal.x != 0 ? Vector3.forward : Vector3.right;
+                    for (int step = -5; step <= 5; step++)
+                    {
+                        if (step != 0 && along == Vector3.zero) continue;
+                        Vector3 shifted = local + along * (step * .6f);
+                        Vector3 onFace = new(
+                            normalLocal.x != 0 ? normalLocal.x * half.x : Mathf.Clamp(shifted.x, -half.x * .9f, half.x * .9f),
+                            normalLocal.y != 0 ? normalLocal.y * half.y : Mathf.Clamp(shifted.y, -half.y * .9f, half.y * .9f),
+                            normalLocal.z != 0 ? normalLocal.z * half.z : Mathf.Clamp(shifted.z, -half.z * .9f, half.z * .9f));
+                        Vector3 point = box.transform.TransformPoint(box.center + onFace);
+                        spots.Add((surface, box, normalLocal, point, (point - at).sqrMagnitude));
+                    }
+                }
+            foreach (var (surface, box, normalLocal, point, _) in spots.OrderBy(s => s.Distance))
+                {
+                    if (WallOpenings.Open(point) || !handler.IsSurfaceValidForItem(surface, box, point)) continue;
                     Vector3 normal = box.transform.TransformDirection(normalLocal).normalized;
                     ghost.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                     ghost.transform.rotation = Quaternion.LookRotation(normal, Vector3.up) * Quaternion.Inverse(ghost.BuildPoint.rotation) * ghost.transform.rotation;
                     ghost.transform.position += point - ghost.BuildPoint.position;
                     Physics.SyncTransforms();
                     if (ghost.GetPenetration(out float px, out float pz, out float py) && Mathf.Max(Mathf.Abs(px), Mathf.Max(Mathf.Abs(pz), Mathf.Abs(py))) > .01f) continue;
-                    if (!property.DoBoundsContainPoint(ghost.BoundingCollider.bounds.center) || OverlapsPlacedItem(ghost)) continue;
+                    if (!property.DoBoundsContainPoint(ghost.BoundingCollider.bounds.center) || WallOpenings.Overlaps(DrawnBounds(ghost)) || OverlapsPlacedItem(ghost)) continue;
                     var position = surface.GetRelativePosition(ghost.transform.position);
                     var rotation = surface.GetRelativeRotation(ghost.transform.rotation);
                     item["ParentSurfaceGUID"] = surface.GUID.ToString();
                     item["RelativePosition"] = new JsonObject { ["x"] = position.x, ["y"] = position.y, ["z"] = position.z };
                     item["RelativeRotation"] = new JsonObject { ["x"] = rotation.x, ["y"] = rotation.y, ["z"] = rotation.z, ["w"] = rotation.w };
-                    where = "on wall " + surface.name + " near its old spot, its own wall is gone";
+                    where = "on wall " + surface.name + " near its old spot, which is gone or open";
                     return true;
                 }
             where = "its own wall is gone and no wall within " + SurfaceSearch.ToString(CultureInfo.InvariantCulture) + " m has room";
@@ -498,6 +518,19 @@ internal static class CrewMoves
         _ => throw new ArgumentOutOfRangeException(nameof(face))
     };
 
+    // What the item draws, which is wider than its bounding collider on hanging items such as clocks.
+    private static Bounds DrawnBounds(BuildableItem ghost)
+    {
+        Bounds? drawn = null;
+        foreach (var renderer in ghost.GetComponentsInChildren<Renderer>())
+        {
+            if (!renderer.enabled) continue;
+            if (drawn is Bounds sum) { sum.Encapsulate(renderer.bounds); drawn = sum; }
+            else drawn = renderer.bounds;
+        }
+        return drawn ?? ghost.BoundingCollider.bounds;
+    }
+
     private static bool OverlapsPlacedItem(BuildableItem ghost)
     {
         var box = ghost.BoundingCollider;
@@ -513,9 +546,14 @@ internal static class CrewMoves
 #if DEBUG
     internal static void DebugItems(SiteDefinition site, IReadOnlyList<string> guids)
     {
-        var items = guids.Count > 0
+        // No argument or a build id: what blocks that build. GUIDs: those objects.
+        bool byGuid = guids.Count > 0 && Guid.TryParse(guids[0], out _);
+        string upgradeId = !byGuid && guids.Count > 0 ? guids[0] : Mod.Constructing(site) ?? site.UpgradeId;
+        var items = byGuid
             ? guids.Select(g => (Guid: g, Item: Il2Cpp.GUIDManager.GetObject<BuildableItem>(new Il2CppSystem.Guid(g)))).ToList()
-            : Mod.BlockingItems(site, Mod.Constructing(site) ?? site.UpgradeId).Select(i => (Guid: i.GUID.ToString(), Item: i)).ToList();
+            : upgradeId == "all"
+            ? EveryObject(site).Select(i => (Guid: i.GUID.ToString(), Item: i)).ToList()
+            : Mod.BlockingItems(site, upgradeId).Select(i => (Guid: i.GUID.ToString(), Item: i)).ToList();
         foreach (var (guid, item) in items)
         {
             if (item == null || item.IsDestroyed) { Mod.Log("baseddiag crewitem " + guid + " absent."); continue; }
@@ -528,6 +566,14 @@ internal static class CrewMoves
             Mod.Log(FormattableString.Invariant($"baseddiag crewitem {guid} present name='{item.GetManagementName()}' pos={at.x:0.00},{at.y:0.00},{at.z:0.00} {spot} sha={hash} bytes={json.Length}."));
         }
         Mod.Log("baseddiag crewitems listed: " + items.Count + ".");
+    }
+
+    private static List<BuildableItem> EveryObject(SiteDefinition site)
+    {
+        var property = PropertyOf(site) ?? throw new InvalidOperationException("the property " + site.Base.PropertyId + " is not in the scene");
+        var list = new List<BuildableItem>();
+        foreach (var item in property.BuildableItems) if (item != null) list.Add(item);
+        return list;
     }
 
     // crewlock [itemId]: the game's build check on every tile of every grid the crew closed, once as a player meets it
@@ -617,11 +663,13 @@ internal static class CrewMoveGridLock
 [HarmonyPatch(typeof(BuildUpdate_Surface), nameof(BuildUpdate_Surface.IsSurfaceValidForItem))]
 internal static class CrewMoveSurfaceLock
 {
-    private static void Postfix(Surface surface, ref bool __result)
+    private static void Postfix(Surface surface, Vector3 hitPoint, ref bool __result)
     {
         try
         {
             if (!__result || surface == null) return;
+            // The game's wall surface still spans a breakthrough; an item there would hang in the air.
+            if (WallOpenings.Open(hitPoint)) { __result = false; return; }
             string? site = CrewMoves.LockedSite(surface.GUID.ToString());
             if (site == null) return;
             __result = false;

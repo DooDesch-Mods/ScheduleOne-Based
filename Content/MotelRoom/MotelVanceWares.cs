@@ -54,6 +54,53 @@ internal static class MotelVanceWares
     private static readonly Dictionary<string, Material> Materials = new();
 
     internal static readonly string[] Ids = Wares.Select(w => w.Id).ToArray();
+    internal const string WallSweat = "based_wallsweat", SpoonDust = "based_spoondust", CaveCandy = "based_cavecandy";
+
+    /// <summary>
+    /// The mesh and retextured material of one piece of a ware (Cave Candy's donut, Spoon Dust's pill), taken from its
+    /// cursed model copies; null when the ware is not built or has no such piece.
+    /// </summary>
+    internal static (Mesh Mesh, Material Material)? Piece(string id)
+    {
+        // Spoon Dust: the single pill the station pours, not the blister tray of its stored model.
+        if (id == SpoonDust)
+        {
+            var pill = Resources.Load("ingredients/paracetamol/ParacetamolPill")?.TryCast<GameObject>();
+            var renderer = pill != null ? pill.GetComponentInChildren<MeshRenderer>(true) : null;
+            var filter = renderer != null ? renderer.GetComponent<MeshFilter>() : null;
+            if (renderer != null && filter != null && filter.sharedMesh != null && renderer.sharedMaterial != null)
+            {
+                var look = Wares.First(w => w.Id == id).Look;
+                string name = BaseName(renderer.sharedMaterial.name);
+                var material = look.Textures.TryGetValue(name, out var texture) ? MaterialFor(id, renderer.sharedMaterial, name, texture) : null;
+                Mod.Log("Mr. Vance's ware " + id + ": piece is the pill " + filter.sharedMesh.name + " (" + name + (material != null ? ", retextured" : ", vanilla look") + ").");
+                return (filter.sharedMesh, material ?? renderer.sharedMaterial);
+            }
+            Mod.Warn("Mr. Vance's ware " + id + ": the prefab ingredients/paracetamol/ParacetamolPill " + (pill == null ? "did not load" : "has no mesh") + "; looking in its model copies.");
+        }
+        string[] hints = id == CaveCandy ? new[] { "donut" } : id == SpoonDust ? new[] { "pill white", "Pills" } : Array.Empty<string>();
+        if (_templates == null || hints.Length == 0)
+        {
+            Mod.Warn("Mr. Vance's ware " + id + ": no piece model (" + (_templates == null ? "the wares are not built" : "this ware has no pieces") + ").");
+            return null;
+        }
+        foreach (var hint in hints)
+            foreach (var part in new[] { "stored", "station", "held" })
+            {
+                var copy = _templates.transform.Find(id + "-" + part);
+                if (copy == null) continue;
+                foreach (var renderer in copy.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var material = renderer.sharedMaterial;
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    if (material == null || filter == null || filter.sharedMesh == null) continue;
+                    if (material.name.IndexOf(hint, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    return (filter.sharedMesh, material);
+                }
+            }
+        Mod.Warn("Mr. Vance's ware " + id + ": none of its model copies has a piece matching " + string.Join(" or ", hints) + ".");
+        return null;
+    }
 
     private static bool _registered;
     private static GameObject? _templates;

@@ -19,6 +19,9 @@ internal sealed class SiteKit
     private static readonly Vector3 FoldingTablePivot = new(-142.02f, -3.9f, 50.01f);
     internal const float TableScale = .9f;
     private const string Camp = "Map/Hyland Point/Region_Westville/Encampment/";
+    // The camp's wooden crate: a 1 m cube standing on its pivot.
+    private static readonly Vector3 CratePivot = new(-91.51f, -4.00f, 57.01f);
+    private const float CrateScale = .55f;
     private static readonly Vector3 BucketPivot = new(-95.43f, -3.28f, 58.37f);
     private const float BucketUprightDrop = .20f;
     private static readonly Vector3 JerryCanPivot = new(-95.21f, -4.05f, 58.92f);
@@ -117,6 +120,42 @@ internal sealed class SiteKit
                 90 + yaw));
     }
 
+    // The steel pallet stand in front of Hank's hardware store with its pallet, and three wooden crates on the pallet as
+    // goods waiting to be taken. The stand's pickup interaction for the store's deliveries stays behind; the crates are
+    // the camp's crate at a reduced size. A block keeps people out of the stack.
+    internal void StandWithCrates(WorldStateDefinition state, string prefix, Vector3 floor, float yaw, float crateYaw = 0f)
+    {
+        var stand = Copy(prefix + "-stand", Stand, StandPivot, floor, yaw);
+        stand.Exclude.Add("Interaction");
+        state.Copies.Add(stand);
+        var turn = Quaternion.Euler(0, yaw, 0);
+        var deck = new Vector3(0f, StandDeck + .002f, 0f);
+        state.Copies.Add(Copy(prefix + "-crate-a", Camp + "Wood Crate Prop (1)", CratePivot, floor + deck + turn * new Vector3(-.36f, 0f, -.22f), crateYaw, CrateScale));
+        state.Copies.Add(Copy(prefix + "-crate-b", Camp + "Wood Crate Prop (1)", CratePivot, floor + deck + turn * new Vector3(.37f, .003f, -.19f), crateYaw + 4f, CrateScale));
+        state.Copies.Add(Copy(prefix + "-crate-c", Camp + "Wood Crate Prop (1)", CratePivot, floor + deck + turn * new Vector3(-.02f, .006f, .45f), crateYaw - 7f, CrateScale * .8f));
+        var stack = Turned(prefix + "-crates-boxes", floor, yaw);
+        Block(stack, prefix + "-crates-block", floor.x - StandHalf, floor.y, floor.z - StandHalf, floor.x + StandHalf, floor.y + CratesTop, floor.z + StandHalf);
+        state.Copies.Add(stack);
+    }
+
+    // The same stand without crates, for goods shown at run time; the block covers the height the crates would take.
+    internal void StandForGoods(WorldStateDefinition state, string prefix, Vector3 floor, float yaw)
+    {
+        var stand = Copy(prefix + "-stand", Stand, StandPivot, floor, yaw);
+        stand.Exclude.Add("Interaction");
+        state.Copies.Add(stand);
+        var stack = Turned(prefix + "-crates-boxes", floor, yaw);
+        Block(stack, prefix + "-crates-block", floor.x - StandHalf, floor.y, floor.z - StandHalf, floor.x + StandHalf, floor.y + CratesTop, floor.z + StandHalf);
+        state.Copies.Add(stack);
+    }
+
+    internal const string StandRoot = "Map/Hyland Point/Region_Downtown/HardwardStore/PalletStand";
+    private const string Stand = StandRoot + "/Container";
+    // The stand's centre on the store's floor (y 0.1); its legs stand 1.76 m apart, its pallet's top lies 0.95 m up.
+    internal static readonly Vector3 StandPivot = new(106.5f, .1f, 32.845f);
+    internal const float StandDeck = .95f, StandHalf = .88f;
+    // Height of the crates' tops above the floor the stand stands on.
+    internal const float CratesTop = StandDeck + .002f + CrateScale + .003f;
     // floor: the ground the bucket stands on.
     internal void Bucket(WorldStateDefinition state, string id, Vector3 floor, float yaw) =>
         state.Copies.Add(Copy(id, Camp + "SM_Prop_Bucket_01", BucketPivot, floor - new Vector3(0f, BucketUprightDrop, 0f), yaw));

@@ -96,14 +96,7 @@ internal static class MotelJumpscare
         // Skinned parts (body, clothes) are baked in their current pose; plain mesh parts on his bones (eyes, hair,
         // head lamp, accessories) are copied as they are.
         // Lower levels of detail would draw over level 0 in the same place.
-        var lower = new HashSet<IntPtr>();
-        foreach (var group in native.Avatar.GetComponentsInChildren<LODGroup>(true))
-        {
-            var lods = group.GetLODs();
-            for (int i = 1; i < lods.Length; i++)
-                foreach (var r in lods[i].renderers)
-                    if (r != null) lower.Add(r.Pointer);
-        }
+        var lower = VanceTripKit.LowerDetail(native.Avatar.gameObject);
         foreach (var renderer in native.Avatar.GetComponentsInChildren<Renderer>(true))
         {
             if (renderer == null) continue;
@@ -256,7 +249,7 @@ internal static class MotelJumpscare
             _source = holder.AddComponent<AudioSource>();
             _source.spatialBlend = 0f;
             _source.playOnAwake = false;
-            _source.volume = .9f;
+            GameSound.Adopt(_source, .9f);
         }
         _source.transform.position = PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position;
         _source.PlayOneShot(_screech);

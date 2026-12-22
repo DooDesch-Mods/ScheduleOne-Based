@@ -21,6 +21,8 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
     public int Staff { get; init; }
     // The story step of this build from which its Staff count; 0 counts them as soon as it is finished.
     public int StaffAfterStory { get; init; }
+    // Where the Staff of this build wait; a site whose builds can be finished in any order gives each its own.
+    public IReadOnlyList<StaffPlace> Places { get; init; } = Array.Empty<StaffPlace>();
     // The plan drawing of this build; the site's plan when empty.
     public IReadOnlyList<PlanRoom> Plan { get; init; } = Array.Empty<PlanRoom>();
     // Height of the new rooms' floor, where the crew's trash lands; NaN takes the site's first staff place.
@@ -30,6 +32,10 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
     // A hidden build: what the vendor texts the morning after a night the player could have found it and did not, and
     // once the player found it. Nothing when empty.
     public string MissedLine { get; init; } = "";
+    // Missed-night texts that grow clearer with every miss, one per stage and then silence. The story fact MissedFact counts
+    // how many went out; without stages every miss sends MissedLine.
+    public IReadOnlyList<string> MissedStages { get; init; } = Array.Empty<string>();
+    public string MissedFact { get; init; } = "";
     public string DiscoveredLine { get; init; } = "";
     // A hidden build's journal page from the first night the player missed it until the find; none when null.
     public SiteFind? Find { get; init; }
@@ -57,6 +63,8 @@ internal sealed record SiteStory(string UpgradeId, Type QuestType, string Title,
 {
     public int StartAt { get; init; } = 1;
     public StoryPayment? Payment { get; init; }
+    // The story keeps its own journal page; StoryQuests only settles its payment and choice.
+    public bool OwnJournal { get; init; }
 }
 
 // The journal page that points at a hidden build: the saved quest class, its texts and the one entry, marked at the
@@ -129,6 +137,10 @@ internal sealed class SiteDefinition
     // The folder lists every follow-up to pick from, instead of showing the next one in line. Needs a permit as the
     // first upgrade; the vendor's single entry then serves all of his menu sites.
     public bool Menu { get; init; }
+    // A condition of the vendor's beyond owning the property (Jen sells the Sewer Office builds only once the Sewer King
+    // is beaten); null offers the builds as soon as the property is owned. It returns an empty string when met, else the
+    // reason for the log.
+    public Func<string>? Withheld { get; init; }
     // Stories that follow finished builds of this site.
     public IReadOnlyList<SiteStory> Stories { get; init; } = Array.Empty<SiteStory>();
 
@@ -173,6 +185,16 @@ internal sealed class SiteDefinition
                 (followUp.StaffAfterStory == 0 || (storyOf?.Invoke(followUp.UpgradeId) ?? 0) >= followUp.StaffAfterStory))
                 limit += followUp.Staff;
         return limit;
+    }
+
+    // The places in the order employees take them: when the builds bring places of their own, the finished builds'
+    // places first, in the folder's order, then the rest; otherwise the site's.
+    public IReadOnlyList<StaffPlace> PlacesInOrder(Func<string, UpgradeStage> stageOf)
+    {
+        if (FollowUps.All(f => f.Places.Count == 0)) return StaffPlaces;
+        var finished = FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete);
+        var open = FollowUps.Where(f => stageOf(f.UpgradeId) != UpgradeStage.Complete);
+        return finished.Concat(open).SelectMany(f => f.Places).ToArray();
     }
 
     // The most the site can ever hold, for places a joining client needs before the host's state arrives.

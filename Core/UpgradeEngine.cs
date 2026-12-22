@@ -269,6 +269,39 @@ public sealed class UpgradeEngine
         }
     }
 
+    // Things the players handed over for this upgrade's story, such as items for a tenant who digs on when he has enough.
+    // Any stage counts. The id makes a resent offering count once; it shares the tips' id list.
+    public TransitionResult AddOffering(string offeringId, string baseId, string upgradeId, int amount)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (string.IsNullOrEmpty(offeringId) || amount <= 0 || amount > MaxOffering) return new(false, "invalid-amount", _state.Revision);
+            if (_state.TipIds.Contains(offeringId)) return new(false, "duplicate", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            state.Offerings = (int)Math.Min(int.MaxValue, (long)state.Offerings + amount);
+            _state.TipIds.Add(offeringId);
+            if (_state.TipIds.Count > MaxTipIds) _state.TipIds.RemoveRange(0, _state.TipIds.Count - MaxTipIds);
+            _state.Revision++;
+            return new(true, "offered", _state.Revision);
+        }
+    }
+
+    // Debug checks start each case from a known total.
+    public TransitionResult SetOfferings(string baseId, string upgradeId, int total)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (total < 0) return new(false, "invalid-amount", _state.Revision);
+            if (!Exists(baseId, upgradeId)) return new(false, "unknown-upgrade", _state.Revision);
+            FindState(baseId, upgradeId).Offerings = total;
+            _state.Revision++;
+            return new(true, "offerings-set", _state.Revision);
+        }
+    }
+
     // Debug checks start each case from a known total.
     public TransitionResult SetTips(string baseId, string upgradeId, int total)
     {
@@ -313,7 +346,7 @@ public sealed class UpgradeEngine
         }
     }
 
-    private const int MaxTip = 1_000_000, MaxTipIds = 64, MaxSeenBy = 64;
+    private const int MaxTip = 1_000_000, MaxTipIds = 64, MaxSeenBy = 64, MaxOffering = 10_000, MaxFacts = 256, MaxFactKey = 64;
 
     // True while a hidden upgrade waits in the world to be found: undiscovered, every prerequisite complete, and
     // RevealAfterSleeps nights processed since the last of them completed.
@@ -425,6 +458,72 @@ public sealed class UpgradeEngine
             last = Math.Max(last, p.LastSleepCycle);
         }
         return _state.LastSleepCycle >= last + definition.RevealAfterSleeps;
+    }
+
+    // Story facts: named values outside any build. A key nobody set reads as 0 with no players.
+    public StoryFact GetFact(string key)
+    {
+        lock (_gate) return (_state.Facts.FirstOrDefault(f => f.Key == key) ?? new StoryFact { Key = key }).Copy();
+    }
+
+    public IReadOnlyList<StoryFact> FactsStartingWith(string prefix)
+    {
+        lock (_gate) return _state.Facts.Where(f => f.Key.StartsWith(prefix, StringComparison.Ordinal)).Select(f => f.Copy()).ToArray();
+    }
+
+    // Host: sets a fact's value, up or down. Setting the value it has already is no change.
+    public TransitionResult SetFact(string key, int value)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (string.IsNullOrWhiteSpace(key) || key.Length > MaxFactKey) return new(false, "invalid-key", _state.Revision);
+            var fact = FindOrAddFact(key, out string? refused);
+            if (fact == null) return new(false, refused!, _state.Revision);
+            if (fact.Value == value) return new(false, "unchanged", _state.Revision);
+            fact.Value = value;
+            _state.Revision++;
+            return new(true, "fact-set", _state.Revision);
+        }
+    }
+
+    // Host: records that a player had a fact. Reset clears every player of that fact, for debug checks.
+    public TransitionResult MarkFact(string key, string playerId, bool reset = false)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (string.IsNullOrWhiteSpace(key) || key.Length > MaxFactKey) return new(false, "invalid-key", _state.Revision);
+            var fact = FindOrAddFact(key, out string? refused);
+            if (fact == null) return new(false, refused!, _state.Revision);
+            if (reset)
+            {
+                fact.Players.Clear();
+                _state.Revision++;
+                return new(true, "fact-reset", _state.Revision);
+            }
+            if (string.IsNullOrWhiteSpace(playerId)) return new(false, "invalid-player", _state.Revision);
+            if (fact.Players.Contains(playerId)) return new(false, "already-marked", _state.Revision);
+            fact.Players.Add(playerId);
+            if (fact.Players.Count > MaxSeenBy) fact.Players.RemoveRange(0, fact.Players.Count - MaxSeenBy);
+            _state.Revision++;
+            return new(true, "fact-marked", _state.Revision);
+        }
+    }
+
+    private StoryFact? FindOrAddFact(string key, out string? refused)
+    {
+        refused = null;
+        var fact = _state.Facts.FirstOrDefault(f => f.Key == key);
+        if (fact != null) return fact;
+        if (_state.Facts.Count >= MaxFacts)
+        {
+            refused = "too-many-facts";
+            return null;
+        }
+        fact = new StoryFact { Key = key };
+        _state.Facts.Add(fact);
+        return fact;
     }
 
     public BasedState ExportState()
@@ -554,7 +653,8 @@ public sealed class UpgradeEngine
             SchemaVersion = state.SchemaVersion, Revision = state.Revision, LastSleepCycle = state.LastSleepCycle,
             Upgrades = state.Upgrades.Select(s => s.Copy()).ToList(), Purchases = state.Purchases.Select(p => p.Copy()).ToList(),
             TipIds = (state.TipIds ?? new List<string>()).ToList(),
-            Moves = (state.Moves ?? new List<MoveJob>()).Select(m => m?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList()
+            Moves = (state.Moves ?? new List<MoveJob>()).Select(m => m?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
+            Facts = (state.Facts ?? new List<StoryFact>()).Select(f => f?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList()
         };
     }
 
@@ -612,6 +712,14 @@ public sealed class UpgradeEngine
             if (!keys.Contains((job.BaseId, job.UpgradeId)))
                 warnings.Add("Saved crew move of " + job.BaseId + "/" + job.UpgradeId + " has no build any more; its " + job.Items.Count + " object(s) go back at once.");
         }
+        var factKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var fact in state.Facts)
+        {
+            if (string.IsNullOrWhiteSpace(fact.Key) || fact.Key.Length > MaxFactKey || fact.Players.Any(string.IsNullOrWhiteSpace) || fact.Players.Count > MaxSeenBy)
+                throw new ArgumentException("Invalid saved story fact.");
+            if (!factKeys.Add(fact.Key)) throw new ArgumentException("Duplicate saved story fact.");
+        }
+        if (state.Facts.Count > MaxFacts) throw new ArgumentException("Too many saved story facts.");
         foreach (var b in _definitions.Values)
             foreach (var definition in b.Upgrades)
                 if (!keys.Contains((b.Id, definition.Id)))

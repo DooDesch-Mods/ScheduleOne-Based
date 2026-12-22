@@ -47,7 +47,8 @@ public sealed class Mod : MelonMod
     // run first so a missing S1API still reaches the player.
     private static IReadOnlyList<SiteDefinition>? _sites;
     internal static IReadOnlyList<SiteDefinition> Sites => _sites ??= new[]
-        { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create() };
+        { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create(),
+          Content.Sewer.SewerSite.Create() };
     // The vendors that name missing mods, without building the sites.
     private static readonly (string NpcId, string ContainerId, string Choice)[] NoticeVendors =
     {
@@ -130,8 +131,10 @@ public sealed class Mod : MelonMod
     private void InitializeWithRequiredMods()
     {
         SiteDefinition.ValidateAll(Sites);
-        var foreignMenu = Sites.FirstOrDefault(s => s.Menu && s.VendorNpcId != PlanCopies.RayId);
-        if (foreignMenu != null) throw new InvalidOperationException(foreignMenu.Base.Id + ": only Ray offers a menu of builds.");
+        var foreignMenu = Sites.FirstOrDefault(s => s.Menu && s.VendorNpcId != PlanCopies.RayId && s.VendorNpcId != JenDesk.JenId);
+        if (foreignMenu != null) throw new InvalidOperationException(foreignMenu.Base.Id + ": only Ray and Jen offer a menu of builds.");
+        var plainJen = Sites.FirstOrDefault(s => !s.Menu && s.VendorNpcId == JenDesk.JenId);
+        if (plainJen != null) throw new InvalidOperationException(plainJen.Base.Id + ": Jen only serves menu sites.");
         Engine = new UpgradeEngine(Sites.Select(s => s.Base), new HostAuthority());
         foreach (var site in Sites) site.RegisterWorld();
 #if DEBUG
@@ -145,6 +148,13 @@ public sealed class Mod : MelonMod
         NativeBus.ClientReceived += ReceiveClient;
         Tips.Listen();
         Secrets.Listen();
+        Content.MotelRoom.MotelTunnel.Listen();
+        Content.MotelRoom.VanceQuest.Listen();
+        Content.MotelRoom.VanceStory.Listen();
+        Content.MotelRoom.VanceHangouts.Listen();
+        Content.MotelRoom.VanceFavours.Listen();
+        Content.MotelRoom.VanceTrips.Listen();
+        Content.MotelRoom.VanceRewards.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -193,6 +203,14 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelVanceStash.Reset();
             Content.MotelRoom.MotelVanceCorner.Reset();
             Content.MotelRoom.MotelCellarLiner.Reset();
+            Content.MotelRoom.MotelTunnel.Reset();
+            Content.MotelRoom.VanceQuest.Reset();
+            Content.MotelRoom.VanceStory.Reset();
+            Content.MotelRoom.VanceJournal.Reset();
+            Content.MotelRoom.VanceHangouts.Reset();
+            Content.MotelRoom.VanceFavours.Reset();
+            Content.MotelRoom.VanceTrips.Reset();
+            Content.MotelRoom.VanceRewards.Reset();
             Content.MotelRoom.MotelJumpscare.Reset();
             Content.StorageUnit.StorageVfx.Reset();
             Content.Bungalow.BungalowVfx.Reset();
@@ -208,6 +226,10 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelDoors.Reset();
             Content.StorageUnit.StorageLadder.Reset();
             RayMenu.Reset();
+            JenDesk.Reset();
+            Content.Sewer.SewerCover.Reset();
+            Content.Sewer.SewerHatch.Reset();
+            Content.Sewer.SewerPallet.Reset();
             StaffRoom.Reset();
             foreach (var site in Sites) site.Crew?.Cleanup();
             Payments.ResetForMenu();
@@ -253,6 +275,10 @@ public sealed class Mod : MelonMod
         catch (Exception error) { MelonLogger.Error("[Based] Registering the project folder failed: " + error); }
         try { Content.MotelRoom.MotelVanceWares.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's wares failed: " + error); }
+        try { Content.MotelRoom.VanceQuestItems.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's quest items failed: " + error); }
+        try { Content.MotelRoom.VanceRobe.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering the congregation robe failed: " + error); }
     }
 
     // The save state of the last save must not carry over into the next one, with or without the required mods.
@@ -307,6 +333,7 @@ public sealed class Mod : MelonMod
     {
         Timed("Based.VanceModel", "Mr. Vance's model", Content.MotelRoom.MotelVanceModel.LateTick);
         Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
+        Timed("Based.VanceTripWorld", "the Vance world's light", Content.MotelRoom.VanceTrips.LateTick);
 #if DEBUG
         Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
 #endif
@@ -365,6 +392,10 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("plan copies at Ray", error); }
                 try { RayMenu.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("expansion menu at Ray", error); }
+                try { JenDesk.Tick(Time.unscaledTime - _loadedAt); }
+                catch (Exception error) { Contain("sewer office builds at Jen", error); }
+                try { Content.Sewer.SewerCover.Tick(); }
+                catch (Exception error) { Contain("sky cover of the sewer office rooms", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
@@ -383,13 +414,24 @@ public sealed class Mod : MelonMod
 #if DEBUG
             Timed("Based.MotelDockSign", "motel dock sign", Content.MotelRoom.MotelDockSign.Tick);
 #endif
+            Timed("Based.SewerHatch", "sewer loading hatch", Content.Sewer.SewerHatch.Tick);
+            Timed("Based.SewerPallet", "goods on the sewer pallet", Content.Sewer.SewerPallet.Tick);
+            Timed("Based.SewerPalletMenu", "van storage opened at the sewer pallet", Content.Sewer.SewerPallet.Watch);
             Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
             Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
             Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);
             Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
             Timed("Based.CellarLiner", "the dug cellar walls", Content.MotelRoom.MotelCellarLiner.Tick);
+            Timed("Based.VanceTunnel", "Mr. Vance's tunnel", Content.MotelRoom.MotelTunnel.Tick);
             Timed("Based.VanceCorner", "Mr. Vance's corner", Content.MotelRoom.MotelVanceCorner.Tick);
             Timed("Based.CellarScare", "cellar scare", Content.MotelRoom.MotelJumpscare.Tick);
+            Timed("Based.VanceQuest", "Mr. Vance's hidden quest", Content.MotelRoom.VanceQuest.Tick);
+            Timed("Based.VanceStory", "the Room One chapters", Content.MotelRoom.VanceStory.Tick);
+            Timed("Based.VanceJournal", "the Room One journal page", Content.MotelRoom.VanceJournal.Tick);
+            Timed("Based.VanceHangouts", "the night talks and the daily gift", Content.MotelRoom.VanceHangouts.Tick);
+            Timed("Based.VanceFavours", "the favours", Content.MotelRoom.VanceFavours.Tick);
+            Timed("Based.VanceTrips", "the Vigil trips", Content.MotelRoom.VanceTrips.Tick);
+            Timed("Based.VanceRewards", "the chapter rewards", Content.MotelRoom.VanceRewards.Tick);
         }
         catch (Exception error) { Contain("runtime update", error); }
     }
@@ -1061,6 +1103,20 @@ public sealed class Mod : MelonMod
     {
         try { Content.MotelRoom.MotelVance.SleepEnded(); }
         catch (Exception error) { Error("Mr. Vance's trade could not open after the sleep: " + error); }
+        try { Content.MotelRoom.MotelTunnel.SleepEnded(); }
+        catch (Exception error) { Error("Donna's text about Mr. Vance's tunnel failed after the sleep: " + error); }
+        try { Content.MotelRoom.VanceQuest.SleepEnded(); }
+        catch (Exception error) { Error("Mr. Vance's hidden quest could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceStory.SleepEnded(); }
+        catch (Exception error) { Error("The Room One chapters could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceHangouts.SleepEnded(); }
+        catch (Exception error) { Error("the night talks and the daily gift could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceFavours.SleepEnded(); }
+        catch (Exception error) { Error("the favours could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceTrips.SleepEnded(); }
+        catch (Exception error) { Error("the Vigil trips could not move on after the sleep: " + error); }
+        try { Content.MotelRoom.VanceRewards.SleepEnded(); }
+        catch (Exception error) { Error("the chapter rewards could not move on after the sleep: " + error); }
     }
 
     private static void AdvanceCycle(long cycle)

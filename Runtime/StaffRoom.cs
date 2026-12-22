@@ -155,7 +155,8 @@ internal static class StaffRoom
         var known = property.EmployeeIdlePoints;
         int have = known == null ? 0 : known.Length;
         if (have >= wanted) return;
-        if (site.StaffPlaces.Count == 0) throw new InvalidOperationException(site.Base.Id + " defines no places for employees.");
+        var spots = site.PlacesInOrder(id => Mod.StageOf(site, id));
+        if (spots.Count == 0) throw new InvalidOperationException(site.Base.Id + " defines no places for employees.");
 
         // The limit rises with each finished room, so earlier calls may have added places already. They live under the
         // one holder; the site's spots are counted from the first place after the game's own, so a later room takes
@@ -170,16 +171,22 @@ internal static class StaffRoom
         for (int i = 0; i < have; i++)
             if (known![i] != null && known[i].parent == holder) ours++;
         int first = have - ours;
-        if (wanted - first > site.StaffPlaces.Count)
-            Mod.Warn(site.Base.Id + " has " + site.StaffPlaces.Count + " places for " + (wanted - first) + " employees; some share one.");
+        if (wanted - first > spots.Count)
+            Mod.Warn(site.Base.Id + " has " + spots.Count + " places for " + (wanted - first) + " employees; some share one.");
 
+        // A spot one of our places already stands on is taken; the new places take the free spots in order.
+        var taken = new List<Vector3>();
+        for (int i = 0; i < have; i++)
+            if (known![i] != null && known[i].parent == holder) taken.Add(known[i].position);
+        var free = spots.Where(s => !taken.Any(t => (t - s.At).sqrMagnitude < .0025f)).ToList();
         var center = Vector3.zero;
-        foreach (var spot in site.StaffPlaces) center += spot.At / site.StaffPlaces.Count;
+        foreach (var spot in spots) center += spot.At / spots.Count;
         var places = new Transform[wanted];
         for (int i = 0; i < have; i++) places[i] = known![i];
         for (int i = have; i < wanted; i++)
         {
-            var spot = site.StaffPlaces[(i - first) % site.StaffPlaces.Count];
+            int next = i - have;
+            var spot = next < free.Count ? free[next] : spots[(i - first) % spots.Count];
             var place = new GameObject("Place " + i).transform;
             place.SetParent(holder, false);
             place.position = spot.At;
@@ -191,7 +198,8 @@ internal static class StaffRoom
             places[i] = place;
         }
         property.EmployeeIdlePoints = places;
-        Mod.Log(site.Base.PropertyId + " has " + wanted + " places for employees, " + (wanted - have) + " of them added.");
+        Mod.Log(site.Base.PropertyId + " has " + wanted + " places for employees, " + (wanted - have) + " of them added at "
+            + string.Join(" ", places.Skip(have).Select(p => p.position.x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "," + p.position.z.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))) + ".");
     }
 }
 

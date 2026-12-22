@@ -220,7 +220,7 @@ public static class BuildSecretDBundle
 public sealed class SecretDImport : AssetPostprocessor
 {
     // A new number reimports every asset this postprocessor touches.
-    public override uint GetVersion() => 4;
+    public override uint GetVersion() => 5;
 
     private void OnPreprocessModel()
     {
@@ -231,7 +231,8 @@ public sealed class SecretDImport : AssetPostprocessor
         importer.useFileScale = true;
         importer.importCameras = false;
         importer.importLights = false;
-        importer.importBlendShapes = false;
+        // The rent mouth opens, bites and chews by blend shapes.
+        importer.importBlendShapes = assetPath.Contains("/mouth/");
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
         importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
         bool rigged = assetPath.Contains("/vance/");
@@ -263,6 +264,7 @@ public sealed class SecretDImport : AssetPostprocessor
         importer.maxTextureSize = assetPath.Contains("/corner/") ? 512
             : assetPath.Contains("/vance/") && (!normal || skinNormal) ? 2048
             : dug ? 2048
+            : assetPath.Contains("/mouth/mouth_skin_") || assetPath.Contains("/mouth/mouth_wet_") || assetPath.Contains("/mouth/mouth_tooth_") ? 2048
             : 1024;
         importer.alphaIsTransparency = false;
         // The tally's scratches are alpha-tested cutouts a few millimetres wide: plain mips average them away at room

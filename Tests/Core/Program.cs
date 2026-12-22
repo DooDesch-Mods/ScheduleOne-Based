@@ -43,6 +43,7 @@ var checks = new (string Name, Action Run)[]
     ("a permit completes on its rights payment and unlocks a menu of builds, one at a time", PermitMenu),
     ("definitions reject a permit with construction, phases or effects", PermitDefinitions),
     ("a tip counts once, only during construction, only on the host, and survives save/load", Tips),
+    ("an offering counts once in any stage, only on the host, and survives save/load", Offerings),
     ("rain delays a build once and it completes one night later", RainDelaysOnce),
     ("rain only delays a build that stands open to rain", RainNeedsOpenBuild),
     ("the rain delay survives save/load and reaches clients", RainDelaySaved),
@@ -720,6 +721,31 @@ static void Tips()
     Equal("host-required", client.AddTip("c1", "fixture", "A", 10).Reason);
     Equal("host-required", client.SetTips("fixture", "A", 10).Reason);
 }
+static void Offerings()
+{
+    var engine = Engine();
+    Equal("invalid-amount", engine.AddOffering("zero", "fixture", "A", 0).Reason);
+    Equal("invalid-amount", engine.AddOffering("huge", "fixture", "A", 10_001).Reason);
+    Equal("invalid-amount", engine.AddOffering("", "fixture", "A", 1).Reason);
+    Equal("unknown-upgrade", engine.AddOffering("other", "fixture", "missing", 1).Reason);
+    // Any stage counts, before the order as after the build.
+    Equal("offered", engine.AddOffering("o1", "fixture", "A", 3).Reason);
+    Equal("duplicate", engine.AddOffering("o1", "fixture", "A", 3).Reason);
+    Order(engine, "A", "a");
+    engine.AdvanceSleep(1); engine.AdvanceSleep(2);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "A").Stage);
+    Equal("offered", engine.AddOffering("o2", "fixture", "A", 8).Reason);
+    Equal(11, engine.GetUpgrade("fixture", "A").Offerings);
+    engine = RoundTrip(engine);
+    Equal(11, engine.GetUpgrade("fixture", "A").Offerings);
+    Equal("duplicate", engine.AddOffering("o2", "fixture", "A", 8).Reason);
+    Equal("offerings-set", engine.SetOfferings("fixture", "A", 2).Reason);
+    Equal(2, engine.GetUpgrade("fixture", "A").Offerings);
+    Equal("invalid-amount", engine.SetOfferings("fixture", "A", -1).Reason);
+    var client = Engine(host: false);
+    Equal("host-required", client.AddOffering("c1", "fixture", "A", 1).Reason);
+    Equal("host-required", client.SetOfferings("fixture", "A", 1).Reason);
+}
 
 // Three nights: order day and the first phase are open to rain, the second phase has a roof.
 static BaseDefinition RainFixture(bool openOnOrderDay = true) => new("fixture", "isolated-property", new[]
@@ -902,6 +928,36 @@ static void HiddenNoticeAndStory()
     Equal(0, engine.GetUpgrade("fixture", "S").SeenBy.Count);
     Equal("story-set", engine.SetStory("fixture", "S", 0).Reason);
     Equal(0, engine.GetUpgrade("fixture", "S").StoryStep);
+
+    // Story facts outside any build: a value the host sets, players it marks, kept through save and snapshot.
+    Equal(0, engine.GetFact("vance.talks").Value);
+    Equal("fact-set", engine.SetFact("vance.talks", 2).Reason);
+    Equal("unchanged", engine.SetFact("vance.talks", 2).Reason);
+    Equal("fact-set", engine.SetFact("vance.talks", 1).Reason);
+    Equal("invalid-key", engine.SetFact(" ", 1).Reason);
+    Equal("fact-marked", engine.MarkFact("vance.talk.1", "p1").Reason);
+    Equal("already-marked", engine.MarkFact("vance.talk.1", "p1").Reason);
+    Equal("invalid-player", engine.MarkFact("vance.talk.1", "").Reason);
+    engine.GetFact("vance.talk.1").Players.Add("p9");
+    Equal(1, engine.GetFact("vance.talk.1").Players.Count);
+    Equal(2, engine.FactsStartingWith("vance.").Count);
+    Equal("host-required", client.SetFact("vance.talks", 5).Reason);
+    Equal("host-required", client.MarkFact("vance.talk.1", "p2").Reason);
+    engine = RoundTrip(engine, HiddenFixture());
+    Equal(1, engine.GetFact("vance.talks").Value);
+    Equal("p1", string.Join(",", engine.GetFact("vance.talk.1").Players));
+    client.RestoreState(engine.ExportSnapshot());
+    Equal(1, client.GetFact("vance.talks").Value);
+    Equal("fact-reset", engine.MarkFact("vance.talk.1", "", reset: true).Reason);
+    Equal(0, engine.GetFact("vance.talk.1").Players.Count);
+    var bad = engine.ExportState();
+    bad.Facts.Add(new StoryFact { Key = "vance.talks", Value = 3 });
+    Throws<ArgumentException>(() => Engine(HiddenFixture()).RestoreState(bad));
+    var old = engine.ExportState();
+    old.Facts = null!;
+    var fromOld = Engine(HiddenFixture());
+    fromOld.RestoreState(old);
+    Equal(0, fromOld.GetFact("vance.talks").Value);
 }
 
 static void HiddenDefinitionsAndMigration()

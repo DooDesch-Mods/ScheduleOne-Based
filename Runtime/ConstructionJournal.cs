@@ -44,6 +44,7 @@ internal static class ConstructionJournal
     internal static void Tick(IEnumerable<SiteDefinition> sites)
     {
         ConstructionSounds.Tick();
+        GameSound.Tick();
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + Interval;
         // S1API's quest constructor reads the contacts app and the game's quest start reads the journal.

@@ -22,6 +22,11 @@ public static class MotelDefinition
     public const int BackRent = 1994;
     // The cellar's story steps: 1 the player talked to Vance, 2 the rent is paid, 3 the player told him.
     public const int StoryTalked = 1, StoryPaid = 2, StoryTold = 3;
+    // Mr. Vance's tunnel into the sewer: three stages he digs himself, each in the night after the players filled his
+    // bucket. No crew, no price, no page in the folder; MotelTunnel starts each one. The bucket's count is the cellar's
+    // offerings, counted up for good, so the stages need 3, then 3 + 8, then 3 + 8 + 15.
+    public static readonly string[] TunnelIds = { "vance.tunnel-1", "vance.tunnel-2", "vance.tunnel-3" };
+    public static readonly int[] TunnelDemands = { 3, 8, 15 };
 
     // The crew fells the pines on the day the annex is ordered; the first night clears the lawn, the second pours the
     // foundation, the third closes walls and roof and breaks through the room's end wall, the fourth hands it over. The
@@ -50,8 +55,15 @@ public static class MotelDefinition
                 new ConstructionPhase("cellar-shell", 2, MotelCellar.ShellState)
             }, new[] { new UpgradeEffect("world-state", ExpansionId, MotelCellar.State) },
                 Hidden: true, RevealAfterSleeps: CellarRevealNights),
-            new UpgradeDefinition(BackRentId, BackRent, 0, 0, new[] { CellarId }, Array.Empty<ConstructionPhase>(), Array.Empty<UpgradeEffect>())
+            new UpgradeDefinition(BackRentId, BackRent, 0, 0, new[] { CellarId }, Array.Empty<ConstructionPhase>(), Array.Empty<UpgradeEffect>()),
+            Tunnel(0, new[] { CellarId, BackRentId }),
+            Tunnel(1, new[] { TunnelIds[0] }),
+            Tunnel(2, new[] { TunnelIds[1] })
         });
+
+    private static UpgradeDefinition Tunnel(int stage, string[] prerequisites) =>
+        new(TunnelIds[stage], 0, 0, 1, prerequisites, Array.Empty<ConstructionPhase>(),
+            new[] { new UpgradeEffect("world-state", ExpansionId, MotelTunnel.States[stage]) });
 }
 
 // Donna Martin runs the motel and owns the lawn south of the room; she sells the annex on it.
@@ -173,6 +185,13 @@ internal static class MotelSite
                 MissedLine = "That little vent by the ladder behind your annex was glowing all night in the rain again. Whatever you're cooking under there runs on my power. Next rainy night after 8, go look through it, or I send my guys and bill you for it.",
                 Find = new SiteFind(typeof(MotelVentQuest), "The glowing vent", "Donna says the vent behind the annex glows on rainy nights.",
                     "Look through the vent by the annex ladder on a rainy night (8 PM - 4 AM)", MotelSecret.VentAt),
+                MissedFact = VanceStory.KeyHint("donna"),
+                MissedStages = new[]
+                {
+                    "Power bill's up again. Something on the west side of your annex was glowing half the night. Whatever it is, it runs on my power.",
+                    "Rained again, and your annex lit up like a jukebox. Down low on the slope side, by that bush. You're the tenant. Go look.",
+                    "Last time I say it. The little vent at the bottom of your annex wall, between the bush and the roof ladder. Wet night, after dark. Take a peek through it. I'm not crawling around in the mud for you."
+                },
                 DiscoveredLine = "So there is something under your annex. It's on no plan of mine and on no insurance of mine. My guys open it for $2,500. Cash. The folder's in your room."
             }
         },
@@ -182,6 +201,7 @@ internal static class MotelSite
                 new[] { "Let Mr. Vance talk", "Pay Donna thirty years of rent ($1,994)", "Tell Mr. Vance" })
             {
                 StartAt = MotelDefinition.StoryTalked,
+                OwnJournal = true,
                 Payment = new StoryPayment(MotelDefinition.BackRentId, MotelDefinition.StoryTalked, MotelDefinition.StoryPaid,
                     "based_motel_backrent", "Pay Mr. Vance's back rent ($1,994)",
                     "The guy in the walls is real? ...Of course he is. $1,994, and I never saw him. You never saw me take it either.",
@@ -215,12 +235,6 @@ public sealed class MotelCellarQuest : Based.Runtime.ConstructionQuest
 }
 
 public sealed class MotelVentQuest : Based.Runtime.FindQuest
-{
-    protected override string BaseId => MotelDefinition.BaseId;
-    protected override string UpgradeId => MotelDefinition.CellarId;
-}
-
-public sealed class MotelVanceQuest : Based.Runtime.StoryQuest
 {
     protected override string BaseId => MotelDefinition.BaseId;
     protected override string UpgradeId => MotelDefinition.CellarId;
