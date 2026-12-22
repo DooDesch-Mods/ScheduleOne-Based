@@ -323,12 +323,12 @@ public static class BarnGreenhouse
             Face(geometry, "passage-sill-" + id, Metal, x - .016f, PlinthTop - .012f, south - into + .005f, x + .016f, PlinthTop + .04f, north + into - .005f);
             // Over the base wall's top steel closes the hand's breadth between the door's post and the passage's first.
             Face(geometry, "passage-jamb-" + id, Metal, x - .014f, BaseTop - .013f, post, x + .014f, PassageHead + .004f, south + .01f);
-            Face(geometry, "passage-rail-" + id, Metal, x - .013f, 1.45f, post, x + .013f, 1.48f, north + into);
+            Face(geometry, "passage-rail-" + id, Metal, x - .008f, 1.45f, post, x + .008f, 1.48f, north + into);
             Face(geometry, "passage-head-" + id, Metal, x - .030f, PassageHead, post, x + .030f, PassageRoof - .004f, north + into + .01f);
             if (glazed)
             {
                 // The pane ends inside the first post.
-                Face(geometry, "passage-pane-" + id, Glass, x - .007f, PlinthTop + .01f, south + .018f, x + .007f, PassageHead + .01f, north + into - .01f);
+                Face(geometry, "passage-pane-" + id, Glass, x - .004f, PlinthTop + .01f, south + .018f, x + .004f, PassageHead + .01f, north + into - .01f);
             }
             Block(geometry, "passage-block-" + id, x0, PlinthTop, NorthGlass, x1, PassageRoof, north);
         }

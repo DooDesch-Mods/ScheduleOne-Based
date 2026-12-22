@@ -277,8 +277,8 @@ public static class BarnCellar
             return;
         }
         const float proud = .012f;
-        Solid(g, "curb-south", Timber, StairWest - .02f, Ceiling - .03f, ShaftSouth - Curb, StairEast, CurbTop - .006f, ShaftSouth + proud);
-        Solid(g, "curb-north", Timber, StairWest - .02f, Ceiling - .03f, North - proud, StairEast, CurbTop - .006f, North + Curb);
+        Solid(g, "curb-south", Timber, StairWest - .02f, Ceiling - .03f, ShaftSouth - Curb, StairEast + .006f, CurbTop - .006f, ShaftSouth + proud);
+        Solid(g, "curb-north", Timber, StairWest - .02f, Ceiling - .03f, North - proud, StairEast + .006f, CurbTop - .006f, North + Curb);
         Solid(g, "curb-west", Timber, StairWest - Curb, Ceiling - .04f, ShaftSouth - Curb - .006f, StairWest + proud, CurbTop, North + Curb + .006f);
     }
 
@@ -308,12 +308,12 @@ public static class BarnCellar
             Block(g, "step-" + k, west, WallBottom, ShaftSouth - into, east, top, North + into);
             // Tread boards lap over the riser below them by 2.5 cm.
             Face(g, "tread-" + k, Boards, west - .025f, top - board, ShaftSouth - into, east + .01f, top, North + into);
-            Face(g, "riser-" + k, Timber, west, top - Riser - .01f, ShaftSouth - into, west + .02f, top - board + .01f, North + into);
+            Face(g, "riser-" + k, Timber, west + .004f, top - Riser - .01f, ShaftSouth - into, west + .02f, top - board + .01f, North + into);
         }
         // The first riser and the edge of the barn's floor over it.
-        Face(g, "stair-head", wood ? Timber : Concrete, HeadEdge - .006f, BarnFloor - Riser - .02f, ShaftSouth - into, StairEast + .1f, BarnFloor - .012f, North + into);
+        Face(g, "stair-head", wood ? Timber : Concrete, HeadEdge - .006f, BarnFloor - Riser - .02f, ShaftSouth - into, StairEast + .1f, BarnFloor - .012f, North + into * .5f);
         if (wood) Face(g, "stair-nosing", Boards, HeadEdge - .035f, BarnFloor - .03f, ShaftSouth - .006f, StairEast + .13f, BarnFloor + .022f, North + .006f);
-        else Face(g, "stair-nosing", Timber, HeadEdge - .02f, BarnFloor - .04f, ShaftSouth - .006f, StairEast + .10f, BarnFloor + .012f, North + .006f);
+        else Face(g, "stair-nosing", Timber, HeadEdge - .02f, BarnFloor - .04f, ShaftSouth - .006f, StairEast + .12f, BarnFloor + .012f, North + .006f);
     }
 
     // Posts and rails on the curb. While the crew works there is one board between rough posts.
@@ -396,7 +396,8 @@ public static class BarnCellar
             float middle = (from + to) * .5f;
             foreach (float x in PropsX)
             {
-                Face(g, "form-joist-" + b + "-" + x, Timber, x - .05f, Ceiling - .13f, from - .01f, x + .05f, Ceiling - .015f, to + (b == 2 && x < StairEast ? .01f : b == 2 ? North - CoreSouth + .01f : .01f));
+                // The joists end 6 mm behind the boards' edge, so that no end shares its plane.
+                Face(g, "form-joist-" + b + "-" + x, Timber, x - .05f, Ceiling - .13f, from - .004f, x + .05f, Ceiling - .015f, to + (b == 2 && x < StairEast ? .01f : b == 2 ? North - CoreSouth + .01f : .01f));
                 Face(g, "form-prop-" + b + "-" + x, Timber, x - .06f, Floor - .05f, middle - .06f, x + .06f, Ceiling - .12f, middle + .06f);
                 Face(g, "form-foot-" + b + "-" + x, Boards, x - .14f, Floor - .01f, middle - .14f, x + .14f, Floor + .035f, middle + .14f);
                 Block(g, "form-prop-block-" + b + "-" + x, x - .06f, Floor, middle - .06f, x + .06f, Ceiling, middle + .06f);
@@ -446,9 +447,9 @@ public static class BarnCellar
         Face(pew, "front-rail", Charred, x - half, y - .10f, z - .19f, x + half, y - .015f, z - .165f);
         // The end panel: a broad foot, a narrower waist and a shoulder over the seat.
         Face(pew, "end-foot", Charred, x - half - .035f, y - .44f, z - .23f, x - half + .01f, y - .36f, z + .25f);
-        Face(pew, "end-panel", Charred, x - half - .025f, y - .37f, z - .20f, x - half + .008f, y + .16f, z + .23f);
-        Face(pew, "end-shoulder", Charred, x - half - .025f, y + .15f, z - .06f, x - half + .008f, y + .50f, z + .23f);
-        Face(pew, "end-cap", Charred, x - half - .04f, y + .49f, z - .09f, x - half + .015f, y + .56f, z + .255f);
+        Face(pew, "end-panel", Charred, x - half - .025f, y - .37f, z - .20f, x - half + .005f, y + .16f, z + .23f);
+        Face(pew, "end-shoulder", Charred, x - half - .020f, y + .15f, z - .06f, x - half + .013f, y + .50f, z + .23f);
+        Face(pew, "end-cap", Charred, x - half - .04f, y + .49f, z - .09f, x - half + .018f, y + .56f, z + .255f);
         Face(pew, "leg", Charred, x + half - .30f, y - .43f, z - .17f, x + half - .26f, y - .015f, z + .19f);
         state.Copies.Add(pew);
     }
@@ -499,7 +500,8 @@ public static class BarnCellar
         state.NavigationProbes.Add(new Vector3(StairEast - 2.5f * Tread, BarnFloor - 3f * Riser, middle));
         state.NavigationProbes.Add(new Vector3(landing, Floor, middle));
         state.NavigationProbes.Add(new Vector3(landing, Floor, CoreSouth - .6f));
-        state.NavigationProbes.Add(new Vector3(east - .6f, Floor, CoreSouth - .6f));
+        // In the pit the crew's table and its can close the corner east of the stair.
+        state.NavigationProbes.Add(south > South ? new Vector3(187.2f, Floor, -8.8f) : new Vector3(east - .6f, Floor, CoreSouth - .6f));
         state.NavigationProbes.Add(new Vector3(West + 1.6f, Floor, south + .8f));
         if (south > South) return;
         state.NavigationProbes.Add(new Vector3(east - .7f, Floor, South + .7f));

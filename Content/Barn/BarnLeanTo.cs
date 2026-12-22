@@ -227,8 +227,8 @@ public static class BarnLeanTo
         // Boards over the outer corners.
         foreach (var (id, x, side) in new[] { ("west", WestWall, -1f), ("east", EastWall, 1f) })
         {
-            float near = x - side * .09f, far = x + side * .018f;
-            Face(g, "corner-north-" + id, Casing, Mathf.Min(near, far), bottom, NorthWall - .02f, Mathf.Max(near, far), RoofAt(NorthWall) + .012f, NorthWall + .018f);
+            float near = x - side * .09f, far = x + side * .018f, back = x + side * .014f;
+            Face(g, "corner-north-" + id, Casing, Mathf.Min(near, back), bottom, NorthWall - .02f, Mathf.Max(near, back), RoofAt(NorthWall) + .006f, NorthWall + .018f);
             Face(g, "corner-side-" + id, Casing, Mathf.Min(x - side * .02f, far), bottom, NorthWall - .10f, Mathf.Max(x - side * .02f, far), RoofAt(NorthWall) + .012f, NorthWall + .010f);
         }
     }
@@ -263,6 +263,12 @@ public static class BarnLeanTo
     // wall's cut colliders no longer take wall items, so its free stretches get surfaces.
     private static void Doorway(WorldStateDefinition state, CopyDefinition g, bool done)
     {
+        // The game keeps a second, switched-off north wall under Interior. The cut would draw a copy of that one too.
+        state.Rules.Add(new ObjectRule
+        {
+            Id = "north-wall-unused", Name = "LowerWalls", Parent = "Interior", Side = WorldSide.Main, Effect = ObjectEffect.Hide,
+            Area = BoundsOf(GapWest, Floor - .05f, WallInner - .05f, GapEast, GapTop, WallOuter + .05f)
+        });
         state.Rules.Add(new ObjectRule
         {
             Id = "north-wall-opening", Name = "LowerWalls", Parent = "BarnBuilding", Side = WorldSide.Main, Effect = ObjectEffect.Cut,
@@ -330,8 +336,8 @@ public static class BarnLeanTo
     private static void FrameKit(WorldStateDefinition state)
     {
         Kit.Table(state, "lean-to-kit", FrameTable, 0f);
-        Kit.Stock(state, "lean-to-stock", new Vector3(199.2f, Floor, -2.0f), 84f, 8);
-        Kit.JerryCan(state, "lean-to-can", new Vector3(184.9f, Floor, -2.6f), 40f);
+        Kit.Stock(state, "lean-to-stock", new Vector3(197.6f, Floor, -1.25f), 4f, 8);
+        Kit.JerryCan(state, "lean-to-can", new Vector3(188.9f, Floor, -.85f), 40f);
         Kit.Offcuts(state, "lean-to-offcuts", 194.6f, Floor, -2.6f, .4f, 511);
         BarnGreenhouse.Stump(state, "lean-to-stump", new Vector3(Pine.x, PineGround, Pine.y));
         Kit.Offcuts(state, "lean-to-chips", Pine.x + .7f, PineGround - .01f, Pine.y - .1f, .3f, 512);
@@ -344,10 +350,14 @@ public static class BarnLeanTo
     {
         const float height = 1.9f;
         BarnGreenhouse.Carve(state, "lean-to-carve-under", WestOut + .02f, -.35f, WallOuter + .32f, EastOut - .02f, Floor - .015f, NorthOut - .02f);
-        // Its specks stand inside the gables.
-        BarnGreenhouse.Carve(state, "lean-to-carve-over", WestWall + .03f, Floor + height + .02f, WallOuter + .32f, EastWall - .03f, 2.5f, NorthIn);
+        // Its specks stand inside the gables. The new map's corners lie up to 2 cm above the floor, 5 cm beside the building
+        // material, and the obstacle takes every polygon with a corner less than an agent's height below it, so it hangs
+        // 10 cm over head height.
+        BarnGreenhouse.Carve(state, "lean-to-carve-over", WestWall + .03f, Floor + height + .10f, WallOuter + .32f, EastWall - .03f, 2.5f, NorthIn);
         state.NavigationAgents.AddRange(new[] { "Humanoid", "Ignore Costs", "Employee" });
-        state.NavigationBounds = BoundsOf(WestOut, Floor - .2f, -4.0f, EastOut, Floor + 2.3f, NorthOut);
+        // The bake counts heights in steps of 5 cm from the bottom of its bounds. The floor lies between two steps, not on
+        // one, where rounding would lift some corners into the obstacle overhead.
+        state.NavigationBounds = BoundsOf(WestOut, Floor - .19f, -4.0f, EastOut, Floor + 2.3f, NorthOut);
         state.NavigationExistingFloor.Add(BoundsOf(182.5f, Floor, -4.2f, 201.3f, .9f, WallInner + .02f));
         state.NavigationProbes.Add(new Vector3(DoorMiddle, Floor, -4.3f));
         state.NavigationProbes.Add(new Vector3(DoorMiddle, Floor, -2.7f));
