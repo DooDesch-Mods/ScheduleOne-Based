@@ -143,6 +143,8 @@ internal sealed class SiteDefinition
     // is beaten); null offers the builds as soon as the property is owned. It returns an empty string when met, else the
     // reason for the log.
     public Func<string>? Withheld { get; init; }
+    // The vendor's answer to an owner while Withheld holds the builds back; empty keeps the entry away until then.
+    public string WithheldLine { get; init; } = "";
     // Stories that follow finished builds of this site.
     public IReadOnlyList<SiteStory> Stories { get; init; } = Array.Empty<SiteStory>();
 

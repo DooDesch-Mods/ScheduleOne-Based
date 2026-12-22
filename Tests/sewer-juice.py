@@ -1,6 +1,6 @@
 """
 In-game check of the moments around the Sewer Office's builds (Based Content/Sewer) and of the papers a player hangs on
-his walls (Content/MotelRoom/VancePapers): Jen's note after the King, the charges and the detonator at the north wall and
+his walls (Content/MotelRoom/VancePapers): Jen's flyer and her answer before the King, the charges and the detonator at the north wall and
 at the old door, the dark finished rooms whose lamps go on at the first look, the hatch's first opening, a paper hung,
 read, fallen off a blown wall, taken down and kept over a reload. With --client a joined second slot has to see the same.
 Pictures go to Tests/out/juice-*.png for a person to look at. Every check prints PASS or FAIL.
@@ -65,13 +65,36 @@ def night(r, times=1):
 
 def note(r, slot, peers):
     line = told(r, "papers", r"Jen's note")
-    r.check("no note from Jen while the King stands", bool(line) and "is not there" in line, line)
+    r.check("Jen's flyer hangs while the King stands", bool(line) and "hangs" in line, line)
     mark = r.mark()
-    r.cmd("setowned seweroffice", wait=1.0)
+    r.cmd("setowned seweroffice", wait=2.5)
+    r.cmd("baseddiag jen", wait=1.5)
+    line = r.wait_line(mark, r"baseddiag jen: Jen at", 5)
+    r.check("Jen has an entry about the office while the King stands", bool(line) and "builds entry True" in line, line)
+    mark = r.mark()
+    # The choices carry their number in front ("[1] About the sewer office...") and come up once her greeting is written out.
+    for _ in range(12):
+        found = (r.g.call("ui_find", {"query": "DialogueChoice"}, timeout_ms=8000) or {}).get("result") or {}
+        label = next((e["label"] for e in found.get("elements") or [] if "sewer office..." in (e.get("label") or "").lower()), None)
+        if label:
+            r.g.call("ui_click", {"query": label}, timeout_ms=8000)
+            break
+        time.sleep(.5)
+    line = r.wait_line(mark, r"Jen turns the player away from the builds of", 5)
+    r.check("asked before the King, Jen names her condition and opens no plan", line is not None, line)
+    time.sleep(2.5)
+    r.shot("juice-jen-held")
+    r.g.call("dialogue_continue", {}, timeout_ms=5000)
+    time.sleep(1)
+    r.g.call("dialogue_continue", {}, timeout_ms=5000)
     r.cmd(SITE + "sewerking", wait=.6)
-    r.check("Jen's note hangs once the King is beaten", r.wait_line(mark, r"Sewer note: Jen's note hangs", 8) is not None)
+    r.check("Jen offers the builds once the King is beaten", r.wait_line(mark, r"Jen offers the sewer office builds", 8) is not None)
     look(slot, r, (53.6, -8.0, 69.65), (55.14, -7.45, 69.65))
+    time.sleep(2.5)
     r.shot("juice-note")
+    r.g.call("interact", {"query": "Jen's note"}, timeout_ms=8000)
+    time.sleep(1.2)
+    r.shot("juice-note-read")
     for peer in peers:
         time.sleep(3)
         line = told(peer, "papers", r"Jen's note")
