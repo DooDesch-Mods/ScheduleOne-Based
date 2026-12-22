@@ -14,6 +14,8 @@ public static class BarnWorkers
 
 // The greenhouse's crew. On the order day a woodcutter fells the pines while the foreman reads the plan at the table
 // behind the barn. Once the frame stands the table is inside, and a carpenter works at the frame's south side.
+// The cellar takes the same three: the foreman plans it in the aisle, then the other two dig the pit's bare faces and lay
+// the last wall below. At the lean-to the woodcutter fells the pine beside it, then the carpenter sets its posts.
 internal sealed class BarnCrew : ConstructionCrew
 {
     internal static readonly BarnCrew Instance = new();
@@ -31,11 +33,61 @@ internal sealed class BarnCrew : ConstructionCrew
     protected override bool Owns(Personnel.PersonnelNpc npc) => npc is BarnWorkerNpc;
     // The order day is the felling day, so the crew is on site from the purchase on.
     protected override bool WorksOn(UpgradeStage stage, string? phase) => stage == UpgradeStage.Constructing;
-    protected override bool OnJob(int index, string? phase) => index == Foreman || (phase == null ? index == Lumberjack : index == Carpenter);
+    protected override bool OnJob(int index, string? phase) => index == Foreman || (Cellar ? phase != null : phase == null ? index == Lumberjack : index == Carpenter);
+    private bool Cellar => Upgrade == BarnDefinition.CellarId;
+    private bool LeanTo => Upgrade == BarnDefinition.LeanToId;
 
     // Each station: where the worker stands and the spot he faces. The woodcutter stands north of the trunk on the measured
     // ground and strikes the bark at chest height; the carpenter stands at the base wall and strikes the glass's sill.
-    private static (Vector3 At, Vector3 Face) Station(int index, bool secondary, string? phase) => index switch
+    private (Vector3 At, Vector3 Face) Station(int index, bool secondary, string? phase) =>
+        Cellar ? CellarStation(index, secondary, phase) : LeanTo ? LeanToStation(index, secondary, phase) : GreenhouseStation(index, secondary, phase);
+
+    private static (Vector3 At, Vector3 Face) LeanToStation(int index, bool secondary, string? phase) => index switch
+    {
+        Foreman => phase == null
+            ? secondary ? (BarnLeanTo.OrderTable + new Vector3(-1.65f, 0f, 0f), BarnLeanTo.OrderTable + new Vector3(-.9f, .7f, 0f))
+                : (BarnLeanTo.OrderTable + new Vector3(0f, 0f, .90f), BarnLeanTo.OrderTable + new Vector3(0f, .7f, .3f))
+            : secondary ? (BarnLeanTo.FrameTable + new Vector3(1.65f, 0f, 0f), BarnLeanTo.FrameTable + new Vector3(.9f, .7f, 0f))
+                : (BarnLeanTo.FrameTable + new Vector3(0f, 0f, -.92f), BarnLeanTo.FrameTable + new Vector3(0f, .7f, -.3f)),
+        // North of the shed's ground, at the pine.
+        Lumberjack => secondary ? (new Vector3(190.81f, .10f, 1.01f), new Vector3(191.41f, 1.02f, 1.01f))
+            : (new Vector3(191.55f, .06f, .27f), new Vector3(191.55f, .98f, .87f)),
+        _ => secondary ? (new Vector3(196.38f, BarnLeanTo.Floor, -.98f), new Vector3(196.38f, 1.02f, -.40f))
+            : (new Vector3(190.42f, BarnLeanTo.Floor, -.98f), new Vector3(190.42f, 1.02f, -.40f))
+    };
+
+    // In the pit both strike the earth between the posts, one at the south and one at the west face. In the room they lay
+    // the south wall's lower ends. The foreman keeps to the day's table.
+    private static (Vector3 At, Vector3 Face) CellarStation(int index, bool secondary, string? phase)
+    {
+        const float low = BarnCellar.Floor;
+        if (index == Foreman)
+        {
+            if (phase == null)
+                return secondary ? (new Vector3(187.95f, .1f, -4.5f), new Vector3(187.1f, .75f, -4.4f))
+                    : (new Vector3(184.45f, .1f, -4.5f), new Vector3(185.3f, .75f, -4.4f));
+            if (phase == "cellar-dig")
+                return secondary ? (BarnCellar.PitTable + new Vector3(-1.0f, 0f, .7f), BarnCellar.PitTable + new Vector3(-.3f, .7f, .7f))
+                    : (BarnCellar.PitTable + new Vector3(-1.0f, 0f, -.4f), BarnCellar.PitTable + new Vector3(-.3f, .7f, -.4f));
+            return secondary ? (BarnCellar.RoomTable + new Vector3(-1.65f, 0f, 0f), BarnCellar.RoomTable + new Vector3(-.9f, .7f, 0f))
+                : (BarnCellar.RoomTable + new Vector3(0f, 0f, .95f), BarnCellar.RoomTable + new Vector3(0f, .7f, .3f));
+        }
+        if (phase == "cellar-walls")
+        {
+            float x = index == Carpenter ? secondary ? 192.0f : 190.9f : secondary ? 198.6f : 197.2f;
+            float height = index == Carpenter ? 1.1f : .75f;
+            return (new Vector3(x, low, BarnCellar.South + .62f), new Vector3(x, low + height, BarnCellar.South));
+        }
+        if (index == Carpenter)
+        {
+            float x = secondary ? 186.4f : 187.5f;
+            return (new Vector3(x, low, -9.48f), new Vector3(x, low + .95f, -10.10f));
+        }
+        float z = secondary ? -8.2f : -7.0f;
+        return (new Vector3(BarnCellar.West + .62f, low, z), new Vector3(BarnCellar.West, low + .95f, z));
+    }
+
+    private static (Vector3 At, Vector3 Face) GreenhouseStation(int index, bool secondary, string? phase) => index switch
     {
         Foreman when phase == null => secondary ? (new Vector3(186.85f, .03f, -20.2f), new Vector3(187.7f, .7f, -20.2f))
             : (new Vector3(188.5f, .0f, -19.3f), new Vector3(188.5f, .7f, -20.0f)),
@@ -50,14 +102,30 @@ internal sealed class BarnCrew : ConstructionCrew
     protected override Vector3 WorkPoint(int index, bool secondary, string? phase) => Station(index, secondary, phase).At;
     protected override Vector3 ContactPoint(int index, bool secondary, string? phase) => Station(index, secondary, phase).Face;
     protected override bool WantsHammer(int index, bool secondary, string? phase) => index != Foreman;
-    protected override string Tool(int index) => index == Lumberjack ? "weapons/machete/Machete_AvatarEquippable" : base.Tool(index);
+    protected override string Tool(int index) => index == Lumberjack && !Cellar ? "weapons/machete/Machete_AvatarEquippable" : base.Tool(index);
     protected override bool GrabsBetweenSwings(int index) => index == Carpenter;
 
-    protected override string Line(int index, string? phase) => index switch
+    protected override string Line(int index, string? phase) => Cellar ? CellarLine(index, phase) : LeanTo ? LeanToLine(index, phase) : index switch
     {
         Foreman => phase == null ? "The pines come down today. The frame goes up tonight." : "Frames are up. The glass goes in tonight.",
         Lumberjack => "These pines have to go before the greenhouse goes up.",
         _ => "Keep the site clear, please."
+    };
+
+    private static string LeanToLine(int index, string? phase) => index switch
+    {
+        Foreman => phase == null ? "One pine comes down today. The posts go up tonight." : "Posts are up. The roof goes on tonight.",
+        Lumberjack => "This one stands in the way of the roof.",
+        _ => "Keep the site clear, please."
+    };
+
+    private static string CellarLine(int index, string? phase) => (index, phase) switch
+    {
+        (Foreman, null) => "We open the floor tonight. Keep the aisle clear.",
+        (Foreman, "cellar-dig") => "That's a church pew in the dirt. Nobody told me this was a church.",
+        (Foreman, _) => "The walls are nearly up. The floor gets poured tonight.",
+        (_, "cellar-dig") => "Everything down here is burnt. Who digs a barn over that?",
+        _ => "There were candles in that hole in the wall. We left it alone."
     };
 
     protected override NpcAppearance CreateAppearance(int index)

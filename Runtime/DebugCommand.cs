@@ -337,6 +337,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "lights":
                     Lights();
                     break;
+                case "barnlight":
+                    // barnlight <walls> <ceilings> = the barn cellar's own light, as a share of white.
+                    Content.Barn.BarnCellarLook.DebugLight(float.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture),
+                        float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
+                    break;
                 case "lightset":
                     LightSet(args[1], float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
                     break;

@@ -205,6 +205,7 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelSecret.Reset();
             Content.MotelRoom.MotelCellarLights.Reset();
             Content.MotelRoom.MotelCellarTrash.Reset();
+            Content.Barn.BarnCellarFinds.Reset();
             Content.MotelRoom.MotelVance.Reset();
             Content.MotelRoom.MotelVanceStash.Reset();
             Content.MotelRoom.MotelVanceCorner.Reset();
@@ -439,6 +440,7 @@ public sealed class Mod : MelonMod
             Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
             Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
             Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);
+            Timed("Based.BarnCellar", "the barn cellar's niche and trash", Content.Barn.BarnCellarFinds.Tick);
             Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
             Timed("Based.CellarLiner", "the dug cellar walls", Content.MotelRoom.MotelCellarLiner.Tick);
             Timed("Based.VanceTunnel", "Mr. Vance's tunnel", Content.MotelRoom.MotelTunnel.Tick);
