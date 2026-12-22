@@ -165,16 +165,17 @@ public static class SewerChamber
         Solid(geometry, "room-wall-east", Brick, RoomEast, Floor, DoorNorth, WallOuter, Ceiling, RoomNorth);
         Solid(geometry, "room-wall-east-head", Brick, RoomEast, DoorTop, DoorSouth, WallOuter, Ceiling, DoorNorth);
         Solid(geometry, "room-floor", OfficeFloor, west, Floor - .2f, south, RoomEast, Floor, north);
-        if (hatch)
-        {
-            // The ceiling round the shaft's mouth: its largest part keeps the id the roof surface is built on.
-            Solid(geometry, "room-ceiling", OfficeCeiling, west, Ceiling, south, SewerDock.HoleWest, Ceiling + .2f, north);
-            Solid(geometry, "room-ceiling-east", OfficeCeiling, SewerDock.HoleEast, Ceiling, south, WallOuter, Ceiling + .2f, north);
-            Solid(geometry, "room-ceiling-south", OfficeCeiling, SewerDock.HoleWest, Ceiling, south, SewerDock.HoleEast, Ceiling + .2f, SewerDock.HoleSouth);
-            Solid(geometry, "room-ceiling-north", OfficeCeiling, SewerDock.HoleWest, Ceiling, SewerDock.HoleNorth, SewerDock.HoleEast, Ceiling + .2f, north);
-            SewerDock.Below(state, geometry, Ceiling + .2f);
-        }
-        else Solid(geometry, "room-ceiling", OfficeCeiling, west, Ceiling, south, WallOuter, Ceiling + .2f, north);
+        // The ceiling lies in four parts round the hatch in both finished states. Only the plate over the hole changes, and
+        // it is a copy of its own: the room keeps the copy its floor, walls and ceiling surfaces stand on, so furniture
+        // in the room does not stand in the way of the hatch.
+        Solid(geometry, "room-ceiling", OfficeCeiling, west, Ceiling, south, SewerDock.HoleWest, Ceiling + .2f, north);
+        Solid(geometry, "room-ceiling-east", OfficeCeiling, SewerDock.HoleEast, Ceiling, south, WallOuter, Ceiling + .2f, north);
+        Solid(geometry, "room-ceiling-south", OfficeCeiling, SewerDock.HoleWest, Ceiling, south, SewerDock.HoleEast, Ceiling + .2f, SewerDock.HoleSouth);
+        Solid(geometry, "room-ceiling-north", OfficeCeiling, SewerDock.HoleWest, Ceiling, SewerDock.HoleNorth, SewerDock.HoleEast, Ceiling + .2f, north);
+        var opening = Kit.Boxes("sewer-chamber-hatch");
+        if (hatch) SewerDock.Below(state, opening, Ceiling + .2f);
+        else Solid(opening, "room-ceiling-plate", OfficeCeiling, SewerDock.HoleWest, Ceiling, SewerDock.HoleSouth, SewerDock.HoleEast, Ceiling + .2f, SewerDock.HoleNorth);
+        state.Copies.Add(opening);
         Frame(geometry);
         foreach (var (name, z) in new[] { ("s", 74f), ("n", 78.2f) })
         {
@@ -212,6 +213,7 @@ public static class SewerChamber
         Surface(extension, "room-south", "room-wall-south-collision", PropertySurfaceKind.Wall, PropertySurfaceFace.Front);
         Surface(extension, "room-east", "room-wall-east-collision", PropertySurfaceKind.Wall, PropertySurfaceFace.Left);
         Surface(extension, "room-ceiling", "room-ceiling-collision", PropertySurfaceKind.Roof, PropertySurfaceFace.Bottom);
+        Surface(extension, "room-ceiling-east", "room-ceiling-east-collision", PropertySurfaceKind.Roof, PropertySurfaceFace.Bottom);
         extension.Bounds.Add(BoundsOf(RoomWest, Floor - .3f, RoomSouth, WallInner, Ceiling, RoomNorth));
         return extension;
     }
