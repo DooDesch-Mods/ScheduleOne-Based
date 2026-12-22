@@ -25,7 +25,7 @@ Run, s1 = _hall.Run, _hall.s1
 SITE = "site=motelroom"
 FLOOR = -2.4
 SEWER_FLOOR = -7.5
-THRONE = (53.2, -9.0, 72.05)
+THRONE = (53.2, -8.0, 72.05)
 
 
 def quest(r, text, wait=1.0):
@@ -57,7 +57,7 @@ def main():
 
     # 1. The flyer lies at the breach and is taken with E.
     mark = r.mark()
-    s1(a.slot, "tp", "-54.9", str(SEWER_FLOOR + .1), "90.4")
+    s1(a.slot, "tp", "-54.9", str(SEWER_FLOOR + 1.1), "90.4")
     built = r.wait_line(mark, r"Vance quest: Flyer pick-up built at", 10)
     r.check("the flyer lies at the breach for a player nearby", built is not None, built)
     r.check("the hymn and the jars are not out before the flyer is taken", not r.lines(mark, "Vance quest: Hymn pick-up built") and not r.lines(mark, "Vance quest: JarWall pick-up built"))
@@ -76,23 +76,23 @@ def main():
     mark = r.mark()
     quest(r, "read flyer")
     r.check("the flyer opens in the reader", r.wait_line(mark, r"Vance quest: reader opened for 'Congregation of the Long Night'", 6) is not None)
-    r.cmd("baseddiag %s quest status" % SITE, wait=0.5)
+    # An open page keeps the player from sitting down later.
+    r.cmd("baseddiag %s trip throne note close" % SITE, wait=0.5)
 
     # 2. The morning after the flyer: jars and hymn.
-    mark = r.mark()
+    night = mark = r.mark()
     quest(r, "night")
     morning = r.wait_line(mark, r"Vance quest: the morning after the flyer: three jars stand on Mr\. Vance's shelf and the hymn note lies in the west arm; flags 1 -> 3", 6)
     r.check("the morning after the flyer reveals the jars and the hymn", morning is not None, morning)
     mark = r.mark()
     quest(r, "night")
     r.check("a second morning changes nothing", r.wait_line(mark, r"Vance quest: the morning passes, the jars and the hymn are out already", 6) is not None)
-    mark = r.mark()
-    s1(a.slot, "tp", "-70.0", str(FLOOR + .1), "85.2")
-    jars = [r.wait_line(mark, r"Vance quest: %s pick-up built" % j, 10) for j in ("JarWall", "JarSpoon", "JarCandy")]
+    # The pieces are built as soon as they are out and the player is in the tunnel, so before the walk to them.
+    s1(a.slot, "tp", "-70.0", str(FLOOR + 1.1), "85.2")
+    jars = [r.wait_line(night, r"Vance quest: %s pick-up built" % j, 10) for j in ("JarWall", "JarSpoon", "JarCandy")]
     r.check("three jars stand on the shelf", all(j is not None for j in jars), jars)
-    mark = r.mark()
-    s1(a.slot, "tp", "-48.0", str(SEWER_FLOOR + .1), "91.0")
-    hymn = r.wait_line(mark, r"Vance quest: Hymn pick-up built at", 10)
+    s1(a.slot, "tp", "-48.0", str(SEWER_FLOOR + 1.1), "91.0")
+    hymn = r.wait_line(night, r"Vance quest: Hymn pick-up built at", 10)
     r.check("the hymn lies in the west arm", hymn is not None, hymn)
     mark = r.mark()
     quest(r, "take Hymn")
@@ -130,9 +130,8 @@ def main():
     quest(r, "mix status")
     right = r.wait_line(mark, r"quest mix: Right", 6)
     r.check("the chain walk finds the right order", right is not None, right)
-    mark = r.mark()
-    s1(a.slot, "tp", "-72.2", str(FLOOR + .1), "84.9")
-    offered = r.wait_line(mark, r"Mr\. Vance's talk follows story step 3 .* and the mix the player carries \(Right\)", 10)
+    s1(a.slot, "tp", "-72.2", str(FLOOR + 1.1), "84.9")
+    offered = r.wait_line(mark, r"Mr\. Vance's talk follows story step 3.* and the mix the player carries \(Right\)", 10)
     r.check("Vance's talk offers the choice with the right mix", offered is not None, offered)
     mark = r.mark()
     quest(r, "mix wrong")
@@ -150,6 +149,7 @@ def main():
 
     # 7. The throne.
     mark = r.mark()
+    r.cmd("baseddiag sewerking", wait=1.0)
     s1(a.slot, "tp", *map(str, THRONE))
     r.wait_line(mark, r"Vance quest: the throne seat is built at", 12)
     mark = r.mark()

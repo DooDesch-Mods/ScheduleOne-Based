@@ -102,7 +102,7 @@ def main():
     # His demand: the talk is rebuilt with the hole's line once he was told.
     mark = r.mark()
     r.cmd("settime 1300", wait=0.5)
-    s1(a.slot, "tp", "-72.2", str(FLOOR + .1), "84.9")
+    s1(a.slot, "tp", "-72.2", str(FLOOR + 1.1), "84.9")
     line = r.wait_line(start, r"Mr\. Vance's talk follows story step 3 and his tunnel \(Hear that\?", 10)
     r.check("Vance asks for three things for the hole", line is not None, line)
 
@@ -110,7 +110,7 @@ def main():
     mark = r.mark()
     r.cmd("give cuke 5", wait=1.0)
     r.cmd("baseddiag %s tunnel hold cuke" % SITE, wait=0.8)
-    s1(a.slot, "tp", "-72.6", str(FLOOR + .1), "85.2")
+    s1(a.slot, "tp", "-72.6", str(FLOOR + 1.1), "85.2")
     res = r.g.call("interact", {"query": "Based_VanceBucket"}, timeout_ms=8000)
     r.note("interact: %s" % json.dumps(res.get("result") or res)[:200])
     refused = r.wait_line(mark, r"Mr\. Vance's bucket: cuke is not product; nothing taken", 6)

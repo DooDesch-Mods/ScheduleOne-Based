@@ -24,12 +24,12 @@ Run, s1 = _hall.Run, _hall.s1
 SITE = "site=motelroom"
 FLOOR = -2.4
 SEWER_FLOOR = -7.5
-MATTRESS = (-73.2, FLOOR + .1, 84.0)
-FEET = (-72.5, FLOOR + .1, 84.6)
-SHELF = (-69.6, FLOOR + .1, 85.2)
-BUCKET = (-73.0, FLOOR + .1, 85.2)
+MATTRESS = (-73.2, FLOOR + 1.1, 84.0)
+FEET = (-72.5, FLOOR + 1.1, 84.6)
+SHELF = (-69.6, FLOOR + 1.1, 85.2)
+BUCKET = (-73.0, FLOOR + 1.1, 85.2)
 PORCH = (-57.2, 1.75, 73.9)
-HARVEST = (-47.5, SEWER_FLOOR + .1, 92.3)
+HARVEST = (-47.5, SEWER_FLOOR + 1.1, 92.3)
 
 
 def hang(r, text, wait=1.0):
@@ -174,7 +174,7 @@ def main():
     built = r.wait_line(mark, r"Vance favours: he waits in the west arm at", 15)
     r.check("he waits in the west arm at night", built is not None, built)
     r.check("a figure of him stands there", built is not None and "figure built" in built, built)
-    s1(a.slot, "tp", "-47.5", str(SEWER_FLOOR + .1), "89.6")
+    s1(a.slot, "tp", "-47.5", str(SEWER_FLOOR + 1.1), "89.6")
     time.sleep(1.5)
     r.shot("hangouts-harvest")
     mark = r.mark()

@@ -63,7 +63,7 @@ def main():
     r.cmd("setowned motelroom", wait=1.0)
     s1(a.slot, "tp", "-71.0", "1.0", "77.0")
     r.cmd("baseddiag %s phase cellar:complete" % t.SITE, wait=3.0)
-    s1(a.slot, "tp", "-71.0", "-2.3", "83.5")
+    s1(a.slot, "tp", "-71.0", "-1.3", "83.5")
     time.sleep(3)
     r.cmd("baseddiag %s tunnel set 3" % t.SITE, wait=3.0)
     r.cmd("baseddiag %s secret story donna.motel-cellar 3" % t.SITE, wait=1.5)
@@ -182,7 +182,7 @@ def main():
         story(r, "choice wake")
         story(r, "mark Trip3")
         trip(r, "robes", wait=1.0)
-        s1(a.slot, "tp", "-49.0", "-7.4", "91.5")
+        s1(a.slot, "tp", "-49.0", "-6.4", "91.5")
         time.sleep(4)
         look("robes", (-43.6, -5.9, 91.5), (-49.0, -7.5, 91.5), 75)
 

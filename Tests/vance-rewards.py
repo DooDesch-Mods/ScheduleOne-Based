@@ -107,6 +107,8 @@ def main():
     diag(r, "story mark Talk4", wait=0.5)
 
     # 5. The robe: not before the finale's choice, once per player after "Wake them".
+    # A full inventory is refused before anything else, so it starts empty.
+    r.cmd("clearinventory", wait=0.5)
     mark = r.mark()
     diag(r, "story clear Trip3", wait=0.3)
     diag(r, "story choice none", wait=0.3)
