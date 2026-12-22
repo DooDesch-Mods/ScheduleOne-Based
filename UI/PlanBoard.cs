@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace Based.UI;
 
 // The plan as a texture for the folder in the world. Every folder of one site shows the same page, so one hidden
-// surface per site paints one texture, and the lit material lets it darken with the room. The camera only runs after
-// the page changed.
+// surface per site paints one texture, and the lit material lets it darken with the room. The camera only runs by
+// hand: for a moment after the page changed, and once per check.
 internal static class PlanBoard
 {
     private sealed class Board
@@ -94,6 +94,9 @@ internal static class PlanBoard
         if (Time.unscaledTime >= board.NextCheck)
         {
             board.NextCheck = Time.unscaledTime + CheckInterval;
+            // The page is only in the texture until the game drops it, and the state may not change again before the
+            // next sleep, so a board in use is painted again at every check.
+            board.Camera!.Render();
             string state = BuildPlan.WallState(site);
             if (state != board.LastState)
             {
@@ -105,6 +108,26 @@ internal static class PlanBoard
         }
         if (Time.frameCount <= board.PaintUntil && Time.frameCount % PaintEvery == 0) board.Camera!.Render();
     }
+
+#if DEBUG
+    // Throws the painted page away, as a graphics device that drops its render textures would.
+    internal static void DebugLose(SiteDefinition site) => Of(site).Texture!.Release();
+
+    // The colour in the middle of the painted page.
+    internal static string DebugPixel(SiteDefinition site)
+    {
+        var texture = Of(site).Texture ?? throw new InvalidOperationException("The board of " + site.Base.Id + " has no texture.");
+        bool created = texture.IsCreated();
+        var before = RenderTexture.active;
+        var copy = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        RenderTexture.active = texture;
+        copy.ReadPixels(new Rect(PixelWidth / 2f, PixelHeight / 2f, 1f, 1f), 0, 0, false);
+        RenderTexture.active = before;
+        Color colour = copy.GetPixel(0, 0);
+        UnityEngine.Object.Destroy(copy);
+        return "created=" + created + ", middle=" + colour.r.ToString("0.00") + "/" + colour.g.ToString("0.00") + "/" + colour.b.ToString("0.00");
+    }
+#endif
 
     internal static void Reset()
     {
