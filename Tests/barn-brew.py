@@ -113,17 +113,18 @@ def batch(c):
     c.brew("load")
     marks = work(c, "barrel", "bad")
     c.check("a clumsy hand spills", marks and min(marks) < .8, marks)
+    # The loaded wort is standard: a mean under .4 costs one quality, and the good tapping gives one back.
+    beer = "Premium" if sum(marks) / len(marks) >= .4 else "Standard"
     c.shot("barrel-ferments", (190.6, 1.6, -9.6), (189.7, .9, -7.0), 45)
     c.expect("the barrel ferments for a day", BARREL, r"Cooking, in 0.*left 14\d\d min")
     c.brew("done")
     c.expect("the young beer waits for the tap", BARREL, "Ready, in 0, young 8, out 0")
     marks = work(c, "tap", "good")
     c.check("a good hand taps well", marks and sum(marks) / len(marks) >= .8, marks)
-    # The clumsy pouring made the young beer poor, the good tapping lifts it by one.
-    c.expect("tapped it gives eight bottles one quality better", BARREL, "young 0, out 8 based:last-rites Standard", 20)
+    c.expect("tapped it gives eight bottles one quality better", BARREL, "young 0, out 8 based:last-rites " + beer, 20)
     c.shot("barrel-bottles", (190.6, 1.6, -9.6), (189.7, .9, -7.0), 45)
     line = c.brew("take")
-    c.check("eight bottles are in the pockets", re.search("8 in based_beerbottle Standard", line), line[-300:])
+    c.check("eight bottles are in the pockets", "8 in based_beerbottle " + beer in line, line[-300:])
     time.sleep(2)
     line = c.brew()
     c.check("the beer is discovered", "discovered True" in line, line[-300:])

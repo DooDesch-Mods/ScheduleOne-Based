@@ -765,8 +765,9 @@ internal static class BrewWork
         if (_skin == null || _pail == null) return;
         BrewModels.On(_skin, full > .02f);
         float level = Mathf.LerpUnclamped(.030f, PailFull, full), lean = Mathf.Min(Mathf.Abs(tilt), 42f), slope = Mathf.Tan(lean * Mathf.Deg2Rad);
-        level = Mathf.Max(.030f, Mathf.Min(level, .232f - .105f * slope));
-        float wide = (.087f + .132f * level) / .112f;
+        // Leaning, its low edge stays above the bottom and its high edge below the rim.
+        level = Mathf.Max(.028f + .100f * slope, Mathf.Min(level, .232f - .105f * slope));
+        float wide = (.087f + .132f * (level - .045f * slope)) / .112f;
         _skin.localPosition = new Vector3(0f, level, 0f);
         _skin.localScale = new Vector3(wide / Mathf.Cos(lean * Mathf.Deg2Rad), 1f, wide);
         _skin.rotation = Quaternion.AngleAxis(tilt - Mathf.Sign(tilt) * lean, axis) * _s!.Root.rotation;
@@ -880,11 +881,13 @@ internal static class BrewWork
         _funnel = Mathf.Max(0f, _funnel + (into - .62f) * dt * 1.1f);
         if (flow > 0f)
         {
-            float funnel = hole.y + .10f, wood = hole.y - .03f;
+            float wood = hole.y - .03f;
             BrewFlow.Run(lip, low + Vector3.down * .25f, flow, .62f, BrewFlow.Wort, s.Root.position.y, at =>
             {
                 var flat = s.Root.InverseTransformPoint(at) - BrewModels.BungAt;
-                return at.y < funnel && new Vector2(flat.x, flat.z).magnitude < .106f || at.y < wood && Mathf.Abs(flat.x) < .33f;
+                float aside = new Vector2(flat.x, flat.z).magnitude;
+                // The funnel's slope: the further from its middle the higher it catches.
+                return aside < .106f && flat.y < .025f + aside * .70f || at.y < wood && Mathf.Abs(flat.x) < .33f;
             });
             if (!hits)
             {
