@@ -213,6 +213,9 @@ internal static class ConstructionJournal
     private static void Queue(string title, string subtitle, WorkSound sound = WorkSound.None) =>
         Pending.Add(new Notice(title, subtitle, Time.unscaledTime + NoticeDelay, sound));
 
+    /// <summary>The morning still has something to tell.</summary>
+    internal static bool NewsDue => Pending.Count > 0;
+
     private static void ShowDue()
     {
         var loudest = WorkSound.None;
