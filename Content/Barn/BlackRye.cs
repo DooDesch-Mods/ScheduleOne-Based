@@ -113,7 +113,7 @@ internal static class BlackRye
         _outcome = "grows " + GrowHours + " h, " + Ears + " ears, " + EarsAfterOffering + " after the offering";
     }
 
-    private static void Name(NativeStorable item, string id, string name, string description, string icon)
+    internal static void Name(NativeStorable item, string id, string name, string description, string icon)
     {
         item.hideFlags |= HideFlags.DontUnloadUnusedAsset;
         item.name = id;
@@ -127,7 +127,7 @@ internal static class BlackRye
     }
 
     // A copy of a vanilla prefab that shows one of the rye models instead of its own.
-    private static T Dressed<T>(T original, string part, string model, Vector3 at, Quaternion turn, float scale) where T : Component
+    internal static T Dressed<T>(T original, string part, string model, Vector3 at, Quaternion turn, float scale) where T : Component
     {
         if (original == null || BreadModels.Node(model) == null) return original!;
         var copy = BreadModels.Copy(original.gameObject, EarId + "-" + part);

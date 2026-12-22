@@ -11,8 +11,9 @@ namespace Based.Content.Barn;
 internal static class BreadModels
 {
     private const string Prefix = "Based.Assets.barn.";
-    private static GameObject? _root, _holder;
+    private static GameObject? _holder;
     private static bool _looked;
+    private static readonly List<GameObject> Roots = new();
     private static readonly Dictionary<string, Texture2D?> Textures = new();
 
     internal static Transform Holder
@@ -35,19 +36,24 @@ internal static class BreadModels
         if (!_looked)
         {
             _looked = true;
-            _root = VanceTripKit.ReadGlb(Prefix + "bread.glb", "barn bread");
-            if (_root == null) Mod.Error("Barn bread: the models could not be read; rye and bread keep the look of the vanilla items they are made from.");
-            else
+            foreach (string file in new[] { "bread", "brewery" })
             {
-                _root.transform.SetParent(Holder, false);
-                foreach (var renderer in _root.GetComponentsInChildren<MeshRenderer>(true))
+                var root = VanceTripKit.ReadGlb(Prefix + file + ".glb", "barn " + file);
+                if (root == null)
+                {
+                    Mod.Error("Barn bread: the models of " + file + ".glb could not be read; what they belong to keeps the look of the vanilla items it is made from.");
+                    continue;
+                }
+                root.transform.SetParent(Holder, false);
+                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                     if (renderer.sharedMaterial != null) renderer.sharedMaterial.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-                foreach (var filter in _root.GetComponentsInChildren<MeshFilter>(true))
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
                     if (filter.sharedMesh != null) filter.sharedMesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                Roots.Add(root);
             }
         }
-        if (_root == null) return null;
-        var node = _root.transform.Find(name);
+        if (Roots.Count == 0) return null;
+        var node = Roots.Select(r => r.transform.Find(name)).FirstOrDefault(n => n != null);
         if (node == null) VanceTripKit.WarnOnce("barn-bread-" + name, "Barn bread: the model file has no part '" + name + "'.");
         return node;
     }
@@ -56,6 +62,7 @@ internal static class BreadModels
     internal static GameObject? Put(string name, Transform parent, Vector3 at, Quaternion turn, float scale)
     {
         var node = Node(name);
+        if (node != null && node.GetComponent<MeshFilter>() == null && node.GetComponentInChildren<MeshFilter>(true) != null) return Several(node, name, parent, at, turn, scale);
         var filter = node != null ? node.GetComponent<MeshFilter>() : null;
         var drawn = node != null ? node.GetComponent<MeshRenderer>() : null;
         if (filter == null || drawn == null) return null;
@@ -66,6 +73,19 @@ internal static class BreadModels
         part.transform.localScale = Vector3.one * scale;
         part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
         part.AddComponent<MeshRenderer>().sharedMaterial = drawn.sharedMaterial;
+        return part;
+    }
+
+    // A model of several materials comes as one child for each.
+    private static GameObject Several(Transform node, string name, Transform parent, Vector3 at, Quaternion turn, float scale)
+    {
+        var part = Object.Instantiate(node.gameObject, parent, false);
+        part.name = "Based_" + name;
+        foreach (var t in part.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = parent.gameObject.layer;
+        part.transform.localPosition = at;
+        part.transform.localRotation = turn;
+        part.transform.localScale = Vector3.one * scale;
+        part.SetActive(true);
         return part;
     }
 

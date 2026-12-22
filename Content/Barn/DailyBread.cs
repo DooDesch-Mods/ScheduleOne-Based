@@ -27,6 +27,7 @@ internal static class DailyBread
 
     private static bool _listening, _failed;
     private static CustomProductDefinition? _product;
+    private const string Name = "Daily Bread", About = "A small black loaf with a cross cut into it. Baked from black rye.";
     private static NativeStorable? _native;
     private static string _outcome = "not built";
     private static float _next;
@@ -64,7 +65,19 @@ internal static class DailyBread
         // after this handler.
         if (_native == null) _native = NativeRegistry.GetItem(ProductId)?.TryCast<NativeStorable>();
         if (_native == null) Mod.Error("Daily Bread is missing from the registry after its build; black rye cannot be baked.");
-        else BlackRye.BakesInto(_native);
+        else
+        {
+            Localize(_native, Name, About);
+            BlackRye.BakesInto(_native);
+        }
+    }
+
+    // S1API compares a product's name and description between host and client and refuses the join when they differ, so it is
+    // built with the English texts; the player's language goes on the game's own definition alone.
+    internal static void Localize(NativeStorable item, string name, string about)
+    {
+        item.Name = Text.T(name);
+        item.Description = Text.T(about);
     }
 
     private static void Build()
@@ -89,8 +102,8 @@ internal static class DailyBread
             .Build();
         Look(icon);
         _product = CustomProductItemCreator.CreateBuilder(ProductId, kind)
-            .WithName(Text.T("Daily Bread"))
-            .WithDescription(Text.T("A small black loaf with a cross cut into it. Baked from black rye."))
+            .WithName(Name)
+            .WithDescription(About)
             .WithProductPrice(Price)
             .WithProperties(effect)
             .WithLegalStatus(LegalStatus.Illegal)

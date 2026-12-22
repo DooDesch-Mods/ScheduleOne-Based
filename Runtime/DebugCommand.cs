@@ -345,6 +345,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "bread":
                     Mod.Log("baseddiag bread: " + Content.Barn.BreadDebug.Run(args));
                     break;
+                case "brew":
+                    Mod.Log("baseddiag brew: " + Content.Barn.BrewDebug.Run(args));
+                    break;
+                case "barntrip":
+                    Mod.Log("baseddiag barntrip: " + Content.Barn.TripDebug.Run(args));
+                    break;
                 case "offering":
                     Mod.Log("baseddiag offering: " + Content.Barn.OfferingDebug.Run(args));
                     break;

@@ -307,6 +307,9 @@ internal static class BarnOffering
         return Begin("the bread was eaten on the circle", again: true);
     }
 
+    /// <summary>The player stands with Mr. Vance in the nave on the night of the first offering; that bread is for him.</summary>
+    internal static bool BesideHim => _place == Place.Nave && _visitor != null && Player.Local != null && (Player.Local.transform.position - _visitor.transform.position).magnitude < 4f;
+
     internal static bool OnCircle(Vector3 at) => new Vector2(at.x - Circle.x, at.z - Circle.z).magnitude < CircleReach && Mathf.Abs(at.y - Circle.y - 1f) < 1.5f;
 
     private static bool Begin(string why, bool again)

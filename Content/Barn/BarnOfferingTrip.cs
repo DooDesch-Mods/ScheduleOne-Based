@@ -155,8 +155,13 @@ internal static class BarnOfferingTrip
     // the real Barn and replaced by cut copies; for the copy they are switched on for a moment, so the church is whole.
     private static void Church(Transform root)
     {
+        CopyBuilding(VanceTripPieces.Frame(root, "Barn 1971", Anchor, Vector3.zero, -90f), Later);
+    }
+
+    /// <summary>Copies the Barn, part by part, into a frame of the game's own world coordinates.</summary>
+    internal static void CopyBuilding(Transform frame, Func<string, bool>? skip)
+    {
         var source = GameObject.Find(Building) ?? throw new InvalidOperationException("the game has no " + Building);
-        var frame = VanceTripPieces.Frame(root, "Barn 1971", Anchor, Vector3.zero, -90f);
         var woken = new List<MeshRenderer>();
         int pieces = 0;
         try
@@ -179,7 +184,7 @@ internal static class BarnOfferingTrip
                 holder.localPosition = child.position;
                 holder.localRotation = child.rotation;
                 holder.localScale = child.lossyScale;
-                if (VanceTripKit.CopyVisual(child.gameObject, holder, child.name, colliders: false, skip: Later) != null) pieces++;
+                if (VanceTripKit.CopyVisual(child.gameObject, holder, child.name, colliders: false, skip: skip) != null) pieces++;
             }
         }
         finally

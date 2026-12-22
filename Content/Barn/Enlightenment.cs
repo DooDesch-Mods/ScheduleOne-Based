@@ -11,15 +11,16 @@ using Text = Based.UI.Text;
 
 namespace Based.Content.Barn;
 
-// What Daily Bread does. The player walks in candlelight, hears a quiet choir and sees hooded figures stand at a distance
-// that are gone when looked at. A customer stops every few steps, folds the hands and murmurs a prayer. The view, the sound
-// and the pose are each peer's own; only the host holds a customer's feet still.
+// What Daily Bread does. It begins with candlelight, a quiet choir and hooded figures at a distance that are gone when
+// looked at, and grows into the trip of BreadTrip.cs. A customer stops every few steps, folds the hands, prays and stares at
+// the sky; in between one may follow a player for a while and sing. The view, the sound and the pose are each peer's own;
+// only the host moves a customer or holds the feet still.
 internal static class Enlightenment
 {
     private const string Label = "BasedEnlightenment";
     private const int Priority = 6;
     // A customer prays for this long, then walks for that long.
-    private const float Pray = 14f, Walk = 20f;
+    private const float Pray = 14f, Walk = 20f, Bow = 6f, Follow = 13f;
 
     private static readonly string[] Prayers =
     {
@@ -27,7 +28,7 @@ internal static class Enlightenment
     };
 
     private static bool _on;
-    private static float _level, _dip, _nextFigure, _figureUntil, _seenFor;
+    private static float _ended = -99f, _level, _dip, _nextFigure, _figureUntil, _seenFor;
     private static GameObject? _root, _figure;
     private static Light? _light;
     private static AudioSource? _choir;
@@ -39,13 +40,16 @@ internal static class Enlightenment
     {
         internal NativeNpc Npc = null!;
         internal float Began;
-        internal bool Still;
-        internal float Weight;
+        internal bool Still, Follows, Sings;
+        internal float Weight, Sky, NextStep;
         internal Dictionary<string, Transform>? Bones;
-        internal AudioSource? Murmur;
+        internal AudioSource? Murmur, Song;
     }
 
     internal static bool Active => _on;
+
+    /// <summary>The bread still works in the blood, or did a moment ago when something else replaced it.</summary>
+    internal static bool Fresh => _on || Time.time - _ended < 1f;
 
     // -------------------------------------------------------------------------------------------------------------------
     // The player
@@ -54,12 +58,15 @@ internal static class Enlightenment
     internal static void PlayerStarts()
     {
         ClearShroomLook();
-        // Beside Mr. Vance, or on the burnt circle at night, the bread does something else.
+        // Bread and beer together at night are the Last Supper; beside Mr. Vance, or on the burnt circle at night, the bread
+        // is an offering.
+        if (AnthonysFire.Fresh && !BarnOffering.BesideHim && LastSupper.Begin("the bread after the beer")) return;
         if (BarnOffering.Eaten()) return;
         if (_on) return;
         _on = true;
         _figures = 0;
         _nextFigure = Time.time + 12f;
+        BreadTrip.Begin();
         Mod.Log("Enlightenment: this player sees the candlelight.");
     }
 
@@ -67,11 +74,13 @@ internal static class Enlightenment
     {
         if (!_on) return;
         _on = false;
+        _ended = Time.time;
+        BreadTrip.End(why);
         Mod.Log("Enlightenment: the candles go out (" + why + "), " + _figures + " figure(s) were seen.");
     }
 
     // The bread runs on the scripts of the game's shroom, whose view swims in loud colours. The candlelight takes its place.
-    private static void ClearShroomLook()
+    internal static void ClearShroomLook()
     {
         string? name = Player.Local != null ? Player.Local.ConsumedProduct?.Name : null;
         if (Singleton<PostProcessingManager>.InstanceExists)
@@ -115,7 +124,9 @@ internal static class Enlightenment
         float flicker = .72f + .34f * Mathf.PerlinNoise(Time.time * 1.7f, 3f) + .22f * (Mathf.PerlinNoise(Time.time * 9f, 7f) - .5f);
         float glow = flicker * (1f - _dip) * _level;
         if (_light != null) _light.intensity = 2.1f * glow;
-        if (_choir != null) _choir.volume = .20f * _level * (.75f + .25f * Mathf.PerlinNoise(Time.time * .2f, 11f));
+        // From the rye on the trip has its own voices.
+        if (_choir != null) GameSound.Drive(_choir, .20f * _level * (.75f + .25f * Mathf.PerlinNoise(Time.time * .2f, 11f)) * Mathf.Clamp01((BreadTrip.RyeAt + 4f - BreadTrip.Age) / 4f));
+        BreadTrip.Tick(_level, Mathf.Lerp(1f, flicker, .5f));
         var post = Singleton<PostProcessingManager>.Instance;
         var tint = Color.Lerp(new Color(.44f, .31f, .22f), new Color(1f, .86f, .64f), Mathf.Clamp01(flicker * (1f - _dip)));
         post.ColorFilterController.AddOverride(Color.Lerp(Color.white, tint, _level), Priority, Label);
@@ -127,7 +138,7 @@ internal static class Enlightenment
     {
         if (_figure == null)
         {
-            if (!_on || Time.time < _nextFigure) return;
+            if (!_on || Time.time < _nextFigure || BreadTrip.Age > BreadTrip.RyeAt) return;
             _nextFigure = Time.time + 1.5f;
             if (FindPlace(camera, out var at)) Stand(at, camera.position);
             return;
@@ -220,7 +231,11 @@ internal static class Enlightenment
             var npc = praying.Npc;
             if (npc == null) { Customers.Remove(id); continue; }
             bool able = npc.IsConscious && !npc.IsPanicked && !npc.isInBuilding && !npc.IsInVehicle;
-            bool still = able && (Time.time - praying.Began) % (Pray + Walk) < Pray;
+            float round = (Time.time - praying.Began) % (Pray + Walk);
+            bool still = able && round < Pray;
+            // First the head is bowed, then the eyes go up.
+            praying.Sky = Mathf.MoveTowards(praying.Sky, still && round > Bow ? 1f : 0f, Time.deltaTime / 1.2f);
+            Accompany(praying, able && round > Pray + 1f && round < Pray + Follow);
             praying.Weight = Mathf.MoveTowards(praying.Weight, still ? 1f : 0f, Time.deltaTime / .6f);
             if (still == praying.Still) continue;
             praying.Still = still;
@@ -230,6 +245,62 @@ internal static class Enlightenment
             npc.DialogueHandler.ShowWorldspaceDialogue(Text.T(Prayers[UnityEngine.Random.Range(0, Prayers.Length)]), 4.5f);
             praying.Murmur = VanceTripKit.Play("mumble", npc.Avatar.transform, new Vector3(0f, 1.6f, 0f), .28f, true);
         }
+    }
+
+    // Between two prayers the customer walks after the nearest player and sings. Every peer hears it; the host walks the
+    // customer, whose own way through the day waits for these seconds.
+    private static void Accompany(Praying praying, bool wanted)
+    {
+        var npc = praying.Npc;
+        Player? near = null;
+        if (wanted)
+        {
+            float best = 14f * 14f;
+            var players = Player.PlayerList;
+            for (int i = 0; players != null && i < players.Count; i++)
+            {
+                if (players[i] == null) continue;
+                float far = (players[i].transform.position - npc.transform.position).sqrMagnitude;
+                if (far < best) (best, near) = (far, players[i]);
+            }
+        }
+        bool sings = near != null;
+        if (sings != praying.Sings)
+        {
+            praying.Sings = sings;
+            if (praying.Song != null) Object.Destroy(praying.Song.gameObject);
+            praying.Song = sings ? VanceTripKit.Play("choir", npc.Avatar.transform, new Vector3(0f, 1.6f, 0f), .45f, true) : null;
+        }
+        if (!NativeBus.IsHost || npc.Movement == null) return;
+        var schedule = npc.GetComponentInChildren<Il2CppScheduleOne.NPCs.NPCScheduleManager>(true);
+        var customer = npc.GetComponent<Il2CppScheduleOne.Economy.Customer>();
+        // Whoever waits for a deal or does something else of the game's own is left alone.
+        bool free = schedule != null && (customer == null || customer.CurrentContract == null) && (praying.Follows || schedule.ScheduleEnabled && npc.Behaviour != null && npc.Behaviour.activeBehaviour == null);
+        if (near != null && free)
+        {
+            if (!praying.Follows)
+            {
+                praying.Follows = true;
+                schedule!.DisableSchedule();
+                Mod.Log("Enlightenment: " + npc.FullName + " follows " + near.PlayerName + " and sings.");
+            }
+            if (Time.time < praying.NextStep) return;
+            praying.NextStep = Time.time + .8f;
+            var to = near.transform.position - npc.transform.position;
+            if (to.sqrMagnitude > 2.6f * 2.6f) npc.Movement.SetDestination(near.transform.position - to.normalized * 1.9f);
+            else if (npc.Movement.IsMoving) npc.Movement.Stop();
+        }
+        else StopFollowing(praying);
+    }
+
+    private static void StopFollowing(Praying praying)
+    {
+        if (!praying.Follows) return;
+        praying.Follows = false;
+        if (praying.Npc == null) return;
+        var schedule = praying.Npc.GetComponentInChildren<Il2CppScheduleOne.NPCs.NPCScheduleManager>(true);
+        if (schedule != null) schedule.EnableSchedule();
+        Mod.Log("Enlightenment: " + praying.Npc.FullName + " goes on with the day.");
     }
 
     // Movement is the host's; the other peers follow the position it sends.
@@ -249,6 +320,9 @@ internal static class Enlightenment
     private static void LetGo(Praying praying)
     {
         Quiet(praying);
+        if (praying.Song != null) Object.Destroy(praying.Song.gameObject);
+        praying.Song = null;
+        StopFollowing(praying);
         if (praying.Npc != null) Hold(praying.Npc, false);
     }
 
@@ -293,7 +367,7 @@ internal static class Enlightenment
         Aim("LeftForeArm", "LeftHand", up * .62f + ahead * .62f + right * .58f);
         Aim("RightForeArm", "RightHand", up * .62f + ahead * .62f - right * .58f);
         if (praying.Bones.TryGetValue("Head", out var head) && head != null)
-            head.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(head.up, up + ahead * .55f), weight) * head.rotation;
+            head.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(head.up, up + ahead * Mathf.Lerp(.55f, -.62f, Mathf.SmoothStep(0f, 1f, praying.Sky))), weight) * head.rotation;
     }
 
     internal static void Reset()
@@ -301,6 +375,7 @@ internal static class Enlightenment
         // The scene took the customers and the lights with it.
         Customers.Clear();
         _on = _forced = false;
+        BreadTrip.Reset();
         Release();
     }
 

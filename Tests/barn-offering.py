@@ -39,15 +39,15 @@ MOMENTS = [("drag", 3.6), ("drag-near", 9.0), ("crosses", 14.2), ("podium", 20.5
 class Offering(bc.Checks):
     out = None
 
-    def ask(self, command, wait=8000):
-        lines = [l for l in self.run("baseddiag offering " + command, "baseddiag offering:|rror|xception", wait) if "baseddiag" in l or "rror" in l or "xception" in l]
+    def ask(self, command, wait=8000, topic="offering"):
+        lines = [l for l in self.run("baseddiag %s %s" % (topic, command), "baseddiag %s:|rror|xception" % topic, wait) if "baseddiag" in l or "rror" in l or "xception" in l]
         return " ".join(l.strip() for l in lines)
 
-    def until(self, pattern, seconds, command="status"):
+    def until(self, pattern, seconds, command="status", topic="offering"):
         """The first status line that matches, or the last one."""
         end, line = time.time() + seconds, ""
         while time.time() < end:
-            line = self.ask(command)
+            line = self.ask(command, topic=topic)
             if re.search(pattern, line):
                 return True, line
             time.sleep(1.5)
@@ -56,6 +56,7 @@ class Offering(bc.Checks):
     def shot(self, name, *cam):
         if not self.out:
             return
+        asked = time.time()
         if cam:
             text = bc.s1(self.slot, "cam", "shot", "--eye", *cam[0], "--target", *cam[1], "--settle", 20, "--sight", "off", "--fov", cam[2] if len(cam) > 2 else 45)
         else:
@@ -63,6 +64,11 @@ class Offering(bc.Checks):
         m = re.search(r"[A-Z]:[\\/][^\r\n\"]+?\.png", text)
         if not m:
             return self.check("picture " + name, False, text[-300:])
+        # The slot keeps the pictures of every run and their names repeat: an older file is not this one.
+        while time.time() < asked + 6 and not (os.path.isfile(m.group(0)) and os.path.getmtime(m.group(0)) >= asked - 1):
+            time.sleep(.2)
+        if not os.path.isfile(m.group(0)) or os.path.getmtime(m.group(0)) < asked - 1:
+            return self.check("picture " + name, False, "only an older file: " + m.group(0))
         shutil.copyfile(m.group(0), os.path.join(self.out, name + ".png"))
 
     def bread(self):

@@ -56,18 +56,23 @@ class Peer(bo.Offering):
         """Puts the player there and tells where they stand after the fall."""
         bc.s1(self.slot, "tp", x, y, z)
         time.sleep(2.5)
-        m = re.search(r"(-?\d+\.\d+)\D+(-?\d+\.\d+)\D+(-?\d+\.\d+)", bc.s1(self.slot, "where"))
+        m = re.search(r'"position":\s*\[\s*([-\d.e]+),\s*([-\d.e]+),\s*([-\d.e]+)', bc.s1(self.slot, "where"))
         return tuple(float(v) for v in m.groups()) if m else None
+
+    def pockets(self, item, count):
+        """The game's own give does nothing on a client."""
+        return " ".join(self.run("baseddiag brew have %s %d" % (item, count), "in the pockets", 5000))
 
 
 def builds(host, client):
     host.run("setowned barn")
     host.run("changecash 40000")
+    host.run("mxreach clear barn -10 -10 80 80", "mxreach", 8000)
     host.run("baseddiag site=barn blockers clear", "blockers", 5000)
     host.run("baseddiag site=barn buy rights", "buy rights", 5000)
     time.sleep(3)
     marks = host.size(), client.size()
-    client.run("changecash 20000")
+    client.run("baseddiag tip wallet 20000", "wallet", 5000)
     time.sleep(1)
     line = " ".join(client.run("baseddiag site=barn buy construction ray.barn-greenhouse", "buy construction", 8000))
     client.check("orders the greenhouse", host.seen(r"Purchase requested: Construction of ray\.barn/ray\.barn-greenhouse|ray\.barn-greenhouse.*Constructing", marks[0], 15), line[-300:])
@@ -102,7 +107,7 @@ def offering(host, client):
     host.run("clearinventory")
     host.ask("fact harvest 0")
     time.sleep(2)
-    client.run("give dailybread 2", "never", 1200)
+    client.pockets("based:daily-bread", 2)
     for peer in (client, host):
         ok, line = peer.until(r"harvest [1-9]", 20)
         peer.check("the harvest is noted", ok, "" if ok else line[-400:])
@@ -140,6 +145,48 @@ def offering(host, client):
         peer.check("the field gives 12 ears and the circle lies in the nave", "ears 12" in line and "marks True" in line, line[-500:])
 
 
+def brew(host, client):
+    """One batch from ears to bottles, each step at another peer; both have to see the same station."""
+    host.run("settime 1000")
+    for peer in (host, client):
+        bc.s1(peer.slot, "tp", 193.0 if peer is host else 192.0, 1.1, -11.0)
+    time.sleep(2)
+    for item, x in (("based_brewkettle", 194.5), ("based_beerbarrel", 189.0)):
+        line = " ".join(host.run("baseddiag bread place %s %s -8.0 0" % (item, x), "baseddiag bread:|rror|xception", 8000))
+        host.check("places " + item, "placed at (" in line, line[-300:])
+
+    def both(name, pattern, seconds=15):
+        for peer in (host, client):
+            ok, line = peer.until(pattern, seconds, "status", "brew")
+            peer.check(name, ok, "" if ok else line[-600:])
+
+    both("sees both stations", r"based_brewkettle at .*MissingIngredients.*based_beerbarrel at .*MissingIngredients|based_beerbarrel at .*MissingIngredients.*based_brewkettle at .*MissingIngredients")
+    bc.s1(client.slot, "tp", 194.5, 1.1, -10.0)
+    client.run("baseddiag brew load", "baseddiag brew:", 5000)
+    both("the client's ears lie in the kettle", r"based_brewkettle at [^|]*Ready, in 8")
+    client.run("baseddiag brew start", "baseddiag brew:", 5000)
+    both("the kettle cooks", r"based_brewkettle at [^|]*Cooking, in 0")
+    bc.s1(host.slot, "tp", 194.5, 1.1, -10.5)
+    time.sleep(1)
+    host.run("baseddiag brew done", "baseddiag brew:", 5000)
+    both("the wort is ready", r"based_brewkettle at [^|]*out 1 based_blackwort")
+    client.run("baseddiag brew take", "baseddiag brew:", 5000)
+    both("the client took the wort", r"based_brewkettle at [^|]*out 0")
+    for peer in (host, client):
+        bc.s1(peer.slot, "tp", 189.0, 1.1, -10.0 if peer is host else -10.6)
+    time.sleep(1)
+    host.run("baseddiag brew load", "baseddiag brew:", 5000)
+    both("the wort lies in the barrel", r"based_beerbarrel at [^|]*Ready, in 1")
+    client.run("baseddiag brew start", "baseddiag brew:", 5000)
+    both("the barrel ferments", r"based_beerbarrel at [^|]*Cooking, in 0")
+    host.run("baseddiag brew done", "baseddiag brew:", 5000)
+    both("the barrel waits for the tap", r"based_beerbarrel at [^|]*Ready, in 0, young 8")
+    client.run("baseddiag brew start", "baseddiag brew:", 5000)
+    both("eight bottles stand there", r"based_beerbarrel at [^|]*young 0, out 8 based:last-rites", 25)
+    line = " ".join(client.run("baseddiag brew take", "baseddiag brew:", 5000))
+    client.check("carries eight bottles", "8 in based_beerbottle" in line, line[-300:])
+
+
 def decor(host, client):
     host.run("settime 1200")
     for peer in (host, client):
@@ -160,7 +207,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", required=True)
     parser.add_argument("--client", required=True)
-    parser.add_argument("--only", default="builds,sack,offering,decor")
+    parser.add_argument("--only", default="builds,sack,offering,brew,decor")
     parser.add_argument("--out", default="")
     args = parser.parse_args()
     host, client = Peer(args.host, "host"), Peer(args.client, "client")
@@ -172,7 +219,7 @@ def main():
     client.run(bo.MOTEL + "creator", "creator", 8000)
     for peer in (host, client):
         peer.run("setpoliceignoreplayers true")
-    steps = {"builds": builds, "sack": sack, "offering": offering, "decor": decor}
+    steps = {"builds": builds, "sack": sack, "offering": offering, "brew": brew, "decor": decor}
     for name in args.only.split(","):
         steps[name](host, client)
     for peer, offset in zip((host, client), begin):

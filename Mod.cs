@@ -107,6 +107,8 @@ public sealed class Mod : MelonMod
         catch (Exception error) { LoggerInstance.Error("[Based] Idle animations not set up: " + error); }
         try { ChatterDirector.Initialize(); }
         catch (Exception error) { LoggerInstance.Error("[Based] Staff chatter not set up: " + error); }
+        try { Content.Barn.TripStage.Initialize(); }
+        catch (Exception error) { LoggerInstance.Error("[Based] The setting for the trips not set up: " + error); }
         try { StaffReactions.Initialize(); }
         catch (Exception error) { LoggerInstance.Error("[Based] Staff reactions not set up: " + error); }
         MissingMods.Check();
@@ -162,7 +164,9 @@ public sealed class Mod : MelonMod
         FirstLook.Listen();
         Content.Barn.RyeSack.Listen();
         Content.Barn.DailyBread.Listen();
+        Content.Barn.Beer.Listen();
         Content.Barn.BarnOffering.Listen();
+        Content.Barn.LastSupper.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -210,7 +214,13 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelCellarTrash.Reset();
             Content.Barn.BarnCellarFinds.Reset();
             Content.Barn.BlackRye.Reset();
+            Content.Barn.BrewWork.Reset();
+            Content.Barn.BrewModels.Reset();
             Content.Barn.Enlightenment.Reset();
+            Content.Barn.AnthonysFire.Reset();
+            Content.Barn.LastSupper.Reset();
+            Content.Barn.TripBodies.Reset();
+            Content.Barn.TripStage.Reset();
             Content.Barn.BarnOffering.Reset();
             Content.Barn.BarnDecor.Reset();
             Content.Barn.BarnBreadJournal.Reset();
@@ -302,6 +312,10 @@ public sealed class Mod : MelonMod
         catch (Exception error) { MelonLogger.Error("[Based] Registering the congregation robe failed: " + error); }
         try { Content.Barn.BlackRye.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering black rye failed: " + error); }
+        try { Content.Barn.Beer.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering the beer failed: " + error); }
+        try { Content.Barn.BrewStations.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering the brewing stations failed: " + error); }
         try { Content.Barn.BarnDecor.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering the Barn's decor failed: " + error); }
     }
@@ -361,6 +375,12 @@ public sealed class Mod : MelonMod
         Timed("Based.VanceTripWorld", "the Vance world's light", Content.MotelRoom.VanceTrips.LateTick);
         Timed("Based.CrewArms", "the crew's arms", Content.Sewer.SewerCrew.Instance.LateTick);
         Timed("Based.Praying", "the praying customers", Content.Barn.Enlightenment.LateTick);
+        Timed("Based.BreadTrip", "the heads of the bread trip", Content.Barn.BreadTrip.LateTick);
+        Timed("Based.Drinking", "the drinking customers", Content.Barn.AnthonysFire.LateTick);
+        Timed("Based.TripBodies", "other players on bread and beer", Content.Barn.TripBodies.LateTick);
+        Timed("Based.LastSupper", "the camera of the Last Supper", Content.Barn.LastSupper.LateTick);
+        // Last of all: it bends the view the frame is drawn with.
+        Timed("Based.TripStage", "the picture of the trips", Content.Barn.TripStage.LateTick);
 #if DEBUG
         Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
 #endif
@@ -456,7 +476,15 @@ public sealed class Mod : MelonMod
             Timed("Based.BarnCellar", "the barn cellar's niche and trash", Content.Barn.BarnCellarFinds.Tick);
             Timed("Based.BlackRye", "black rye", Content.Barn.BlackRye.Tick);
             Timed("Based.DailyBread", "Daily Bread", Content.Barn.DailyBread.Tick);
+            Timed("Based.Beer", "Last Rites", Content.Barn.Beer.Tick);
+            Timed("Based.BrewModels", "the kettles and barrels", Content.Barn.BrewModels.Tick);
+            Timed("Based.BrewWork", "the brewing by hand", Content.Barn.BrewWork.Tick);
+            Timed("Based.BrewWords", "the words over the brewing", Content.Barn.BrewWork.TickWords);
+            Timed("Based.TripBodies", "other players on bread and beer", Content.Barn.TripBodies.Tick);
             Timed("Based.Enlightenment", "the effect of Daily Bread", Content.Barn.Enlightenment.Tick);
+            Timed("Based.AnthonysFire", "the effect of Last Rites", Content.Barn.AnthonysFire.Tick);
+            Timed("Based.LastSupper", "the Last Supper", Content.Barn.LastSupper.Tick);
+            Timed("Based.TripStage", "the picture of the trips", Content.Barn.TripStage.Tick);
             Timed("Based.BarnOffering", "the offering in the Barn", Content.Barn.BarnOffering.Tick);
             Timed("Based.BarnDecor", "candle stands and crosses", Content.Barn.BarnDecor.Tick);
             Timed("Based.BarnBreadJournal", "the page Daily Bread", Content.Barn.BarnBreadJournal.Tick);
