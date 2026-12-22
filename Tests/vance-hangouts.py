@@ -28,7 +28,7 @@ MATTRESS = (-73.2, FLOOR + .1, 84.0)
 FEET = (-72.5, FLOOR + .1, 84.6)
 SHELF = (-69.6, FLOOR + .1, 85.2)
 BUCKET = (-73.0, FLOOR + .1, 85.2)
-DESK = (-62.3, .85, 77.5)
+PORCH = (-57.2, 1.75, 73.9)
 HARVEST = (-47.5, SEWER_FLOOR + .1, 92.3)
 
 
@@ -151,14 +151,14 @@ def main():
     hang(r, "mixline right")
     r.check("the right mix before the harvest and the letters says only 'Not yet.' and a hint", say(r, mark, r"hangout mixline right: '(Not yet|Noch nicht)\. ", 6) is not None)
 
-    # 6. Letters from 1994 (chapter 2 opens: Donna texts, five envelopes lie on her desk).
+    # 6. Letters from 1994 (chapter 2 opens: Donna texts, five envelopes lie on her porch).
     mailmark = r.mark()
     mark = mailmark
     fav(r, "mailout")
     r.check("Donna texts about the letters", r.wait_line(mark, r"Found a box of old mail for Room One", 8) is not None)
     r.check("the letters are out", r.wait_line(mark, r"Vance story: MailOut done", 8) is not None)
-    s1(a.slot, "tp", *map(str, DESK))
-    r.check("five envelopes lie on Donna's desk", r.wait_line(mailmark, r"Vance favours: the five letters lie at", 12) is not None)
+    s1(a.slot, "tp", *map(str, PORCH))
+    r.check("five envelopes lie on Donna's porch", r.wait_line(mailmark, r"Vance favours: the five letters lie at", 12) is not None)
     mark = r.mark()
     fav(r, "take")
     r.check("taking them gives the quest item", r.wait_line(mark, r"based_vance_letters added to the inventory", 8) is not None)

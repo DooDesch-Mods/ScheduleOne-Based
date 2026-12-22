@@ -50,7 +50,7 @@ internal static class VanceJournal
         new(2, "Find the note in the west arm", () => (Flags & VanceQuest.HymnTaken) != 0, () => true, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.Hymn)),
         new(2, "Answer the phone at night", () => VanceQuest.Answered(), () => true, Vance),
         new(2, "Sit with Mr. Vance at night", () => Talk(2), () => true, Vance),
-        new(2, "Bring him the letters from Donna's desk", () => M(VanceStory.Milestone.Mail), () => M(VanceStory.Milestone.MailOut), () => At("donna")),
+        new(2, "Bring him the letters from Donna's porch", () => M(VanceStory.Milestone.Mail), () => M(VanceStory.Milestone.MailOut), () => At("letters")),
         new(2, "Help him harvest in the west arm at night", () => M(VanceStory.Milestone.Harvest), () => true, () => At("harvest")),
         new(2, "Show him the mix", () => M(VanceStory.Milestone.Tonight), () => M(VanceStory.Milestone.Harvest | VanceStory.Milestone.Mail) && Talk(2), Vance),
         // Chapter 3, The Vigil.

@@ -16,7 +16,7 @@ internal static class VanceQuestItems
     // The polaroid Mr. Vance takes of a player asleep on his mattress after the first trip (VanceTripWake).
     internal const string Polaroid = "based_vance_polaroid";
 
-    // The favours' items: the five letters from Donna's desk and the tooth from his bucket.
+    // The favours' items: the five letters from Donna's porch and the tooth from his bucket.
     internal const string Letters = "based_vance_letters", Tooth = "based_vance_tooth";
 
     // The Sewer King's note on his throne after the throne trip (VanceThroneTrip).

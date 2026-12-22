@@ -12,7 +12,7 @@ using Text = Based.UI.Text;
 namespace Based.Content.MotelRoom;
 
 // The favours Mr. Vance asks for between the chapters: his toenails (trimmers at his feet, a jar with the day on his shelf), the
-// letters from 1994 on Donna's desk (he eats them and reads the names), the harvest in the west arm at night, five trash bags
+// letters from 1994 on the table on Donna's porch (he eats them and reads the names), the harvest in the west arm at night, five trash bags
 // and the tooth he leaves in his bucket. The host records each as a story milestone ("nails", "mail", "harvest", "trash",
 // "tooth" requests); the places and the scenes run on every peer for its own player.
 internal static class VanceFavours
@@ -38,14 +38,16 @@ internal static class VanceFavours
     internal const string LineHarvest4 = "Cave Candy. It grows where I sleep. I don't.";
     internal const string LineHarvest5 = "One each. Don't thank me. Pay me.";
     internal const string NoticeNoRoom = "No room in your pockets.";
-    internal const string LineDonnaLetters = "Found a box of old mail for Room One in the back. Five envelopes, all from ninety-four. Not my mail, not my postage. It's on my desk. Take it to your tenant before the damp gets it.";
+    internal const string LineDonnaLetters = "Found a box of old mail for Room One in the back. Five envelopes, all from ninety-four. Not my mail, not my postage. It's on the porch table. Take it to your tenant before the damp gets it.";
 
     // ---- places -----------------------------------------------------------------------------------------------------
 
     // The floor in front of his kneeling place: behind his heels, so the trigger stays clear of his own.
     private static readonly Vector3 FeetAt = MotelVance.Spot + new Vector3(0f, 0f, -.5f);
-    // Donna's desk in the motel office, and the spot in the west arm where he waits at night.
-    private static readonly Vector3 DeskAt = new(-62.3f, .82f, 76.0f);
+    // The office is a closed shell with a door to knock on, so the letters lie outside it, on the round table on its porch.
+    private static readonly Vector3 LettersAt = new(-57.62f, 1.753f, 72.2f);
+    // The office door, where Donna answers a knock, and the spot in the west arm where he waits at night.
+    private static readonly Vector3 DonnaAt = new(-58.9f, 1.8f, 76.32f);
     private static readonly Vector3 HarvestAt = new(-47.5f, -7.5f, 92.3f);
     private const float ShelfTop = -1.1f + .015f, ShelfZ = 86.05f;
     private const int NailsBoard = 2, NailsPlace = 8;
@@ -142,7 +144,8 @@ internal static class VanceFavours
     {
         if (_listening) return;
         _listening = true;
-        VanceJournal.Points["donna"] = DeskAt;
+        VanceJournal.Points["donna"] = DonnaAt;
+        VanceJournal.Points["letters"] = LettersAt;
         VanceJournal.Points["harvest"] = HarvestAt;
         VanceStory.Handle("nails", HostNails);
         VanceStory.Handle("mail", HostMail);
@@ -204,7 +207,7 @@ internal static class VanceFavours
         return VanceStory.HostMark(VanceStory.Milestone.ToothTaken, "the tooth was taken by " + player) ? (true, "taken") : (false, "not-recorded");
     }
 
-    // Host, after a sleep: once chapter 2 stands, Donna texts about the letters and they lie on her desk.
+    // Host, after a sleep: once chapter 2 stands, Donna texts about the letters and they lie on her porch.
     internal static void SleepEnded()
     {
         if (!NativeBus.IsHost) return;
@@ -305,7 +308,7 @@ internal static class VanceFavours
     private static Vector3 Where(Spot spot) => spot switch
     {
         Spot.Feet => FeetAt,
-        Spot.Letters => DeskAt,
+        Spot.Letters => LettersAt,
         Spot.Harvest => HarvestAt,
         Spot.Tooth => MotelTunnel.BucketAt,
         _ => new Vector3(-70.6f + NailsPlace * .133f, ShelfTop + .05f, ShelfZ + MotelCellar.NorthShift + .12f)
@@ -546,18 +549,18 @@ internal static class VanceFavours
         return texture;
     }
 
-    // ---- the letters on Donna's desk -----------------------------------------------------------------------------------
+    // ---- the letters on Donna's porch ----------------------------------------------------------------------------------
 
     private static void BuildLetters()
     {
-        var placed = Trigger(Spot.Letters, "Letters", DeskAt + new Vector3(0f, .1f, 0f), new Vector3(.5f, .25f, .4f),
+        var placed = Trigger(Spot.Letters, "Letters", LettersAt + new Vector3(0f, .1f, 0f), new Vector3(.5f, .25f, .4f),
             () => (Text.T(PromptLetters), true), TakeLetters, 2.6f);
         // Five envelopes from 1994 fanned out (Bob model with addresses and stamps); plain cards when it is missing.
         var fan = VanceTripKit.Model("21_envelopes", placed.Root.transform, new Vector3(0f, -.098f, 0f), Quaternion.identity, 1.3f);
         if (fan != null)
         {
             foreach (var r in fan.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Mod.Log("Vance favours: the five letters lie at " + DeskAt + ".");
+            Mod.Log("Vance favours: the five letters lie at " + LettersAt + ".");
             return;
         }
         var paper = Lit("Based_VanceLetterPaper", new Color(.84f, .78f, .6f), .05f);
@@ -582,7 +585,7 @@ internal static class VanceFavours
             stamp.transform.localScale = new Vector3(.12f, 1f, .2f);
             stamp.GetComponent<MeshRenderer>().sharedMaterial = seal;
         }
-        Mod.Log("Vance favours: the five letters lie at " + DeskAt + ".");
+        Mod.Log("Vance favours: the five letters lie at " + LettersAt + ".");
     }
 
     private static void TakeLetters()
@@ -594,7 +597,7 @@ internal static class VanceFavours
         }
         if (!HasRoom(VanceQuestItems.Letters, 1))
         {
-            Notices.Send(Text.T("Donna's desk"), Text.T(NoticeNoRoom), null, 5f, false);
+            Notices.Send(Text.T("Donna's porch"), Text.T(NoticeNoRoom), null, 5f, false);
             return;
         }
         if (Give(VanceQuestItems.Letters, 1)) Remove(Spot.Letters, "taken by this player");
@@ -862,7 +865,7 @@ internal static class VanceFavours
                 SleepEnded();
                 return "favour mailout: ran the morning step";
             case "where":
-                return "favour where: feet " + FeetAt + ", desk " + DeskAt + ", harvest " + HarvestAt + ", bucket " + MotelTunnel.BucketAt + ", nail jar " + Where(Spot.NailJar);
+                return "favour where: feet " + FeetAt + ", letters " + LettersAt + ", harvest " + HarvestAt + ", bucket " + MotelTunnel.BucketAt + ", nail jar " + Where(Spot.NailJar);
             default:
                 throw new ArgumentException("favour [status | show <place|clear> | nails | harvest | give <what> [n] | letters | trash <n> | tooth | mailout | where]");
         }
