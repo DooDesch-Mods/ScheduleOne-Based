@@ -48,7 +48,7 @@ public sealed class Mod : MelonMod
     private static IReadOnlyList<SiteDefinition>? _sites;
     internal static IReadOnlyList<SiteDefinition> Sites => _sites ??= new[]
         { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create(),
-          Content.Sewer.SewerSite.Create() };
+          Content.Sewer.SewerSite.Create(), Content.Barn.BarnSite.Create() };
     // The vendors that name missing mods, without building the sites.
     private static readonly (string NpcId, string ContainerId, string Choice)[] NoticeVendors =
     {
