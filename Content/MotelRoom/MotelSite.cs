@@ -123,10 +123,10 @@ internal static class MotelSite
         // north-west corner.
         StaffPlaces = new StaffPlace[]
         {
-            new Vector3(-73.4f, MotelAnnex.Floor, 76.4f),
-            new Vector3(-72.4f, MotelAnnex.Floor, 76.4f),
-            new(new Vector3(-80.2f, MotelBackRoom.Floor, 86.0f), new Vector3(-77.5f, MotelBackRoom.Floor, 84.2f)),
-            MotelCellar.StaffPlace
+            new(new Vector3(-73.4f, MotelAnnex.Floor, 76.4f), Requires: MotelDefinition.AnnexId),
+            new(new Vector3(-72.4f, MotelAnnex.Floor, 76.4f), Requires: MotelDefinition.AnnexId),
+            new(new Vector3(-80.2f, MotelBackRoom.Floor, 86.0f), new Vector3(-77.5f, MotelBackRoom.Floor, 84.2f), MotelDefinition.BackRoomId),
+            new(MotelCellar.StaffPlace, Requires: MotelDefinition.CellarId)
         },
         FirstStaff = 2,
         RegisterWorld = () =>
