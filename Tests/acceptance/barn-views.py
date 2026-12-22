@@ -136,7 +136,6 @@ LEAN_BOX = [182, -0.5, -4, 202, 4, 0.5]
 L_ALL, L_UP, L_DONE = "lean-order lean-frame lean-to", "lean-frame lean-to", "lean-to"
 VIEWS.update({
     "l-north-west": ((186.6, 2.0, 2.4), (183.6, 1.4, -0.6), L_ALL),
-    "l-north": ((196.6, 2.3, 3.0), (189.0, 1.5, -0.6), L_ALL),
     "l-north-east": ((195.4, 2.2, 2.4), (200.4, 1.6, -0.6), L_ALL),
     "l-west-end": ((178.4, 1.9, -2.2), (183.0, 1.5, -2.2), L_ALL),
     "l-east-end": ((204.6, 2.6, -2.8), (201.0, 1.5, -2.0), L_ALL),
