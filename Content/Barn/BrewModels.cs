@@ -9,16 +9,16 @@ using Object = UnityEngine.Object;
 
 namespace Based.Content.Barn;
 
-// How the brew kettle and the beer barrel look (Assets/barn/make_brewery.py): the vanilla cauldron under them is switched
+// How the brew kettle and the beer barrel look (Art/Brewery, built in Blender): the vanilla cauldron under them is switched
 // off for the eye, its slots and scripts stay. What stands on a station follows its slots and its cook time, so every peer
 // sees the same: ears in the hopper, flame and foam while it cooks, wort in the bucket, bottles in the crate.
 internal static class BrewModels
 {
     private const string Part = "Based_Brewery";
 
-    // The same places as in make_brewery.py, in the station's own space; z points to the player who works there.
-    internal static readonly Vector3 CrankAt = new(.781f, 1.085f, .18f), ValveAt = new(-.66f, .98f, -.295f), KnobAt = new(.34f, .30f, .428f), NeedleAt = new(0f, .8014f, .381f),
-        PaddleAt = new(.16f, .56f, -.10f), SpoutAt = new(-.16f, 1.262f, -.16f), HopperAt = new(.72f, 1.30f, -.06f), ChuteAt = new(.34f, .93f, -.06f), BucketAt = new(-.66f, .287f, .07f),
+    // The same places as in Art/Brewery/station_kettle.py and station_barrel.py, in the station's own space; z points to the player who works there.
+    internal static readonly Vector3 CrankAt = new(.775f, 1.095f, .205f), PinionAt = new(.635f, 1.095f, .205f), ValveAt = new(-.66f, .98f, -.295f), KnobAt = new(.34f, .30f, .434f), NeedleAt = new(0f, .8014f, .381f),
+        PaddleAt = new(.16f, .56f, -.10f), SpoutAt = new(-.16f, 1.262f, -.16f), HopperAt = new(.72f, 1.40f, -.06f), ChuteFrom = new(.545f, 1.042f, -.06f), ChuteAt = new(.288f, .973f, -.06f), PileAt = new(.13f, .505f, -.045f), BucketAt = new(-.66f, .287f, .07f),
         OutletAt = new(-.62f, .53f, .07f), TapAt = new(0f, .540f, .35f), BungAt = new(0f, 1.106f, -.09f), MalletAt = new(-.52f, 0f, .30f), GrateAt = new(0f, .197f, .458f), CrateAt = new(.66f, .402f, .02f);
     internal const float KettleZ = -.04f, Slot = .092f, Bottom = .535f, Full = .845f;
     internal static readonly Quaternion PaddleRest = Quaternion.Euler(-10f, 0f, 14f), MalletRest = Quaternion.Euler(0f, 0f, -9f);
@@ -31,9 +31,11 @@ internal static class BrewModels
         internal readonly Dictionary<string, Transform> Parts = new();
         internal readonly List<Transform> Ears = new(), Bottles = new(), Flames = new(), Bubbles = new();
         internal readonly List<float> BubbleAge = new();
+        internal readonly List<Transform> Lamps = new(), Flow = new();
+        internal readonly List<float> FlowAt = new();
         internal Transform? Water, Stream;
-        internal Light? Fire;
-        internal Transform? Pile;
+        internal Light? Fire, Glow;
+        internal Transform? Pile, Grain;
         internal AudioSource? Hum;
         internal float Seed, NextPuff, Gas, Spin, NextGlug, GlugAt = -9f;
 
@@ -98,6 +100,7 @@ internal static class BrewModels
         {
             Place("kettle", Vector3.zero, Quaternion.identity);
             Place("crank", CrankAt, Quaternion.identity);
+            Place("pinion", PinionAt, Quaternion.identity);
             Place("valve", ValveAt, Quaternion.identity);
             Place("knob", KnobAt, Quaternion.identity);
             Place("needle", NeedleAt, Quaternion.identity);
@@ -145,18 +148,31 @@ internal static class BrewModels
     {
         Solid(s.Root, new Vector3(0f, .245f, -.04f), new Vector3(.98f, .49f, .98f));
         Solid(s.Root, new Vector3(0f, .70f, KettleZ), new Vector3(.76f, .48f, .76f));
-        Solid(s.Root, new Vector3(.72f, .70f, -.06f), new Vector3(.40f, 1.40f, .40f));
+        Solid(s.Root, new Vector3(.72f, .73f, -.06f), new Vector3(.46f, 1.46f, .46f));
         Solid(s.Root, new Vector3(-.66f, .68f, -.40f), new Vector3(.10f, 1.36f, .10f));
         Solid(s.Root, new Vector3(-.66f, .26f, .07f), new Vector3(.34f, .52f, .30f));
         Keep(s, "mash", "mash", new Vector3(0f, Full, KettleZ), Quaternion.identity);
         Keep(s, "wort", "wort", BucketAt, Quaternion.identity);
-        s.Water = Round(s.Root, "Water", new Vector3(0f, Full, KettleZ), .7f, .006f, Water);
-        s.Pile = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform;
-        s.Pile.name = "Grist";
-        Object.Destroy(s.Pile.GetComponent<Collider>());
-        s.Pile.SetParent(s.Root, false);
-        s.Pile.GetComponent<MeshRenderer>().sharedMaterial = Grist;
+        s.Water = BreadModels.Put("water", s.Root, new Vector3(0f, Full, KettleZ), Quaternion.identity, 1f)?.transform;
+        On(s.Water, false);
+        s.Pile = BreadModels.Put("grist", s.Root, PileAt, Quaternion.identity, 1f)?.transform;
+        s.Grain = BreadModels.Put("grain", s.Root, HopperAt, Quaternion.identity, 1f)?.transform;
         Heap(s, 0f);
+        Fill(s, 0f);
+        // The rivets inside the kettle light up one after another while the water rises.
+        for (int i = 0; i < Rivets; i++)
+        {
+            float a = (i + .5f) / Rivets * Mathf.PI * 2f + Mathf.PI * .5f;
+            s.Lamps.Add(Bead(s.Root, "Rivet", new Vector3(Mathf.Cos(a) * .371f, .838f, KettleZ + Mathf.Sin(a) * .371f), .019f, Lit(0)));
+        }
+        for (int i = 0; i < 34; i++)
+        {
+            var bit = Bead(s.Root, "Grist", ChuteFrom, .012f, i % 3 == 0 ? Grist : Meal);
+            bit.localScale = new Vector3(.016f, .007f, .010f) * (.8f + i % 5 * .12f);
+            s.Flow.Add(bit);
+            s.FlowAt.Add(-1f);
+        }
+        s.Glow = VanceTripKit.Lamp(s.Root, "Glow", new Vector3(0f, 1.12f, KettleZ), Color.white, 1.7f, 0f);
         s.Stream = Round(s.Root, "Stream", SpoutAt, .022f, .3f, Water);
         for (int i = 0; i < BrewStations.EarsNeeded; i++)
         {
@@ -207,22 +223,118 @@ internal static class BrewModels
     }
 
     internal static Vector3 BottlePlace(int i) => CrateAt + new Vector3((i % 3 - 1) * Slot, 0f, (1.5f - i / 3) * Slot);
-    internal static Vector3 EarPlace(int i) => HopperAt + new Vector3(Mathf.Cos(i * 2.4f) * .07f, i * .012f, Mathf.Sin(i * 2.4f) * .07f);
+    internal static Vector3 EarPlace(int i) => HopperAt + new Vector3(Mathf.Cos(i * 2.4f) * .08f, i * .012f, Mathf.Sin(i * 2.4f) * .08f);
 
-    internal static Material Water => VanceTripKit.Mat("brew-water", new Color(.25f, .31f, .31f), .92f);
+    internal const int Rivets = 24;
 
-    // Clear water while it runs in, and the brown of the grain the longer it is stirred.
-    internal static void Darken(Transform? water, float share)
+    // The lights of the rivets: gold while the water rises, green when it is right, red when it is too much.
+    internal static Material Lit(int state) => state == 0 ? VanceTripKit.Glow("brew-rivet", new Color(1f, .66f, .18f), 2.6f) : state == 1 ? VanceTripKit.Glow("brew-rivet-good", new Color(.45f, 1f, .32f), 3f) : VanceTripKit.Glow("brew-rivet-bad", new Color(1f, .16f, .08f), 3f);
+
+    /// <summary>Lights the first rivets of the ring; swell makes them larger for a moment.</summary>
+    internal static void Lights(Station s, int count, int state = 0, float swell = 0f)
     {
-        if (water == null) return;
-        var mashed = VanceTripKit.Mat("brew-mashed", Color.white, .85f);
-        mashed.color = Color.Lerp(Water.color, new Color(.12f, .065f, .045f), Mathf.Clamp01(share * 1.5f));
-        water.GetComponent<MeshRenderer>().sharedMaterial = mashed;
+        var material = Lit(state);
+        for (int i = 0; i < s.Lamps.Count; i++)
+        {
+            var lamp = s.Lamps[i];
+            On(lamp, i < count);
+            if (i >= count) continue;
+            var renderer = lamp.GetComponent<MeshRenderer>();
+            if (renderer.sharedMaterial != material) renderer.sharedMaterial = material;
+            lamp.localScale = Vector3.one * .019f * (1f + swell);
+        }
     }
 
+    private static Transform Bead(Transform parent, string name, Vector3 at, float size, Material material)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = name;
+        Object.Destroy(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = at;
+        go.transform.localScale = Vector3.one * size;
+        var renderer = go.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        go.SetActive(false);
+        return go.transform;
+    }
+
+    /// <summary>Turns the crank by some degrees; the small gear runs the other way, nineteen teeth on nine.</summary>
+    internal static void Turn(Station s, float degrees)
+    {
+        s["crank"]?.Rotate(0f, 0f, degrees, Space.Self);
+        s["pinion"]?.Rotate(0f, 0f, degrees * -19f / 9f, Space.Self);
+    }
+
+    /// <summary>How high the grain stands in the hopper, from empty to full.</summary>
+    internal static float GrainHigh(float share) => Mathf.Lerp(1.225f, 1.405f, Mathf.Pow(Mathf.Clamp01(share), .62f));
+
+    /// <summary>The grain in the hopper: it sinks and gets narrower with the boards.</summary>
+    internal static void Fill(Station s, float share, float tremble = 0f)
+    {
+        if (s.Grain == null) return;
+        On(s.Grain, share > .01f);
+        if (share <= .01f) return;
+        float high = GrainHigh(share), wide = (.105f + .127f * (high - 1.214f) / .226f) / .2123f;
+        s.Grain.localPosition = new Vector3(HopperAt.x + UnityEngine.Random.Range(-1f, 1f) * tremble, high, HopperAt.z + UnityEngine.Random.Range(-1f, 1f) * tremble);
+        s.Grain.localScale = new Vector3(wide, 1f + tremble * 40f * Mathf.Sin(Time.time * 50f), wide);
+    }
+
+    /// <summary>The ground rye that slides down the chute and drops on the heap; run is how fast, from 0 to 1.</summary>
+    internal static void Slide(Station s, float run, float heap, float dt)
+    {
+        float top = PileAt.y + .20f * Mathf.Pow(heap, .7f);
+        for (int i = 0; i < s.Flow.Count; i++)
+        {
+            float at = s.FlowAt[i];
+            var bit = s.Flow[i];
+            if (at < 0f)
+            {
+                if (run < .08f || UnityEngine.Random.value > dt * 9f * run) { On(bit, false); continue; }
+                at = 0f;
+                On(bit, true);
+                bit.localRotation = UnityEngine.Random.rotation;
+            }
+            at += dt * (at < 1f ? 1.5f + run * 2.2f : 4.2f);
+            float side = (i * .37f % 1f - .5f) * .13f;
+            if (at < 1f) bit.localPosition = Vector3.Lerp(ChuteFrom, ChuteAt, at) + new Vector3(0f, .004f + Mathf.Abs(Mathf.Sin(at * 21f + i)) * .006f, side);
+            else
+            {
+                float fall = at - 1f;
+                bit.localPosition = ChuteAt + new Vector3(-.13f * fall, .004f - .10f * fall - .42f * fall * fall, side * (1f - fall * .4f));
+                bit.Rotate(300f * dt, 200f * dt, 0f);
+                if (bit.localPosition.y < top) at = -1f;
+            }
+            s.FlowAt[i] = at;
+        }
+    }
+
+    /// <summary>The light over the kettle: its colour runs through the rainbow while the mash wakes up.</summary>
+    internal static void Shine(Station s, float power, float hue = -1f)
+    {
+        if (s.Glow == null) return;
+        s.Glow.intensity = power;
+        s.Glow.color = hue < 0f ? new Color(1f, .74f, .36f) : Color.HSVToRGB(Mathf.Repeat(hue, 1f), .75f, 1f);
+    }
+
+    internal static Material Water => VanceTripKit.Mat("brew-water", new Color(.52f, .66f, .67f), .85f);
+
+    // Thin and cold at first, dark and golden the longer it is stirred.
+    internal static void Ripen(Transform? mash, float share)
+    {
+        if (mash == null) return;
+        _tint ??= new MaterialPropertyBlock();
+        _tint.SetColor("_BaseColor", Color.Lerp(new Color(.50f, .72f, .84f), Color.white, share));
+        foreach (var renderer in mash.GetComponentsInChildren<MeshRenderer>()) renderer.SetPropertyBlock(_tint);
+    }
+
+    private static MaterialPropertyBlock? _tint;
+
     internal static Material Black => VanceTripKit.Mat("brew-black", new Color(.10f, .055f, .04f), .85f);
-    internal static Material Foam => VanceTripKit.Mat("brew-foam", new Color(.70f, .55f, .38f), .35f);
+    internal static Material Foam => VanceTripKit.Mat("brew-foam", new Color(.70f, .62f, .50f), .35f);
     internal static Material Grist => VanceTripKit.Mat("brew-grist", new Color(.23f, .16f, .15f), .05f);
+    internal static Material Meal => VanceTripKit.Mat("brew-meal", new Color(.55f, .43f, .31f), .05f);
     internal static Material Wood => VanceTripKit.Mat("brew-wood", new Color(.48f, .32f, .19f), .1f);
 
     private static void Solid(Transform root, Vector3 centre, Vector3 size)
@@ -253,14 +365,14 @@ internal static class BrewModels
     /// <summary>How wide the kettle is inside at a height.</summary>
     internal static float Inside(float y)
     {
-        (float Y, float R)[] wall = { (.50f, 0f), (.52f, .31f), (.59f, .370f), (.67f, .394f), (.76f, .392f), (.88f, .366f), (.93f, .374f), (1.2f, .374f) };
+        (float Y, float R)[] wall = { (.50f, 0f), (.52f, .31f), (.59f, .370f), (.67f, .394f), (.76f, .392f), (.87f, .373f), (.93f, .374f), (1.2f, .374f) };
         for (int i = 1; i < wall.Length; i++)
             if (y <= wall[i].Y) return Mathf.Lerp(wall[i - 1].R, wall[i].R, Mathf.InverseLerp(wall[i - 1].Y, wall[i].Y, y));
         return .374f;
     }
 
     /// <summary>Puts a liquid's surface at a height; hidden when wide is 0.</summary>
-    internal static void Level(Transform? surface, float y, float wide = 1f, bool primitive = false)
+    internal static void Level(Transform? surface, float y, float wide = 1f)
     {
         if (surface == null) return;
         bool on = wide > .01f;
@@ -268,7 +380,7 @@ internal static class BrewModels
         if (!on) return;
         float across = Inside(y) * 2f * wide * .995f;
         surface.localPosition = new Vector3(0f, y, KettleZ);
-        surface.localScale = primitive ? new Vector3(across, .003f, across) : new Vector3(across, 1f, across);
+        surface.localScale = new Vector3(across, 1f, across);
     }
 
     internal static void On(Transform? part, bool on)
@@ -281,9 +393,8 @@ internal static class BrewModels
     {
         if (s.Pile == null) return;
         On(s.Pile, share > .01f);
-        float wide = .46f * Mathf.Pow(share, .4f);
-        s.Pile.localPosition = new Vector3(.10f, Bottom - .01f, KettleZ);
-        s.Pile.localScale = new Vector3(wide, .24f * Mathf.Pow(share, .7f), wide);
+        float wide = .52f * Mathf.Pow(share, .4f);
+        s.Pile.localScale = new Vector3(wide, .82f * Mathf.Pow(share, .7f), wide);
     }
 
     /// <summary>The gas flame from 0 to 1, turned to the eye.</summary>
@@ -372,11 +483,14 @@ internal static class BrewModels
             for (int i = 0; i < s.Ears.Count; i++) On(s.Ears[i], i < ears && !cooking);
             On(s["wort"], native.OutputSlot.Quantity > 0);
             On(s.Stream, false);
-            Level(s.Water, Full, 0f, true);
+            Fill(s, 0f);
+            Lights(s, 0);
+            Level(s.Water, Full, 0f);
             Level(s["mash"], Full - .02f, cooking ? 1f : 0f);
             float heat = cooking ? .35f + .35f * Mathf.Clamp01(native.RemainingCookTime / (float)BrewStations.KettleMinutes) : .06f;
             Needle(s, heat + .01f * Mathf.PerlinNoise(Time.time * 2f, s.Seed));
             Burn(s, cooking ? .35f : 0f, dt);
+            Shine(s, cooking ? .7f : 0f, cooking ? Time.time * .05f + s.Seed : -1f);
             Boil(s, Full - .02f, cooking ? .35f : 0f, dt);
             if (cooking && s["mash"] is { } mash) mash.Rotate(0f, dt * 7f, 0f, Space.Self);
             return;

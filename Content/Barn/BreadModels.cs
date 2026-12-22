@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Based.Content.Barn;
 
-// The models and icons of the black rye and the Daily Bread (Assets/barn, built by make_models.py), and copies of vanilla
+// The models and icons of the black rye and the Daily Bread (Assets/barn, built by make_models.py and Art/Brewery), and copies of vanilla
 // prefabs that wear them. A copy lives under an inactive holder, so its scripts never wake, and keeps every collider and
 // script of the original; only what is drawn is swapped.
 internal static class BreadModels
@@ -49,6 +49,7 @@ internal static class BreadModels
                     if (renderer.sharedMaterial != null) renderer.sharedMaterial.hideFlags |= HideFlags.DontUnloadUnusedAsset;
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
                     if (filter.sharedMesh != null) filter.sharedMesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                if (file == "brewery") Squeeze(root);
                 Roots.Add(root);
             }
         }
@@ -56,6 +57,45 @@ internal static class BreadModels
         var node = Roots.Select(r => r.transform.Find(name)).FirstOrDefault(n => n != null);
         if (node == null) VanceTripKit.WarnOnce("barn-bread-" + name, "Barn bread: the model file has no part '" + name + "'.");
         return node;
+    }
+
+    // The brewery's surfaces are baked pictures of 2048 pixels; packed they take a quarter of the graphics memory. At low
+    // quality settings the game draws pictures at a fraction of their size, which would wash out all the detail; only a
+    // picture that was created with the exception is spared, so each is copied into such a one.
+    private static void Squeeze(GameObject root)
+    {
+        var done = new Dictionary<IntPtr, Texture2D>();
+        foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            foreach (var material in renderer.sharedMaterials)
+                foreach (var map in new[] { "_BaseMap", "_BumpMap" })
+                {
+                    var texture = material != null && material.HasProperty(map) ? material.GetTexture(map)?.TryCast<Texture2D>() : null;
+                    if (texture == null || texture.width < 1024 || done.Values.Any(t => t.Pointer == texture.Pointer)) continue;
+                    if (!done.TryGetValue(texture.Pointer, out var sharp))
+                    {
+                        try
+                        {
+                            texture.Compress(false);
+                            sharp = new Texture2D(texture.width, texture.height, texture.format, texture.mipmapCount, map == "_BumpMap", IntPtr.Zero, false, true, null)
+                            {
+                                name = texture.name, filterMode = FilterMode.Trilinear, anisoLevel = 8, wrapMode = texture.wrapMode
+                            };
+                            sharp.LoadRawTextureData(texture.GetRawTextureData());
+                            sharp.Apply(false, true);
+                            sharp.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                        }
+                        catch (Exception error)
+                        {
+                            Mod.Warn("Barn bread: the brewery's pictures stay as they were read: " + error.Message);
+                            return;
+                        }
+                        done[texture.Pointer] = sharp;
+                    }
+                    material!.SetTexture(map, sharp);
+                }
+        Mod.Log("Barn bread: " + done.Count + " pictures of the brewery packed, drawn from level " + (done.Count > 0 ? done.Values.Max(t => t.activeMipmapLimit) : 0) + ".");
+        // The read ones are no longer drawn by anything.
+        foreach (var pointer in done.Keys) Object.Destroy(new Texture2D(pointer));
     }
 
     /// <summary>A drawn copy of a model below parent, on the parent's layer; null when the model is missing.</summary>

@@ -2,9 +2,10 @@
 
 Needs a Debug build of Based and MapExpansions, a loaded save and the Barn owned:
 
-    python Tests/barn-brew.py --slot mptest2 [--only batch,save,chemist] [--out <folder>]
+    python Tests/barn-brew.py --slot mptest2 [--only batch,window,save,chemist] [--out <folder>]
 
   batch    a batch from eight ears to eight bottles, through the panel's button and the game's own cook time
+  window   the lab oven's window, left open, does not stand over the brewing
   save     the kettle cooking, a barrel fermenting, one waiting for its tap, bottles in a station and in the pockets:
            all as before after a reload
   chemist  a chemist starts the kettle and the barrel, taps it, and the bottles lie in the barrel
@@ -123,6 +124,27 @@ def batch(c):
     c.check("the beer is discovered", "discovered True" in line, line[-300:])
 
 
+def window(c):
+    empty(c)
+    c.place(KETTLE, 194.5, -8.0)
+    c.ask("place laboven 191.0 -8.0 180", topic="bread")
+    c.stand(191.0, -10.0)
+    c.ask("oven open", topic="bread")
+    time.sleep(1)
+    line = c.brew()
+    c.check("the oven's window stands open", "oven window open" in line, line[-300:])
+    c.stand(194.5, -10.0)
+    c.brew("load")
+    c.brew("open")
+    c.brew("begin good")
+    time.sleep(1.5)
+    line = c.brew()
+    c.shot("window-closed")
+    c.check("it is closed when the brewing begins", "oven window closed" in line and "work: Grind" in line, line[-300:])
+    c.brew("escape")
+    c.brew("close")
+
+
 def save(c, slot):
     empty(c)
     c.brew("have bottle 3")
@@ -194,7 +216,7 @@ def chemist(c):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--slot", required=True)
-    parser.add_argument("--only", default="batch,save,chemist")
+    parser.add_argument("--only", default="batch,window,save,chemist")
     parser.add_argument("--out", default="")
     parser.add_argument("--save", type=int, default=5)
     args = parser.parse_args()
@@ -203,7 +225,7 @@ def main():
         os.makedirs(args.out, exist_ok=True)
         c.out = args.out
     for name in args.only.split(","):
-        save(c, args.save) if name == "save" else {"batch": batch, "chemist": chemist}[name](c)
+        save(c, args.save) if name == "save" else {"batch": batch, "window": window, "chemist": chemist}[name](c)
     print("%s barn brew: %d of %d failed" % ("FAIL" if c.failed else "PASS", c.failed, c.count))
     sys.exit(1 if c.failed else 0)
 

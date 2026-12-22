@@ -707,5 +707,6 @@
   "Hold to pour, let go at the neck ({0}/{1})": "Mantén para servir y suelta en el cuello ({0}/{1})",
   "FOAM!": "¡ESPUMA!",
   "HEAVENLY BREW": "BREBAJE CELESTIAL",
-  "{0} BOTTLES": "{0} BOTELLAS"
+  "{0} BOTTLES": "{0} BOTELLAS",
+  "CRUNCH x{0}": "CRUJIDO x{0}"
 }

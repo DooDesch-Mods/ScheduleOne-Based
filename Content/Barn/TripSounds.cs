@@ -24,7 +24,7 @@ internal static class TripSounds
 
     private static (float[] Data, int Rate) Wave(string name) => name switch
     {
-        "endless" => Endless(), "bell" => Bell(), "heart" => Heart(), "song" => Song(), "hiccup" => Hiccup(), "ringing" => Ringing(), "drain" => Drain(),
+        "endless" => Endless(), "bell" => Bell(), "heart" => Heart(), "song" => Song(), "hiccup" => Hiccup(), "ringing" => Ringing(), "drain" => Drain(), "chime" => Chime(),
         _ => throw new ArgumentException("no sound is called " + name)
     };
 
@@ -115,6 +115,20 @@ internal static class TripSounds
                 data[i] += TripMath.Sin(t * 294f * tone * TripMath.PI * 2f) * loud * TripMath.Exp(-t * fade) * TripMath.Min(1f, t * 400f);
             }
         for (int i = data.Length - Rate / 2; i < data.Length; i++) data[i] *= (data.Length - i) / (Rate / 2f);
+        return Make(data);
+    }
+
+    // A glass struck with a wooden spoon: C, short, with its bright overtones; the brewing plays its scale on it.
+    private static (float[] Data, int Rate) Chime()
+    {
+        var data = new float[Rate];
+        (float Tone, float Loud, float Fade)[] parts = { (1f, 1f, 5f), (2.76f, .42f, 9f), (5.40f, .20f, 16f), (8.93f, .08f, 26f) };
+        foreach (var (tone, loud, fade) in parts)
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)Rate;
+                data[i] += TripMath.Sin(t * 523.25f * tone * TripMath.PI * 2f) * loud * TripMath.Exp(-t * fade) * TripMath.Min(1f, t * 900f);
+            }
         return Make(data);
     }
 

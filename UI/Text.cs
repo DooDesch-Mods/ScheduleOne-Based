@@ -759,5 +759,6 @@ internal static class Text
         ["FOAM!"] = "SCHAUM!",
         ["HEAVENLY BREW"] = "HIMMLISCHES BRÄU",
         ["{0} BOTTLES"] = "{0} FLASCHEN",
+        ["CRUNCH x{0}"] = "KNIRSCH x{0}",
     });
 }

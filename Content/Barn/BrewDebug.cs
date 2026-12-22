@@ -80,7 +80,8 @@ internal static class BrewDebug
             default:
                 throw new ArgumentException("baseddiag brew [status|have <itemId|bottle> <count>|load|open|begin [good/bad]|close|escape|start [better]|done|take|chemist|clear]");
         }
-        return BrewStations.Describe() + " | " + Beer.Describe() + " | " + BrewWork.Describe() + " | " + BrewModels.Describe();
+        return BrewStations.Describe() + " | " + Beer.Describe() + " | " + BrewWork.Describe() + " | " + BrewModels.Describe()
+            + " | oven window " + (Singleton<Il2CppScheduleOne.UI.Stations.LabOvenCanvas>.InstanceExists && Singleton<Il2CppScheduleOne.UI.Stations.LabOvenCanvas>.Instance.IsOpen ? "open" : "closed");
     }
 
     private static Cauldron Nearest()

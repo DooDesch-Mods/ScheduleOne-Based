@@ -707,5 +707,6 @@
   "Hold to pour, let go at the neck ({0}/{1})": "Maintiens pour verser, relâche au goulot ({0}/{1})",
   "FOAM!": "MOUSSE !",
   "HEAVENLY BREW": "BREUVAGE CÉLESTE",
-  "{0} BOTTLES": "{0} BOUTEILLES"
+  "{0} BOTTLES": "{0} BOUTEILLES",
+  "CRUNCH x{0}": "CROUNCH x{0}"
 }
