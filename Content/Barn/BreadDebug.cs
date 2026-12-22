@@ -35,11 +35,13 @@ internal static class BreadDebug
                 Il2CppScheduleOne.PlayerScripts.Player.Local.ClearProduct();
                 return Enlightenment.Describe();
             case "pots":
-                return Sow(args.Count > 2 ? F(args[2]) : 1f);
+                return Sow(args.Count > 2 ? args.Skip(2).Select(F).ToArray() : new[] { 1f });
             case "harvest":
                 return Harvest();
             case "bake":
                 return Bake(args.Count > 2 && args[2] == "tray");
+            case "oven":
+                return OvenStep(args.Count > 2 ? args[2] : "");
             case "place":
                 if (args.Count < 6) throw new ArgumentException("baseddiag bread place <itemId> <x> <z> <rotation>");
                 return Place(args[2], F(args[3]), F(args[4]), int.Parse(args[5], CultureInfo.InvariantCulture));
@@ -60,7 +62,7 @@ internal static class BreadDebug
                 VanceStory.HostSet(BlackRye.YieldFact, on ? 1 : 0, "debug");
                 return BlackRye.Describe();
             default:
-                throw new ArgumentException("baseddiag bread [status|take|refill|pots <0..1>|clear|hold <slot>|sober|harvest|bake [tray]|place <itemId> <x> <z> <rotation>|eat|feed <npcId>|effect on/off|pray <npcId> on/off|yield 0/1]");
+                throw new ArgumentException("baseddiag bread [status|take|refill|pots <0..1> [<0..1> ...]|clear|hold <slot>|sober|harvest|bake [tray]|oven open|begin|door|lay|shut|press|done|break|close|place <itemId> <x> <z> <rotation>|eat|feed <npcId>|effect on/off|pray <npcId> on/off|yield 0/1]");
         }
     }
 
@@ -162,6 +164,65 @@ internal static class BreadDebug
         return "oven done after " + minutes + " min: " + out_.Quantity + " x " + out_.ID + ", quality " + (quality != null ? quality.Quality.ToString() : "none") + ", at " + oven.transform.position.ToString("F2");
     }
 
+    // One step at the nearest oven, as the player's hand would do it, for pictures and checks without a mouse.
+    private static string OvenStep(string step)
+    {
+        var me = Il2CppScheduleOne.PlayerScripts.Player.Local.transform.position;
+        var oven = Object.FindObjectsOfType<LabOven>().Where(o => !o.isGhost).OrderBy(o => (o.transform.position - me).sqrMagnitude).FirstOrDefault()
+            ?? throw new InvalidOperationException("no lab oven in this world");
+        var window = Il2CppScheduleOne.DevUtilities.Singleton<Il2CppScheduleOne.UI.Stations.LabOvenCanvas>.Instance;
+        var tasks = Il2CppScheduleOne.DevUtilities.Singleton<Il2CppScheduleOne.PlayerTasks.TaskManager>.Instance;
+        var laying = tasks.CurrentTask?.TryCast<Il2CppScheduleOne.PlayerTasks.LabOvenSolidTask>();
+        switch (step)
+        {
+            case "open":
+                if (oven.CurrentOperation == null && oven.IngredientSlot.Quantity == 0)
+                    oven.IngredientSlot.AddItem(NativeRegistry.GetItem(BlackRye.EarId).GetDefaultInstance(8));
+                window.Open(oven);
+                break;
+            case "begin":
+                window.BeginButtonPressed();
+                break;
+            case "door":
+                oven.Door.SetPosition(1f);
+                break;
+            case "lay":
+                if (laying == null) throw new InvalidOperationException("no ears are being laid out");
+                var tray = oven.TrayDetectionArea.bounds;
+                int count = laying.stationDraggables.Length;
+                for (int i = 0; i < count; i++)
+                {
+                    var ear = laying.stationDraggables[i];
+                    // Two rows over the tray; the ears fall onto it.
+                    var at = new Vector3(Mathf.Lerp(tray.min.x, tray.max.x, (i % 4 + .9f) / 4.8f), tray.center.y + .02f, Mathf.Lerp(tray.min.z, tray.max.z, i / 4 == 0 ? .3f : .7f));
+                    ear.Rb.position = at;
+                    ear.Rb.rotation = Quaternion.Euler(0f, 12f * (i % 3 - 1), 0f);
+                    ear.Rb.velocity = Vector3.zero;
+                    ear.transform.position = at;
+                }
+                break;
+            case "shut":
+                oven.Door.SetPosition(0f);
+                break;
+            case "press":
+                oven.Button.SetPressed(true);
+                break;
+            case "done":
+                (oven.CurrentOperation ?? throw new InvalidOperationException("nothing bakes in the oven")).UpdateCookProgress(oven.CurrentOperation.GetCookDuration());
+                break;
+            case "break":
+                (tasks.CurrentTask?.TryCast<Il2CppScheduleOne.PlayerTasks.FinalizeLabOven>() ?? throw new InvalidOperationException("no hammer in the hand")).Shatter();
+                break;
+            case "close":
+                window.Close();
+                break;
+            default:
+                throw new ArgumentException("baseddiag bread oven open|begin|door|lay|shut|press|done|break|close");
+        }
+        return "oven " + step + ": task " + (tasks.CurrentTask == null ? "none" : laying != null ? "laying, step " + laying.CurrentStep : "other") + ", bakes " + (oven.CurrentOperation?.IngredientID ?? "nothing")
+            + ", in " + oven.IngredientSlot.Quantity + ", out " + oven.OutputSlot.Quantity + ", at " + oven.transform.position.ToString("F2");
+    }
+
     private static string Place(string id, float x, float z, int rotation)
     {
         var item = NativeRegistry.GetItem(id)?.TryCast<Il2CppScheduleOne.ItemFramework.BuildableItemDefinition>() ?? throw new ArgumentException("no buildable item " + id);
@@ -178,7 +239,13 @@ internal static class BreadDebug
         }
         if (best == null) throw new InvalidOperationException("no floor tile near " + x + ", " + z);
         var placed = Il2CppScheduleOne.Building.BuildManager.Instance.CreateGridItem(item.GetDefaultInstance(1), best.OwnerGrid, new Vector2(best.x, best.y), rotation, Il2Cpp.GUIDManager.GenerateUniqueGUID().ToString());
-        return id + " placed at " + (placed != null ? placed.transform.position.ToString("F2") : "nowhere");
+        // A footprint that leaves the floor makes vanilla give up halfway and leaves the object at the world's origin.
+        if (placed == null || new Vector2(placed.transform.position.x - x, placed.transform.position.z - z).sqrMagnitude > 9f)
+        {
+            if (placed != null) Object.Destroy(placed.gameObject);
+            throw new InvalidOperationException(id + " does not fit at " + x + ", " + z);
+        }
+        return id + " placed at " + placed.transform.position.ToString("F2");
     }
 
     private static string Feed(string id)
@@ -190,13 +257,26 @@ internal static class BreadDebug
         return npc.FullName + " eats Daily Bread at " + npc.transform.position.ToString("F1");
     }
 
-    // Rye in every pot of the world, grown that far; a pot with a plant only has its growth set.
-    private static string Sow(float growth)
+    // Rye in every pot of the world, grown that far. Several growths go round the pots within ten metres from west to east.
+    // An empty pot gets soil and water first; a pot with a plant only has its growth set.
+    private static string Sow(float[] growths)
     {
         int sown = 0, grown = 0;
         string at = "";
-        foreach (var pot in Object.FindObjectsOfType<Pot>())
+        int index = 0;
+        var me = Il2CppScheduleOne.PlayerScripts.Player.Local.transform.position;
+        var soil = NativeRegistry.GetItem("longlifesoil")?.TryCast<Il2CppScheduleOne.ItemFramework.SoilDefinition>() ?? throw new InvalidOperationException("no soil in the registry");
+        foreach (var pot in Object.FindObjectsOfType<Pot>().Where(p => growths.Length == 1 || (p.transform.position - me).sqrMagnitude < 100f).OrderBy(p => p.transform.position.x))
         {
+            if (pot.CurrentSoil == null || pot.NormalizedSoilAmount < 1f)
+            {
+                pot.SetSoil(soil);
+                pot.SetSoilAmount(pot.SoilCapacity);
+                pot.SetRemainingSoilUses(soil.Uses);
+                pot.SyncSoilData();
+                pot.SetMoistureAmount(pot.MoistureCapacity);
+            }
+            float growth = growths[index++ % growths.Length];
             if (pot.Plant == null)
             {
                 pot.PlantSeed_Server(BlackRye.SeedId, growth);
@@ -209,7 +289,7 @@ internal static class BreadDebug
             }
             if (at.Length < 200) at += " " + pot.transform.position.ToString("F1");
         }
-        return sown + " pot(s) sown, " + grown + " set to " + growth.ToString("0.00", CultureInfo.InvariantCulture) + ":" + at;
+        return sown + " pot(s) sown, " + grown + " set to " + string.Join(" ", growths.Select(g => g.ToString("0.00", CultureInfo.InvariantCulture))) + ":" + at;
     }
 }
 #endif

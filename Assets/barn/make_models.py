@@ -128,7 +128,7 @@ def blade(m, foot, heading, length, width, droop, row, parts=6):
         ring = (p + side * w * .5 + np.array([0, w * .25, 0]), p, p - side * w * .5 + np.array([0, w * .25, 0]))
         if previous:
             for a in range(2):
-                m.quad(previous[a], previous[a + 1], ring[a + 1], ring[a], "leaf", row + t * .18)
+                m.quad(ring[a], ring[a + 1], previous[a + 1], previous[a], "leaf", row + t * .18)
         previous = ring
 
 
@@ -272,12 +272,12 @@ def loaf():
     for ring in range(rings):
         for k in range(around):
             row = .75 - .55 * ring / rings + (hash((ring * 7 + k * 13) % 11) / 11 - .5) * .22
-            m.quad(point(ring, k), point(ring + 1, k), point(ring + 1, k + 1), point(ring, k + 1), "crust", row)
+            m.quad(point(ring, k + 1), point(ring + 1, k + 1), point(ring + 1, k), point(ring, k), "crust", row)
     for k in range(around):
         a, b = point(rings, k), point(rings, k + 1)
         low = lambda p: np.array([p[0] * .90, 0, p[2] * .90])
-        m.quad(a, low(a), low(b), b, "crust", .12)
-        m.tri(low(a), np.zeros(3), low(b), "crust", .05)
+        m.quad(b, low(b), low(a), a, "crust", .12)
+        m.tri(low(b), np.zeros(3), low(a), "crust", .05)
     # The two cuts: a pale furrow between two burst edges, laid over the dome.
     for axis in (0, 1):
         reach, parts = (.052 if axis == 0 else .064), 12
@@ -293,7 +293,9 @@ def loaf():
                     pair.append(np.array([x, .006 + dome(x, z, radius * 1.03, height) + lift + axis * .0006, z]))
                 line.append(pair)
             for i in range(parts):
-                m.quad(line[i][0], line[i + 1][0], line[i + 1][1], line[i][1], kind, row + (i % 3 - 1) * .08)
+                near, far = line[i], line[i + 1]
+                corners = (near[0], near[1], far[1], far[0]) if axis == 0 else (near[0], far[0], far[1], near[1])
+                m.quad(*corners, kind, row + (i % 3 - 1) * .08)
     return m
 
 
@@ -563,6 +565,40 @@ def seed_icon():
     return dark.resize((size, size), Image.LANCZOS)
 
 
+def inside_out(model):
+    """How many closed parts of the model face inwards. The game lights such a part from the wrong side: its top is black in
+    the sun."""
+    key = lambda p: tuple(np.round(p, 6))
+    parent = {}
+
+    def root(k):
+        while parent.setdefault(k, k) != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    for points, _, _ in model.tris:
+        a, b, c = (key(p) for p in points)
+        parent[root(b)] = root(a)
+        parent[root(c)] = root(a)
+    parts = {}
+    for points, _, _ in model.tris:
+        parts.setdefault(root(key(points[0])), []).append(points)
+    wrong = 0
+    for tris in parts.values():
+        edges = {}
+        for points in tris:
+            k = [key(p) for p in points]
+            for i in range(3):
+                edge = frozenset((k[i], k[(i + 1) % 3]))
+                edges[edge] = edges.get(edge, 0) + (len(edge) == 2)
+        if any(count == 1 for count in edges.values()):
+            continue
+        middle = np.mean([p.mean(0) for p in tris], axis=0)
+        wrong += sum(np.dot(p[0] - middle, np.cross(p[1] - middle, p[2] - middle)) for p in tris) < 0
+    return wrong
+
+
 def write_glb(path, models, placed):
     """placed: further nodes as (name, model's name, position, degrees round the upright axis)."""
     blob = bytearray()
@@ -657,6 +693,9 @@ def main():
     models.update({"ear-model-%d" % k: ear(k) for k in range(EARS)})
     models.update({"sheaf": sheaf(), "kernel": kernel(), "loaf": loaf(), "chunk": chunk(), "sack": sack(),
                    "cross": cross(), "candlestand": candlestand(), "podium": podium(), "brazier": brazier()})
+    wrong = {name: count for name, count in ((n, inside_out(m)) for n, m in models.items()) if count}
+    if wrong:
+        raise SystemExit("inside out: %s" % wrong)
     placed = [("ear-%02d" % i, "ear-model-%d" % (i % EARS), at, degrees) for i, (at, degrees) in enumerate(sites())]
     write_glb(os.path.join(HERE, "bread.glb"), models, placed)
     for name, model in models.items():

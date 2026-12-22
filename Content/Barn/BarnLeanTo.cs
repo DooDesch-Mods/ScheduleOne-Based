@@ -303,7 +303,8 @@ public static class BarnLeanTo
         for (int x = 0; x < columns; x++)
             for (int y = 0; y < rows; y++)
                 extension.Tiles.Add(new GridCoordinate(x, y));
-        extension.Bounds.Add(BoundsOf(West, Floor - .3f, WallInner, East, RoofY, North));
+        // Into the kerb: an employee's spot at the last row of tiles lies exactly on the room's edge.
+        extension.Bounds.Add(BoundsOf(West, Floor - .3f, WallInner, East, RoofY, North + .05f));
         const float low = Floor + .18f, high = 2.45f, sill = WindowY - WindowHalfY - .12f;
         WallSurfaces.Add(extension, "lean-to-west", PropertySurfaceFace.Right, WestIn, South + .05f, North - .05f, low, high);
         WallSurfaces.Add(extension, "lean-to-east", PropertySurfaceFace.Left, EastIn, South + .05f, North - .05f, low, high);

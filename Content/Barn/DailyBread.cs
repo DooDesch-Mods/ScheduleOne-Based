@@ -122,12 +122,13 @@ internal static class DailyBread
         ProductPresentationProfileRegistry.RegisterForProduct(Owner, ProductId, look.Build());
 
         // One loaf stands upright in a baggie, its cross to the front; five lie on each other in a jar. The baggie's content
-        // is placed from its middle, the jar's from its floor.
+        // is placed from its middle, the jar's from its floor. A baggie is flat along x and bulges 3.7 cm to either side, so
+        // the loaf's height lies along x too.
         var bagged = BreadModels.Source("based_dailybread-bagged", "loaf", .46f);
         var stacked = BreadModels.Source("based_dailybread-stacked", "loaf", .62f);
         ProductPresentationTransform At(float x, float y, float z, float tilt, float yaw) => new(new Vector3(x, y, z), new Vector3(tilt, yaw, 0f), Vector3.one);
         ProductPackagingContentProfileRegistry.Register(Owner, ProductId, "baggie",
-            new ProductPackagingContentProfileBuilder().WithContent(() => bagged).AddPlacement(At(0f, -.022f, .013f, -84f, 0f)).Build());
+            new ProductPackagingContentProfileBuilder().WithContent(() => bagged).AddPlacement(At(.0145f, -.022f, 0f, -84f, 90f)).Build());
         ProductPackagingContentProfileRegistry.Register(Owner, ProductId, "jar",
             new ProductPackagingContentProfileBuilder().WithContent(() => stacked)
                 .AddPlacements(At(-.012f, .003f, .008f, 0f, 10f), At(.014f, .037f, -.006f, 4f, 80f), At(-.010f, .073f, -.010f, -5f, 140f),
