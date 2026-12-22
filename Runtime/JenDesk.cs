@@ -13,6 +13,7 @@ internal static class JenDesk
 {
     internal const string JenId = "jen_heard";
     private const string ExpandContainer = "based_jen_expand";
+    private const string HeldContainer = "based_jen_held_";
     private const string CopyContainer = "based_jen_plans";
     private const string CopyChoice = "based_jen_copy_";
     private const string NeverMind = "based_jen_never_mind";
@@ -44,7 +45,7 @@ internal static class JenDesk
         bool expand = Expandable().Length > 0;
         if (expand != _expandOffered) Mod.Log(expand ? "Jen offers the sewer office builds." : "Jen offers no sewer office builds.");
         _expandOffered = expand;
-        _expand!.Enabled = expand;
+        _expand!.Enabled = expand || Held() != null;
         bool copy = Copyable().Length > 0;
         if (copy != _copyOffered) Mod.Log(copy ? "Jen offers copies of the sewer office plan." : "Jen has no sewer office plan to copy.");
         _copyOffered = copy;
@@ -55,6 +56,9 @@ internal static class JenDesk
     private static SiteDefinition[] Expandable() => Sites
         .Where(site => Ready(site) && Mod.Owns(site) && site.BuildIds.Any(id => Mod.StageOf(site, id) != UpgradeStage.Complete))
         .ToArray();
+
+    // Owned while her condition still holds the builds back: her entry answers with the condition and sells nothing.
+    private static SiteDefinition? Held() => Sites.FirstOrDefault(site => site.WithheldLine.Length > 0 && Mod.Owns(site) && !Ready(site));
 
     private static SiteDefinition[] Copyable() => Sites
         .Where(site => !ProjectFolder.Present(site) && Mod.Owns(site) &&
@@ -92,6 +96,8 @@ internal static class JenDesk
         foreach (var site in Sites)
         {
             npc.Dialogue.BuildAndRegisterContainer(site.VendorContainerId, b => b.AddNode("ENTRY", Text.T(site.VendorLine)));
+            if (site.WithheldLine.Length > 0)
+                npc.Dialogue.BuildAndRegisterContainer(HeldContainer + site.Base.Id, b => b.AddNode("ENTRY", Text.T(site.WithheldLine)));
             Mod.RegisterMenuVendor(site, npc, handler);
             var chosen = site;
             npc.Dialogue.OnChoiceSelected(CopyChoice + site.Base.Id, () => Sell(chosen));
@@ -139,6 +145,7 @@ internal static class JenDesk
         {
             _expand!.Conversation = BuildExpand();
             var sites = Expandable();
+            if (sites.Length == 0 && Held() is { } held) { Mod.Log("Jen turns the player away from the builds of " + held.Base.Id + ": her condition is not met."); return; }
             if (sites.Length == 0) { Mod.Warn("Jen's builds entry was picked with nothing to offer; no plan opened."); return; }
             Mod.RequestPlan(sites[0]);
             Mod.Log("Jen hands over the plan of " + sites[0].Base.Id + ".");
@@ -155,8 +162,9 @@ internal static class JenDesk
     // Jen sells for one property, so her answer is that site's own line and the plan opens on it.
     private static Conversation BuildExpand()
     {
-        var site = Expandable().FirstOrDefault() ?? Sites.First();
-        return Find(site.VendorContainerId);
+        var site = Expandable().FirstOrDefault();
+        if (site == null && Held() is { } held) return Find(HeldContainer + held.Base.Id);
+        return Find((site ?? Sites.First()).VendorContainerId);
     }
 
     private static Conversation BuildCopy()

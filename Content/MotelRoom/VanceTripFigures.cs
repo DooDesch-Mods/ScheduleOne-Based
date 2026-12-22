@@ -160,7 +160,11 @@ internal static class VanceTripFigures
         var hoodModel = VanceTripKit.Part("34_cowls", "robe_hood", holder, new Vector3(0f, neck + headOverNeck - hoodMiddle - drop, 0f), Quaternion.identity, ownDepth: true);
         if (robeModel != null && hoodModel != null)
         {
-            hoodModel.name = "Hood";
+            // The hood lies metres off the zero point of its file. It hangs on the neck, so a turned hood stays on its head.
+            var onNeck = new GameObject("Hood").transform;
+            onNeck.SetParent(holder, false);
+            onNeck.localPosition = new Vector3(0f, neck - drop, 0f);
+            hoodModel.transform.SetParent(onNeck, true);
             return holder.gameObject;
         }
         if (robeModel != null) Object.Destroy(robeModel);
