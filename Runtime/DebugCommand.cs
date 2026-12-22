@@ -121,7 +121,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                         + "'; order line '" + Text.T("Move {0} off the red walls.", Text.Items(Mod.HeldAt(_site))) + "'.");
                     break;
                 case "lang":
-                    SetLanguage(args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag lang <en|de>"));
+                    SetLanguage(args.Count > 1 ? args[1] : throw new ArgumentException("baseddiag lang <en|de|es|fr|it|ja|pt|zh>"));
                     break;
                 case "vfx":
                     // on = by stage and hour, off = none, force = the yard fire and the current stage's sparks at any hour.
@@ -804,8 +804,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         var type = typeof(DooDesch.Localization.L10n);
         var lang = type.GetField("_lang", Flags) ?? throw new MissingFieldException(type.FullName, "_lang");
         var active = type.GetField("_active", Flags) ?? throw new MissingFieldException(type.FullName, "_active");
+        var next = type.GetField("_nextCheck", Flags) ?? throw new MissingFieldException(type.FullName, "_nextCheck");
         lang.SetValue(null, code);
         active.SetValue(null, null);
+        // The library re-reads the game's language every second; this holds the chosen one for the session.
+        next.SetValue(null, Environment.TickCount + int.MaxValue / 2);
         Mod.Log("baseddiag: language set to " + DooDesch.Localization.L10n.Language + "; reopen the plan to see it.");
     }
 
