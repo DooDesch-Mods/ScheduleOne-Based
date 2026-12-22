@@ -133,6 +133,9 @@ internal static class VanceTrips
     // ---------------------------------------------------------------------------------------------------------------
 
     private static float _health = -1f;
+#if DEBUG
+    private static float _lost, _lostAt;
+#endif
 
     /// <summary>
     /// Logs every loss of health while a trip runs, with where the player was: nothing in a trip hurts on purpose, so
@@ -146,6 +149,17 @@ internal static class VanceTrips
         if (_phase != Phase.Idle && _health >= 0f && now < _health - .01f)
             Mod.Warn("Vance trips: the player lost " + (_health - now).ToString("0.#") + " health in phase " + _phase + " (now " + now.ToString("0.#")
                 + (health.IsAlive ? "" : ", dead") + ") at " + Player.Local!.transform.position.ToString("F1") + ".");
+#if DEBUG
+        // Outside a trip a slow loss (a deadly effect, a fight) is summed up and reported about once a second.
+        if (_phase == Phase.Idle && _health >= 0f && now < _health - .001f) _lost += _health - now;
+        if (_lost > 0f && (Time.unscaledTime >= _lostAt || !health.IsAlive))
+        {
+            Mod.Log("Vance trips: the player lost " + _lost.ToString("0.#") + " health outside a trip (now " + now.ToString("0.#") + (health.IsAlive ? "" : ", dead")
+                + ", deadly effect " + health.AfflictedWithLethalEffect + ") at " + Player.Local!.transform.position.ToString("F1") + ".");
+            _lost = 0f;
+            _lostAt = Time.unscaledTime + 1f;
+        }
+#endif
         _health = now;
     }
 
