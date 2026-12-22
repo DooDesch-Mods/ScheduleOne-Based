@@ -1,4 +1,5 @@
 using Based.Core;
+using Based.Runtime;
 using Il2CppFishNet;
 using Il2CppFishNet.Object;
 using Il2CppScheduleOne.DevUtilities;
@@ -375,7 +376,7 @@ internal abstract class ConstructionCrew : ISiteCrew
             _audio.spatialBlend = 1;
             _audio.minDistance = 1;
             _audio.maxDistance = 12;
-            _audio.volume = 0.14f;
+            GameSound.Adopt(_audio, 0.14f);
             _audio.dopplerLevel = 0;
             _animator = npc.gameObject.GetComponentInChildren<Animator>(true);
             Arms = new CrewArms(_native.Avatar, npc.gameObject.transform);

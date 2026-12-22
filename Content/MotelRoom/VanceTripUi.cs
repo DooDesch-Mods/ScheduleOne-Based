@@ -49,12 +49,12 @@ internal static class VanceTripUi
         }
     }
 
-    /// <summary>Queues a spoken line; lines play one after the other.</summary>
+    /// <summary>Queues a spoken line; lines play one after the other, each at least as long as reading it takes in its language.</summary>
     internal static void Say(string speaker, string text, float seconds)
     {
         if (!Ensure()) return;
         string shown = speaker.Length > 0 ? "<color=#c9b98a>" + speaker + ":</color> " + text : text;
-        Lines.Enqueue((shown, seconds));
+        Lines.Enqueue((shown, Mathf.Max(seconds, VanceScene.ReadTime(text))));
         if (Time.unscaledTime >= _lineUntil) _lineUntil = 0f;
         Mod.Log("Vance trips: line queued" + (speaker.Length > 0 ? " (" + speaker + ")" : "") + ": \"" + text + "\".");
     }
