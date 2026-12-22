@@ -102,11 +102,7 @@ internal static class VancePaperSheet
     private static void Photo(Transform sheet)
     {
         VanceTripKit.Panel(sheet, "Card", Vector3.zero, Vector3.forward, PhotoSize, VanceTripKit.Mat("polaroid-card", new Color(.92f, .91f, .87f), .25f));
-        var picture = VanceNapPhoto.Picture();
-        var material = picture != null
-            ? VanceTripKit.Mat("polaroid-picture", Color.white, .3f, picture.texture)
-            : VanceTripKit.Mat("polaroid-blank", new Color(.1f, .1f, .11f), .3f);
-        VanceTripKit.Panel(sheet, "Picture", new Vector3(0f, .018f, .001f), Vector3.forward, new Vector2(.172f, .172f), material);
+        VanceTripKit.Panel(sheet, "Picture", new Vector3(0f, .018f, .001f), Vector3.forward, new Vector2(.172f, .172f), VanceNapPhoto.Material());
     }
 
     /// <summary>Opens one of the story's papers on the screen. The day is the one written on the polaroid.</summary>

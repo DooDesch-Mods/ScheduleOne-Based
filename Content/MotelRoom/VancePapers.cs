@@ -341,7 +341,21 @@ internal static class VancePapers
         string wall = "no camera";
         if (PlayerSingleton<PlayerCamera>.InstanceExists) wall = Wall(VancePaperSheet.Size, out _, out _, out string why) ? "wall ahead" : why;
         return Mod.Engine.Papers().Count + " papers in the state, " + Sheets.Values.Count(s => s.Root != null) + " shown, in the hand " + (Held().Length > 0 ? Held() : "none") + ", ahead: " + wall + "; " +
-            string.Join(" ", Mod.Engine.Papers().Select(p => p.Item + (p.Lying ? " lying" : "") + "(" + p.X.ToString("0.00") + "," + p.Y.ToString("0.00") + "," + p.Z.ToString("0.00") + ")"));
+            string.Join(" ", Mod.Engine.Papers().Select(p => p.Item + (p.Lying ? " lying" : "") + "(" + p.X.ToString("0.00") + "," + p.Y.ToString("0.00") + "," + p.Z.ToString("0.00") + ")")) + Pictures();
+    }
+
+    // What each hung polaroid draws: the photo of now, nothing, or a picture that is not the photo.
+    private static string Pictures()
+    {
+        string text = "";
+        foreach (var sheet in Sheets.Values)
+            foreach (var part in sheet.Root != null ? sheet.Root.GetComponentsInChildren<MeshRenderer>(true) : Array.Empty<MeshRenderer>())
+            {
+                if (part.name != "Picture") continue;
+                var map = part.sharedMaterial != null ? part.sharedMaterial.GetTexture("_BaseMap") : null;
+                text += "; polaroid picture " + (map == null ? "none" : VanceNapPhoto.Is(map) ? "photo" : "other " + map.name);
+            }
+        return text;
     }
 #endif
 }
