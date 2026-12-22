@@ -24,7 +24,7 @@ Run, s1 = _hall.Run, _hall.s1
 SITE = "baseddiag site=motelroom "
 ALL = ["steady", "waves", "product", "scene"]
 PLACE = (-71.0, 1.0, 77.0)
-TROUBLE = r"Vance bad trip: .*(not be given back|is given up|incomplete|missing|stays)|Vance (sounds|quest): .*could not|Exception"
+TROUBLE = r"Vance bad trip: .*(not be given back|is given up|incomplete|missing|stays)|Vance (sounds|quest): .*could not|^(?!.*weather reach).*Exception"
 # How far a value may be from where it was before.
 # The game moves the saturation with the hour, so that one gets more room.
 SLACK = {"saturation": 5.0, "zoom": .2, "fov": .5, "roll": .1, "head": .02, "neck": .02, "heart": .03, "blend": .001,

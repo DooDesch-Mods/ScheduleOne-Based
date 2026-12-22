@@ -54,7 +54,7 @@ internal static class VanceBadTrip
     // one because a tint only takes light away, and the cellar and the sewer have little of it.
     private static readonly (string Name, Color Tint, float Saturation, float Fov)[] Moods =
     {
-        ("sick green", new Color(.78f, 1.4f, .62f), 90f, 16f),
+        ("sick green", new Color(.92f, 1.32f, .66f), 40f, 16f),
         ("blood", new Color(1.9f, .62f, .5f), -35f, -14f),
         ("bruise", new Color(1.15f, .9f, 1.8f), -70f, 20f)
     };
@@ -139,7 +139,9 @@ internal static class VanceBadTrip
         if (!_on) Start();
         float dt = Time.deltaTime;
         _level = Mathf.MoveTowards(_level, _wanted ? 1f : 0f, dt / (_wanted ? ViewIn : ViewOut));
-        _calm = Mathf.MoveTowards(_calm, Held() ? 0f : 1f, dt / .6f);
+        string? holder = Holder();
+        _calm = Mathf.MoveTowards(_calm, holder != null ? 0f : 1f, dt / .6f);
+        TellHeld(holder);
         TickWave();
         if (Time.unscaledTime >= _nextWrite || _level <= 0f)
         {
@@ -152,10 +154,31 @@ internal static class VanceBadTrip
     }
 
     // Something else owns the screen now: a menu, a talk with its camera, or the eyes closing between two worlds.
-    private static bool Held()
+    private static string? Holder()
     {
         var camera = PlayerSingleton<PlayerCamera>.Instance;
-        return camera.ActiveUIElementCount > 0 || camera.transformOverriden || VanceScene.Active || VanceTrips.Fading;
+        if (camera.ActiveUIElementCount > 0) return "an open menu (" + string.Join(", ", UiNames(camera)) + ")";
+        if (camera.transformOverriden) return "a camera that something else moves";
+        if (VanceScene.Active) return "a scene of Mr. Vance";
+        return VanceTrips.Fading ? "the way between two worlds" : null;
+    }
+
+    private static IEnumerable<string> UiNames(PlayerCamera camera)
+    {
+        var names = new List<string>();
+        for (int i = 0; i < camera.activeUIElements.Count; i++) names.Add(camera.activeUIElements[i]);
+        return names;
+    }
+
+    private static string? _toldHolder;
+
+    // A due wave waits while something else owns the screen; the log names it once.
+    private static void TellHeld(string? holder)
+    {
+        if (holder == null) { _toldHolder = null; return; }
+        if (!_wanted || _waveAt >= 0f || Time.time < _nextWave + 2f || _toldHolder == holder) return;
+        _toldHolder = holder;
+        Mod.Log("Vance bad trip: the next wave waits for " + holder + ".");
     }
 
     private static void Start()
@@ -811,7 +834,7 @@ internal static class VanceBadTrip
     }
 
     internal static string Describe() =>
-        "bad trip: view " + (_on ? "level " + _level.ToString("0.00") + ", wave " + _wave.ToString("0.00") + " (" + _waves + " so far" + (_waveAt < 0f ? ", next in " + Mathf.Max(0f, _nextWave - Time.time).ToString("0") + " s" : ", " + Moods[_mood].Name) + "), calm " + _calm.ToString("0.0") : "off")
+        "bad trip: view " + (_on ? "level " + _level.ToString("0.00") + ", wave " + _wave.ToString("0.00") + " (" + _waves + " so far" + (_waveAt < 0f ? ", next in " + Mathf.Max(0f, _nextWave - Time.time).ToString("0") + " s" : ", " + Moods[_mood].Name) + "), calm " + _calm.ToString("0.0") + ", held by " + (Holder() ?? "nothing") : "off")
         + ", bodies " + (Bodies.Count > 0 ? string.Join(", ", Bodies.Values.Select(b => b.Name + " " + b.Level.ToString("0.00"))) : "none");
 
 #if DEBUG

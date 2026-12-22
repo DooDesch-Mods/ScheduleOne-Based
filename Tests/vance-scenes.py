@@ -75,7 +75,7 @@ SCENES = [
           VANCE, 342, 2, "MailOut"),
     Scene("Briefe von 1994",
           "Fünf Briefe liegen auf Donnas Tisch. Nimm sie und bring sie Vance. Er isst sie, die Fetzen fliegen.",
-          (-64.4, .95, 76.0), 90, 2, "Talk2", hour=1200, sure=("favour status", r"places [^,]*Letters")),
+          (-64.4, .95, 76.0), 90, 2, "Talk2", hour=1200, after=["story mark MailOut"], sure=("favour status", r"places [^,]*Letters")),
     Scene("Ernte im Westarm",
           "Vance wartet im Westarm. Hilf ihm bei der Ernte: er leckt, spuckt und bricht die Wand auf. Du bekommst von jeder Ware eine.",
           WEST, 275, 2, "Mail", items=["give flashlight 1"], sure=("favour status", r"places [^,]*Harvest")),
@@ -116,8 +116,8 @@ SCENES = [
           "Nimm die Mischung und setz dich auf den Müllthron. In der Kathedrale jagt dich der King, sein Herzschlag wird schneller, je näher er ist. Lass dich einmal erwischen. Danach liegt dein Kram im Müllsack vorm Thron.",
           (48.5, -7.9, 72.05), 90, 5, "Talk6", items=[MIX, "give baseballbat 1", "give {p} 5"], before=["sewerking"], after=["story choice wake"]),
     Scene("Vigil über der Erde",
-          "Nimm die Mischung und nimm den Baseballschläger in die Hand. Er sieht aus wie eine Schrotflinte, Leute tragen Vances Kopf, die Gemeinde steht hinter dir. Gib den Gestalten etwa 30 Sekunden.",
-          (-60.0, 1.0, 70.0), 180, 5, "Talk6", hour=2000, items=[MIX, "give baseballbat 1"], after=["story choice wake"]),
+          "Du stehst im Hippie-Lager. Nimm die Mischung und nimm den Baseballschläger in die Hand. Er sieht aus wie eine Schrotflinte, die Leute am Feuer tragen Vances Kopf, die Gemeinde steht hinter dir. Gib den Gestalten etwa 30 Sekunden.",
+          (93.0, 5.3, -126.0), 90, 5, "Talk6", hour=1700, items=[MIX, "give baseballbat 1"], after=["story choice wake"]),
 ]
 
 BREACH = 1 + next(i for i, scene in enumerate(SCENES) if scene.title == "Der Durchbruch")
