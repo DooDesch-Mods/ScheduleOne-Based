@@ -155,8 +155,8 @@ internal static class BarnDecor
         }
         var stand = new Stand { Item = lamp, Flames = new GameObject("Flames"), Seed = Stands.Count * 7.3f };
         stand.Flames.transform.SetParent(part.transform, false);
-        var haze = VanceTripKit.Haze("candle-flame", new Color(1f, .66f, .28f), 1.6f, VanceTripKit.Cached("offering-flame", BarnOfferingTrip.FlamePicture));
-        foreach (var tip in Tips) stand.Quads.Add(VanceTripKit.Panel(stand.Flames.transform, "Flame", tip, Vector3.back, new Vector2(.042f, .09f), haze).transform);
+        var fire = VanceTripKit.Glow("candle-flame", new Color(1f, .74f, .40f), 2.6f, VanceTripKit.Cached("offering-flame", BarnOfferingTrip.FlamePicture));
+        foreach (var tip in Tips) stand.Quads.Add(VanceTripKit.Panel(stand.Flames.transform, "Flame", tip, Vector3.back, new Vector2(.042f, .09f), fire).transform);
         stand.Flames.SetActive(lamp.IsOn);
         Stands.Add(stand);
     }

@@ -28,7 +28,7 @@ internal static class BarnBreadJournal
     // The game restores entry states by index; the order stays.
     internal static readonly Step[] Steps =
     {
-        new("Take rye seed from the sack in the Barn's cellar", () => BlackRye.Found, () => true, Sack),
+        new("Take rye seed from the sack in the Barn's cellar", () => BlackRye.Found || BarnOffering.Harvested, () => true, Sack),
         new("Grow and harvest Black Rye", () => BarnOffering.Harvested, () => BlackRye.Found, CellarMiddle),
         new("Bake Daily Bread in a lab oven", () => DailyBread.Discovered, () => BarnOffering.Harvested, CellarMiddle),
         new(MeetAtNight, () => BarnOffering.Met, () => BarnOffering.Harvested && DailyBread.Discovered, BarnOffering.Doors + Vector3.up,

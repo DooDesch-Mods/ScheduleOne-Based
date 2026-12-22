@@ -192,7 +192,7 @@ internal static class BarnOfferingTrip
 
     // What came into the Barn after its church years.
     private static bool Later(string name) =>
-        name is "UpperFloor" or "Railing" or "mansion light" or "Light" || name.StartsWith("StairEdge", StringComparison.Ordinal) || name.StartsWith("FloorSupports", StringComparison.Ordinal);
+        name is "UpperFloor" or "Railing" or "mansion light" or "Bulb" or "Light" || name.StartsWith("StairEdge", StringComparison.Ordinal) || name.StartsWith("FloorSupports", StringComparison.Ordinal);
 
     private static void Cross(Transform root, Vector3 at, float scale)
     {
@@ -208,13 +208,13 @@ internal static class BarnOfferingTrip
 
     private static void Flame(Transform root, Vector3 foot, float width, float height, float seed)
     {
-        var haze = VanceTripKit.Haze("offering-flame", new Color(1f, .62f, .24f), 1.7f, VanceTripKit.Cached("offering-flame", FlamePicture));
-        Fires.Add(new Fire { Quad = VanceTripKit.Panel(root, "Flame", foot, Vector3.back, new Vector2(width, height), haze).transform, Foot = foot, Width = width, Height = height, Seed = seed });
+        var fire = VanceTripKit.Glow("offering-flame-glow", new Color(1f, .66f, .30f), 2.4f, VanceTripKit.Cached("offering-flame", FlamePicture));
+        Fires.Add(new Fire { Quad = VanceTripKit.Panel(root, "Flame", foot, Vector3.back, new Vector2(width, height), fire).transform, Foot = foot, Width = width, Height = height, Seed = seed });
     }
 
     private static void Ember(Transform root, Vector3 from, float seed)
     {
-        var glow = VanceTripKit.Haze("offering-ember", new Color(1f, .48f, .14f), 2.4f, VanceTripKit.Cached("offering-ember", EmberPicture));
+        var glow = VanceTripKit.Glow("offering-ember-glow", new Color(1f, .48f, .14f), 2.4f, VanceTripKit.Cached("offering-ember", EmberPicture));
         Embers.Add((VanceTripKit.Panel(root, "Ember", from, Vector3.back, new Vector2(.022f, .022f), glow).transform, from, seed));
     }
 
@@ -561,7 +561,7 @@ internal static class BarnOfferingTrip
         _ => -y,
     };
 
-    // A tongue of fire: wide and bright low down, thin and red at the tip.
+    // A tongue of fire: wide and bright low down, thin and red at the tip. Its alpha is cut at one half.
     internal static Texture2D FlamePicture()
     {
         const int w = 64, h = 128;
@@ -573,8 +573,8 @@ internal static class BarnOfferingTrip
             float wide = Mathf.Sqrt(Mathf.Clamp01(v * 5f)) * Mathf.Pow(1f - v, .75f) * .92f;
             float heat = wide <= 0f ? 0f : Mathf.Clamp01(1f - Mathf.Abs(u) / wide);
             heat = heat * heat * (3f - 2f * heat);
-            float white = heat * Mathf.Clamp01(1.25f - v * 1.3f);
-            px[y * w + x] = new Color(heat, heat * Mathf.Lerp(.42f, 1f, white), heat * Mathf.Lerp(.10f, .85f, white * white), heat);
+            float white = heat * Mathf.Clamp01(1.25f - v * 1.3f), body = .55f + .45f * heat;
+            px[y * w + x] = new Color(body, body * Mathf.Lerp(.42f, 1f, white), body * Mathf.Lerp(.10f, .85f, white * white), Mathf.Clamp01(heat * 4f));
         }
         return VanceTripKit.Tex("offering-flame", w, h, px);
     }
@@ -587,7 +587,7 @@ internal static class BarnOfferingTrip
         for (int x = 0; x < s; x++)
         {
             float r = new Vector2((x + .5f) / s * 2f - 1f, (y + .5f) / s * 2f - 1f).magnitude, lit = Mathf.Clamp01(1.2f - r * 1.2f);
-            px[y * s + x] = new Color(lit, lit, lit, lit);
+            px[y * s + x] = new Color(1f, .6f + .4f * lit, .4f + .6f * lit, lit > .2f ? 1f : 0f);
         }
         return VanceTripKit.Tex("offering-ember", s, s, px);
     }

@@ -384,10 +384,10 @@ def cross():
     # Each beam in lengths, so the grain changes along it.
     for i in range(6):
         y = -.80 + i * 1.6 / 6
-        block(m, (-.062, y, .0), (.062, y + 1.6 / 6 + .001, .075), "wood", .42 + r.uniform(-.14, .14), .003, r)
+        block(m, (-.062, y, .0), (.062, y + 1.6 / 6 + .001, .075), "wood", .82 + r.uniform(-.14, .14), .003, r)
     for i in range(4):
         x = -.46 + i * .23
-        block(m, (x, .24, .012), (x + .231, .36, .092), "wood", .50 + r.uniform(-.14, .14), .003, r)
+        block(m, (x, .24, .012), (x + .231, .36, .092), "wood", .90 + r.uniform(-.10, .10), .003, r)
     # Rope round the crossing and four nails.
     for a in (45, -45):
         side = turn([0, 0, 1], a)

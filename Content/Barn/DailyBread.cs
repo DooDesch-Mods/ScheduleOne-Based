@@ -27,6 +27,7 @@ internal static class DailyBread
 
     private static bool _listening, _failed;
     private static CustomProductDefinition? _product;
+    private static NativeStorable? _native;
     private static string _outcome = "not built";
     private static float _next;
 
@@ -59,9 +60,11 @@ internal static class DailyBread
                 return;
             }
         }
-        var native = NativeRegistry.GetItem(ProductId)?.TryCast<NativeStorable>();
-        if (native == null) Mod.Error("Daily Bread is missing from the registry after its build; black rye cannot be baked.");
-        else BlackRye.BakesInto(native);
+        // A second save of the same session finds the registry without the bread here: S1API puts the same definition back
+        // after this handler.
+        if (_native == null) _native = NativeRegistry.GetItem(ProductId)?.TryCast<NativeStorable>();
+        if (_native == null) Mod.Error("Daily Bread is missing from the registry after its build; black rye cannot be baked.");
+        else BlackRye.BakesInto(_native);
     }
 
     private static void Build()
