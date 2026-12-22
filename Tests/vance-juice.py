@@ -87,7 +87,8 @@ def moments(r, slot, shots):
         while time.time() < end:
             last = status(r)
             peak = max(peak, last["peak"])
-            if peak > .3 and calm(last):
+            # Some moments pause before their sound, so a quiet view alone is not the end.
+            if peak > .3 and calm(last) and (last["sounds"] > before["sounds"] or name == "scrape"):
                 break
         moved = peak > .3
         heard = last["sounds"] > before["sounds"]

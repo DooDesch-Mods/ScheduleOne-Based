@@ -126,6 +126,9 @@ def main():
     r.check("the bucket takes 3 of the 5 held OG Kush", taken is not None, taken or r.lines(mark, "bucket:")[-2:])
     counted = r.wait_line(mark, r"Mr\. Vance's bucket: 3x ogkush \(3 units\) from the host counted; the bucket holds 3 in all", 6)
     r.check("the host counts 3 in the bucket", counted is not None, counted)
+    r.check("a full bucket alone does not start him: he wants a night's company", r.wait_line(mark, r"tunnel waits: the bucket is full but nobody sat with him", 4) is not None)
+    # The talk of the first night.
+    r.cmd("baseddiag %s story mark Talk1" % SITE, wait=1.0)
     started = r.wait_line(mark, r"Mr\. Vance's tunnel stage vance\.tunnel-1 starts", 6)
     r.check("the hole starts tonight", started is not None, started)
     mark = r.mark()
@@ -191,6 +194,8 @@ def main():
 
     mark = r.mark()
     r.cmd("baseddiag %s tunnel offer 15" % SITE, wait=1.0)
+    r.check("breach: first he wants his toenails cut", r.wait_line(mark, r"tunnel waits: the bucket is full but his toenails are not cut", 4) is not None)
+    r.cmd("baseddiag %s story mark Nails" % SITE, wait=1.0)
     r.check("breach: fifteen more start the breakthrough", r.wait_line(mark, r"tunnel stage vance\.tunnel-3 starts", 6) is not None)
     stand, mark = advance(r, "breach")
     r.check("breach: stage 3 stands after the night", stand is not None and "stage 3" in stand, stand)
