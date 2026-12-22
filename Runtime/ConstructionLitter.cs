@@ -93,6 +93,7 @@ internal static class ConstructionLitter
     {
         var followUp = site.FollowUps.FirstOrDefault(f => f.UpgradeId == upgradeId);
         if (followUp != null && !float.IsNaN(followUp.Floor)) return followUp.Floor;
+        if (followUp == null && !float.IsNaN(site.Floor)) return site.Floor;
         return site.StaffPlaces.Count > 0 ? site.StaffPlaces[0].At.y : float.NaN;
     }
 

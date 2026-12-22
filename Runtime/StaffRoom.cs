@@ -80,7 +80,7 @@ internal static class StaffRoom
     // employee keeps no idle point and stands wherever its last task ended.
     internal static void EnsurePlaces(Property property)
     {
-        var site = Mod.Sites.FirstOrDefault(s => s.Base.PropertyId == property.PropertyCode);
+        var site = Mod.Sites.FirstOrDefault(s => !s.Found && s.Base.PropertyId == property.PropertyCode);
         if (site == null)
         {
             if (NotOurs.Add(property.PropertyCode)) Mod.Log("Employees of " + property.PropertyCode + " keep the game's places: Based does not expand it.");
@@ -111,7 +111,7 @@ internal static class StaffRoom
             }
             int now = property.EmployeeCapacity;
             if (now >= entry.Value) continue;
-            var site = Mod.Sites.FirstOrDefault(s => s.Base.PropertyId == entry.Key);
+            var site = Mod.Sites.FirstOrDefault(s => !s.Found && s.Base.PropertyId == entry.Key);
             if (site != null) AddPlaces(site, property, entry.Value);
             property.EmployeeCapacity = entry.Value;
             Report(entry.Key, now, entry.Value);
