@@ -69,21 +69,27 @@ def main():
     r.check("Ray lists 'I want to expand one of my properties.'", any(re.search(ENTRY, c) for c in shown), shown)
     mark = r.mark()
     r.click(ENTRY)
+    # With a second property in the save Ray asks which one; with the Bungalow alone he hands its plan over at once.
+    asks = re.search(r"which of (\d+) properties", " ".join(r.g.log(grep="Ray asks which of", lines=1) or []))
+    if asks and int(asks.group(1)) > 1:
+        r.check("Ray asks which property and offers the Bungalow", r.click(r"Bungalow"), r.choices())
     handed = r.wait_line(mark, r"Ray hands over the plan of %s\." % re.escape(BASE), timeout=8)
-    r.check("one property to expand: Ray hands over its plan right away", bool(handed), handed)
+    r.check("Ray hands over the plan of the Bungalow", bool(handed), handed)
     time.sleep(2)
 
     print("\n##### 2 the permit page")
     state = r.plan()
     r.shot("menu-2-permit")
-    r.note("state: %s" % json.dumps({k: state.get(k) for k in ("mode", "rights", "buy", "canBuy", "constructionShown", "steps")}))
-    r.check("the plan shows the permit first", state.get("mode") != "menu" and state.get("rightsShown"), state.get("mode"))
-    r.check("the construction row is hidden on the permit page", state.get("constructionShown") is False, state.get("constructionShown"))
-    r.check("the permit costs $%d" % PERMIT, ("%d" % PERMIT) in (state.get("rights") or "").replace(",", ""), state.get("rights"))
+    r.note("state: %s" % json.dumps({k: state.get(k) for k in ("mode", "permit", "canBuyPermit", "count")}))
+    builds = state.get("builds") or []
+    r.check("the list shows all four builds before the permit", len(builds) == 4 and all(b.get("name") and b.get("price") for b in builds), builds)
+    r.check("without the permit every build is locked with the reason", builds and all(b.get("state") == "locked" and b.get("status") for b in builds),
+            [(b.get("state"), b.get("status")) for b in builds])
+    r.check("the permit costs $%d" % PERMIT, ("%d" % PERMIT) in (state.get("permit") or "").replace(",", ""), state.get("permit"))
     cash0 = r.cash()
     mark = r.mark()
-    r.press("#buy")
-    r.press("#buy")
+    r.press("#permit")
+    r.press("#permit")
     time.sleep(2)
     r.check("cash dropped by exactly $%d after a double click" % PERMIT, abs(r.cash() - (cash0 - PERMIT)) < 0.5, "cash %s -> %s" % (cash0, r.cash()))
 
@@ -92,7 +98,7 @@ def main():
     r.shot("menu-3-list")
     builds = state.get("builds") or []
     r.note("builds: %s" % json.dumps(builds))
-    r.check("the plan lists the builds after the permit", state.get("mode") == "menu", state.get("mode"))
+    r.check("the permit is off the list once bought", state.get("mode") == "menu" and not state.get("permit"), state.get("permit"))
     r.check("four builds, all open", len(builds) == 4 and all(b.get("state") == "open" for b in builds), [b.get("state") for b in builds])
 
     print("\n##### 4 ordering the second storey")

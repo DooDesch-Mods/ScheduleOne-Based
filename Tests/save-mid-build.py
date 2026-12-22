@@ -101,7 +101,10 @@ def write(r):
     r.cmd("baseddiag plan", wait=2.5)
     # With the full mod set the plan page mounts a few seconds later; until then plan.state answers nothing.
     deadline = time.time() + 20
-    while not r.plan().get("stage") and time.time() < deadline:
+    while not r.plan().get("mode") and time.time() < deadline:
+        time.sleep(1)
+    if r.plan().get("mode") == "menu":
+        r.g.eval(SURFACE, "select('ming.restaurant-wing')")
         time.sleep(1)
     cash0 = r.cash()
     if r.plan().get("stage"):

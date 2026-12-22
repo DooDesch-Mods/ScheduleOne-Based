@@ -311,7 +311,8 @@ internal static class ProjectFolder
                 Vector3 closest = collider.ClosestPoint(from);
                 if (pass == 0 && Mathf.Abs(closest.y - from.y) > 0.3f) continue;
                 float distance = Vector3.Distance(closest, from);
-                if (distance >= bestDistance) continue;
+                // A box around the player has no side to hang on: the closest point is the player itself.
+                if (distance < 0.05f || distance >= bestDistance) continue;
                 best = surface;
                 point = closest;
                 bestDistance = distance;

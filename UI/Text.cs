@@ -604,5 +604,7 @@ internal static class Text
         ["A hymn in pencil on a torn page. Left click to read, or hang it on a wall."] = "Ein Lied mit Bleistift auf einer zerrissenen Seite. Linksklick zum Lesen, oder häng es an die Wand.",
         ["You, asleep on Mr. Vance's mattress. Left click to look, or hang it on a wall."] = "Du, schlafend auf Mr. Vances Matratze. Linksklick zum Ansehen, oder häng es an die Wand.",
         ["A greasy note from the throne. Left click to read, or hang it on a wall."] = "Ein fettiger Zettel vom Thron. Linksklick zum Lesen, oder häng ihn an die Wand.",
+        ["Needs a building permit first."] = "Braucht zuerst die Baugenehmigung.",
+        ["Can be built now"] = "Jetzt baubar",
     });
 }

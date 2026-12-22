@@ -2,19 +2,16 @@ body { height:100%; font-family:game-hand, "Segoe Print", cursive; color:#2b2b2b
 .shade { height:100%; background:rgba(0,0,0,.62); justify-content:center; align-items:center; }
 
 .shade.wall { background:transparent; }
-.shade.wall .close, .shade.wall .notes, .shade.wall .take, .shade.wall .buy { display:none; }
+.shade.wall .close { display:none; }
 .shade.wall .layer-clip { top:0; }
 /* The wall page has nothing to press, so its room goes to type that reads from across the room. */
 .shade.wall .title { font-size:38px; line-height:42px; }
-.shade.wall .label { font-size:18px; line-height:21px; }
-.shade.wall .area { font-size:25px; line-height:28px; }
-.shade.wall .side { gap:9px; }
-.shade.wall .status { font-size:29px; line-height:33px; }
-.shade.wall .progress { font-size:22px; line-height:27px; }
-.shade.wall .cost { font-size:21px; line-height:27px; }
-.shade.wall .step { font-size:23px; line-height:29px; gap:11px; }
-.shade.wall .box { width:19px; height:19px; font-size:16px; line-height:16px; }
+.shade.wall .count { font-size:32px; line-height:38px; }
 .shade.wall .notice { font-size:19px; line-height:23px; }
+.shade.wall .build-head, .shade.wall .build-price { font-size:21px; line-height:25px; }
+.shade.wall .build-info, .shade.wall .build-status { font-size:15px; line-height:18px; }
+.shade.wall .strip-text { font-size:17px; line-height:20px; }
+.shade.wall .stamp { font-size:25px; line-height:29px; }
 
 .board { width:860px; height:500px; padding:30px 24px 22px; }
 /* An img is tinted with its colour, which it would inherit from the text. */
@@ -30,18 +27,26 @@ body { height:100%; font-family:game-hand, "Segoe Print", cursive; color:#2b2b2b
 .paper { flex:1; min-height:0; padding:20px 30px 18px; gap:12px; }
 .close { position:absolute; right:18px; top:14px; width:30px; height:30px; background:transparent; color:#2b2b2b; font-family:game-hand, "Segoe Print", cursive; font-size:22px; font-weight:700; justify-content:center; align-items:center; }
 .close:hover { color:#7a2d22; }
-.title { font-size:30px; line-height:34px; }
+.title { font-size:30px; line-height:34px; white-space:nowrap; }
+.head { flex-direction:row; justify-content:space-between; align-items:flex-end; padding-right:42px; }
+.count { font-size:22px; line-height:28px; color:#4c4c4c; white-space:nowrap; }
 .rule { height:2px; background:#333; flex-shrink:0; }
 .content { flex:1; min-height:0; flex-direction:row; gap:26px; }
 
-.drawing { flex-shrink:0; margin-top:6px; }
+.left { width:270px; flex-shrink:0; gap:12px; }
+.photo-host { width:270px; height:148px; flex-shrink:0; padding:7px; background:#fbfaf6; box-shadow:1px 3px 8px rgba(0,0,0,.4); }
+.photo-host .photo { height:134px; }
+.photo-host .print { left:0; top:-13px; width:256px; height:160px; }
+.drawing { flex-shrink:0; }
 .fill { position:absolute; }
 .fill.existing { background:#bcbcbc; }
 .fill.new { background:#e9cf5d; }
 .wall { position:absolute; background:#222; }
 .cut { position:absolute; background:#b5352a; }
-.label { position:absolute; justify-content:center; align-items:center; font-size:14px; line-height:17px; text-align:center; white-space:nowrap; }
-.area { font-size:19px; line-height:22px; }
+.label { position:absolute; justify-content:center; align-items:center; font-size:12px; line-height:14px; text-align:center; white-space:nowrap; }
+/* A narrow room breaks its name instead of running it through the walls. */
+.label.tight { font-size:11px; line-height:11px; white-space:normal; padding:0 4px; }
+.area { font-size:15px; line-height:17px; }
 
 .side { flex:1; min-width:0; gap:7px; }
 .report { gap:2px; }
@@ -69,21 +74,62 @@ body { height:100%; font-family:game-hand, "Segoe Print", cursive; color:#2b2b2b
 .buy:hover { background:#3a3a3a; }
 .buy:disabled { background:#8a8a8a; color:#d8d8d8; }
 
-/* The list of builds of a menu site: one ruled line per build, a locked one greyed with its reason. */
-.back { height:24px; flex-shrink:0; background:transparent; color:#2b2b2b; font-family:game-hand, "Segoe Print", cursive; font-size:15px; align-items:flex-start; justify-content:center; white-space:nowrap; }
-.back:hover { color:#7a2d22; }
-.menu { gap:4px; }
-.hint { font-size:16px; line-height:21px; color:#4c4c4c; }
-.builds { gap:0; border-top:2px solid #333; }
-.build { flex-shrink:0; background:transparent; border-bottom:1px solid #6d6d6d; padding:5px 4px; gap:1px; color:#2b2b2b; font-family:game-hand, "Segoe Print", cursive; align-items:stretch; }
-.build:hover { background:#d8d8c8; }
-.build-head { flex-direction:row; justify-content:space-between; font-size:18px; line-height:23px; white-space:nowrap; }
-.build-info { font-size:13px; line-height:17px; color:#4c4c4c; white-space:nowrap; }
-.build-status { font-size:13px; line-height:17px; color:#7a2d22; }
-.build.locked .build-head, .build.locked .build-info { color:#8a8a8a; }
-.build.done .build-head { text-decoration:line-through; color:#6b6b6b; }
-.build.building .build-status { color:#2b2b2b; }
-.shade.wall .build:hover { background:transparent; }
-.shade.wall .back, .shade.wall .hint { display:none; }
-.shade.wall .build-head { font-size:23px; line-height:29px; }
-.shade.wall .build-info, .shade.wall .build-status { font-size:17px; line-height:21px; }
+.back { height:28px; flex-shrink:0; align-self:flex-start; padding:0 12px; border:2px solid #333; border-radius:3px; background:transparent; color:#2b2b2b; font-family:game-hand, "Segoe Print", cursive; font-size:15px; align-items:center; justify-content:center; white-space:nowrap; }
+.back:hover { background:#d8d8c8; }
+
+/* The list: one taped photo per build. */
+.list { flex:1; min-height:0; gap:10px; }
+.builds { flex:1; min-height:0; flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:flex-start; align-content:flex-start; gap:16px; padding-top:10px; }
+.build { width:174px; height:238px; flex-shrink:0; padding:8px 8px 6px; gap:2px; background:#fbfaf6; color:#2b2b2b; border:2px solid #fbfaf6; box-shadow:2px 4px 9px rgba(0,0,0,.45); font-family:game-hand, "Segoe Print", cursive; align-items:stretch; justify-content:flex-start; opacity:1; transition:transform .16s, opacity .12s; }
+.n3 .build { width:220px; height:262px; }
+.n5 .build { width:138px; height:232px; }
+.n5 { gap:14px; }
+.n6 .build { width:158px; height:140px; }
+.tilt0 { transform:rotate(-2.2deg); }
+.tilt1 { transform:rotate(1.4deg); }
+.tilt2 { transform:rotate(-1.2deg); }
+.tilt3 { transform:rotate(2.1deg); }
+.build.off { opacity:0; transform:rotate(9deg) scale(1.45); }
+.build:hover { transform:rotate(0deg) scale(1.06); }
+.build.mystery:hover { transform:rotate(3deg); }
+.shade.wall .build { transition:none; }
+.build.open { border:2px solid #e0a91c; box-shadow:0 0 14px #e9b82d; }
+.photo { height:112px; flex-shrink:0; overflow:hidden; background:#20242a; }
+.n3 .build .photo { height:142px; }
+.n5 .build .photo { height:92px; }
+.n6 .build .photo { height:64px; }
+/* A print is 16:10 and larger than its frame, which cuts the edges off. */
+.print { position:absolute; left:-13px; top:0; width:180px; height:112px; color:#fff; }
+.n3 .build .print { left:-14px; width:228px; height:142px; }
+.n5 .build .print { left:-15px; width:148px; height:92px; }
+.n6 .build .print { left:0; top:-12px; width:142px; height:89px; }
+.print.grey { opacity:1; transition:opacity .7s; }
+.print.grey.gone { opacity:0; }
+.pin { position:absolute; left:50%; top:-11px; width:70px; height:18px; margin-left:-35px; color:#fff; transform:rotate(-3deg); }
+.build-head { font-size:18px; line-height:22px; margin-top:4px; text-align:left; }
+.build-price { font-size:18px; line-height:22px; }
+.build-info, .build-status { font-size:13px; line-height:16px; color:#4c4c4c; text-align:left; }
+.build-status { color:#7a2d22; }
+.build.open .build-status { color:#2f6b2a; }
+.build.locked .build-head, .build.locked .build-price, .build.locked .build-info { color:#6f6f6f; }
+.build.mystery .build-head { justify-content:center; font-size:26px; line-height:32px; }
+
+.strip { position:absolute; left:0; right:0; bottom:10px; padding:3px 8px 5px; gap:4px; background:#e9cf5d; opacity:1; transform:rotate(-2deg); transition:transform .14s, opacity .08s; }
+.strip.off { opacity:0; transform:rotate(-12deg) scale(1.6); }
+.strip-text { font-size:14px; line-height:17px; color:#232323; text-align:center; white-space:nowrap; }
+.bars { flex-direction:row; gap:3px; height:6px; }
+.bar { flex:1; height:6px; background:#fbfaf6; border:1px solid #232323; }
+.bar.done { background:#232323; }
+
+.stamp-holder { position:absolute; left:0; right:0; top:0; bottom:0; justify-content:center; align-items:center; }
+.stamp { padding:2px 12px; border:4px solid #b5352a; border-radius:4px; background:rgba(251,250,246,.72); color:#b5352a; font-family:game-ui; font-size:20px; line-height:24px; font-weight:700; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; opacity:1; transform:rotate(-13deg); transition:transform .12s, opacity .06s; }
+.stamp.off { opacity:0; transform:rotate(-24deg) scale(2.6); }
+
+/* The pencil lies over the lower left corner, so the text starts beside it. */
+.foot { height:44px; flex-shrink:0; flex-direction:row; align-items:center; gap:12px; padding-left:180px; }
+.foot-text { flex:1; min-width:0; }
+.foot .hint { font-size:16px; line-height:21px; color:#4c4c4c; }
+.foot .buy, .foot .take { height:42px; padding:0 20px; }
+/* The strip of tape in the lower right corner stays off the buttons. */
+.foot { padding-right:36px; }
+.side .buy, .side .take { margin-right:36px; }

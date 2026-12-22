@@ -16,7 +16,7 @@ internal static class BuildPlan
 {
     internal const string SurfaceId = "based-plan";
     private const float PushInterval = .25f;
-    private const float PixelsPerMetre = 30f, MaxDrawingWidth = 260f, MaxDrawingHeight = 300f;
+    private const float PixelsPerMetre = 30f, MaxDrawingWidth = 260f, MaxDrawingHeight = 145f;
     private const float WallPixels = 4f;
     private static GameObject? _root;
     private static SurfaceHandle? _surface;
@@ -28,6 +28,9 @@ internal static class BuildPlan
     private static IntPtr _gameStateParent;
     private static bool _gameStatePushed;
     private static volatile bool _gameStateLeft;
+    // The state every build had when the player last closed the board, so the page plays what changed since then once.
+    private static readonly Dictionary<string, string> Seen = new(StringComparer.Ordinal);
+    private static readonly HashSet<string> WithoutPhoto = new(StringComparer.Ordinal);
     internal static SiteDefinition? Site { get; private set; }
     // Opened from the folder rather than in the vendor's conversation, so nothing else holds the mouse or ends the plan.
     internal static bool Standalone { get; private set; }
@@ -55,10 +58,9 @@ internal static class BuildPlan
         Site = site;
         Standalone = standalone;
         _notice = _lastPushed = "";
-        // A menu opens on the build under construction, or on the list.
-        _selected = site.Menu ? Mod.Constructing(site) ?? "" : "";
+        _selected = _noticeUpgrade = "";
         Payments.ClearSettledStatus();
-        Mod.PlanOpened(site, Shown(site, wall: false));
+        Mod.PlanOpened(site, Marked(site));
         if (standalone) PushGameState();
         _surface = Surfaces.Mount(rect, SurfaceId, "Based.Assets.based", designShortSide: 540)
             .OnCall("plan.state", _ => State(site))
@@ -77,6 +79,8 @@ internal static class BuildPlan
                 }
                 Payments.ClearSettledStatus();
                 string upgradeId = RememberNoticeStage(site);
+                // The list of builds sells only the permit they all need.
+                if (upgradeId.Length == 0 && site.Menu && kind == "rights") upgradeId = site.UpgradeId;
                 if (upgradeId.Length == 0)
                 {
                     Mod.Warn("Construction plan sent a purchase while it shows the list of builds.");
@@ -89,7 +93,7 @@ internal static class BuildPlan
             .OnCall("plan.select", upgradeId =>
             {
                 upgradeId ??= "";
-                if (!site.Menu || upgradeId.Length > 0 && site.FollowUp(upgradeId) == null)
+                if (upgradeId.Length > 0 && (!Listed(site).Contains(upgradeId) || !Mod.Shown(site, upgradeId)))
                 {
                     Mod.Warn("Construction plan sent an unknown build: '" + upgradeId + "' for " + site.Base.Id + ".");
                     return "invalid-build";
@@ -97,7 +101,7 @@ internal static class BuildPlan
                 _selected = upgradeId;
                 _notice = "";
                 Payments.ClearSettledStatus();
-                Mod.PlanShows(site, Shown(site, wall: false));
+                Mod.PlanOpened(site, Marked(site));
                 Mod.Log("Construction plan of " + site.Base.Id + " shows " + (upgradeId.Length > 0 ? upgradeId : "the list of builds") + ".");
                 return "ok";
             })
@@ -115,6 +119,7 @@ internal static class BuildPlan
                 RememberNoticeStage(site);
                 return _notice;
             })
+            .OnCall("plan.sound", name => PlanSounds.Play(name) ? "ok" : "unknown-sound")
             .OnCall("plan.close", _ => { _closeRequested = true; return "ok"; });
         Mod.Log("Construction plan opened for " + site.Base.Id + ".");
     }
@@ -130,14 +135,14 @@ internal static class BuildPlan
         if (_gameStateLeft)
         {
             _gameStateLeft = false;
-            // Right-click or Escape on a build of a menu goes back to the list of builds; on the list it closes the plan.
-            if (Site != null && Site.Menu && _selected.Length > 0)
+            // Right-click or Escape on a build goes back to the list of builds; on the list it closes the plan.
+            if (Site != null && _selected.Length > 0)
             {
                 _selected = "";
                 _notice = "";
                 _gameStatePushed = false;
                 PushGameState();
-                Mod.PlanShows(Site, Shown(Site, wall: false));
+                Mod.PlanShows(Site, Marked(Site));
                 _lastPushed = "";
                 _nextPush = 0f;
                 Mod.Log("Construction plan of " + Site.Base.Id + " went back to the list of builds (right-click or Escape).");
@@ -159,6 +164,7 @@ internal static class BuildPlan
         Mod.ClearOutlines();
         if (_root == null) return;
         Mod.Log("Construction plan closed because " + reason + ".");
+        if (Site != null) NoteSeen(Site, overwrite: true);
         PopGameState();
         Surfaces.Unmount(SurfaceId);
         UnityEngine.Object.Destroy(_root);
@@ -214,75 +220,126 @@ internal static class BuildPlan
     // A refusal belongs to the stage and upgrade it was given for, so it ends when either moves on.
     private static string RememberNoticeStage(SiteDefinition site)
     {
-        string upgradeId = Shown(site, wall: false);
+        string upgradeId = _selected;
         _noticeUpgrade = upgradeId;
         _noticeStage = upgradeId.Length > 0 ? Mod.Engine.GetUpgrade(site.Base.Id, upgradeId).Stage : default;
         return upgradeId;
     }
 
-    // The upgrade the page shows, or empty for a menu's list of builds. A menu shows its permit until it is bought;
-    // the wall page follows the build under construction.
-    private static string Shown(SiteDefinition site, bool wall)
-    {
-        if (!site.Menu) return Mod.ActiveUpgradeId(site);
-        if (Mod.StageOf(site, site.UpgradeId) != UpgradeStage.Complete) return site.UpgradeId;
-        return wall ? Mod.Constructing(site) ?? "" : _selected;
-    }
+    // The build whose blockers the world outlines: the one on the page, or on the list the one under construction.
+    private static string Marked(SiteDefinition site) => _selected.Length > 0 ? _selected : Mod.Constructing(site) ?? "";
 
-    // Why a build of a menu cannot be ordered now, or empty. The engine refuses the same purchases.
+    // The builds of the list in order. A permit is no build; the list sells it below the photos.
+    private static IEnumerable<string> Listed(SiteDefinition site) => site.Menu ? site.FollowUps.Select(f => f.UpgradeId) : site.BuildIds;
+
+    // Why a build cannot be ordered now, or empty. The engine refuses the same purchases.
     private static string LockReason(SiteDefinition site, string upgradeId)
     {
         var stage = Mod.StageOf(site, upgradeId);
         if (stage is UpgradeStage.Constructing or UpgradeStage.Complete) return "";
+        if (site.Menu && Mod.StageOf(site, site.UpgradeId) != UpgradeStage.Complete) return Text.T("Needs a building permit first.");
         string? building = Mod.Constructing(site);
-        if (building != null) return Text.T("Locked until {0} is finished.", Text.T(NameOf(site, building)));
-        var missing = site.UpgradeOf(upgradeId).Prerequisites.FirstOrDefault(p => p != site.UpgradeId && Mod.StageOf(site, p) != UpgradeStage.Complete);
-        return missing != null ? Text.T("Needs {0} first.", Text.T(NameOf(site, missing))) : "";
+        if (building != null) return Text.T("Locked until {0} is finished.", NameOf(site, building));
+        var missing = site.UpgradeOf(upgradeId).Prerequisites.FirstOrDefault(p => Mod.StageOf(site, p) != UpgradeStage.Complete);
+        return missing != null ? Text.T("Needs {0} first.", Mod.Shown(site, missing) ? NameOf(site, missing) : Mystery) : "";
     }
 
-    private static string NameOf(SiteDefinition site, string upgradeId) => site.FollowUp(upgradeId)?.ListName ?? site.Title;
+    private const string Mystery = "???";
+
+    // The first upgrade has no list name of its own; the plan drawing names its new room.
+    private static string NameOf(SiteDefinition site, string upgradeId) => Text.T(site.FollowUp(upgradeId)?.ListName
+        ?? site.Plan.FirstOrDefault(r => r.Kind == PlanRoomKind.New && r.Label != null).Label ?? site.Title);
+
+    private static string CardState(SiteDefinition site, string upgradeId) =>
+        !Mod.Shown(site, upgradeId) ? "mystery"
+        : Mod.StageOf(site, upgradeId) switch
+        {
+            UpgradeStage.Complete => "done",
+            UpgradeStage.Constructing => "building",
+            _ => LockReason(site, upgradeId).Length > 0 ? "locked" : "open"
+        };
+
+    private static string SeenKey(SiteDefinition site, string upgradeId) => site.Base.Id + "/" + upgradeId;
+
+    // Without overwrite only builds nobody has looked at yet are noted: the state a loaded save starts with.
+    internal static void NoteSeen(SiteDefinition site, bool overwrite)
+    {
+        foreach (string id in Listed(site))
+            if (overwrite || !Seen.ContainsKey(SeenKey(site, id))) Seen[SeenKey(site, id)] = CardState(site, id);
+    }
+
+    internal static void ForgetSeen() => Seen.Clear();
+
+    // The photo of the finished build in the page's folder; a build without one hangs up the mystery photo.
+    private static string Photo(string upgradeId, string state)
+    {
+        const string None = "photo-mystery";
+        if (state == "mystery") return None;
+        string name = "photo-" + upgradeId.Replace('.', '-');
+        if (typeof(BuildPlan).Assembly.GetManifestResourceInfo("Based.Assets.based." + name + ".jpg") != null) return name;
+        if (WithoutPhoto.Add(upgradeId)) Mod.Warn("No photo for the build " + upgradeId + " (Assets/based/" + name + ".jpg); the board shows the mystery photo.");
+        return None;
+    }
+
+    private static object Card(SiteDefinition site, string upgradeId, bool wall)
+    {
+        string cardState = CardState(site, upgradeId);
+        bool mystery = cardState == "mystery";
+        var upgrade = site.UpgradeOf(upgradeId);
+        var state = Mod.Engine.GetUpgrade(site.Base.Id, upgradeId);
+        int staff = site.FollowUp(upgradeId)?.Staff ?? 0;
+        int nights = upgrade.ConstructionCycles + (state.RainDelayed ? 1 : 0);
+        bool building = cardState == "building";
+        return new
+        {
+            id = upgradeId,
+            name = mystery ? Mystery : NameOf(site, upgradeId),
+            price = mystery || cardState == "done" || building ? ""
+                : Price(upgrade.ConstructionPrice + (state.Stage == UpgradeStage.RightsMissing ? upgrade.RightsPrice : 0)),
+            nights = mystery || cardState == "done" ? ""
+                : building ? ConstructionJournal.NightsLeft(Math.Max(0, upgrade.ConstructionCycles - state.CompletedCycles)) : Nights(nights),
+            staff = !mystery && staff > 0 ? Text.T("+{0} staff", staff) : "",
+            state = cardState,
+            seen = !wall && Seen.TryGetValue(SeenKey(site, upgradeId), out string? seen) ? seen : cardState,
+            stamp = cardState == "done" ? Text.T("Finished") : "",
+            strip = building ? Text.T("Under construction") : "",
+            nightsTotal = building ? nights : 0,
+            nightsDone = building ? Math.Min(nights, state.CompletedCycles + (state.RainDelayed ? 1 : 0)) : 0,
+            status = cardState == "locked" ? LockReason(site, upgradeId) : cardState == "open" ? Text.T("Can be built now") : "",
+            photo = Photo(upgradeId, cardState)
+        };
+    }
 
     private static string Nights(int nights) => nights == 1 ? Text.T("One night") : Text.T("{0} nights", nights);
 
-    // The list of a menu's builds, with the drawing of the property as it stands.
-    private static string MenuState(SiteDefinition site, bool wall)
+    // Every build of the site as a photo, whether it can be ordered or not.
+    private static string ListState(SiteDefinition site, bool wall)
     {
         bool owned = Mod.Owns(site);
         bool broken = Mod.Failure.Length > 0;
+        var ids = Listed(site).ToArray();
+        bool permit = site.Menu && Mod.StageOf(site, site.UpgradeId) != UpgradeStage.Complete;
+        var skipped = ids.Select(id => (Id: id, Parts: SkippedBuilds.Of(site, id))).FirstOrDefault(s => s.Parts.Count > 0);
         return JsonConvert.SerializeObject(new
         {
             mode = "menu",
             title = Text.T(site.Title),
             wall,
-            hint = Text.T("Pick a build."),
-            builds = site.FollowUps.Select(f =>
-            {
-                var upgrade = site.UpgradeOf(f.UpgradeId);
-                var stage = Mod.StageOf(site, f.UpgradeId);
-                string reason = LockReason(site, f.UpgradeId);
-                return new
-                {
-                    id = f.UpgradeId,
-                    name = Text.T(f.ListName),
-                    price = Price(upgrade.ConstructionPrice),
-                    nights = Nights(upgrade.ConstructionCycles),
-                    staff = f.Staff > 0 ? Text.T("+{0} staff", f.Staff) : "",
-                    state = stage == UpgradeStage.Complete ? "done" : stage == UpgradeStage.Constructing ? "building" : reason.Length > 0 ? "locked" : "open",
-                    status = stage == UpgradeStage.Complete ? Text.T("Finished") : stage == UpgradeStage.Constructing ? Text.T("Under construction") : reason
-                };
-            }).ToArray(),
+            count = ids.Count(id => Mod.StageOf(site, id) == UpgradeStage.Complete) + " / " + ids.Length,
+            hint = permit || wall ? "" : Text.T("Pick a build."),
+            builds = ids.Select(id => Card(site, id, wall)).ToArray(),
+            permit = permit && !wall ? Text.T("Buy permit") + " - " + Price(site.Upgrade.RightsPrice) : "",
+            canBuyPermit = permit && owned && !broken,
             take = !wall && ProjectFolder.Offered(site) ? Text.T("Take the project folder") : "",
             notice = broken ? Text.T("Construction paused because the expansion could not be applied.")
                 : !owned ? Text.T(site.BuyFirst)
                 : Mod.HeldAt(site).Length > 0 && Mod.Constructing(site) != null ? Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldAt(site)))
-                : _noticeUpgrade.Length == 0 ? _notice : "",
-            drawing = Drawing(BuiltPlan(site), UpgradeStage.Complete)
+                : _noticeUpgrade.Length == 0 && _notice.Length > 0 && !wall ? _notice
+                : skipped.Id != null ? SkippedBuilds.Sentence(site, skipped.Id, skipped.Parts[0], translate: true) : "",
+            payment = wall ? "" : Payments.StatusText
         });
     }
 
-    // What stands now, for the page that lists every build: the site's own drawing until a follow-up with a drawing of
-    // its own is finished, then the new rooms of every finished one, drawn as built and named by their build. A new
-    // floor above the old rooms covers them in a view from above, so the old rooms drop out once one exists.
     // A named room counts the unnamed rooms of its kind that join it, directly or through each other (the sweatshop's
     // side strips). A part standing apart, like the loft's outside stair, keeps the number the same in every state.
     private static float LabelArea(PlanRoom named, IReadOnlyList<PlanRoom> rooms)
@@ -305,20 +362,11 @@ internal static class BuildPlan
         return joined.Sum(o => (o.MaxX - o.MinX) * (o.MaxZ - o.MinZ));
     }
 
-    private static IReadOnlyList<PlanRoom> BuiltPlan(SiteDefinition site)
-    {
-        var built = site.FollowUps
-            .Where(f => f.Plan.Count > 0 && Mod.StageOf(site, f.UpgradeId) == UpgradeStage.Complete)
-            .SelectMany(f => f.Plan.Where(r => r.Kind == PlanRoomKind.New)
-                .Select(r => r with { Kind = PlanRoomKind.Existing, Label = r.Label == "Expansion" ? f.ListName : r.Label }))
-            .ToList();
-        return built.Count > 0 ? built : site.Plan;
-    }
-
     private static string State(SiteDefinition site, bool readOnly, bool wall)
     {
-        string upgradeId = Shown(site, wall);
-        if (upgradeId.Length == 0) return MenuState(site, wall);
+        // The page on the folder always lists every build.
+        string upgradeId = wall ? "" : _selected;
+        if (upgradeId.Length == 0) return ListState(site, wall);
         var followUp = site.FollowUp(upgradeId);
         var state = Mod.Engine.GetUpgrade(site.Base.Id, upgradeId);
         var upgrade = site.UpgradeOf(upgradeId);
@@ -328,10 +376,9 @@ internal static class BuildPlan
         // The night rain took is part of this build's work.
         int totalNights = upgrade.ConstructionCycles + (state.RainDelayed ? 1 : 0);
         bool ordering = state.Stage is UpgradeStage.RightsMissing or UpgradeStage.RightsOwned;
-        bool permit = upgrade.IsPermit;
-        string reason = site.Menu && followUp != null ? LockReason(site, upgradeId) : "";
-        // The vendor sells the first upgrade; the folder orders everything after it. The wall page only reports.
-        bool locked = wall || readOnly && followUp == null;
+        string reason = LockReason(site, upgradeId);
+        // The vendor sells the first upgrade; the folder orders everything after it.
+        bool locked = readOnly && followUp == null;
         bool rightsSold = upgrade.RightsPrice > 0;
         bool buyRights = rightsSold && state.Stage == UpgradeStage.RightsMissing;
         string done = followUp?.Done ?? "Ready to move in";
@@ -341,13 +388,14 @@ internal static class BuildPlan
         bool ownPlan = followUp is { Plan.Count: > 0 };
         var missing = SkippedBuilds.Of(site, upgradeId);
         // The crew's move is offered while something stands on the walls this order would open.
-        bool offerMovers = !locked && !permit && !buyRights && ordering && owned && !broken && reason.Length == 0
+        bool offerMovers = !locked && !buyRights && ordering && owned && !broken && reason.Length == 0
             && Mod.BlockingItems(site, upgradeId).Length > 0;
         var heldByCrew = state.Stage == UpgradeStage.Constructing ? CrewMoves.HeldNames(site, upgradeId) : Array.Empty<string>();
         return JsonConvert.SerializeObject(new
         {
             mode = "plan",
-            back = site.Menu && followUp != null && !wall ? Text.T("All builds") : "",
+            back = Text.T("All builds"),
+            card = Card(site, upgradeId, wall),
             title = Text.T(followUp?.Title ?? site.Title),
             status = state.Stage switch
             {
@@ -364,19 +412,17 @@ internal static class BuildPlan
             canBuy = owned && !broken && ordering && !locked && reason.Length == 0,
             take = !locked && (site.Menu || followUp == null) && ProjectFolder.Offered(site) ? Text.T("Take the project folder") : "",
             undo = !locked && missing.Count > 0 && NativeBus.IsHost ? Text.T("Undo build") + " - " + Price(state.ConstructionPaid) : "",
-            buy = permit ? Text.T("Buy permit") + " - " + Price(upgrade.RightsPrice)
-                : buyRights ? Text.T("Buy rights") + " - " + Price(upgrade.RightsPrice)
+            buy = buyRights ? Text.T("Buy rights") + " - " + Price(upgrade.RightsPrice)
                 : Text.T("Order construction") + " - " + Price(upgrade.ConstructionPrice),
             movers = offerMovers ? Text.T("With the crew's move") + " - " + Price(upgrade.ConstructionPrice + CrewMove.Fee) : "",
             rightsShown = rightsSold,
-            rightsLabel = Text.T(permit ? "Building permit" : "Expansion rights"),
+            rightsLabel = Text.T("Expansion rights"),
             rights = Price(upgrade.RightsPrice),
             rightsPaid = state.Stage != UpgradeStage.RightsMissing,
-            constructionShown = !permit,
             constructionLabel = Text.T("Construction"),
             construction = Price(upgrade.ConstructionPrice),
             constructionPaid = state.Stage >= UpgradeStage.Constructing,
-            duration = permit ? "" : totalNights == 1 ? Text.T("One night of work") : Text.T("{0} nights of work", totalNights),
+            duration = totalNights == 1 ? Text.T("One night of work") : Text.T("{0} nights of work", totalNights),
             cash = Text.T("Cash only"),
             notes = (heldByCrew.Length > 0
                     // The crew holds the room: the site's own rules about using it and clearing walls no longer apply.
@@ -389,13 +435,13 @@ internal static class BuildPlan
             notice = broken ? Text.T("Construction paused because the expansion could not be applied.")
                 : !owned ? Text.T(site.BuyFirst)
                 : Mod.HeldAt(site).Length > 0 && Mod.Constructing(site) != null ? Text.T("On hold: move {0} off the red walls.", Text.Items(Mod.HeldAt(site)))
-                : reason.Length > 0 && ordering && !wall ? reason
-                : locked && !wall && ordering && !permit ? Text.T(site.OrderEntry)
+                : reason.Length > 0 && ordering ? reason
+                : locked && ordering ? Text.T(site.OrderEntry)
                 : state.Stage == _noticeStage && upgradeId == _noticeUpgrade && _notice.Length > 0 ? _notice
                 : missing.Count > 0 ? SkippedBuilds.Sentence(site, upgradeId, missing[0], translate: true) : "",
             // The confirmation answers a purchase, so it ends with the ordering. Every other status stays until it clears.
             payment = locked || (!ordering && Payments.StatusText == Text.T("Payment confirmed.")) ? "" : Payments.StatusText,
-            steps = permit ? Array.Empty<object>() : Steps(site, upgrade, state, phase, done),
+            steps = Steps(site, upgrade, state, phase, done),
             drawing = Drawing(site.PlanOf(upgradeId), ownPlan ? state.Stage : expansion.Stage)
         });
     }

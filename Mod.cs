@@ -192,6 +192,7 @@ public sealed class Mod : MelonMod
             RoomProbe.ResetForMenu();
 #endif
             BuildPlan.Close("the game returned to the menu");
+            BuildPlan.ForgetSeen();
             ConstructionJournal.Reset();
             CrewMoves.ResetForMenu();
             ProjectFolder.Reset();

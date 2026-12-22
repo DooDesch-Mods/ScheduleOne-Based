@@ -57,6 +57,7 @@ internal static class ConstructionJournal
         _waiting = false;
         foreach (var site in sites)
         {
+            Based.UI.BuildPlan.NoteSeen(site, overwrite: false);
             foreach (var page in site.Quests)
             {
                 Reconcile(site, page);
