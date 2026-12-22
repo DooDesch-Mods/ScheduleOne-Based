@@ -655,6 +655,18 @@ internal static class VanceTrips
                 float Number(int i, float fallback) => args.Count > i && float.TryParse(args[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f) ? f : fallback;
                 return VanceTripWorld.TryLook(new Color(Number(2, .2f), Number(3, .2f), Number(4, .2f)), Number(5, 1f));
             }
+            case "face":
+            {
+                // face <x> <y> <z>: turns the player's own view to a point, so a test scene starts on what it is about.
+                var spot = new float[3];
+                for (int i = 0; i < 3; i++)
+                    if (args.Count < i + 3 || !float.TryParse(args[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out spot[i]))
+                        return "trip face needs three numbers: x y z";
+                var view = Il2CppScheduleOne.PlayerScripts.PlayerCamera.Instance;
+                if (view == null) return "trip face: no player camera yet";
+                view.LookAt(new Vector3(spot[0], spot[1], spot[2]), .05f);
+                return "trip face: looking at " + string.Join(" ", args.Skip(2).Take(3));
+            }
             case "vigil":
                 ForceVigil = args.Count > 2 && args[2] == "on";
                 return "trip vigil forced " + ForceVigil;

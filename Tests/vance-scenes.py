@@ -33,25 +33,29 @@ TROUBLE = r"\[error\]|Exception|Game sound .* not loaded"
 ORDER = ["Talk1", "Nails", "MailOut", "Talk2", "Mail", "Harvest", "Tonight", "Trip1", "Talk3", "Trash", "Tooth", "ToothTaken",
          "Trip2", "Talk4", "Talk5", "Trip3", "Talk6"]
 VANCE = (-72.2, FLOOR, 84.4)
+FACE = (-72.55, -.95, 85.85)
+BRICKS = (-53.8, -6.7, 90.45)
 WEST = (-44.5, SEWER, 91.8)
 
 
 class Scene:
     def __init__(self, title, hint, at, yaw, chapter, done=None, tunnel=3, quest=3, rent=3, hour=2300, items=(), before=(), after=(),
-                 without=(), sure=None):
+                 without=(), sure=None, look=None):
         self.title, self.hint, self.at, self.yaw, self.chapter, self.done = title, hint, at, yaw, chapter, done
         self.tunnel, self.quest, self.rent, self.hour, self.items = tunnel, quest, rent, hour, items
         self.before, self.after, self.without, self.sure = before, after, without, sure
+        # What the player's eyes start on; his face for every scene that starts in front of him.
+        self.look = look or (FACE if at == VANCE else None)
 
 
 MIX = "quest mix right"
 SCENES = [
     Scene("Erster Weg in den Keller",
-          "Geh die Treppe runter. Unten erschrickt dich Vance: Kreischen, flackernde Lampe, Kamerawackeln. Danach sprich mit ihm bis „And if I pay?“.",
-          (-71.0, 1.0, 77.0), 270, 0, tunnel=0, quest=0, rent=0, hour=2100, after=["secret scare reset"], sure=("secret scare status", r"done here=False")),
+          "Du stehst oben an der Kellertreppe. Geh runter. Unten erschrickt dich Vance: Kreischen, flackernde Lampe, Kamerawackeln. Danach sprich mit ihm bis „And if I pay?“.",
+          (-69.0, 1.7, 81.15), 270, 0, tunnel=0, quest=0, rent=0, hour=2100, look=(-72.0, -.4, 81.16), after=["secret scare reset"], sure=("secret scare status", r"done here=False")),
     Scene("Donnas Miete",
-          "Zahl Donna an der Rezeption die 1.994 Dollar Miete, dann erzähl es Vance im Keller.",
-          (-64.4, .95, 76.0), 90, 0, tunnel=0, quest=0, rent=1, hour=1200),
+          "Du stehst vor dem Motelbüro. Klopf an, Donna kommt heraus. Zahl ihr die 1.994 Dollar Miete, dann erzähl es Vance im Keller.",
+          (-57.3, 1.75, 76.3), 270, 0, tunnel=0, quest=0, rent=1, hour=1200, look=(-59.06, 2.1, 76.34)),
     Scene("Erste Nacht auf der Matratze",
           "Setz dich zu ihm auf die Matratze. Achte auf Kamera, Untertitel, Atmen und Schmatzen.",
           VANCE, 342, 1, tunnel=0, quest=0),
@@ -63,7 +67,7 @@ SCENES = [
           VANCE, 342, 1, "Talk1", tunnel=2, quest=0, items=["give trimmers 1", "give {p} 15"]),
     Scene("Der Durchbruch",
           "Der Tunnel ist fast fertig, am Ende stehen noch Ziegel. Geh hin: drei Schläge, dann kommt die Wand runter. Dahinter liegt das Flugblatt.",
-          (-59.0, -4.6, 88.0), 45, 1, "Nails", quest=0, sure=("quest status", r"pick-ups built: Flyer")),
+          (-59.0, -4.6, 88.0), 45, 1, "Nails", quest=0, look=(-57.2, -6.1, 89.6), sure=("quest status", r"pick-ups built: Flyer")),
     Scene("Drei Gläser und das Lied",
           "Nimm die drei Gläser aus seinem Regal. Der Zettel mit dem Lied liegt im Westarm der Kanalisation.",
           (-70.6, FLOOR, 84.4), 40, 2, "MailOut", quest=2, hour=1200),
@@ -74,11 +78,11 @@ SCENES = [
           "Setz dich wieder zu ihm auf die Matratze.",
           VANCE, 342, 2, "MailOut"),
     Scene("Briefe von 1994",
-          "Fünf Briefe liegen auf Donnas Tisch. Nimm sie und bring sie Vance. Er isst sie, die Fetzen fliegen.",
-          (-64.4, .95, 76.0), 90, 2, "Talk2", hour=1200, after=["story mark MailOut"], sure=("favour status", r"places [^,]*Letters")),
+          "Fünf Briefe liegen auf dem Tisch auf Donnas Veranda. Nimm sie und bring sie Vance. Er isst sie, die Fetzen fliegen.",
+          (-57.2, 1.75, 73.9), 200, 2, "Talk2", hour=1200, look=(-57.65, 1.75, 72.2), after=["story mark MailOut"], sure=("favour status", r"places .*Letters.*, nails")),
     Scene("Ernte im Westarm",
           "Vance wartet im Westarm. Hilf ihm bei der Ernte: er leckt, spuckt und bricht die Wand auf. Du bekommst von jeder Ware eine.",
-          WEST, 275, 2, "Mail", items=["give flashlight 1"], sure=("favour status", r"places [^,]*Harvest")),
+          WEST, 275, 2, "Mail", items=["give flashlight 1"], sure=("favour status", r"places .*Harvest.*, nails")),
     Scene("Die richtige Mischung",
           "Du hast die Vigil-Mischung dabei. Sprich mit ihm und zeig sie ihm. Er sagt „Tonight.“ Nimm sie hier noch nicht selbst.",
           VANCE, 342, 2, "Harvest", items=[MIX]),
@@ -93,10 +97,10 @@ SCENES = [
           VANCE, 342, 4, "Talk3", items=["give trashbag 5"]),
     Scene("Der Zahn im Eimer",
           "Im Eimer liegt am Morgen danach ein Zahn. Nimm ihn und schau dir auch das neue Icon im Inventar an.",
-          VANCE, 342, 4, "Tooth", hour=800, sure=("favour status", r"places [^,]*Tooth")),
+          VANCE, 342, 4, "Tooth", hour=800, sure=("favour status", r"places .*Tooth.*, nails")),
     Scene("Reise 2: die Spielzeugstadt",
           "Nimm die Mischung, den Zahn hast du dabei. Die Striche führen in die Kanalisation. Achte auf die Spieluhr, den Wind und das Rathaus.",
-          (-57.2, -5.6, 89.6), 70, 4, "ToothTaken", items=[MIX, "favour give tooth"]),
+          (-57.2, -5.6, 89.6), 70, 4, "ToothTaken", look=BRICKS, items=[MIX, "favour give tooth"]),
     Scene("Vierte Nacht",
           "Setz dich zu ihm. Er redet über das Rathaus.",
           VANCE, 342, 4, "Trip2"),
@@ -180,6 +184,8 @@ def jump(r, slot, number, product):
         else:
             diag(r, text, .8)
     time.sleep(2.0)
+    if scene.look:
+        diag(r, "trip face %g %g %g" % scene.look, .4)
     for command in scene.after:
         diag(r, command, .6)
 
