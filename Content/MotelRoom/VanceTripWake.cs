@@ -1,4 +1,6 @@
 using Based.Core;
+using Based.Runtime;
+using Based.UI;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.PlayerScripts;
 using UnityEngine;
@@ -28,6 +30,9 @@ internal static class VanceTripWake
     private static Light? _flashLight;
     private static readonly List<(Renderer Renderer, bool Was)> HiddenVance = new();
     private static string _state = "never";
+    // Why the polaroid still waits for room in the pockets; null when none waits.
+    private static string? _waits;
+    private static float _tryAt;
 
     internal static bool Running => _step != Step.Off;
 
@@ -98,6 +103,7 @@ internal static class VanceTripWake
 
     internal static void Tick()
     {
+        if (_waits != null && Time.unscaledTime >= _tryAt) Pocket(_waits);
         if (_step == Step.Off) return;
         float age = Time.unscaledTime - _since;
         if (_flashLight != null) _flashLight.intensity = Mathf.MoveTowards(_flashLight.intensity, 0f, Time.unscaledDeltaTime * 30f);
@@ -141,23 +147,36 @@ internal static class VanceTripWake
                 Mod.Warn("Vance trips: no polaroid (" + why + "): the host said " + reason + ".");
                 return;
             }
-            var inventory = PlayerSingleton<PlayerInventory>.Instance;
-            var definition = Il2CppScheduleOne.Registry.GetItem(VanceQuestItems.Polaroid);
-            if (inventory == null || definition == null)
-            {
-                Mod.Error("Vance trips: the host gave the polaroid but this player cannot receive it (" + (inventory == null ? "no inventory" : "item missing") + ").");
-                return;
-            }
-            var instance = definition.GetDefaultInstance(1);
-            if (!inventory.CanItemFitInInventory(instance, 1))
-            {
-                Mod.Warn("Vance trips: the polaroid does not fit into the full pockets; it is not given (" + reason + ").");
-                return;
-            }
-            inventory.AddItemToInventory(instance);
-            VanceJuiceMoments.Find(VanceQuestItems.Polaroid);
-            Mod.Log("Vance trips: the polaroid is in the pocket (" + reason + ", " + why + ").");
+            _waits = null;
+            Pocket(reason + ", " + why);
         });
+    }
+
+    // There is only one polaroid, so with full pockets it waits and goes in as soon as a slot is free.
+    private static void Pocket(string why)
+    {
+        _tryAt = Time.unscaledTime + 2f;
+        var inventory = PlayerSingleton<PlayerInventory>.Instance;
+        var definition = Il2CppScheduleOne.Registry.GetItem(VanceQuestItems.Polaroid);
+        if (inventory == null || definition == null)
+        {
+            _waits = null;
+            Mod.Error("Vance trips: the host gave the polaroid but this player cannot receive it (" + (inventory == null ? "no inventory" : "item missing") + ").");
+            return;
+        }
+        var instance = definition.GetDefaultInstance(1);
+        if (!inventory.CanItemFitInInventory(instance, 1))
+        {
+            if (_waits != null) return;
+            _waits = why;
+            Mod.Warn("Vance trips: the polaroid does not fit into the full pockets; it waits for a free slot (" + why + ").");
+            Notices.Send(definition.Name, Text.T(VanceGoblin.NoRoomLine), null, 5f, false);
+            return;
+        }
+        _waits = null;
+        inventory.AddItemToInventory(instance);
+        VanceJuiceMoments.Find(VanceQuestItems.Polaroid);
+        Mod.Log("Vance trips: the polaroid is in the pocket (" + why + ").");
     }
 
     private static void Finish(string why)
@@ -185,6 +204,8 @@ internal static class VanceTripWake
     {
         if (_step != Step.Off) Mod.Warn("Vance trips: the scene changed during the mattress scene.");
         _step = Step.Off;
+        if (_waits != null) Mod.Warn("Vance trips: the scene changed while the polaroid waited for a free slot; it is lost.");
+        _waits = null;
         _blocked = false;
         HiddenVance.Clear();
         _scene = null;
