@@ -26,6 +26,11 @@ internal static class MingSite
         OrderEntry = "Order the construction from Mrs. Ming",
         BuyFirst = "Buy the Sweatshop first.",
         QuestMarker = new UnityEngine.Vector3(-57f, MingWorld.FloorY, 140f),
+        PhaseSounds = new Dictionary<string, Based.Runtime.WorkSound>
+        {
+            ["breakthrough"] = Based.Runtime.WorkSound.Breach,
+            ["roof"] = Based.Runtime.WorkSound.Interior
+        },
         PhaseTitles = new Dictionary<string, string>
         {
             ["breakthrough"] = "Breakthrough",

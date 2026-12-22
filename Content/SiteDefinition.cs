@@ -119,6 +119,8 @@ internal sealed class SiteDefinition
     public string BuyFirst { get; init; } = "";
     public Vector3 QuestMarker { get; init; }
     public IReadOnlyDictionary<string, string> PhaseTitles { get; init; } = new Dictionary<string, string>();
+    // What the morning after a phase sounds like; a phase that is not named here gets hammers and beams.
+    public IReadOnlyDictionary<string, Runtime.WorkSound> PhaseSounds { get; init; } = new Dictionary<string, Runtime.WorkSound>();
     public IReadOnlyList<string> Restrictions { get; init; } = Array.Empty<string>();
     public IReadOnlyList<Bounds> KeepClear { get; init; } = Array.Empty<Bounds>();
     public IReadOnlyList<PlanRoom> Plan { get; init; } = Array.Empty<PlanRoom>();

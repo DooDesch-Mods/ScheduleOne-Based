@@ -91,6 +91,12 @@ internal static class MotelSite
         OrderEntry = "Order the annex from Donna",
         BuyFirst = "Buy the Motel Room first.",
         QuestMarker = new Vector3(-71.4f, MotelAnnex.Floor, 78.2f),
+        PhaseSounds = new Dictionary<string, Based.Runtime.WorkSound>
+        {
+            ["annex-clearing"] = Based.Runtime.WorkSound.Breach,
+            ["backroom-clearing"] = Based.Runtime.WorkSound.Breach,
+            ["cellar-dig"] = Based.Runtime.WorkSound.Breach
+        },
         PhaseTitles = new Dictionary<string, string>
         {
             ["annex-clearing"] = "Clearing",
