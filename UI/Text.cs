@@ -270,7 +270,6 @@ internal static class Text
         ["Loading dock: Barn"] = "Laderampe: Scheune",
         ["A third loading bay beside the barn."] = "Eine dritte Ladebucht neben der Scheune.",
         ["Keep the yard by the loading bays clear."] = "Halt den Hof an den Ladebuchten frei.",
-        ["Order the loading dock from Ray"] = "Beauftrage die Laderampe bei Ray",
         ["Keep the yard by the loading bays clear, or the delivery van can't back in."] = "Halt den Hof an den Ladebuchten frei, sonst kann der Lieferwagen nicht rückwärts ranfahren.",
         ["Move {0} off the new loading bay."] = "Fahr {0} von der neuen Ladebucht weg.",
         ["Move {0} off the building site."] = "Fahr {0} von der Baustelle weg.",

@@ -24,7 +24,7 @@ _spec.loader.exec_module(_rpc)
 SITE = "baseddiag site=barn "
 PERMIT, BUILD = "ray.barn-permit", "ray.barn-greenhouse"
 PERMIT_PRICE, BUILD_PRICE, STAFF = 1500, 4500, 3
-FAILED = r"world state '[^']*' failed|Save blocked|construction unchanged because of an earlier failure|\[Based\].*could not be applied"
+FAILED = r"world state '[^']*' failed|Save blocked|construction unchanged because of an earlier failure|\[Based\].*could not be applied|\[ERROR\] \[Based\]"
 APPLIED = r"world state: 'based_barn_greenhouse' applied '%s'"
 # name, build, price, expansion, the state of the order day and after each night, staff it adds, the state to reload in
 OTHERS = [

@@ -66,7 +66,8 @@ internal static class BarnSite
         BoardSurfaceId = "based-barn-plan-board",
         BuyFirst = "Buy the Barn first.",
         QuestMarker = new Vector3(192.77f, .1f, -17.5f),
-        PhaseTitles = new Dictionary<string, string> 
+        PhaseSounds = new Dictionary<string, Runtime.WorkSound> { ["cellar-dig"] = Runtime.WorkSound.Breach },
+        PhaseTitles = new Dictionary<string, string>
         {
             ["greenhouse-frame"] = "Frames", ["cellar-dig"] = "Digging", ["cellar-walls"] = "Walls and stairs", ["lean-to-frame"] = "Frames"
         },
@@ -131,8 +132,6 @@ internal static class BarnSite
                 new[] { "A third loading bay beside the barn.", "Keep the yard by the loading bays clear." })
             {
                 Name = "Loading dock",
-                QuestType = typeof(BarnDockQuest),
-                OrderEntry = "Order the loading dock from Ray",
                 Floor = 0f,
                 Plan = new PlanRoom[]
                 {
@@ -181,10 +180,4 @@ public sealed class BarnLeanToQuest : Based.Runtime.ConstructionQuest
 {
     protected override string BaseId => BarnDefinition.BaseId;
     protected override string? UpgradeId => BarnDefinition.LeanToId;
-}
-
-public sealed class BarnDockQuest : Based.Runtime.ConstructionQuest
-{
-    protected override string BaseId => BarnDefinition.BaseId;
-    protected override string? UpgradeId => BarnDefinition.DockId;
 }
