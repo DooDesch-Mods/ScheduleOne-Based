@@ -200,6 +200,11 @@ def main():
     stand, mark = advance(r, "breach")
     r.check("breach: stage 3 stands after the night", stand is not None and "stage 3" in stand, stand)
     r.cmd("settime 1300", wait=1.0)
+    # The last bricks stand until somebody comes near.
+    mark = r.mark()
+    s1(a.slot, "tp", "-54.9", str(SEWER_FLOOR + 1.1), str(LANDING[1]))
+    r.check("breach: the last bricks fall for the player who comes", r.wait_line(mark, r"Vance breach: the wall is down", 12) is not None, r.lines(mark, "breach")[-3:])
+    time.sleep(2.0)
     view, raw = sight(a.slot, (LANDING[0], SEWER_FLOOR + 1.2, LANDING[1]), (-52.6, SEWER_FLOOR + 1.2, LANDING[1]))
     r.check("breach: the way into the sewer is open", "clear" in str(view).lower(), view)
     view, raw = sight(a.slot, (-54.3, SEWER_FLOOR + 1.2, 92.6), (-52.6, SEWER_FLOOR + 1.2, 92.6))
