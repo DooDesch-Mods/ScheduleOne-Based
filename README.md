@@ -4,7 +4,7 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases)
 
-![Version](https://img.shields.io/badge/version-1.8.0-blue)
+![Version](https://img.shields.io/badge/version-1.9.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -26,6 +26,8 @@ still need something first, and finished ones carry a red stamp. Click a photo f
    each morning names the stage, and the journal lists the progress.
 4. **Move in** on the fourth morning. The new space is part of the property: place stations and storage in it
    like in the old room, and hire 3 employees instead of 1.
+
+A finished room stays dark until somebody walks in. Then the lamps flicker on one by one.
 
 You can keep using the room during construction. Keep the red walls clear, or the work goes on hold.
 Or pay the crew $2,000 more to move what stands on the red walls and put it back after the build.
@@ -96,6 +98,9 @@ Own the Sewer Office and ask Jen for the plan. She sells the rights and the proj
 | Mushroom room | $4,000 | 2 | A cool room behind the old west door, 2 more employees, mushrooms grow without an air conditioner |
 | Loading hatch | $1,500 | 1 | A shaft from the alley behind the restaurant; employees take deliveries at the pallet below |
 
+The north hall and the mushroom room start with a wall full of charges. Press the detonator on the table yourself and you
+save a night, or go to sleep and the crew opens the wall.
+
 The loading hatch needs the mushroom room. Keep the alley clear, or the van cannot back in.
 
 ## Mr. Vance
@@ -105,6 +110,7 @@ Something lives under Room One. Expand the Motel Room, listen on a rainy night a
 - His story runs over five chapters, from his rent to an ending you choose. The journal lists every step.
 - He trades wares nobody else has, asks for favours and has more to say each night.
 - Three trips lead into his world. What you see there is up to him.
+- His papers hang on any wall of your own properties. Click to hang one, hold to take it down.
 - In co-op everyone can take part, and your friends see what a trip does to you.
 
 ## Your crew has a life
@@ -135,6 +141,7 @@ Wait until no delivery is on its way to the Sweatshop, the Motel Room or the Sew
 
 | | |
 |---|---|
+| ![The charges on the north wall](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-charges.jpg) | ![The wall goes](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-blast.jpg) |
 | ![The north hall under the city](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-hall.jpg) | ![The crew digs the north hall](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-crew.jpg) |
 | ![The mushroom room](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-room.jpg) | ![The loading hatch and its hoist](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/sewer-hatch.jpg) |
 | ![Mr. Vance at home](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/vance.jpg) | ![A trip](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/vance-trip.jpg) |
