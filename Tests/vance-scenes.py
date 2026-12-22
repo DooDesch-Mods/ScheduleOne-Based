@@ -133,9 +133,21 @@ def diag(r, text, wait=.3):
     return r.cmd(SITE + text, wait=wait)
 
 
+def let_him_finish(r):
+    """Waits while a talk with Mr. Vance still holds the player's camera; a jump would tear the player out of it."""
+    until = time.time() + 90
+    while time.time() < until:
+        state = [line for line in r.lines((r.g.log_path(), 0), "Vance scene: ") if "' starts, " in line or "player is free again" in line]
+        if not state or "player is free again" in state[-1]:
+            return
+        time.sleep(1.0)
+    r.note("a talk still runs after 90 s, jumping anyway")
+
+
 def jump(r, slot, number, product):
     """Sets scene `number` (from 1) up; True when every state it needs is there."""
     scene = SCENES[number - 1]
+    let_him_finish(r)
     start = r.mark()
     r.note("scene %d of %d: %s" % (number, len(SCENES), scene.title))
 
