@@ -155,9 +155,9 @@ internal static class VanceTripFigures
             dark.transform.localScale = new Vector3(.28f, .34f, .28f);
             dark.GetComponent<MeshRenderer>().sharedMaterial = VanceTripKit.Mat("hood-dark", new Color(.008f, .008f, .008f), 0f);
         }
-        // The robe and hood (Bob models: folds at the hem, sleeves folded in front); primitives when they are missing.
-        var robeModel = VanceTripKit.Part("32_sewer_props", sitting ? "robe_sit" : "robe_stand", holder, Vector3.zero, Quaternion.identity, ownDepth: true);
-        var hoodModel = VanceTripKit.Part("32_sewer_props", "robe_hood", holder, new Vector3(0f, neck + headOverNeck - hoodMiddle - drop, 0f), Quaternion.identity, ownDepth: true);
+        // The robe with its sleeves folded into each other, and the hood with its cape; primitives when they are missing.
+        var robeModel = VanceTripKit.Part("34_cowls", sitting ? "robe_sit" : "robe_stand", holder, Vector3.zero, Quaternion.identity, ownDepth: true);
+        var hoodModel = VanceTripKit.Part("34_cowls", "robe_hood", holder, new Vector3(0f, neck + headOverNeck - hoodMiddle - drop, 0f), Quaternion.identity, ownDepth: true);
         if (robeModel != null && hoodModel != null)
         {
             hoodModel.name = "Hood";
