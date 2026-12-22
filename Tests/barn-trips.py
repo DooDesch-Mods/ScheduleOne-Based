@@ -133,9 +133,10 @@ def rules(c):
     line = c.trip()
     c.check("rules: by day bread and beer are two trips", "last supper: off" in line and "beer trip: second" in line, line[:900])
     c.trip("sober")
+    c.run("settime 2300")
+    # Asked at night: by day no night is running that it could count for.
     line = c.trip()
     had = "tonight True" in line
-    c.run("settime 2300")
     c.trip("take bread")
     time.sleep(1)
     c.trip("take beer")

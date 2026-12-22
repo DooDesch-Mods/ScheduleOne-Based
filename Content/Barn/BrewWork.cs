@@ -956,6 +956,8 @@ internal static class BrewWork
 
     private const float Neck = .90f;
 
+    private static readonly Vector3 Mouth = new(0f, .215f, 0f);
+
     private static void Bottle(Station s, float dt)
     {
         var handle = s["taphandle"];
@@ -994,13 +996,15 @@ internal static class BrewWork
             float wide = y < .134f ? .0705f : Mathf.Lerp(.0680f, .0310f, Mathf.InverseLerp(.134f, .180f, y));
             _ring.localScale = new Vector3(wide, .005f + .004f * _speed, wide);
         }
+        // It leans while it fills; its mouth stays under the tap.
         _bottle.localRotation = Quaternion.Euler(0f, 0f, -14f * _speed + Mathf.Sin(Time.time * 47f) * .5f * _speed);
+        if (_slide >= 1f) _bottle.localPosition = BrewModels.GrateAt + Mouth - _bottle.localRotation * Mouth;
         if (s.Stream != null)
         {
             BrewModels.On(s.Stream, _speed > .05f);
             var renderer = s.Stream.GetComponent<MeshRenderer>();
             if (renderer.sharedMaterial != BrewModels.Black) renderer.sharedMaterial = BrewModels.Black;
-            float high = BrewModels.TapAt.y - .062f, low = BrewModels.GrateAt.y + .205f;
+            float high = BrewModels.TapAt.y - .062f, low = BrewModels.GrateAt.y + .195f;
             s.Stream.localPosition = new Vector3(0f, (high + low) * .5f, BrewModels.GrateAt.z);
             s.Stream.localScale = new Vector3(.013f * _speed, (high - low) * .5f, .013f * _speed);
         }
@@ -1011,7 +1015,7 @@ internal static class BrewWork
             _head = 1f;
             _missed++;
             _streak = 0;
-            var mouth = _bottle.TransformPoint(new Vector3(0f, .215f, 0f));
+            var mouth = _bottle.TransformPoint(Mouth);
             VanceJuice.Sound(mouth, .6f, "Small_Single_Splash_01");
             VanceJuice.Splash(mouth, Vector3.up * 2.4f, .8f, 26, .016f, BrewModels.Foam, s.World(BrewModels.GrateAt).y, 2f);
             VanceJuice.Kick(2f, 0f, -1.5f);
