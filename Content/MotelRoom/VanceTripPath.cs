@@ -34,13 +34,14 @@ internal static class VanceTripPath
     }
 
     // Trip 1: the cellar's west wall south of the mattress; 2: the brick breach of the tunnel in the west arm's cap; 3: the crawl
-    // space door (6) of the goblin's hide building, the hatch nearest the Sewer Office's hallway. Marks and normals are probed
+    // space door (6) of the goblin's hide building, the hatch nearest the Sewer Office's hallway; behind it is solid ground, so the
+    // player stands in the tunnel west of it. Marks and normals are probed
     // against the real surface once the place is loaded (Probe); these are the starting guesses.
     internal static readonly Entrance[] Entrances =
     {
         new() { Trip = 1, Mark = new Vector3(-73.85f, -1.25f, 82.55f), Normal = Vector3.right, Stand = new Vector3(-72.85f, MotelCellar.CellarFloor, 82.55f), Yaw = 270f },
         new() { Trip = 2, Mark = new Vector3(-53.62f, -6.55f, 90.45f), Normal = Vector3.left, Stand = new Vector3(-54.7f, -7.5f, 90.45f), Yaw = 90f },
-        new() { Trip = 3, Mark = new Vector3(38.97f, -8.4f, 75.28f), Normal = Vector3.right, Stand = new Vector3(40.0f, -9.0f, 75.28f), Yaw = 270f },
+        new() { Trip = 3, Mark = new Vector3(38.97f, -8.4f, 75.28f), Normal = Vector3.left, Stand = new Vector3(37.95f, -9.0f, 75.28f), Yaw = 90f },
     };
 
     private const float Reach = 1.6f, NearEntrance = 5f, DecalEvery = .45f, DecalRange = 7f;
@@ -170,9 +171,15 @@ internal static class VanceTripPath
         e.Mark = new Vector3(chosen.point.x, e.Mark.y, chosen.point.z);
         e.Normal = flatNormal;
         var stand = e.Mark + flatNormal * 1.0f;
-        if (Physics.Raycast(stand + Vector3.up * 1.2f, Vector3.down, out RaycastHit ground, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        // A player may already stand there, and the top of the head is not the floor.
+        int solid = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Player");
+        if (Physics.Raycast(stand + Vector3.up * 1.2f, Vector3.down, out RaycastHit ground, 4f, solid, QueryTriggerInteraction.Ignore))
             stand.y = ground.point.y;
-        else stand.y = e.Stand.y;
+        else
+        {
+            stand.y = e.Stand.y;
+            Mod.Log("Vance trips: no floor is loaded in front of entrance " + e.Trip + " yet; the known height " + stand.y + " stays.");
+        }
         e.Stand = stand;
         e.Yaw = Quaternion.LookRotation(-flatNormal).eulerAngles.y;
         e.Probed = true;
@@ -397,8 +404,22 @@ internal static class VanceTripPath
             VanceTripKit.Box(pile.transform, "Cord", new Vector3(-.05f, .105f, 0f), new Vector3(.9f, .02f, .03f), rope, false, Quaternion.Euler(0f, 25f, 0f));
             placed++;
         }
+        // The candles they carried still burn between the robes; without them the arm is too dark to see what lies there.
+        RobeCandles(new Vector3(-50.6f, -7.5f, 92.5f), 35f);
+        RobeCandles(new Vector3(-46.9f, -7.5f, 90.8f), 200f);
         _robesState = placed + " robes";
         Mod.Log("Vance trips: " + placed + " empty robes lie in the west arm (the congregation woke).");
+    }
+
+    private static void RobeCandles(Vector3 at, float yaw)
+    {
+        if (Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out RaycastHit ground, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) at.y = ground.point.y;
+        if (VanceTripKit.Model("23_candles", _robes!.transform, at, Quaternion.Euler(0f, yaw, 0f), 1.3f) == null)
+        {
+            Mod.Warn("Vance trips: the candle model is missing; the empty robes stay dark.");
+            return;
+        }
+        VanceTripKit.Lamp(_robes.transform, "RobeCandles", at + Vector3.up * .6f, new Color(1f, .66f, .34f), 5f, 1.8f);
     }
 
     internal static void Refresh(string why)
