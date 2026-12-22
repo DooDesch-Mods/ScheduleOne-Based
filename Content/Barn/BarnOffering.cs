@@ -156,7 +156,7 @@ internal static class BarnOffering
         });
     }
 
-    private static bool Free(Vector3 at)
+    internal static bool Free(Vector3 at)
     {
         foreach (var hit in Physics.OverlapCapsule(at + Vector3.up * .5f, at + Vector3.up * 1.6f, .3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             if (hit != null && hit.GetComponentInParent<Player>() == null) return false;
@@ -170,7 +170,7 @@ internal static class BarnOffering
     private static bool Unseen() => _visitor == null || Hidden(_visitor.transform.position);
 
     // Behind the player, far off, or with a wall between.
-    private static bool Hidden(Vector3 feet)
+    internal static bool Hidden(Vector3 feet)
     {
         var camera = PlayerSingleton<PlayerCamera>.Instance.transform;
         var to = feet + Vector3.up * 1.3f - camera.position;

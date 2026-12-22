@@ -210,16 +210,22 @@ internal static class BreadDebug
             case "done":
                 (oven.CurrentOperation ?? throw new InvalidOperationException("nothing bakes in the oven")).UpdateCookProgress(oven.CurrentOperation.GetCookDuration());
                 break;
-            case "break":
-                (tasks.CurrentTask?.TryCast<Il2CppScheduleOne.PlayerTasks.FinalizeLabOven>() ?? throw new InvalidOperationException("no hammer in the hand")).Shatter();
+            case "cut":
+                if (tasks.CurrentTask?.TryCast<Il2CppScheduleOne.PlayerTasks.FinalizeLabOven>() == null) throw new InvalidOperationException("no knife in the hand");
+                BreadLoaves.Auto = true;
+                break;
+            case "half":
+                (oven.CurrentOperation ?? throw new InvalidOperationException("nothing bakes in the oven")).UpdateCookProgress(oven.CurrentOperation.GetCookDuration() / 3);
+                break;
+            case "state":
                 break;
             case "close":
                 window.Close();
                 break;
             default:
-                throw new ArgumentException("baseddiag bread oven open|begin|door|lay|shut|press|done|break|close");
+                throw new ArgumentException("baseddiag bread oven open|begin|door|lay|shut|press|half|done|cut|state|close");
         }
-        return "oven " + step + ": task " + (tasks.CurrentTask == null ? "none" : laying != null ? "laying, step " + laying.CurrentStep : "other") + ", bakes " + (oven.CurrentOperation?.IngredientID ?? "nothing")
+        return BreadLoaves.Describe() + " | oven " + step + ": task " + (tasks.CurrentTask == null ? "none" : laying != null ? "laying, step " + laying.CurrentStep : "other") + ", bakes " + (oven.CurrentOperation?.IngredientID ?? "nothing")
             + ", in " + oven.IngredientSlot.Quantity + ", out " + oven.OutputSlot.Quantity + ", at " + oven.transform.position.ToString("F2");
     }
 

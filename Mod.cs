@@ -167,6 +167,9 @@ public sealed class Mod : MelonMod
         Content.Barn.Beer.Listen();
         Content.Barn.BarnOffering.Listen();
         Content.Barn.LastSupper.Listen();
+        Content.Barn.BreadLoaves.Listen();
+        Content.Barn.BrewGear.Listen();
+        Content.Barn.BarnTasting.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -223,7 +226,10 @@ public sealed class Mod : MelonMod
             Content.Barn.TripStage.Reset();
             Content.Barn.BarnOffering.Reset();
             Content.Barn.BarnDecor.Reset();
-            Content.Barn.BarnBreadJournal.Reset();
+            Content.Barn.BarnJournal.Reset();
+            Content.Barn.BreadLoaves.Reset();
+            Content.Barn.BrewGear.Reset();
+            Content.Barn.BarnTasting.Reset();
             Content.MotelRoom.MotelVance.Reset();
             Content.MotelRoom.MotelVanceStash.Reset();
             Content.MotelRoom.MotelVanceCorner.Reset();
@@ -487,7 +493,10 @@ public sealed class Mod : MelonMod
             Timed("Based.TripStage", "the picture of the trips", Content.Barn.TripStage.Tick);
             Timed("Based.BarnOffering", "the offering in the Barn", Content.Barn.BarnOffering.Tick);
             Timed("Based.BarnDecor", "candle stands and crosses", Content.Barn.BarnDecor.Tick);
-            Timed("Based.BarnBreadJournal", "the page Daily Bread", Content.Barn.BarnBreadJournal.Tick);
+            Timed("Based.BreadLoaves", "the loaves on the oven's tray", Content.Barn.BreadLoaves.Tick);
+            Timed("Based.BrewGear", "Ray's brewing gear", Content.Barn.BrewGear.Tick);
+            Timed("Based.BarnTasting", "Mr. Vance in the Barn's cellar", Content.Barn.BarnTasting.Tick);
+            Timed("Based.BarnJournal", "the page Daily Bread", Content.Barn.BarnJournal.Tick);
             Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
             Timed("Based.CellarLiner", "the dug cellar walls", Content.MotelRoom.MotelCellarLiner.Tick);
             Timed("Based.VanceTunnel", "Mr. Vance's tunnel", Content.MotelRoom.MotelTunnel.Tick);

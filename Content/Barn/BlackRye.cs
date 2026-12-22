@@ -159,13 +159,13 @@ internal static class BlackRye
             box.size = new Vector3(.026f, .024f, .108f) * (size / own);
         }
         else Mod.Warn("Black rye: the oven piece keeps the look of cocaine base (" + (body == null ? "no rigidbody" : box == null ? "no box" : "no model") + ").");
-        if (_bake.ProductShardPrefab != null && BreadModels.Node("chunk") != null)
+        if (_bake.ProductShardPrefab != null && BreadModels.Node("loaf") != null)
         {
             var shard = BreadModels.Copy(_bake.ProductShardPrefab.gameObject, "based_dailybread-chunk");
-            // The shard only falls onto the tray; without the product's own script it is a plain piece.
+            // An employee's finished loaves jump onto the tray; the player cuts them himself (BreadLoaves). The shard only falls; without the product's own script it is a plain piece.
             foreach (var script in shard.GetComponentsInChildren<MonoBehaviour>(true)) if (script != null) Object.DestroyImmediate(script);
             BreadModels.Strip(shard);
-            BreadModels.Put("chunk", shard.transform, new Vector3(0f, -.012f, 0f), Quaternion.identity, 1f);
+            BreadModels.Put("loaf", shard.transform, new Vector3(0f, -.012f, 0f), Quaternion.identity, .45f);
             _bake.ProductShardPrefab = shard.GetComponent<Rigidbody>();
         }
         return item;

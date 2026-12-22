@@ -3,7 +3,8 @@
 Writes next to itself:
   bread.glb         one node per model: rye-1 .. rye-12 (the growth stages), ear-00 .. ear-19 (the ears of the ripe plant,
                     each at its place in it, with the top of its stalk and its origin at its foot), sheaf (the harvested
-                    item), kernel (one ear lying flat, for the oven's tray), loaf, chunk, sack (the seed sack), cross,
+                    item), kernel (one ear lying flat, for the oven's tray), loaf, loaf-raw (without its cross), cut-0 and
+                    cut-1 (the two cuts alone), knife, chunk, sack (the seed sack), cross,
                     candlestand, podium and brazier (the church of 1971 and the decor it leaves)
   icon-<name>.png   512 px icons with a transparent background
   seed-label.png    the label of the seed's vial, laid out like the game's seed labels
@@ -30,7 +31,7 @@ STAGES = 12
 STALKS = 20
 HEIGHT = .60
 COLUMN = {"leaf": 0, "stalk": 1, "grain": 2, "ergot": 3, "awn": 4, "crust": 5, "crumb": 6, "string": 7,
-          "wood": 8, "iron": 9, "wax": 10, "coal": 11}
+          "wood": 8, "iron": 9, "wax": 10, "coal": 11, "steel": 12}
 COLUMNS = 16
 # Row 0 (young, dark) to row 1 (ripe, light).
 COLOURS = {
@@ -45,6 +46,7 @@ COLOURS = {
     "wood": [(34, 23, 16), (54, 37, 25), (78, 55, 37), (104, 76, 52)],
     "iron": [(20, 20, 22), (34, 34, 37), (52, 51, 53), (78, 74, 70)],
     "wax": [(120, 98, 66), (164, 140, 98), (200, 180, 136), (226, 210, 172)],
+    "steel": [(70, 72, 76), (112, 116, 122), (150, 155, 162), (196, 201, 208)],
     "coal": [(12, 10, 10), (40, 18, 12), (150, 48, 14), (255, 150, 40)],
 }
 SIZE = 256
@@ -255,8 +257,8 @@ def dome(x, z, radius, height):
     return height * (1 - d ** 2.6) ** .55
 
 
-def loaf():
-    """A round black loaf with a cross cut into its top."""
+def loaf(crust=True, cuts=(0, 1)):
+    """A round black loaf with a cross cut into its top; or only the crust, or only one of the cuts."""
     m = Model()
     radius, height, around, rings = .085, .062, 26, 9
     r = random.Random(3)
@@ -269,17 +271,17 @@ def loaf():
         x, z = math.cos(a) * d, math.sin(a) * d
         return np.array([x, .006 + dome(x, z, radius * 1.03, height) if ring < rings else .010, z])
 
-    for ring in range(rings):
+    for ring in range(rings if crust else 0):
         for k in range(around):
             row = .75 - .55 * ring / rings + (hash((ring * 7 + k * 13) % 11) / 11 - .5) * .22
             m.quad(point(ring, k + 1), point(ring + 1, k + 1), point(ring + 1, k), point(ring, k), "crust", row)
-    for k in range(around):
+    for k in range(around if crust else 0):
         a, b = point(rings, k), point(rings, k + 1)
         low = lambda p: np.array([p[0] * .90, 0, p[2] * .90])
         m.quad(b, low(b), low(a), a, "crust", .12)
         m.tri(low(b), np.zeros(3), low(a), "crust", .05)
     # The two cuts: a pale furrow between two burst edges, laid over the dome.
-    for axis in (0, 1):
+    for axis in cuts:
         reach, parts = (.052 if axis == 0 else .064), 12
         shift = 0 if axis else .010
         for lo, hi, lift, kind, row in ((-.0075, .0075, .0012, "crumb", .72), (-.0105, -.0070, .0030, "crust", .95), (.0070, .0105, .0030, "crust", .95)):
@@ -296,6 +298,27 @@ def loaf():
                 near, far = line[i], line[i + 1]
                 corners = (near[0], near[1], far[1], far[0]) if axis == 0 else (near[0], far[0], far[1], near[1])
                 m.quad(*corners, kind, row + (i % 3 - 1) * .08)
+    return m
+
+
+def knife():
+    """A bread knife: its tip at the origin, the blade along +y, the edge towards +x."""
+    m = Model()
+    steps = 9
+    def section(i):
+        y = .19 * i / steps
+        wide = .006 + .020 * min(1, i / 3) ** .6
+        return y, wide
+    for i in range(steps):
+        (y0, w0), (y1, w1) = section(i), section(i + 1)
+        for z in (-1, 1):
+            back0, back1 = np.array([-.010, y0, z * .0012]), np.array([-.010, y1, z * .0012])
+            edge0, edge1 = np.array([-.010 + w0, y0, 0]), np.array([-.010 + w1, y1, 0])
+            m.quad(*((back0, edge0, edge1, back1) if z > 0 else (back0, back1, edge1, edge0)), "steel", .92 if i % 2 else .78)
+        m.quad(np.array([-.010, y0, .0012]), np.array([-.010, y1, .0012]), np.array([-.010, y1, -.0012]), np.array([-.010, y0, -.0012]), "steel", .45)
+    block(m, (-.012, .186, -.006), (.014, .202, .006), "iron", .75)
+    for i in range(3):
+        block(m, (-.011, .200 + i * .035, -.008), (.011, .200 + (i + 1) * .035 + .001, .008), "wood", .62 + .12 * (i % 2), .002)
     return m
 
 
@@ -691,9 +714,10 @@ def main():
     args = parser.parse_args()
     models = {"rye-%d" % s: rye(s) for s in range(1, STAGES + 1)}
     models.update({"ear-model-%d" % k: ear(k) for k in range(EARS)})
-    models.update({"sheaf": sheaf(), "kernel": kernel(), "loaf": loaf(), "chunk": chunk(), "sack": sack(),
+    models.update({"sheaf": sheaf(), "kernel": kernel(), "loaf": loaf(), "loaf-raw": loaf(cuts=()), "cut-0": loaf(False, (0,)), "cut-1": loaf(False, (1,)),
+                   "knife": knife(), "chunk": chunk(), "sack": sack(),
                    "cross": cross(), "candlestand": candlestand(), "podium": podium(), "brazier": brazier()})
-    wrong = {name: count for name, count in ((n, inside_out(m)) for n, m in models.items()) if count}
+    wrong = {name: count for name, count in ((n, inside_out(m)) for n, m in models.items() if not n.startswith("cut-")) if count}
     if wrong:
         raise SystemExit("inside out: %s" % wrong)
     placed = [("ear-%02d" % i, "ear-model-%d" % (i % EARS), at, degrees) for i, (at, degrees) in enumerate(sites())]
@@ -713,8 +737,9 @@ def main():
         shown = [("rye-%d" % s, models["rye-%d" % s], .8) for s in (1, 2, 3, 5, 7, 9, 10, 11)]
         shown += [("ripe, 8 ears", ripe_plant(8), .8), ("ripe, 12 ears", ripe_plant(12), .8), ("ripe, 20 ears", ripe_plant(20), .8), ("ear", models["ear-model-0"], None),
                   ("sheaf", models["sheaf"], None), ("kernel", models["kernel"], None), ("loaf", models["loaf"], None), ("sack", models["sack"], None),
+                  ("knife", models["knife"], None), ("loaf-raw", models["loaf-raw"], None), ("cut-0", models["cut-0"], None), ("cut-1", models["cut-1"], None),
                   ("cross", models["cross"], None), ("candlestand", models["candlestand"], None), ("podium", models["podium"], None), ("brazier", models["brazier"], None)]
-        sheet = Image.new("RGB", (cell * 4, (cell + 18) * 5), (150, 156, 160))
+        sheet = Image.new("RGB", (cell * 4, (cell + 18) * 6), (150, 156, 160))
         draw = ImageDraw.Draw(sheet)
         for i, (name, model, span) in enumerate(shown):
             x, y = i % 4 * cell, i // 4 * (cell + 18)

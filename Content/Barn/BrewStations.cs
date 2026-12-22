@@ -198,6 +198,7 @@ internal static class BrewStations
         if (id == BarrelId && slot.Pointer == station.OutputSlot.Pointer) station.LiquidSlot.ChangeQuantity(-station.LiquidSlot.Quantity);
         slot.InsertItem(item);
         SetTime(station);
+        BrewGear.Made(id, item.ID);
         Mod.Log("Brewing: " + id + " gives " + item.Quantity + " x " + item.ID + ", quality " + QualityOf(item) + ".");
     }
 

@@ -47,7 +47,8 @@ internal static class Beer
     private static string _outcome = "not built";
     private static float _next;
 
-    internal static int PerBarrel => Mod.Engine.GetFact(YeastFact).Value > 0 ? BottlesWithYeast : Bottles_;
+    internal static bool HasYeast => Mod.Engine.GetFact(YeastFact).Value > 0;
+    internal static int PerBarrel => HasYeast ? BottlesWithYeast : Bottles_;
 
     internal static void Listen()
     {

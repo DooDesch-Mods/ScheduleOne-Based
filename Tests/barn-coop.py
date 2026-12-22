@@ -187,6 +187,63 @@ def brew(host, client):
     client.check("carries eight bottles", "8 in based_beerbottle" in line, line[-300:])
 
 
+def beerstory(host, client):
+    """The recipe, Ray's sale and the loaves on the tray, each read by the other peer."""
+    bc.enter(host, "cellar")
+    client.run("baseddiag brew gear read", "baseddiag brew:", 5000)
+    time.sleep(1)
+    client.shot("coop-client-recipe")
+    client.run("baseddiag brew gear shut", "baseddiag brew:", 3000)
+    for peer in (host, client):
+        ok, line = peer.until(r"recipe True, offered True", 15, "gear", "brew")
+        peer.check("the client's reading opens Ray's offer", ok, "" if ok else line[:300])
+    host.run("clearinventory")
+    host.run("changecash 5000")
+    time.sleep(1)
+    host.run("baseddiag brew gear kettle", "Ray sold|refused|failed", 6000)
+    host.run("baseddiag brew gear barrel", "Ray sold|refused|failed", 6000)
+    for peer in (host, client):
+        ok, line = peer.until(r"bought 3", 15, "gear", "brew")
+        peer.check("the host's purchase is noted", ok, "" if ok else line[:300])
+    for peer in (host, client):
+        bc.s1(peer.slot, "tp", 190.0 if peer is host else 189.0, -2.0, -14.0, "--yaw", 180)
+    time.sleep(2)
+    host.run("baseddiag bread place laboven 190.0 -15.5 180", "baseddiag bread:|rror|xception", 8000)
+    time.sleep(2)
+    host.run("baseddiag bread bake", "baseddiag bread:", 5000)
+    for peer in (host, client):
+        ok, line = peer.until(r"batches 1 of 8", 12, "oven state", "bread")
+        peer.check("eight loaves lie in the oven", ok, "" if ok else line[:300])
+    client.ask("oven open", topic="bread")
+    time.sleep(1)
+    client.ask("oven begin", topic="bread")
+    time.sleep(2)
+    client.ask("oven cut", topic="bread")
+    time.sleep(5)
+    for peer in (host, client):
+        ok, line = peer.until(r"batches 0.*bakes nothing.*out 8", 12, "oven state", "bread")
+        peer.check("the client's crosses give eight pieces", ok, "" if ok else line[:400])
+    client.ask("oven close", topic="bread")
+
+
+def trips(host, client):
+    """Beer and bread of one player, seen by the other."""
+    host.run("settime 1500")
+    host.at(28.0, 1.2, 4.0)
+    client.at(29.4, 1.2, 7.0)
+    bc.s1(host.slot, "tp", 28.0, 1.2, 4.0, "--yaw", 25)
+    bc.s1(client.slot, "tp", 29.4, 1.2, 7.0, "--yaw", 205)
+    for what, seen in (("beer", r"others: bread 0, beer 1"), ("bread", r"others: bread 1, beer 0")):
+        client.run("baseddiag barntrip take " + what, "baseddiag barntrip:", 5000)
+        ok, line = host.until(seen, 15, "status", "barntrip")
+        host.check("sees the client on " + what, ok, "" if ok else line[-400:])
+        time.sleep(3)
+        host.shot("coop-host-sees-" + what)
+        client.run("baseddiag barntrip sober", "baseddiag barntrip:", 5000)
+        ok, line = host.until(r"others: bread 0, beer 0", 15, "status", "barntrip")
+        host.check("sees the client sober again", ok, "" if ok else line[-400:])
+
+
 def decor(host, client):
     host.run("settime 1200")
     for peer in (host, client):
@@ -207,7 +264,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", required=True)
     parser.add_argument("--client", required=True)
-    parser.add_argument("--only", default="builds,sack,offering,brew,decor")
+    parser.add_argument("--only", default="builds,sack,offering,brew,beerstory,trips,decor")
     parser.add_argument("--out", default="")
     args = parser.parse_args()
     host, client = Peer(args.host, "host"), Peer(args.client, "client")
@@ -219,7 +276,7 @@ def main():
     client.run(bo.MOTEL + "creator", "creator", 8000)
     for peer in (host, client):
         peer.run("setpoliceignoreplayers true")
-    steps = {"builds": builds, "sack": sack, "offering": offering, "brew": brew, "decor": decor}
+    steps = {"builds": builds, "sack": sack, "offering": offering, "brew": brew, "beerstory": beerstory, "trips": trips, "decor": decor}
     for name in args.only.split(","):
         steps[name](host, client)
     for peer, offset in zip((host, client), begin):

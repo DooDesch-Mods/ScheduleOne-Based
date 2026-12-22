@@ -267,6 +267,8 @@ internal static class RayPlanCopiesChoice
         if (existingChoices == null) return;
         try { RayMenu.AddChoice(__instance, dialogueLabel, existingChoices); }
         catch (Exception error) { Mod.Warn("Ray's menu could not list the expansion entry: " + error); }
+        try { Content.Barn.BrewGear.AddChoice(__instance, dialogueLabel, existingChoices); }
+        catch (Exception error) { Mod.Warn("Ray's menu could not list the brewing gear: " + error); }
         try { PlanCopies.AddChoice(__instance, dialogueLabel, existingChoices); }
         catch (Exception error) { Mod.Warn("Ray's menu could not list the plan copies: " + error); }
     }

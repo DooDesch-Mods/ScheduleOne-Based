@@ -55,7 +55,7 @@ internal static class OfferingDebug
             default:
                 throw new ArgumentException("baseddiag offering [status|come on/off|talk|break|go [again]|hold <second>/off|fact <harvest|day> <value>|hang <from> <towards>|light on/off|lying on/off]");
         }
-        return BarnOffering.Describe() + " | " + BarnOfferingTrip.Describe() + " | " + BarnDecor.Describe() + " | " + BarnBreadJournal.Describe();
+        return BarnOffering.Describe() + " | " + BarnOfferingTrip.Describe() + " | " + BarnDecor.Describe() + " | " + BarnJournal.Describe();
     }
 
     private static float F(string text) => float.Parse(text, CultureInfo.InvariantCulture);

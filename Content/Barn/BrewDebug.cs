@@ -22,6 +22,17 @@ internal static class BrewDebug
         {
             case "status":
                 break;
+            case "gear":
+                // gear read|shut|kettle|barrel|come: the recipe behind the sack, Ray's sale without his dialogue, Mr. Vance in the cellar.
+                switch (args.Count > 2 ? args[2] : "")
+                {
+                    case "read": BrewGear.Read(); break;
+                    case "shut": MotelRoom.VanceQuestUi.CloseReader("a command"); break;
+                    case "kettle": BrewGear.Sell(BrewStations.KettleId); break;
+                    case "barrel": BrewGear.Sell(BrewStations.BarrelId); break;
+                    case "come": BarnTasting.Force = true; break;
+                }
+                return BrewGear.Describe() + " | " + BarnTasting.Describe() + " | " + BarnJournal.Describe();
             case "have":
                 if (args.Count < 4) throw new ArgumentException("baseddiag brew have <itemId|bottle> <count>");
                 return Have(args[2], int.Parse(args[3], CultureInfo.InvariantCulture));

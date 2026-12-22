@@ -50,6 +50,7 @@ internal static class RyeSack
             Mod.Error("Rye sack: no model; only its prompt marks the place in the niche.");
         VanceTripKit.Interact(root, "TakeRye", new Vector3(0f, .17f, 0f), new Vector3(.36f, .40f, .40f),
             () => Empty ? Text.T("Enough for today") : Text.T("Take rye seed"), Take, () => !Empty && !_asked);
+        BrewGear.BuildSheet(parent);
     }
 
     internal static void Take()
