@@ -21,12 +21,12 @@ internal static class VanceMarks
 
     internal static readonly Color Fresh = new(.55f, 1f, .5f), Dried = new(.42f, .035f, .02f);
 
-    /// <summary>The material of a mark, fresh or dried; plain colour when its picture is missing.</summary>
-    internal static Material Of(string mark, bool seen)
+    /// <summary>The material of a mark, fresh, dried or only glimmering; plain colour when its picture is missing.</summary>
+    internal static Material Of(string mark, bool seen, bool faint = false)
     {
         string name = "mark-" + mark + (seen ? "-x" : "");
         var map = VanceTripKit.Cached(name, () => VanceQuestItems.Png("labels." + name, FilterMode.Trilinear) ?? Texture2D.whiteTexture);
-        var material = VanceTripKit.Glow(name, seen ? Dried : Fresh, seen ? .55f : 2.2f, map);
+        var material = faint && !seen ? VanceTripKit.Glow(name + "-faint", Fresh * .45f, .35f, map) : VanceTripKit.Glow(name, seen ? Dried : Fresh, seen ? .55f : 2.2f, map);
         // The strokes are thin: a low threshold keeps them whole when a far mark is drawn from a small mip.
         material.SetFloat("_Cutoff", .22f);
         return material;
@@ -49,7 +49,7 @@ internal static class VanceMarks
 // the sewer's west arm. A mark the player has passed dries; walking off the route lays a new one from there.
 internal static class VanceTripTrail
 {
-    private const float FloorEvery = 3f, WallReach = 5f, OffRoute = 9f, OffSeconds = 2.5f, MaxLength = 420f;
+    private const float FloorEvery = 3f, WallReach = 5f, OffRoute = 9f, OffSeconds = 2.5f, MaxLength = 420f, FaintLength = 14f;
     private const int PerFrame = 6, MaxMarks = 260;
 
     private sealed class Mark
@@ -58,6 +58,9 @@ internal static class VanceTripTrail
         public string Kind = "";
         public float At; // metres along the route
         public bool Seen;
+        public float LitAt; // when it catches
+        public Vector3 Size;
+        public bool Lit, Settled;
     }
 
     private static readonly List<Mark> Marks = new();
@@ -65,12 +68,19 @@ internal static class VanceTripTrail
     private static List<float> _along = new();
     private static GameObject? _root;
     private static int _target, _step;
-    private static bool _seen, _laying, _guess;
-    private static float _next, _progress, _offSince, _nextLook, _retryAt;
+    private static bool _seen, _laying, _guess, _faint, _kindles;
+    private static float _next, _progress, _offSince, _nextLook, _retryAt, _laidAt;
     private static System.Random _rng = new(1);
 
     internal static int Count => Marks.Count;
     private static float Length => _along.Count == 0 ? 0f : _along[^1];
+    private static float LaidLength => Mathf.Min(Length, _faint ? FaintLength : MaxLength);
+
+    /// <summary>When the last mark of the way has caught; now or earlier when it stands already.</summary>
+    internal static float KindledAt => _kindles ? _laidAt + CatchDelay(LaidLength) + .3f : 0f;
+
+    // The near marks catch at a running pace, the far ones nobody watches much faster.
+    private static float CatchDelay(float s) => .2f + Mathf.Min(s, 25f) / 5f + Mathf.Max(0f, s - 25f) / 90f;
 
     // The tunnel's middle line from the cellar to the west arm (Art/SecretD/tunnel/BRIEF.md: the route's points from the
     // cellar's hole), its floor falling evenly along the stair.
@@ -193,13 +203,16 @@ internal static class VanceTripTrail
     // ---------------------------------------------------------------------------------------------------------------
 
     /// <summary>Keeps the trail to an entrance laid from the player's feet; seen marks lead to a trip they know.</summary>
-    internal static void Tick(int target, Vector3 goal, bool seen, Vector3 feet)
+    internal static void Tick(int target, Vector3 goal, bool seen, bool faint, Vector3 feet)
     {
-        if (_root == null || target != _target || seen != _seen)
+        if (_root == null || target != _target || seen != _seen || faint != _faint)
         {
-            if (Time.unscaledTime < _retryAt) return;
-            Lay(target, goal, seen, feet, _root == null ? "the path opens" : "the way changed");
+            if (Time.unscaledTime < _retryAt && faint == _faint) return;
+            bool opens = _root == null || faint != _faint;
+            _faint = faint;
+            Lay(target, goal, seen, feet, opens ? "the path opens" : "the way changed", kindle: opens && !faint);
         }
+        Kindle();
         if (_laying) for (int i = 0; i < PerFrame && _laying; i++) Next();
         if (Time.unscaledTime < _nextLook || _route.Count < 2) return;
         _nextLook = Time.unscaledTime + .2f;
@@ -226,11 +239,36 @@ internal static class VanceTripTrail
         if (!off) _offSince = 0f;
         else if (_offSince <= 0f) _offSince = Time.unscaledTime;
         else if (Time.unscaledTime - _offSince > OffSeconds) Lay(target, goal, seen, feet, "the player is " + nearest.ToString("0", CultureInfo.InvariantCulture) + " m off the way");
+        // Glimmering, only the next stretch shows; it grows on as the player walks it.
+        if (_faint && !_laying && _progress > FaintLength * .6f && Length > FaintLength) Lay(target, goal, seen, feet, "the glimmer moves on");
     }
 
-    private static void Lay(int target, Vector3 goal, bool seen, Vector3 feet, string why)
+    // Lights the marks whose time has come, each with a scratch and a jump in size, and lets the glimmering ones beat.
+    private static void Kindle()
+    {
+        foreach (var mark in Marks)
+        {
+            if (mark.Settled || mark.Face == null) continue;
+            if (!mark.Lit)
+            {
+                if (Time.unscaledTime < mark.LitAt) continue;
+                mark.Lit = true;
+                mark.Face.enabled = true;
+                if (mark.At < 25f) VanceJuiceMoments.MarkLit(mark.Face.transform.position, mark.At / 25f);
+            }
+            float t = (Time.unscaledTime - mark.LitAt) / .35f;
+            float size = 1f + .9f * Mathf.Pow(1f - Mathf.Clamp01(t), 2f);
+            if (_faint) size += .12f * VanceFeeding.Beat;
+            else mark.Settled = t >= 1f;
+            mark.Face.transform.localScale = mark.Size * size;
+        }
+    }
+
+    private static void Lay(int target, Vector3 goal, bool seen, Vector3 feet, string why, bool kindle = false)
     {
         Clear();
+        _kindles = kindle;
+        _laidAt = Time.unscaledTime;
         _target = target;
         _seen = seen;
         _offSince = 0f;
@@ -278,7 +316,7 @@ internal static class VanceTripTrail
     // The next mark along the route: every third on the ground as an arrow, the others on the wall beside it when there is one.
     private static void Next()
     {
-        float end = Mathf.Min(Length, MaxLength);
+        float end = LaidLength;
         if (_next >= end || Marks.Count >= MaxMarks)
         {
             _laying = false;
@@ -357,7 +395,13 @@ internal static class VanceTripTrail
     private static void Add(string kind, float s, Vector3 at, Vector3 normal, Vector3 up, float height, float roll)
     {
         var face = VanceMarks.Put(_root!.transform, kind, _seen, at, normal, up, height, roll);
-        Marks.Add(new Mark { Face = face, Kind = kind, At = s, Seen = _seen });
+        if (_faint) face.sharedMaterial = VanceMarks.Of(kind, _seen, faint: true);
+        face.enabled = !_kindles;
+        Marks.Add(new Mark
+        {
+            Face = face, Kind = kind, At = s, Seen = _seen, Size = face.transform.localScale,
+            Lit = !_kindles, LitAt = _kindles ? _laidAt + CatchDelay(s) : 0f, Settled = !_kindles && !_faint
+        });
     }
 
     internal static void Clear()

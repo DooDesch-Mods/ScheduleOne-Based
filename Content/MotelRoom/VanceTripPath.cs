@@ -49,7 +49,7 @@ internal static class VanceTripPath
     private static GameObject? _entranceMark, _liveTally, _barn;
     private static int _markFor, _liveStrokes = -1, _liveRed = -1;
     private static float _nextSlow;
-    private static bool _wanted, _markSeen;
+    private static bool _wanted, _markSeen, _kindled;
     private static GameObject? _robes;
     private static string _robesState = "none";
 
@@ -63,13 +63,15 @@ internal static class VanceTripPath
     // Every frame
     // ---------------------------------------------------------------------------------------------------------------
 
-    internal static void Tick(bool wanted)
+    /// <summary>Wanted: the whole way shows and takes the player. Calling: only its first marks glimmer, nothing takes them.</summary>
+    internal static void Tick(bool open, bool calling)
     {
-        wanted |= Force && VanceTrips.Now == VanceTrips.Phase.Idle;
+        open |= Force && VanceTrips.Now == VanceTrips.Phase.Idle;
+        bool wanted = open || calling;
         if (wanted != _wanted)
         {
             _wanted = wanted;
-            if (wanted) Mod.Log("Vance trips: the tally path shows, leading to entrance " + Target() + ".");
+            if (wanted) Mod.Log("Vance trips: the tally path " + (open ? "shows" : "glimmers") + ", leading to entrance " + Target() + ".");
             else Clear("the path is no longer wanted");
         }
         if (Time.unscaledTime >= _nextSlow)
@@ -82,8 +84,24 @@ internal static class VanceTripPath
         if (target == 0) return;
         var entrance = Of(target);
         bool seen = VanceTrips.Planned().Replay || Force && ForceSeen;
-        if (_entranceMark == null || _markFor != target || _markSeen != seen) BuildEntranceMark(entrance, seen);
-        VanceTripTrail.Tick(target, entrance.Stand, seen, PlayerSingleton<PlayerMovement>.Instance.transform.position + Vector3.down);
+        VanceTripTrail.Tick(target, entrance.Stand, seen, !open, PlayerSingleton<PlayerMovement>.Instance.transform.position + Vector3.down);
+        if (!open)
+        {
+            if (_entranceMark != null) Object.Destroy(_entranceMark);
+            _entranceMark = null;
+            return;
+        }
+        if (_entranceMark == null || _markFor != target || _markSeen != seen)
+        {
+            BuildEntranceMark(entrance, seen);
+            _kindled = false;
+            _entranceMark!.SetActive(false);
+        }
+        // The marks catch one after another and the entrance last.
+        if (_kindled || Time.unscaledTime < VanceTripTrail.KindledAt) return;
+        _kindled = true;
+        _entranceMark.SetActive(true);
+        VanceJuiceMoments.EntranceLit(entrance.Mark);
     }
 
     private static int Target()

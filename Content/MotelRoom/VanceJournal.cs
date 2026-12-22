@@ -84,16 +84,16 @@ internal static class VanceJournal
         new(2, "Help him harvest in the west arm of the sewer at night", () => M(VanceStory.Milestone.Harvest), () => true, () => At("harvest")),
         new(2, "Show him the mix", () => M(VanceStory.Milestone.Tonight), () => M(VanceStory.Milestone.Harvest | VanceStory.Milestone.Mail) && Talk(2), Vance),
         // Chapter 3, The Vigil.
-        new(3, "Take the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip1), () => true, () => At("trip1")),
+        new(3, "Swallow the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip1), () => true, () => At("trip1")),
         new(3, SitAtNight, () => Talk(3), () => M(VanceStory.Milestone.Trip1), Vance, TalkWording),
         // Chapter 4, The Toy Town.
         new(4, "Feed him five trash bags", () => M(VanceStory.Milestone.Trash), () => true, Vance),
         new(4, "Take what he left in his bucket", () => M(VanceStory.Milestone.ToothTaken), () => M(VanceStory.Milestone.Tooth), () => At("bucket")),
-        new(4, "Take the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip2), () => M(VanceStory.Milestone.ToothTaken), () => At("trip2")),
+        new(4, "Swallow the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip2), () => M(VanceStory.Milestone.ToothTaken), () => At("trip2")),
         new(4, SitAtNight, () => Talk(4), () => M(VanceStory.Milestone.Trip2), Vance, TalkWording),
         // Chapter 5, The Landlord.
         new(5, SitAtNight, () => Talk(5), () => true, Vance, TalkWording),
-        new(5, "Take the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip3), () => Talk(5), () => At("trip3")),
+        new(5, "Swallow the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip3), () => Talk(5), () => At("trip3")),
         new(5, "Sit with Mr. Vance one last time", () => Talk(6), () => M(VanceStory.Milestone.Trip3), Vance,
             () => VanceStory.TalkedTonight() || VanceStory.Asleep ? SitNextNight : "Sit with Mr. Vance one last time"),
         // Any chapter: what to do while the story waits. It ends only with the finale.
@@ -105,7 +105,7 @@ internal static class VanceJournal
         "Something has lived under Room One since 1994. It says it owes Donna rent.",
         "Mr. Vance is your tenant now. He wants to dig east, towards the sound of water.",
         "Behind his wall lay a flyer: the Congregation of the Long Night, Room One, 1994. They did not sleep.",
-        "Wall Sweat, then Spoon Dust, then Cave Candy. Mr. Vance calls it the Vigil. Take it at night and follow the marks.",
+        "Wall Sweat, then Spoon Dust, then Cave Candy. Mr. Vance calls it the Vigil. Swallow it at night and follow the marks.",
         "You woke up on his mattress, with a polaroid of yourself asleep. He says you were gone six minutes. Now he is hungry.",
         "In a town hall made of toys, Mr. Vance read your own numbers to you. The congregation waits for its landlord."
     };
