@@ -350,10 +350,10 @@ public static class BarnLeanTo
     {
         const float height = 1.9f;
         BarnGreenhouse.Carve(state, "lean-to-carve-under", WestOut + .02f, -.35f, WallOuter + .32f, EastOut - .02f, Floor - .015f, NorthOut - .02f);
-        // Its specks stand inside the gables. The new map's corners lie up to 2 cm above the floor, 5 cm beside the building
-        // material, and the obstacle takes every polygon with a corner less than an agent's height below it, so it hangs
-        // 10 cm over head height.
-        BarnGreenhouse.Carve(state, "lean-to-carve-over", WestWall + .03f, Floor + height + .10f, WallOuter + .32f, EastWall - .03f, 2.5f, NorthIn);
+        // Its specks stand inside the gables. While there are no walls the new map climbs onto the kerb, 14 cm over the
+        // floor, and the obstacle takes every polygon with a corner less than an agent's height below it, so it hangs 20 cm
+        // over head height.
+        BarnGreenhouse.Carve(state, "lean-to-carve-over", WestWall + .03f, Floor + height + .20f, WallOuter + .32f, EastWall - .03f, 2.5f, NorthIn);
         state.NavigationAgents.AddRange(new[] { "Humanoid", "Ignore Costs", "Employee" });
         // The bake counts heights in steps of 5 cm from the bottom of its bounds. The floor lies between two steps, not on
         // one, where rounding would lift some corners into the obstacle overhead.
