@@ -157,6 +157,7 @@ public sealed class Mod : MelonMod
         Content.MotelRoom.VanceRewards.Listen();
         Content.MotelRoom.VancePapers.Listen();
         Content.Sewer.SewerBlast.Listen();
+        Content.Sewer.SewerOrder.Listen();
         Content.Sewer.SewerUnveil.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
@@ -234,6 +235,7 @@ public sealed class Mod : MelonMod
             Content.Sewer.SewerHatch.Reset();
             Content.Sewer.SewerPallet.Reset();
             Content.Sewer.SewerBlast.Reset();
+            Content.Sewer.SewerDust.Reset();
             Content.Sewer.SewerUnveil.Reset();
             Content.Sewer.SewerNote.Reset();
             Content.MotelRoom.VancePapers.Reset();
@@ -424,6 +426,7 @@ public sealed class Mod : MelonMod
 #endif
             Timed("Based.SewerHatch", "sewer loading hatch", Content.Sewer.SewerHatch.Tick);
             Timed("Based.SewerBlast", "the sewer blast", Content.Sewer.SewerBlast.Tick);
+            Timed("Based.SewerDust", "the dust of the sewer blast", Content.Sewer.SewerDust.Tick);
             Timed("Based.SewerUnveil", "the first look at a sewer room", Content.Sewer.SewerUnveil.Tick);
             Timed("Based.SewerNote", "Jen's note", Content.Sewer.SewerNote.Tick);
             Timed("Based.VancePapers", "papers on the walls", Content.MotelRoom.VancePapers.Tick);

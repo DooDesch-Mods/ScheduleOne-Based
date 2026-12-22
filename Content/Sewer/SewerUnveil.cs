@@ -157,7 +157,6 @@ internal static class SewerUnveil
         if (part.Rows.Length == 0) { ShowHatch(crew); return; }
         Lit.Clear();
         foreach (string name in part.Rows.SelectMany(r => r)) if (Bars.TryGetValue(name, out var bar)) bar.Shown = null;
-        var inward = -part.BoxOut;
         var at = part.Box + part.BoxOut * .12f;
         if (crew) SewerCrew.Instance.Say(0, Text.T("Let there be light."), 3f);
         VanceJuice.After(.55f, "the breaker", () =>
@@ -182,7 +181,6 @@ internal static class SewerUnveil
         if (crew) VanceJuice.After(time - .1f, "the crew claps", () => SewerCrew.Instance.Arms(CrewArms.Pose.Clap, 5.5f));
         _showEnds = Time.unscaledTime + time + 6f;
         Mod.Log("Sewer unveil: the lamps of " + part.UpgradeId + " go on in " + part.Rows.Length + " rows" + (crew ? ", the crew claps." : "."));
-        _ = inward;
     }
 
     private static void Row(string[] names, bool last)
@@ -197,6 +195,8 @@ internal static class SewerUnveil
             VanceJuice.Hit(at, .9f, .85f, VanceTripKit.Clip("Light switch on"), 34f);
             VanceJuice.Sound(at, .55f, "Electricity spark 1", "Electricity spark 2", "Electricity spark 3");
             VanceJuice.Burst(VanceJuice.Dirt.Dust, at + Vector3.down * .15f, 1.5f, 6f, Vector3.down);
+            for (int i = 0; i < 3; i++)
+                SewerDust.Puff(at + new Vector3((i - 1) * .35f, -.25f, 0f), new Vector3((i - 1) * .3f, -.7f, UnityEngine.Random.Range(-.3f, .3f)), .5f, 1.9f, 5.5f, new Color(.55f, .5f, .42f, .2f));
             VanceJuice.Burst(VanceJuice.Dirt.Sparks, at + Vector3.down * .08f, .7f, 1.2f, Vector3.down);
             VanceJuice.Shake((last ? .3f : .2f) * near);
         }
@@ -230,11 +230,22 @@ internal static class SewerUnveil
         }
     }
 
+    private static Vector3 PlaceOf(string name)
+    {
+        bool hall = name.StartsWith("hall-", StringComparison.Ordinal);
+        var (_, x, z) = (hall ? SewerHall.Lamps : SewerChamber.Lamps).First(l => name.EndsWith("-" + l.Name, StringComparison.Ordinal));
+        return new Vector3(x, SewerHall.BarPivot.y, z);
+    }
+
     private static Bar? Find(Part part, string name)
     {
         if (Bars.TryGetValue(name, out var known) && known.Owner != null) return known;
+        // A copied lamp keeps the name of the office's lamp, so its place tells which one it is.
         var root = GameObject.Find("MapExpansions." + part.Expansion);
-        var copy = root != null ? root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name) : null;
+        var place = PlaceOf(name);
+        var copy = root != null
+            ? root.GetComponentsInChildren<Light>(true).FirstOrDefault(l => new Vector2(l.transform.position.x - place.x, l.transform.position.z - place.z).magnitude < .4f)?.transform.parent
+            : null;
         if (copy == null)
         {
             VanceTripKit.WarnOnce("unveil-" + name, "Sewer unveil: the lamp " + name + " was not found; it is lit from the start.");

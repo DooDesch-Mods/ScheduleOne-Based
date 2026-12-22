@@ -276,7 +276,7 @@ internal static class VanceJuice
     private static Material? _haze;
 
     /// <summary>A soft cloud that takes the particles' own colour.</summary>
-    private static Material? Haze()
+    internal static Material? Haze()
     {
         if (_haze != null) return _haze;
         var shader = Shader.Find("Sprites/Default");

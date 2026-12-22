@@ -34,15 +34,15 @@ internal static class VanceQuestItems
 
     internal static readonly Item[] All =
     {
-        new(Flyer, "Congregation flyer, 1994", "A flyer for the Congregation of the Long Night. Left click to read.", new Color(.86f, .82f, .7f), true),
-        new(Hymn, "Hymn note", "A hymn in pencil on a torn page. Left click to read.", new Color(.8f, .76f, .62f), true),
+        new(Flyer, "Congregation flyer, 1994", "A flyer for the Congregation of the Long Night. Left click to read, or hang it on a wall.", new Color(.86f, .82f, .7f), true),
+        new(Hymn, "Hymn note", "A hymn in pencil on a torn page. Left click to read, or hang it on a wall.", new Color(.8f, .76f, .62f), true),
         new(JarWall, "Jar: Wall Sweat, 1994", "A jar from Mr. Vance's shelf. The label says Wall Sweat, 1994.", new Color(.62f, .5f, .18f), false),
         new(JarSpoon, "Jar: Spoon Dust, 1997", "A jar from Mr. Vance's shelf. The label says Spoon Dust, 1997.", new Color(.82f, .84f, .86f), false),
         new(JarCandy, "Jar: Cave Candy, 2003", "A jar from Mr. Vance's shelf. The label says Cave Candy, 2003.", new Color(.78f, .42f, .5f), false),
         new(Letters, "Five letters, 1994", "Five yellowed envelopes addressed to Room One. Mr. Vance wants them.", new Color(.84f, .78f, .6f), true),
         new(Tooth, "Mr. Vance's tooth", "A tooth from Mr. Vance's bucket. It is still wet.", new Color(.9f, .86f, .7f), false),
-        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look.", new Color(.93f, .92f, .88f), true),
-        new(KingNote, "Note from the King", "A greasy note from the throne. Left click to read.", new Color(.78f, .72f, .52f), true)
+        new(Polaroid, "Polaroid", "You, asleep on Mr. Vance's mattress. Left click to look, or hang it on a wall.", new Color(.93f, .92f, .88f), true),
+        new(KingNote, "Note from the King", "A greasy note from the throne. Left click to read, or hang it on a wall.", new Color(.78f, .72f, .52f), true)
     };
 
     private static bool _registered;

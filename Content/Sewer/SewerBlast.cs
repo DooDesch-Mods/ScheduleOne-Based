@@ -216,6 +216,7 @@ internal static class SewerBlast
         _plunger = null;
         Blinks.Clear();
         if (near <= 0f) return;
+        SewerDust.Blast(wall.Middle, wall.Out);
         VanceJuice.Kick(-10f * near, 3f * near, 7f * near);
         VanceJuice.Punch(24f * near);
         VanceJuice.Shake(near);
@@ -266,6 +267,7 @@ internal static class SewerBlast
         _nextDust = Time.unscaledTime + Mathf.Lerp(2.6f, .8f, left);
         var spot = _dustAt + new Vector3(UnityEngine.Random.Range(-.9f, .9f), UnityEngine.Random.Range(-.7f, .9f), UnityEngine.Random.Range(-.4f, .4f));
         VanceJuice.Burst(VanceJuice.Dirt.Dust, spot, Mathf.Lerp(.8f, 2.2f, left), 6f);
+        SewerDust.Puff(spot, new Vector3(UnityEngine.Random.Range(-.4f, .4f), .1f, UnityEngine.Random.Range(-.4f, .4f)), .5f, Mathf.Lerp(1.4f, 2.6f, left), 6f, new Color(.23f, .195f, .155f, .3f * left));
     }
 
     private static void PrepareChunks(Wall wall)
@@ -316,8 +318,8 @@ internal static class SewerBlast
         {
             var spot = at + wall.Out * .06f;
             Charge(root, source, spot, wall.Out);
-            var eye = VanceTripKit.Box(root, "Eye", spot + wall.Out * .07f + Vector3.up * .05f, Vector3.one * .022f, red, false);
-            var light = VanceTripKit.Lamp(root, "Eye light", spot + wall.Out * .16f + Vector3.up * .05f, new Color(1f, .12f, .06f), 1.5f, 1.4f);
+            var eye = VanceTripKit.Box(root, "Eye", spot + wall.Out * .07f + Vector3.up * .05f, Vector3.one * .038f, red, false);
+            var light = VanceTripKit.Lamp(root, "Eye light", spot + wall.Out * .16f + Vector3.up * .05f, new Color(1f, .12f, .06f), 2.4f, 1.4f);
             Blinks.Add((light, eye));
         }
         // From charge to charge, down the wall and over the floor to the table.
@@ -451,10 +453,10 @@ internal static class SewerBlast
         {
             var (light, eye) = Blinks[i];
             if (light == null || eye == null) continue;
-            bool lit = period > 0f ? Mathf.Repeat(Time.unscaledTime + i * period / Blinks.Count, period) < .14f : on;
+            bool lit = period > 0f ? Mathf.Repeat(Time.unscaledTime + i * period / Blinks.Count, period) < .3f : on;
             if (light.enabled != lit) light.enabled = lit;
             if (eye.activeSelf != lit) eye.SetActive(lit);
-            light.intensity = period > 0f ? 1.1f : 3.2f;
+            light.intensity = period > 0f ? 2.2f : 4.5f;
         }
     }
 

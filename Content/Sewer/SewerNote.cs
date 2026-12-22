@@ -20,6 +20,7 @@ internal static class SewerNote
     {
         if (Time.unscaledTime < _nextLook) return;
         _nextLook = Time.unscaledTime + 1f;
+        SewerSite.ShareKing();
         var site = Mod.Sites.First(s => s.Base.Id == SewerDefinition.BaseId);
         bool hangs = SewerSite.KingStanding().Length == 0 && Mod.StageOf(site, SewerDefinition.PermitId) != UpgradeStage.Complete;
         if (hangs == (_note != null)) return;

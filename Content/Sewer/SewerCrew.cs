@@ -57,11 +57,24 @@ internal sealed class SewerCrew : ConstructionCrew
     private static readonly Station[] WaitForRoom = { St(51.2f, 73.9f, 47.15f, 1.3f, 72.3f), St(50.6f, 69.1f, 47.15f, 1.3f, 72.3f) };
 
     // The first look at a finished room: the foreman at his breaker box, the diggers lined up beside the way in.
-    private static readonly Dictionary<string, Station[]> Unveil = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Station[][]> Unveil = new(StringComparer.Ordinal)
     {
-        [SewerUnveil.HallPhase] = new[] { St(53.15f, 74.35f, 53.15f, 1.3f, 75.05f), St(48.6f, 74.1f, 51.1f, 1.3f, 75.05f), St(54.4f, 73.3f, 51.1f, 1.3f, 75.6f) },
-        [SewerUnveil.RoomPhase] = new[] { St(47.9f, 73.65f, 47.15f, 1.3f, 73.65f), St(48.5f, 70.5f, 47.15f, 1.3f, 72.3f), St(49.9f, 73.9f, 47.15f, 1.3f, 72.3f) },
-        [SewerUnveil.HatchPhase] = new[] { St(42.2f, 75.6f, 43.95f, 2.2f, 74f), St(45.05f, 75.7f, 43.95f, 2.2f, 74f), St(41.4f, 73.2f, 43.95f, 2.2f, 74f) }
+        [SewerUnveil.HallPhase] = new[]
+        {
+            new[] { St(53.15f, 74.35f, 53.15f, 1.3f, 75.05f), St(52.95f, 73.9f, 53.15f, 1.3f, 75.05f), St(52.4f, 74.4f, 53.15f, 1.3f, 75.05f) },
+            new[] { St(48.8f, 74.4f, 51.1f, 1.3f, 74.7f), St(49.95f, 74.6f, 51.1f, 1.3f, 74.4f) },
+            new[] { St(48.6f, 73.5f, 51.1f, 1.3f, 74.4f), St(50.05f, 73.95f, 51.3f, 1.3f, 74.2f) }
+        },
+        [SewerUnveil.RoomPhase] = new[]
+        {
+            new[] { St(47.9f, 73.65f, 47.15f, 1.3f, 73.65f), St(47.95f, 72.85f, 47.15f, 1.3f, 73.5f), St(48f, 71.6f, 47.15f, 1.3f, 73f) },
+            new[] { St(48.5f, 70.5f, 47.15f, 1.3f, 72.3f), St(48.7f, 71.2f, 47.15f, 1.3f, 72.3f) },
+            new[] { St(49.9f, 73.9f, 47.15f, 1.3f, 72.3f), St(50.1f, 73f, 47.15f, 1.3f, 72.3f), St(49.8f, 71.2f, 47.15f, 1.3f, 72.3f) }
+        },
+        [SewerUnveil.HatchPhase] = new[]
+        {
+            new[] { St(42.2f, 75.6f, 43.95f, 2.2f, 74f) }, new[] { St(45.05f, 75.7f, 43.95f, 2.2f, 74f) }, new[] { St(41.4f, 73.2f, 43.95f, 2.2f, 74f) }
+        }
     };
 
     private static Station St(float x, float z, float faceX, float faceRise, float faceZ) =>
@@ -161,9 +174,32 @@ internal sealed class SewerCrew : ConstructionCrew
 
     protected override Vector3 ContactPoint(int index, bool secondary, string? phase) => StationOf(index, secondary, phase).Face;
 
+    // The player's own furniture may stand on a place, so each worker of the first look has others; the first free one
+    // holds for the whole phase.
+    private static readonly Dictionary<int, Station> Taken = new();
+    private static string _takenPhase = "";
+
+    private static Station FreeOf(string phase, int index, Station[] places)
+    {
+        if (_takenPhase != phase)
+        {
+            _takenPhase = phase;
+            Taken.Clear();
+        }
+        if (Taken.TryGetValue(index, out var known)) return known;
+        var free = places.FirstOrDefault(p => UnityEngine.AI.NavMesh.SamplePosition(p.At, out var hit, .5f, UnityEngine.AI.NavMesh.AllAreas) &&
+            new Vector2(hit.position.x - p.At.x, hit.position.z - p.At.z).magnitude < .15f && Mathf.Abs(hit.position.y - p.At.y) < .2f);
+        if (free == null)
+        {
+            if (WarnedPhases.Add(phase + index)) Mod.Warn("sewer workers: furniture stands on every place of worker " + index + " for " + phase + "; he waits further back.");
+            free = places[places.Length - 1];
+        }
+        return Taken[index] = free;
+    }
+
     private Station StationOf(int index, bool secondary, string? phase)
     {
-        if (phase != null && Unveil.TryGetValue(phase, out var places)) return places[index];
+        if (phase != null && Unveil.TryGetValue(phase, out var places)) return FreeOf(phase, index, places[index]);
         if (phase == null && index > 0) return (Upgrade == SewerDefinition.RoomId ? WaitForRoom : WaitForHall)[index - 1];
         if (phase == null && secondary && Upgrade == SewerDefinition.RoomId) return ForemanToWest;
         if (index == 0) return secondary ? (phase != null && phase.StartsWith("room-", StringComparison.Ordinal) ? ForemanToWest : Foreman[1]) : Foreman[0];

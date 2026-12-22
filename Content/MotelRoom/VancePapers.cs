@@ -211,7 +211,7 @@ internal static class VancePapers
         if (!inventory.CanItemFitInInventory(definition.GetDefaultInstance(1), 1))
         {
             Mod.Log("Vance papers: no room in the inventory for " + paper.Item + "; it stays on the wall.");
-            Singleton<NotificationsManager>.Instance?.SendNotification(Text.T("Inventory full"), Text.T("The paper stays on the wall"), definition.Icon, 4f);
+            Singleton<NotificationsManager>.Instance?.SendNotification(Text.T("Your pockets are full"), Text.T("The paper stays on the wall"), definition.Icon, 4f);
             return;
         }
         VanceStory.RequestData(TakeKind, 0, id, (ok, reason, item) =>

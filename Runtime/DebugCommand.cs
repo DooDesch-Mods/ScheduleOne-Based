@@ -249,6 +249,23 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     Mod.Log("baseddiag: " + Content.Sewer.SewerHatch.Describe());
                     Mod.Log("baseddiag: " + Content.Sewer.SewerPallet.Report());
                     break;
+                case "blast":
+                    // blast [press]: press the detonator on the foreman table; no argument only reports.
+                    if (args.Count > 1 && args[1] == "press") Mod.Log("baseddiag: " + Content.Sewer.SewerBlast.DebugPress() + ".");
+                    Mod.Log("baseddiag: blast " + Content.Sewer.SewerBlast.Describe());
+                    break;
+                case "unveil":
+                    // unveil [hall|room|hatch]: this finished part waits for its first look again; no argument only reports.
+                    if (args.Count > 1) Mod.Log("baseddiag: " + Content.Sewer.SewerUnveil.DebugWait(args[1]) + ".");
+                    Mod.Log("baseddiag: unveil " + Content.Sewer.SewerUnveil.Describe());
+                    break;
+                case "papers":
+                    // papers [hang|take]: hang the paper in the hand on the wall ahead, or take the first one down.
+                    if (args.Count > 1 && args[1] == "hang") Mod.Log("baseddiag: " + Content.MotelRoom.VancePapers.DebugHang() + ".");
+                    else if (args.Count > 1 && args[1] == "take") Mod.Log("baseddiag: " + Content.MotelRoom.VancePapers.DebugTake() + ".");
+                    Mod.Log("baseddiag: papers " + Content.MotelRoom.VancePapers.Describe());
+                    Mod.Log("baseddiag: " + Content.Sewer.SewerNote.Describe());
+                    break;
                 case "tunnel":
                     // tunnel set <0-3> [dig]: finished stages (and the next one under way); tunnel offer <n>: the bucket
                     // counts n things; tunnel give: the held stack goes in as the bucket's key does; no argument only reports.
