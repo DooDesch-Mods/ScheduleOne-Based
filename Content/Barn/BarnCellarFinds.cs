@@ -9,8 +9,9 @@ using Object = UnityEngine.Object;
 namespace Based.Content.Barn;
 
 // What the crew leaves in the niche of the cellar's east wall: burnt-down candles on the sill and the year 1971 scratched
-// into a slab of plaster. Every peer places its own; nothing of it collides, is used or synced. The same tick wakes trash
-// that hangs in the air of the stair's opening after the barn's floor went.
+// into a slab of plaster. Every peer places its own; nothing of it collides, is used or synced. In the finished cellar the
+// sack of rye stands beside them (RyeSack). The same tick wakes trash that hangs in the air of the stair's opening after the barn's
+// floor went.
 internal static class BarnCellarFinds
 {
     private const string Resource = "Based.Assets.barn-niche-1971.png";
@@ -20,11 +21,11 @@ internal static class BarnCellarFinds
     // Along the niche (z), depth from the wall's face, radius and height of each candle's rest; wax runs out under it.
     private static readonly (float Z, float Depth, float Radius, float Height, float Puddle)[] Candles =
     {
-        (-11.27f, .20f, .030f, .105f, .062f), (-11.16f, .27f, .027f, .045f, .070f), (-10.86f, .29f, .032f, .024f, .085f),
-        (-10.74f, .21f, .028f, .150f, .055f), (-10.63f, .28f, .031f, .070f, .066f)
+        (-11.41f, .17f, .030f, .105f, .055f), (-11.30f, .11f, .027f, .045f, .060f), (-11.18f, .19f, .032f, .024f, .070f),
+        (-11.05f, .23f, .028f, .150f, .055f), (-10.98f, .11f, .031f, .070f, .058f)
     };
 
-    private static GameObject? _root;
+    private static GameObject? _root, _sack;
     private static Texture2D? _texture;
     private static float _next;
     private static bool _failed;
@@ -38,6 +39,7 @@ internal static class BarnCellarFinds
         bool open = state is BarnCellar.DigState or BarnCellar.WallsState or BarnCellar.CompleteState;
         if (open) MotelCellarTrash.Wake(Shaft.Contains, "Barn cellar");
         BarnCellarLook.Tick(open);
+        TickSack(state == BarnCellar.CompleteState);
         bool wanted = state is BarnCellar.WallsState or BarnCellar.CompleteState;
         if (!wanted)
         {
@@ -53,6 +55,21 @@ internal static class BarnCellarFinds
             BarnCellarLook.OwnAll(_root);
             Mod.Log("Barn cellar niche dressed: " + Candles.Length + " candles, the year " + (_texture != null ? "on its slab." : "is missing."));
         }
+    }
+
+    private static void TickSack(bool wanted)
+    {
+        if (wanted == (_sack != null)) return;
+        if (!wanted)
+        {
+            Object.Destroy(_sack);
+            _sack = null;
+            return;
+        }
+        _sack = new GameObject("Based_BarnCellarSack");
+        RyeSack.Build(_sack.transform);
+        BarnCellarLook.OwnAll(_sack);
+        Mod.Log("Barn cellar: the sack of rye stands in the niche" + (RyeSack.Empty ? ", empty for today." : "."));
     }
 
     private static GameObject? Build()
@@ -94,7 +111,7 @@ internal static class BarnCellarFinds
         const float width = .46f, tall = .24f, thick = .02f;
         var slab = new GameObject("Slab");
         slab.transform.SetParent(root.transform, false);
-        slab.transform.SetPositionAndRotation(new Vector3(BarnCellar.NicheBack - .045f, BarnCellar.NicheBottom + .012f + .30f, -11.0f), Quaternion.Euler(6f, 90f, 1.5f));
+        slab.transform.SetPositionAndRotation(new Vector3(BarnCellar.NicheBack - .045f, BarnCellar.NicheBottom + .012f + .30f, -11.24f), Quaternion.Euler(6f, 90f, 1.5f));
         var face = Part(slab, PrimitiveType.Quad, plaster, Vector3.zero, new Vector3(width, tall, 1f));
         face.transform.localPosition = new Vector3(0f, 0f, -thick * .5f - .0008f);
         var body = Part(slab, PrimitiveType.Cube, Flat("Based_NicheSlab", new Color(.42f, .39f, .34f), .05f), Vector3.zero, new Vector3(width, tall, thick));
@@ -138,7 +155,8 @@ internal static class BarnCellarFinds
     // A new scene destroys the niche's things; the next tick builds them again.
     internal static void Reset()
     {
-        _root = null;
+        _root = _sack = null;
+        RyeSack.Reset();
         _failed = false;
         _next = 0;
         BarnCellarLook.Reset();

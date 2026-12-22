@@ -38,11 +38,14 @@ internal static class VanceTrips
     internal enum Phase { Idle, Closing, Inside, Waking }
 
     // Bin: the skip bin behind Hyland Medical, where the King throws whoever he caught (VanceThroneTrip). Manhole: a street
-    // manhole, for whoever got away from him.
-    internal enum Wake { Entrance, Mattress, Roof, Dumpster, Porch, Grate, Bin, Manhole }
+    // manhole, for whoever got away from him. Circle: the burnt circle in the Barn's nave (BarnOffering).
+    internal enum Wake { Entrance, Mattress, Roof, Dumpster, Porch, Grate, Bin, Manhole, Circle }
 
     /// <summary>The throne bad trip runs as trip 4: its own world slot, no story milestone, no entrance on the path.</summary>
     internal const int ThroneTrip = 4;
+
+    /// <summary>The offering in the Barn runs as trip 5: Daily Bread leads into it, not the Vigil (BarnOffering).</summary>
+    internal const int OfferingTrip = 5;
 
     // Surface spots to wake at (feet), with the facing.
     private static readonly Dictionary<Wake, (Vector3 At, float Yaw)> Spots = new()
@@ -77,7 +80,7 @@ internal static class VanceTrips
     internal static bool ForceVigil;
 
     /// <summary>True while this peer's player is under Vigil (the right mix), or the debug switch says so.</summary>
-    internal static bool Vigil() => ForceVigil || _phase == Phase.Inside || VanceQuest.UnderVigil();
+    internal static bool Vigil() => ForceVigil || _phase == Phase.Inside && _trip != OfferingTrip || VanceQuest.UnderVigil();
     internal static int Trip => _trip;
     internal static bool Replay => _replay;
 
@@ -279,9 +282,13 @@ internal static class VanceTrips
     /// <summary>The throne takes the player: the eyes close and the trash cathedral opens.</summary>
     internal static bool BeginThrone(string why) => Begin(0, why, ThroneTrip);
 
+    /// <summary>The bread takes the player: the eyes close and the Barn's church of 1971 opens.</summary>
+    internal static bool BeginOffering(string why, bool again) => Begin(0, why, OfferingTrip, again);
+
     // Where a trip that cannot finish puts the player back: its entrance, the front of the throne for the throne trip.
     private static (Vector3 Stand, float Yaw) EntranceStand()
     {
+        if (_trip == OfferingTrip) return (Barn.BarnOffering.Stand, Barn.BarnOffering.StandYaw);
         if (_trip == ThroneTrip || _entrance == 0) return (VanceThroneTrip.ThroneStand, VanceThroneTrip.ThroneYaw);
         var entrance = VanceTripPath.Of(_entrance);
         return (entrance.Stand, entrance.Yaw);
@@ -309,7 +316,7 @@ internal static class VanceTrips
         _finished = false;
         _phase = Phase.Closing;
         _phaseAt = Time.unscaledTime;
-        Mod.Log("Vance trips: trip " + _trip + (_trip == ThroneTrip ? " (the throne)" : _replay ? " (replay, seed " + _seed + ")" : " (story)") + " begins at entrance " + entrance + " (" + why + ").");
+        Mod.Log("Vance trips: trip " + _trip + (_trip == ThroneTrip ? " (the throne)" : _trip == OfferingTrip ? " (the offering" + (_replay ? ", again)" : ")") : _replay ? " (replay, seed " + _seed + ")" : " (story)") + " begins at entrance " + entrance + " (" + why + ").");
         VanceQuestUi.Whisper();
         bool started = ScreenTransition.Play(new TransitionRequest
         {
@@ -321,6 +328,8 @@ internal static class VanceTrips
             LockCamera = true,
             Key = TransitionKey,
             DuringBlack = GoIn,
+            // The offering opens and shuts the eyes itself.
+            KeepClosedAfter = () => _phase == Phase.Inside && _trip == OfferingTrip,
         });
         if (!started)
         {
@@ -374,6 +383,14 @@ internal static class VanceTrips
                 _wake = Wake.Bin;
                 return (root.TransformPoint(local.At), local.Yaw);
             }
+            case OfferingTrip:
+            {
+                if (Player.Local != null) Player.Local.ClearProduct();
+                var root = VanceTripWorld.Open(Barn.BarnOfferingTrip.Slot, "barn-church", Barn.BarnOfferingTrip.Look);
+                var local = Barn.BarnOfferingTrip.Build(root, rng, _replay);
+                _wake = _replay ? Wake.Circle : Wake.Mattress;
+                return (root.TransformPoint(local.At), local.Yaw);
+            }
             case 2:
             {
                 var root = VanceTripWorld.Open(slot, _replay ? "toy-town-replay" : "toy-town", VanceTripTown.Look);
@@ -420,6 +437,7 @@ internal static class VanceTrips
                 else Mod.Warn("Vance trips: the host did not record story trip " + trip + ": " + reason + ".");
             });
         }
+        if (_trip == OfferingTrip) Barn.BarnOffering.Offered();
         Out(why, slow: true);
     }
 
@@ -430,7 +448,7 @@ internal static class VanceTrips
     internal static void WakeAtOnce(string why)
     {
         if (_phase != Phase.Inside) return;
-        _wake = _trip == ThroneTrip ? VanceThroneTrip.CutOff() : Wake.Entrance;
+        _wake = _trip == ThroneTrip ? VanceThroneTrip.CutOff() : _trip == OfferingTrip ? Wake.Circle : Wake.Entrance;
         Out(why, slow: false);
     }
 
@@ -479,6 +497,7 @@ internal static class VanceTrips
         VanceTripWorld.Leave(at, yaw, "waking at " + where);
         VanceTripWorld.Close("the trip ended");
         VanceThroneTrip.Closed();
+        Barn.BarnOfferingTrip.Closed();
         Animations.Clear();
         VanceTripUi.ClearLines();
     }
@@ -490,8 +509,9 @@ internal static class VanceTrips
             if (wake == Wake.Mattress)
             {
                 Arrive(VanceTripWake.MattressStand, 0f, "Mr. Vance's mattress");
-                VanceTripWake.Mattress(story);
+                VanceTripWake.Mattress(story, _trip == OfferingTrip ? Barn.BarnOffering.LineDream : null);
             }
+            else if (wake == Wake.Circle) Arrive(Barn.BarnOffering.Stand, Barn.BarnOffering.StandYaw, "the burnt circle");
             else if (wake == Wake.Entrance)
             {
                 var entrance = EntranceStand();
@@ -535,6 +555,11 @@ internal static class VanceTrips
         if (VanceTripWorld.Inside) VanceTripWorld.Leave(EntranceStand().Stand, 0f, why);
         VanceTripWorld.Close(why);
         VanceThroneTrip.Closed();
+        if (_trip == OfferingTrip)
+        {
+            Barn.BarnOfferingTrip.Closed(dropped: true);
+            Barn.BarnOffering.Dropped();
+        }
         ScreenTransition.ForceReset(TransitionKey);
         Animations.Clear();
         _phase = Phase.Idle;
@@ -582,6 +607,7 @@ internal static class VanceTrips
         VanceTripUi.Reset();
         VanceTripKit.Reset();
         VanceThroneTrip.Reset();
+        Barn.BarnOfferingTrip.Reset();
         VanceNapPhoto.Reset();
         VanceTripGags.Reset();
         VanceBadTrip.Reset();

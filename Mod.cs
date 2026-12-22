@@ -160,6 +160,9 @@ public sealed class Mod : MelonMod
         Content.Sewer.SewerOrder.Listen();
         Content.Sewer.SewerUnveil.Listen();
         FirstLook.Listen();
+        Content.Barn.RyeSack.Listen();
+        Content.Barn.DailyBread.Listen();
+        Content.Barn.BarnOffering.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -206,6 +209,11 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.MotelCellarLights.Reset();
             Content.MotelRoom.MotelCellarTrash.Reset();
             Content.Barn.BarnCellarFinds.Reset();
+            Content.Barn.BlackRye.Reset();
+            Content.Barn.Enlightenment.Reset();
+            Content.Barn.BarnOffering.Reset();
+            Content.Barn.BarnDecor.Reset();
+            Content.Barn.BarnBreadJournal.Reset();
             Content.MotelRoom.MotelVance.Reset();
             Content.MotelRoom.MotelVanceStash.Reset();
             Content.MotelRoom.MotelVanceCorner.Reset();
@@ -292,6 +300,10 @@ public sealed class Mod : MelonMod
         catch (Exception error) { MelonLogger.Error("[Based] Registering Mr. Vance's quest items failed: " + error); }
         try { Content.MotelRoom.VanceRobe.Register(); }
         catch (Exception error) { MelonLogger.Error("[Based] Registering the congregation robe failed: " + error); }
+        try { Content.Barn.BlackRye.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering black rye failed: " + error); }
+        try { Content.Barn.BarnDecor.Register(); }
+        catch (Exception error) { MelonLogger.Error("[Based] Registering the Barn's decor failed: " + error); }
     }
 
     // The save state of the last save must not carry over into the next one, with or without the required mods.
@@ -348,6 +360,7 @@ public sealed class Mod : MelonMod
         Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
         Timed("Based.VanceTripWorld", "the Vance world's light", Content.MotelRoom.VanceTrips.LateTick);
         Timed("Based.CrewArms", "the crew's arms", Content.Sewer.SewerCrew.Instance.LateTick);
+        Timed("Based.Praying", "the praying customers", Content.Barn.Enlightenment.LateTick);
 #if DEBUG
         Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
 #endif
@@ -441,6 +454,12 @@ public sealed class Mod : MelonMod
             Timed("Based.CellarLights", "motel cellar lights", Content.MotelRoom.MotelCellarLights.Tick);
             Timed("Based.CellarTrash", "motel cellar trash", Content.MotelRoom.MotelCellarTrash.Tick);
             Timed("Based.BarnCellar", "the barn cellar's niche and trash", Content.Barn.BarnCellarFinds.Tick);
+            Timed("Based.BlackRye", "black rye", Content.Barn.BlackRye.Tick);
+            Timed("Based.DailyBread", "Daily Bread", Content.Barn.DailyBread.Tick);
+            Timed("Based.Enlightenment", "the effect of Daily Bread", Content.Barn.Enlightenment.Tick);
+            Timed("Based.BarnOffering", "the offering in the Barn", Content.Barn.BarnOffering.Tick);
+            Timed("Based.BarnDecor", "candle stands and crosses", Content.Barn.BarnDecor.Tick);
+            Timed("Based.BarnBreadJournal", "the page Daily Bread", Content.Barn.BarnBreadJournal.Tick);
             Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);
             Timed("Based.CellarLiner", "the dug cellar walls", Content.MotelRoom.MotelCellarLiner.Tick);
             Timed("Based.VanceTunnel", "Mr. Vance's tunnel", Content.MotelRoom.MotelTunnel.Tick);

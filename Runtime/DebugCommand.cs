@@ -14,7 +14,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
 {
     public override string CommandWord => "baseddiag";
     public override string CommandDescription => "Based construction state and isolated runtime diagnostics.";
-    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street|copy|listing|end] | jen | sewerking | creator | dock | dockroute [build|route|routes|work|deliver] | hatch [open|shut|bay|emptyhand|closemenu] | tunnel [set <0-3> [dig]|offer <n>|give|hold <item>] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | idle [status|fast|normal|start <name|all> <activity>|stop|on|off] | limit <n> [check] | limit check | advance | sleep [count] | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | stuck [list|look <name>|open <name>|aim <name>|shove <name> dx dy dz|put <name> x y z|roofscan x1 z1 x2 z2 minY [maxY]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback] | " + DebugNpcHit.Usage;
+    public override string ExampleUsage => "baseddiag [site=<id>] status | sites | curtains [toggle <annex|canal|room>|saved] | plan | blockers [clear] | ray [office|street|copy|listing|end] | jen | sewerking | creator | dock | dockroute [build|route|routes|work|deliver] | hatch [open|shut|bay|emptyhand|closemenu] | tunnel [set <0-3> [dig]|offer <n>|give|hold <item>] | room | workers | hammer [seconds|set <time>] | network | packdoorway | phase <id> [upgrade] | hold <slot> | stayers | walkers | staff | idle [status|fast|normal|start <name|all> <activity>|stop|on|off] | limit <n> [check] | limit check | advance | sleep [count] | buy <rights|construction> | rain [on|dry|off|state] | lights | lightset <what> <value> | journal [off] | vfx [on|off|force] | walk <x> <z> [<x> <z> ...] | litter [<upgrade>|drop <upgrade>|pickup [n]] | ladder | climb [seconds] | fixtures | tip [state|cash <n>|product [i]|set <n>|wallet <n>] | folder slot <n> | equip | track [seconds|stop] | route <sourceId> <up|down> <destinationId> <up|down> [filterId] | route unfilter | contents [idPart] | chemist [setup [wing] [product] [mixer] [qty]] | stuck [list|look <name>|open <name>|aim <name>|shove <name> dx dy dz|put <name> x y z|roofscan x1 z1 x2 z2 minY [maxY]] | loadstate | aim <x> <y> <z> [pitch|-] [yaw] | ghost [<itemId>|read|drop|hush] | gridedges [code] | zfight [filter] [x y z radius] | mats <x0> <z0> <x1> <z1> [pathRegex] | tris <x0> <y0> <z0> <x1> <y1> <z1> [filter] | cellarlight <x> <y> <z> | falsecolour <x0> <y0> <z0> <x1> <y1> <z1> | cursed <breathe|eyes|falsewindow|corner|fleshnoise|all|clear> [fallback] | barnlight <walls> <ceilings> | bread [status|take|pots <0..1>|effect on/off|pray <npcId> on/off|yield 0/1] | " + DebugNpcHit.Usage;
 
     // The site a command works on; "site=<id>" anywhere in the arguments picks it, without one it is the first site.
     private static SiteDefinition _site = null!;
@@ -342,6 +342,12 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     Content.Barn.BarnCellarLook.DebugLight(float.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture),
                         float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
                     break;
+                case "bread":
+                    Mod.Log("baseddiag bread: " + Content.Barn.BreadDebug.Run(args));
+                    break;
+                case "offering":
+                    Mod.Log("baseddiag offering: " + Content.Barn.OfferingDebug.Run(args));
+                    break;
                 case "lightset":
                     LightSet(args[1], float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture));
                     break;
@@ -415,11 +421,20 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     GridProbe.Show(args[1]);
                     break;
                 case "zfight":
-                    // zfight <path filter> [x y z radius] = faces of two parts in one plane
+                    // zfight <path filter> [x y z radius [x0 y0 z0 x1 y1 z1]] = faces of two parts in one plane; the six numbers
+                    // are a room and leave out faces that do not look into it
+                    float N(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    Bounds? room = null;
+                    if (args.Count > 11)
+                    {
+                        var box = new Bounds();
+                        box.SetMinMax(new Vector3(N(6), N(7), N(8)), new Vector3(N(9), N(10), N(11)));
+                        room = box;
+                    }
                     var at = args.Count > 5
                         ? new Vector3(float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture), float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture))
                         : new Vector3(-176f, -2f, 113f);
-                    BuildChecks.ZFight(args.Count > 1 ? args[1] : "based_", at, args.Count > 5 ? float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 24f);
+                    BuildChecks.ZFight(args.Count > 1 ? args[1] : "based_", at, args.Count > 5 ? float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 24f, room);
                     break;
                 case "tris":
                     // tris <x0> <y0> <z0> <x1> <y1> <z1> [path filter] = drawn renderers with triangles inside the box

@@ -587,13 +587,27 @@ internal static class VanceTripKit
     private static GameObject? Template(string file)
     {
         if (Models.TryGetValue(file, out var cached)) return cached;
+        var root = ReadGlb(ModelPrefix + file + ".glb", file);
+        if (root != null)
+        {
+            _templates ??= NewTemplates();
+            root.transform.SetParent(_templates.transform, false);
+            root.name = "Model " + file;
+        }
+        Models[file] = root;
+        return root;
+    }
+
+    /// <summary>Reads an embedded GLB; the root is inactive and has one child per node. Null (logged) when it cannot be read.</summary>
+    internal static GameObject? ReadGlb(string resource, string file)
+    {
         GameObject? root = null;
         try
         {
             var read = GlbRead();
             if (read != null)
             {
-                using var stream = typeof(VanceTripKit).Assembly.GetManifestResourceStream(ModelPrefix + file + ".glb");
+                using var stream = typeof(VanceTripKit).Assembly.GetManifestResourceStream(resource);
                 if (stream == null) Mod.Warn("Vance trips: the model " + file + ".glb is not embedded.");
                 else
                 {
@@ -604,9 +618,6 @@ internal static class VanceTripKit
                     if (root == null) Mod.Warn("Vance trips: the model " + file + " did not read; see the MapExpansions log above.");
                     else
                     {
-                        _templates ??= NewTemplates();
-                        root.transform.SetParent(_templates.transform, false);
-                        root.name = "Model " + file;
                         int triangles = (int)(result!.GetType().GetField("Triangles")?.GetValue(result) ?? 0);
                         Mod.Log("Vance trips: model " + file + " read, " + triangles + " triangles.");
                     }
@@ -618,7 +629,6 @@ internal static class VanceTripKit
             Mod.Warn("Vance trips: the model " + file + " could not be read: " + (error.InnerException ?? error).Message);
             root = null;
         }
-        Models[file] = root;
         return root;
     }
 
@@ -1217,7 +1227,7 @@ internal static class VanceTripKit
     {
         if (Clips.TryGetValue(name, out var cached)) return cached;
         AudioClip? clip = null;
-        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), "clap" => Clap(), _ => GameSound.Find(name) }; }
+        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), "clap" => Clap(), "choir" => Choir(), _ => GameSound.Find(name) }; }
         catch (Exception error) { Mod.Warn("Vance trips: the sound " + name + " could not be built: " + error.Message); }
         if (clip == null) WarnOnce("clip " + name, "Vance trips: no sound named " + name + ".");
         Clips[name] = clip;
@@ -1399,6 +1409,50 @@ internal static class VanceTripKit
         }
         for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
         return Make("birthday", data, rate);
+    }
+
+    // A chant far away: four low voices on "oh" in open fifths, over a drone that never breathes. The loop has no seam, since
+    // every note runs on into the next and the last into the first.
+    private static AudioClip Choir()
+    {
+        const int rate = 11025;
+        const float beat = 1.1f;
+        (int Note, float Beats)[] tune = { (50, 2f), (53, 1f), (52, 1f), (50, 2f), (48, 1f), (50, 1f), (55, 2f), (53, 1f), (52, 1f), (50, 3f), (45, 1f) };
+        int total = (int)(rate * beat * tune.Sum(n => n.Beats));
+        var data = new float[total];
+        // One period of the voice, looked up instead of computed: the clip is built while the game runs.
+        var wave = new float[1024];
+        for (int i = 0; i < wave.Length; i++)
+        {
+            float p = i / 1024f * Mathf.PI * 2f;
+            wave[i] = Mathf.Sin(p) + .5f * Mathf.Sin(p * 2f) + .2f * Mathf.Sin(p * 3f) + .06f * Mathf.Sin(p * 4f);
+        }
+        int[] over = { 0, 0, 7, -12 };
+        for (int voice = 0; voice < over.Length; voice++)
+        {
+            float off = (voice - 1.5f) * .07f, at = voice * .05f;
+            double phase = 0;
+            foreach (var (note, beats) in tune)
+            {
+                int start = (int)(rate * at * beat), length = (int)(rate * (beats * beat + .5f));
+                double step = 440.0 * Math.Pow(2.0, (note + over[voice] + off - 69) / 12.0) / rate;
+                for (int i = 0; i < length; i++)
+                {
+                    phase += step;
+                    float swell = Mathf.Min(1f, i / (rate * .5f)) * Mathf.Min(1f, (length - i) / (rate * .5f));
+                    data[(start + i) % total] += wave[(int)((phase % 1.0) * 1024) & 1023] * swell * .11f;
+                }
+                at += beats;
+            }
+        }
+        // Echo of a large room.
+        foreach (float delay in new[] { .31f, .53f, .83f })
+        {
+            int shift = (int)(rate * delay);
+            for (int i = 0; i < total; i++) data[(i + shift) % total] += data[i] * .22f;
+        }
+        for (int i = 0; i < total; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
+        return Make("choir", data, rate);
     }
 
     /// <summary>Plays a clip at a point in the world (3D) or flat at the camera when position is null.</summary>

@@ -1,0 +1,142 @@
+using Based.Content.MotelRoom;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Based.Content.Barn;
+
+// The models and icons of the black rye and the Daily Bread (Assets/barn, built by make_models.py), and copies of vanilla
+// prefabs that wear them. A copy lives under an inactive holder, so its scripts never wake, and keeps every collider and
+// script of the original; only what is drawn is swapped.
+internal static class BreadModels
+{
+    private const string Prefix = "Based.Assets.barn.";
+    private static GameObject? _root, _holder;
+    private static bool _looked;
+    private static readonly Dictionary<string, Texture2D?> Textures = new();
+
+    internal static Transform Holder
+    {
+        get
+        {
+            if (_holder == null)
+            {
+                _holder = new GameObject("Based_BarnTemplates");
+                _holder.SetActive(false);
+                Object.DontDestroyOnLoad(_holder);
+            }
+            return _holder.transform;
+        }
+    }
+
+    /// <summary>One model of the file by its node's name; null (logged once) when the file or the node is missing.</summary>
+    internal static Transform? Node(string name)
+    {
+        if (!_looked)
+        {
+            _looked = true;
+            _root = VanceTripKit.ReadGlb(Prefix + "bread.glb", "barn bread");
+            if (_root == null) Mod.Error("Barn bread: the models could not be read; rye and bread keep the look of the vanilla items they are made from.");
+            else
+            {
+                _root.transform.SetParent(Holder, false);
+                foreach (var renderer in _root.GetComponentsInChildren<MeshRenderer>(true))
+                    if (renderer.sharedMaterial != null) renderer.sharedMaterial.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                foreach (var filter in _root.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.sharedMesh != null) filter.sharedMesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            }
+        }
+        if (_root == null) return null;
+        var node = _root.transform.Find(name);
+        if (node == null) VanceTripKit.WarnOnce("barn-bread-" + name, "Barn bread: the model file has no part '" + name + "'.");
+        return node;
+    }
+
+    /// <summary>A drawn copy of a model below parent, on the parent's layer; null when the model is missing.</summary>
+    internal static GameObject? Put(string name, Transform parent, Vector3 at, Quaternion turn, float scale)
+    {
+        var node = Node(name);
+        var filter = node != null ? node.GetComponent<MeshFilter>() : null;
+        var drawn = node != null ? node.GetComponent<MeshRenderer>() : null;
+        if (filter == null || drawn == null) return null;
+        var part = new GameObject("Based_" + name) { layer = parent.gameObject.layer };
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = at;
+        part.transform.localRotation = turn;
+        part.transform.localScale = Vector3.one * scale;
+        part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+        part.AddComponent<MeshRenderer>().sharedMaterial = drawn.sharedMaterial;
+        return part;
+    }
+
+    /// <summary>
+    /// A source object for S1API's product visuals: one model below a plain root. S1API copies it, so it may stay inactive
+    /// only through its parent.
+    /// </summary>
+    internal static GameObject? Source(string name, string model, float scale)
+    {
+        var root = new GameObject(name);
+        root.transform.SetParent(Holder, false);
+        if (Put(model, root.transform, Vector3.zero, Quaternion.identity, scale) != null) return root;
+        Object.DestroyImmediate(root);
+        return null;
+    }
+
+    /// <summary>A copy of a vanilla prefab under the inactive holder.</summary>
+    internal static GameObject Copy(GameObject prefab, string name)
+    {
+        var copy = Object.Instantiate(prefab, Holder);
+        copy.name = name;
+        copy.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        return copy;
+    }
+
+    /// <summary>Takes everything drawn off a copy; colliders, scripts and empty objects stay.</summary>
+    internal static int Strip(GameObject root)
+    {
+        int gone = 0;
+        foreach (var lod in root.GetComponentsInChildren<LODGroup>(true)) Object.DestroyImmediate(lod);
+        foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var filter = renderer.GetComponent<MeshFilter>();
+            Object.DestroyImmediate(renderer);
+            if (filter != null) Object.DestroyImmediate(filter);
+            gone++;
+        }
+        return gone;
+    }
+
+    internal static Texture2D? Texture(string name)
+    {
+        if (Textures.TryGetValue(name, out var known)) return known;
+        Texture2D? texture = null;
+        using (var stream = typeof(BreadModels).Assembly.GetManifestResourceStream(Prefix + name + ".png"))
+        {
+            if (stream == null) Mod.Warn("Barn bread: the picture " + Prefix + name + ".png is missing.");
+            else
+            {
+                using var buffer = new System.IO.MemoryStream();
+                stream.CopyTo(buffer);
+                texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "Based_barn_" + name, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+                if (ImageConversion.LoadImage(texture, (Il2CppStructArray<byte>)buffer.ToArray(), false)) texture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                else
+                {
+                    Mod.Warn("Barn bread: the picture " + name + " did not decode.");
+                    Object.Destroy(texture);
+                    texture = null;
+                }
+            }
+        }
+        return Textures[name] = texture;
+    }
+
+    internal static Sprite? Icon(string name)
+    {
+        var texture = Texture("icon-" + name);
+        if (texture == null) return null;
+        var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(.5f, .5f), 100f);
+        sprite.name = "Based_barn_" + name;
+        sprite.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        return sprite;
+    }
+}

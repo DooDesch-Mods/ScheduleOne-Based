@@ -130,9 +130,9 @@ internal static class VanceTripFigures
 
     /// <summary>
     /// A member of the congregation in a robe and hood with the townsperson's face in it; without one the hood is black
-    /// inside. Sitting, the robe is folded onto a pew and everything above it is lower.
+    /// inside. Sitting, the robe is folded onto a pew and everything above it is lower; asleep, the eyes are shut.
     /// </summary>
-    internal static GameObject Robed(NativeNpc? npc, Transform parent, Vector3 at, float yaw, string name, bool sitting, float scale = 1f)
+    internal static GameObject Robed(NativeNpc? npc, Transform parent, Vector3 at, float yaw, string name, bool sitting, float scale = 1f, bool asleep = false)
     {
         var holder = new GameObject(name).transform;
         holder.SetParent(parent, false);
@@ -143,7 +143,7 @@ internal static class VanceTripFigures
         // The robe closes at 1.52 m. The neck stands a little inside it, so the cut below the shirt collar stays hidden; the
         // middle of the head is .22 m over the neck.
         const float neck = 1.465f, headOverNeck = .22f, hoodMiddle = 1f;
-        var face = npc?.Avatar != null ? VanceTripKit.Statue(npc.Avatar, holder, "Face", VanceTripKit.Pose.Straight, faceOnly: true) : null;
+        var face = npc?.Avatar != null ? VanceTripKit.Statue(npc.Avatar, holder, "Face", asleep ? VanceTripKit.Pose.Asleep : VanceTripKit.Pose.Straight, faceOnly: true) : null;
         if (face != null) face.transform.localPosition = new Vector3(0f, neck - drop, 0f);
         else
         {
