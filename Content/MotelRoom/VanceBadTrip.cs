@@ -273,6 +273,25 @@ internal static class VanceBadTrip
         _wave = Mathf.Min(rise, fall) * _level;
     }
 
+    /// <summary>Starts a wave out of turn, for something the player takes on top. False when there is no bad trip to add to.</summary>
+    internal static bool WaveNow(string why)
+    {
+        if (!_on)
+        {
+            Mod.Warn("Vance bad trip: no wave for " + why + ", the effect is not running.");
+            return false;
+        }
+        BeginWave();
+        Mod.Log("Vance bad trip: the wave comes from " + why + ".");
+        return true;
+    }
+
+    /// <summary>Gives a trippers avatar its own bones and eyes back until the next frame bends them again, to copy it.</summary>
+    internal static void Unbend(NativeAvatar avatar)
+    {
+        foreach (var body in Bodies.Values) body.Unbend(avatar);
+    }
+
     private static void BeginWave()
     {
         _waves++;
@@ -437,7 +456,7 @@ internal static class VanceBadTrip
 
     // A transform this class bends every frame. The animator or the game may write it again in between: whatever is not the
     // value written here last is the new resting value.
-    private sealed class Part
+    internal sealed class Part
     {
         private readonly Transform _t;
         private Vector3 _scale, _myScale;
@@ -479,7 +498,7 @@ internal static class VanceBadTrip
     // Bones that hang on each other, each with a size of its own. Y runs along a bone. A plain scale would be handed down
     // and squash a bent forearm along its length, so every bone is aimed where the pose wants it and sized from what its
     // parent has done to it.
-    private sealed class Limb
+    internal sealed class Limb
     {
         private readonly Part[] _bones;
 
@@ -583,13 +602,16 @@ internal static class VanceBadTrip
     }
 
     // One eye, with its own rhythm.
-    private sealed class Bulge
+    internal sealed class Bulge
     {
         private readonly Eye _eye;
         private readonly Part _part;
         private readonly float _speed, _phase;
         private float _dilation = .9f, _dilationTo = .9f, _nextDilation, _nextGlance, _shutUntil, _nextShut;
         private Vector2 _glance, _glanceTo;
+
+        /// <summary>Off where many eyes stand together: each would add a light of its own.</summary>
+        internal bool Lit = true;
 
         internal Bulge(Eye eye, float speed, float phase)
         {
@@ -635,7 +657,7 @@ internal static class VanceBadTrip
             if (!colour) return;
             float glow = level * (.5f + .35f * pulse + .15f * fit);
             _eye.SetEyeballColor(Color.Lerp(Color.white, new Color(1f, .1f, .08f), glow), Mathf.Lerp(Eye.DefaultEyeballEmission, .4f, glow), false);
-            _eye.SetEyeLight(new Color(1f, .12f, .06f), glow * .9f);
+            _eye.SetEyeLight(new Color(1f, .12f, .06f), Lit ? glow * .9f : 0f);
         }
 
         internal void Restore()
@@ -802,6 +824,12 @@ internal static class VanceBadTrip
             face.RightLeg?.Shape(ragdoll, Bone(.72f, 1f), Bone(.5f, 1f), Bone(1.2f, 1.2f));
             float held = 1f / Mathf.Lerp(1f, hand, Level);
             foreach (var grip in face.Held) grip.Keep(held);
+        }
+
+        internal void Unbend(NativeAvatar avatar)
+        {
+            if (_avatar == null || _avatar.Pointer != avatar.Pointer) return;
+            foreach (var face in _faces) face.Restore();
         }
 
         internal void Restore()

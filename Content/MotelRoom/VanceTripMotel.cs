@@ -8,9 +8,9 @@ using Text = Based.UI.Text;
 
 namespace Based.Content.MotelRoom;
 
-// Trip 1 (chapter 3): an endless motel corridor of Room One doors, each year since 1994 over its lintel. Four doors open:
-// the congregation asleep in motel beds, a room of polaroids, a room of teeth sorted by year, and the office with the rent
-// till, where a mouth in the wall eats money and Donna's giant head counts it. The rent opens the checkout, a lit door beside
+// Trip 1 (chapter 3): an endless motel corridor of Room One doors, each year since 1994 over its lintel. Eight doors open:
+// the congregation asleep in motel beds, a room of polaroids, a room of teeth sorted by year, the four rooms of
+// VanceTripRooms (Benji's shop, the bathroom, the customers, the birthday), and the office with the rent till, where a mouth in the wall eats money and Donna's giant head counts it. The rent opens the checkout, a lit door beside
 // the till; the player leaves through it when they have seen enough.
 // A door that opens carries fresh scratches on its leaf and an arrow on the carpet; once the player was inside, both are
 // dried and scraped out.
@@ -36,7 +36,7 @@ internal static class VanceTripMotel
     private const int Period = 8, First = -6, Last = 22;
     private const float LampReach = 27f, DarkAt = 38f, CheckoutAfter = 7.2f, NicheDepth = 1.1f;
 
-    private enum Content { Congregation, Polaroids, Teeth, Office }
+    private enum Content { Congregation, Polaroids, Teeth, Office, Dealer, Bathroom, Circle, Birthday }
 
     private sealed class Door
     {
@@ -102,8 +102,8 @@ internal static class VanceTripMotel
 
         // Which doors open, and what lies behind them. The rent till is wider than a motel unit and only fits the last door
         // on the south side or the first on the north side.
-        var spots = new List<(int Segment, int Side)> { (5, 1), (7, -1), (9, 1), (11, -1) };
-        var contents = new List<Content> { Content.Congregation, Content.Polaroids, Content.Teeth, Content.Office };
+        var spots = new List<(int Segment, int Side)> { (5, 1), (7, -1), (9, 1), (11, -1), (5, -1), (7, 1), (9, -1), (11, 1) };
+        var contents = new List<Content> { Content.Congregation, Content.Polaroids, Content.Teeth, Content.Office, Content.Circle, Content.Bathroom, Content.Dealer, Content.Birthday };
         if (replay)
         {
             contents = contents.OrderBy(_ => rng.Next()).ToList();
@@ -363,10 +363,25 @@ internal static class VanceTripMotel
             Office(room, wall);
             return;
         }
-        bool kitchen = content != Content.Congregation;
-        Unit(room, kitchen, wall, carpet, ceiling);
+        if (content == Content.Bathroom)
+        {
+            VanceTripRooms.Bathroom(room);
+            return;
+        }
+        bool kitchen = content is Content.Polaroids or Content.Teeth or Content.Dealer;
+        var (lamp, power) = content switch
+        {
+            Content.Dealer => (new Color(.8f, 1f, .62f), .7f),
+            Content.Circle => (new Color(1f, .5f, .34f), .55f),
+            Content.Birthday => (new Color(1f, .8f, .55f), 1.2f),
+            _ => (new Color(1f, .93f, .82f), 2.2f),
+        };
+        var light = Unit(room, kitchen, wall, carpet, ceiling, lamp, power);
         switch (content)
         {
+            case Content.Dealer: VanceTripRooms.Dealer(room, light, rng); break;
+            case Content.Circle: VanceTripRooms.Circle(room, light, rng); break;
+            case Content.Birthday: VanceTripRooms.Birthday(room, light, rng); break;
             case Content.Congregation: Congregation(room, rng); break;
             case Content.Polaroids: Polaroids(room, rng); break;
             case Content.Teeth: Teeth(room, rng); break;
@@ -375,9 +390,9 @@ internal static class VanceTripMotel
 
     // The inside of a rented motel unit: x -1.19 to 3.81, z 0 to 6.1, 2.8 m high, the door near its left end. The kitchenette
     // is a block in the far right corner, x from 1.81 and z from 3.6.
-    private const float UnitLeft = -1.19f, UnitRight = 3.81f, UnitDepth = 6.1f, UnitHeight = 2.79f;
+    internal const float UnitLeft = -1.19f, UnitRight = 3.81f, UnitDepth = 6.1f, UnitHeight = 2.79f;
 
-    private static void Unit(Transform room, bool kitchen, Material wall, Material carpet, Material ceiling)
+    private static Light Unit(Transform room, bool kitchen, Material wall, Material carpet, Material ceiling, Color lamp, float power)
     {
         const float middle = (UnitLeft + UnitRight) / 2f, width = UnitRight - UnitLeft;
         var frame = VanceTripPieces.Frame(room, "Unit", new Vector3(-67.79f, .72f, 105.73f), Vector3.zero, 90f);
@@ -397,7 +412,7 @@ internal static class VanceTripMotel
         if (kitchen) VanceTripKit.Blocker(room, "Kitchenette", new Vector3(2.81f, UnitHeight / 2f, 4.85f), new Vector3(2f, UnitHeight, 2.5f));
         // The unit's window looks at the corridor's wall: its curtain is drawn.
         VanceTripPieces.Place(room, OfficeProps + "/Curtains_Closed1", new Vector3(2.62f, .45f, .2f), 0f);
-        VanceTripPieces.Tube(room, new Vector3(.4f, UnitHeight, 3f), 0f, 1.4f, new Color(1f, .93f, .82f), 9f, 2.2f);
+        return VanceTripPieces.Tube(room, new Vector3(.4f, UnitHeight, 3f), 0f, 1.4f, lamp, 9f, power);
     }
 
     // Three motel beds with Mr. Vance's mouldy mattress in each, a sleeper of the congregation on it; one snores.

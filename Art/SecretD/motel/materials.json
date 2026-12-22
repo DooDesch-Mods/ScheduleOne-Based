@@ -1,0 +1,101 @@
+{
+ "motel_tile": {
+  "smoothness": 0.62,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_enamel": {
+  "smoothness": 0.72,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_broth": {
+  "smoothness": 0.93,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_meat": {
+  "smoothness": 0.74,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_icing": {
+  "smoothness": 0.6,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_balloon": {
+  "smoothness": 0.66,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_paper": {
+  "smoothness": 0.12,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_cloth": {
+  "smoothness": 0.06,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_curtain": {
+  "smoothness": 0.5,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_flesh": {
+  "smoothness": 0.42,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ },
+ "motel_letters": {
+  "smoothness": 0.1,
+  "metallic": 0,
+  "emission": [
+   0,
+   0,
+   0
+  ]
+ }
+}

@@ -85,6 +85,40 @@ internal static class VanceTripKit
     /// A material that glows by itself (emission), so it reads in the dark: the tally marks and the letters on the walls.
     /// With a map its alpha cuts the shape out.
     /// </summary>
+    // Light standing in the air: adds its picture's brightness to what is behind it and hides nothing.
+    internal static Material Haze(string name, Color colour, float strength, Texture2D map)
+    {
+        string key = "haze " + name;
+        if (Materials.TryGetValue(key, out var cached) && cached != null) return cached;
+        var m = new Material(Lit()) { name = "Based_TripHaze_" + name };
+        m.SetTexture("_BaseMap", map);
+        m.SetColor("_BaseColor", new Color(0f, 0f, 0f, 1f));
+        m.SetFloat("_Smoothness", 0f);
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", 2f);
+        m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_ZWrite", 0f);
+        m.SetFloat("_Cull", 0f);
+        m.SetFloat("_SpecularHighlights", 0f);
+        m.SetFloat("_EnvironmentReflections", 0f);
+        m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+        m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.DisableKeyword("_ALPHATEST_ON");
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.EnableKeyword("_EMISSION");
+        m.SetTexture("_EmissionMap", map);
+        m.SetColor("_EmissionColor", colour * strength);
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        m.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        Materials[key] = m;
+        return m;
+    }
+
     internal static Material Glow(string name, Color colour, float strength, Texture2D? map = null)
     {
         if (Materials.TryGetValue(name, out var cached) && cached != null) return cached;
@@ -229,7 +263,7 @@ internal static class VanceTripKit
     // Textures
     // ---------------------------------------------------------------------------------------------------------------
 
-    private static Texture2D Tex(string name, int w, int h, Color32[] px, bool mips = true, TextureWrapMode wrap = TextureWrapMode.Clamp)
+    internal static Texture2D Tex(string name, int w, int h, Color32[] px, bool mips = true, TextureWrapMode wrap = TextureWrapMode.Clamp)
     {
         var t = new Texture2D(w, h, TextureFormat.RGBA32, mips) { name = "Based_Trip_" + name, wrapMode = wrap, filterMode = FilterMode.Bilinear };
         t.SetPixels32(px);
@@ -478,6 +512,41 @@ internal static class VanceTripKit
             px[y * w + x] = c;
         }
         return Tex(name, w, h, px);
+    }
+
+    /// <summary>A wet stain with a ragged edge and drops around it, for Panel on floors and walls.</summary>
+    internal static Material Stain(string name, Color colour, int seed)
+    {
+        var map = Cached("stain-" + seed, () =>
+        {
+            const int s = 256;
+            var px = new Color32[s * s];
+            var rng = new System.Random(seed);
+            var drops = new Vector3[26];
+            for (int i = 0; i < drops.Length; i++)
+            {
+                float turn = (float)rng.NextDouble() * Mathf.PI * 2f, far = .28f + .2f * (float)rng.NextDouble();
+                drops[i] = new Vector3(.5f + Mathf.Cos(turn) * far, .5f + Mathf.Sin(turn) * far, .006f + .024f * (float)rng.NextDouble() * (float)rng.NextDouble());
+            }
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float u = (x + .5f) / s, v = (y + .5f) / s;
+                float dx = u - .5f, dy = v - .5f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                float edge = .13f + .3f * Mathf.PerlinNoise(seed + u * 3.4f, seed * .7f + v * 3.4f) + .07f * Mathf.PerlinNoise(u * 15f, seed + v * 15f);
+                float solid = (edge - r) * 60f;
+                foreach (var drop in drops) solid = Mathf.Max(solid, (drop.z - Mathf.Sqrt((u - drop.x) * (u - drop.x) + (v - drop.y) * (v - drop.y))) * 260f);
+                // Dried darker towards the rim.
+                float shade = Mathf.Lerp(.45f, 1f, Mathf.Clamp01((edge - r) * 9f)) * (.8f + .2f * Mathf.PerlinNoise(u * 24f, v * 24f));
+                px[y * s + x] = new Color(shade, shade, shade, Mathf.Clamp01(.5f + solid));
+            }
+            return Tex("stain-" + seed, s, s, px);
+        });
+        var m = Mat(name + "-" + seed, colour, .82f, map);
+        m.SetFloat("_AlphaClip", 1f);
+        m.SetFloat("_Cutoff", .5f);
+        m.EnableKeyword("_ALPHATEST_ON");
+        return m;
     }
 
     internal static Texture2D Cached(string key, Func<Texture2D> build)
@@ -834,7 +903,7 @@ internal static class VanceTripKit
     }
 
     // The bone of a Mixamo skeleton by its plain name ("mixamorig:Hips" is "Hips"); null when the avatar has none.
-    private static Transform? Bone(Il2CppScheduleOne.AvatarFramework.Avatar avatar, string bone)
+    internal static Transform? Bone(Il2CppScheduleOne.AvatarFramework.Avatar avatar, string bone)
     {
         foreach (var t in avatar.GetComponentsInChildren<Transform>(true))
             if (t.name == bone || t.name.EndsWith(":" + bone, StringComparison.Ordinal)) return t;
@@ -860,13 +929,14 @@ internal static class VanceTripKit
     /// How a statue holds its body: as the NPC stands right now, straight with the arms at the sides, the same with the eyes
     /// shut, or seated.
     /// </summary>
-    internal enum Pose { Live, Straight, Asleep, Seated }
+    internal enum Pose { Live, Straight, Asleep, Seated, Curled }
 
     // Bends the live skeleton into a pose for the moment of the bake and tells what each bone was. The bones are aimed from
     // joint to joint, parents first, so it works from any animation frame.
-    private static List<(Transform Bone, Quaternion Was)> Bend(Il2CppScheduleOne.AvatarFramework.Avatar avatar, Pose pose)
+    internal static List<(Transform Bone, Quaternion Was)> Bend(Il2CppScheduleOne.AvatarFramework.Avatar avatar, Pose pose)
     {
         var was = new List<(Transform Bone, Quaternion Was)>();
+        bool asleep = pose is Pose.Asleep or Pose.Curled;
         // A lid hangs on a pivot that is unturned when the eye is shut. The game first opens the eyes when it shows the NPC,
         // so one that was never near the player still has them shut.
         foreach (var t in avatar.GetComponentsInChildren<Transform>(true))
@@ -874,10 +944,10 @@ internal static class VanceTripKit
             bool top = t.name == "LidTop";
             if (!top && t.name != "LidBottom") continue;
             bool shut = Quaternion.Angle(t.localRotation, Quaternion.identity) < 1f;
-            if (shut == (pose == Pose.Asleep)) continue;
+            if (shut == asleep) continue;
             was.Add((t, t.localRotation));
             // Open as far as the game's default eye: half for the top lid, .4 for the bottom one, of 90 degrees.
-            t.localRotation = pose == Pose.Asleep ? Quaternion.identity : Quaternion.Euler(top ? -45f : 36f, 0f, 0f);
+            t.localRotation = asleep ? Quaternion.identity : Quaternion.Euler(top ? -45f : 36f, 0f, 0f);
         }
         if (pose == Pose.Live) return was;
         var bones = new Dictionary<string, Transform>();
@@ -930,6 +1000,14 @@ internal static class VanceTripKit
                 Aim(s + "Arm", s + "ForeArm", -up + ahead * .25f);
                 Aim(s + "ForeArm", s + "Hand", ahead - outward * .3f - up * .15f);
             }
+            else if (pose == Pose.Curled)
+            {
+                // For someone who lies on the side: knees drawn up, one more than the other, the hands before the face.
+                Aim(s + "UpLeg", s + "Leg", ahead * (side < 0 ? .75f : 1f) - up * .7f);
+                Aim(s + "Leg", s + "Foot", -ahead * .75f - up * .65f);
+                Aim(s + "Arm", s + "ForeArm", ahead * .8f - up * .55f);
+                Aim(s + "ForeArm", s + "Hand", up + ahead * (side < 0 ? .1f : .35f) - outward * .25f);
+            }
             else
             {
                 Aim(s + "UpLeg", s + "Leg", -up + outward * .03f);
@@ -958,7 +1036,7 @@ internal static class VanceTripKit
         if (avatar == null) return null;
         VanceTripGags.OwnHeadForNow(avatar);
         var bent = Bend(avatar, pose);
-        try { return Bake(avatar, parent, name, faceOnly, pose == Pose.Asleep); }
+        try { return Bake(avatar, parent, name, faceOnly, pose is Pose.Asleep or Pose.Curled); }
         finally
         {
             for (int i = bent.Count - 1; i >= 0; i--) bent[i].Bone.localRotation = bent[i].Was;
@@ -991,7 +1069,7 @@ internal static class VanceTripKit
             if (renderer == null || lower.Contains(renderer.Pointer)) continue;
             // Only what the NPC would show: helper meshes with their renderer switched off (the hip's collider capsule) and
             // clothing slots that are not worn stay out.
-            if (!renderer.enabled || !ShownByAvatar(renderer.transform, basis))
+            if (!renderer.enabled && !MotelVanceModel.IsOwn(renderer) || !ShownByAvatar(renderer.transform, basis))
             {
                 left.Add(renderer.name);
                 continue;
@@ -1139,7 +1217,7 @@ internal static class VanceTripKit
     {
         if (Clips.TryGetValue(name, out var cached)) return cached;
         AudioClip? clip = null;
-        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), _ => GameSound.Find(name) }; }
+        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), _ => GameSound.Find(name) }; }
         catch (Exception error) { Mod.Warn("Vance trips: the sound " + name + " could not be built: " + error.Message); }
         if (clip == null) WarnOnce("clip " + name, "Vance trips: no sound named " + name + ".");
         Clips[name] = clip;
@@ -1264,6 +1342,45 @@ internal static class VanceTripKit
         }
         for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
         return Make("musicbox", data, rate);
+    }
+
+    // "Happy Birthday" at less than half its pace and in a minor key, sung on "ah" by five who do not quite agree on the note.
+    private static AudioClip Birthday()
+    {
+        const int rate = 22050;
+        const float beat = .95f;
+        (int Note, float Beats)[] tune =
+        {
+            (55, .75f), (55, .25f), (56, 1f), (55, 1f), (60, 1f), (58, 2f), (55, .75f), (55, .25f), (56, 1f), (55, 1f), (62, 1f), (60, 2f),
+            (55, .75f), (55, .25f), (67, 1f), (63, 1f), (60, 1f), (58, 1f), (56, 2f), (65, .75f), (65, .25f), (63, 1f), (60, 1f), (62, 1f), (60, 3f),
+        };
+        var data = new float[(int)(rate * beat * tune.Sum(n => n.Beats))];
+        var rng = new System.Random(94);
+        for (int voice = 0; voice < 5; voice++)
+        {
+            float off = (float)(rng.NextDouble() - .5) * .9f, late = (float)rng.NextDouble() * .16f, octave = voice < 3 ? -12f : 0f;
+            float from = tune[^1].Note, at = 0f;
+            double phase = 0;
+            foreach (var (note, beats) in tune)
+            {
+                int start = (int)(rate * (at * beat + late)), length = (int)(rate * beats * beat * 1.04f);
+                for (int i = 0; i < length; i++)
+                {
+                    float t = i / (float)rate;
+                    // Every note is reached by sliding, and sags at its end.
+                    float pitch = Mathf.Lerp(from, note, Mathf.Clamp01(t / .22f)) - .8f * Mathf.Clamp01((i - length * .7f) / (length * .3f)) + .18f * Mathf.Sin(t * 27f + voice);
+                    phase += 440.0 * Math.Pow(2.0, (pitch - 69f + octave + off) / 12.0) / rate;
+                    float p = (float)(phase % 1.0) * Mathf.PI * 2f;
+                    float tone = Mathf.Sin(p) + .6f * Mathf.Sin(p * 2f) + .42f * Mathf.Sin(p * 3f) + .22f * Mathf.Sin(p * 4f) + .1f * Mathf.Sin(p * 5f);
+                    float swell = Mathf.Min(1f, t / .12f) * Mathf.Min(1f, (length - i) / (rate * .1f));
+                    data[(start + i) % data.Length] += tone * swell * .075f;
+                }
+                from = note;
+                at += beats;
+            }
+        }
+        for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
+        return Make("birthday", data, rate);
     }
 
     /// <summary>Plays a clip at a point in the world (3D) or flat at the camera when position is null.</summary>

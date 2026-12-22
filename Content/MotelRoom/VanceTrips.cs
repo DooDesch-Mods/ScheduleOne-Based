@@ -37,8 +37,9 @@ internal static class VanceTrips
 
     internal enum Phase { Idle, Closing, Inside, Waking }
 
-    // Bin: the skip bin behind Hyland Medical, where the throne trip ends (VanceThroneTrip).
-    internal enum Wake { Entrance, Mattress, Roof, Dumpster, Porch, Grate, Bin }
+    // Bin: the skip bin behind Hyland Medical, where the King throws whoever he caught (VanceThroneTrip). Manhole: a street
+    // manhole, for whoever got away from him.
+    internal enum Wake { Entrance, Mattress, Roof, Dumpster, Porch, Grate, Bin, Manhole }
 
     /// <summary>The throne bad trip runs as trip 4: its own world slot, no story milestone, no entrance on the path.</summary>
     internal const int ThroneTrip = 4;
@@ -52,6 +53,9 @@ internal static class VanceTrips
         [Wake.Porch] = (new Vector3(-56.5f, .3f, 73.4f), 250f),
         [Wake.Grate] = (new Vector3(-51.5f, .15f, 93.1f), 180f),
     };
+
+    // The covers in the streets; the player stands beside one, looking away from it.
+    private static readonly Vector3[] Covers = { new(30f, .1f, 86f), new(52.5f, .1f, 52.5f), new(.5f, .1f, 52.5f), new(-51.5f, .1f, 91.5f) };
 
     private static Phase _phase = Phase.Idle;
     // Set when a trip ends; the entrances stay shut until the player is RearmDistance away from all of them.
@@ -365,7 +369,6 @@ internal static class VanceTrips
             case ThroneTrip:
             {
                 VanceQuestThrone.HandOver();
-                VanceThroneTrip.EmptyPockets("the throne trip begins");
                 var root = VanceTripWorld.Open(VanceThroneTrip.Slot, "cathedral", VanceThroneTrip.Look);
                 var local = VanceThroneTrip.Build(root, rng);
                 _wake = Wake.Bin;
@@ -420,11 +423,14 @@ internal static class VanceTrips
         Out(why, slow: true);
     }
 
+    /// <summary>The running trip wakes somewhere else than planned; set before Finish.</summary>
+    internal static void WakeAt(Wake wake) => _wake = wake;
+
     /// <summary>The trip ends without its exit (the effect ran out): the player wakes at once where the trip began.</summary>
     internal static void WakeAtOnce(string why)
     {
         if (_phase != Phase.Inside) return;
-        _wake = _trip == ThroneTrip ? Wake.Bin : Wake.Entrance;
+        _wake = _trip == ThroneTrip ? VanceThroneTrip.CutOff() : Wake.Entrance;
         Out(why, slow: false);
     }
 
@@ -494,8 +500,14 @@ internal static class VanceTrips
             else if (wake == Wake.Bin)
             {
                 var bin = VanceThroneTrip.Bin();
-                Arrive(Ground(bin.Stand), bin.Yaw, "the skip bin");
+                Arrive(bin.Inside, bin.Yaw, "the skip bin");
                 VanceThroneTrip.BinScene(bin.Inside);
+            }
+            else if (wake == Wake.Manhole)
+            {
+                var cover = Covers[UnityEngine.Random.Range(0, Covers.Length)];
+                Arrive(Ground(cover + Vector3.forward * 1.6f), 0f, "a manhole at " + cover);
+                VanceThroneTrip.Surfaced(cover);
             }
             else
             {
@@ -536,13 +548,19 @@ internal static class VanceTrips
 
     private static void PollPolaroid()
     {
+        VanceNapPhoto.Tick(VanceStory.Has(VanceStory.Milestone.Polaroid) && Mod.Engine.GetFact(KeyPolaroidDay(NativeBus.LocalPlayerId)).Value > 0);
         if (VanceQuestUi.ReaderOpen || VanceQuestUi.ClosedThisFrame) return;
         if (!PlayerSingleton<PlayerInventory>.InstanceExists) return;
         if (PlayerSingleton<PlayerInventory>.Instance.equippedSlot?.ItemInstance?.ID != VanceQuestItems.Polaroid) return;
         if (!GameInput.GetButtonDown(GameInput.ButtonCode.PrimaryClick) || GameInput.IsTyping) return;
         if (!PlayerSingleton<PlayerCamera>.InstanceExists || PlayerSingleton<PlayerCamera>.Instance.activeUIElements.Count > 0) return;
+        ShowPolaroid();
+    }
+
+    private static void ShowPolaroid()
+    {
         int day = Mod.Engine.GetFact(KeyPolaroidDay(NativeBus.LocalPlayerId)).Value;
-        VanceQuestUi.ShowReader(Text.T(PolaroidTitle), Text.T(PolaroidBody, day > 0 ? day : Math.Max(1, VanceStory.Day)), handwritten: true);
+        VanceQuestUi.ShowPhoto(VanceNapPhoto.Picture(), Text.T(PolaroidTitle), Text.T(PolaroidBody, day > 0 ? day : Math.Max(1, VanceStory.Day)));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -563,6 +581,7 @@ internal static class VanceTrips
         VanceTripUi.Reset();
         VanceTripKit.Reset();
         VanceThroneTrip.Reset();
+        VanceNapPhoto.Reset();
         VanceTripGags.Reset();
         VanceBadTrip.Reset();
         VanceJuice.Reset();
@@ -588,7 +607,7 @@ internal static class VanceTrips
 #if DEBUG
     // baseddiag site=motelroom trip [status | go <1|2|3> [replay] | path [on|off] | at <1|2|3> | wake [entrance|mattress|roof|dumpster|porch|grate] |
     // finish | choose <1|2> | pay | hall | polaroid | mattress [story] | vigil <on|off> | reset | sleepwalker <on|off> |
-    // throne [status | sit | go | hold [off] | catch | timeout | take | note [close] | bin] | gags [on|off|status|hold [off]|goblin|congregation|equip <id>]]
+    // throne [status | sit | go | hold [off] | catch | timeout | exit | escape | take | note [close] | bin] | gags [on|off|status|hold [off]|goblin|congregation|equip <id>]]
     internal static string Debug(List<string> args)
     {
         string sub = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
@@ -672,6 +691,9 @@ internal static class VanceTrips
                 VanceTripWake.Mattress(args.Count > 2 && args[2] == "story");
                 return "trip mattress scene: " + VanceTripWake.Describe();
             case "polaroid":
+                if (args.Count > 2 && args[2] == "photo") return "trip " + VanceNapPhoto.DebugTake();
+                if (args.Count > 2 && args[2] == "show") { ShowPolaroid(); return "trip polaroid shown"; }
+                if (args.Count > 2 && args[2] == "close") { VanceQuestUi.CloseReader("console"); return "trip polaroid closed"; }
                 VanceTripWake.GivePolaroid("console");
                 return "trip polaroid asked";
             case "robes":
@@ -725,6 +747,9 @@ internal static class VanceTrips
                     case "catch":
                     case "timeout":
                         return "trip throne " + what + ": " + (VanceThroneTrip.ForceEnd(what == "catch") ? "the chase ends" : "no chase runs");
+                    case "exit":
+                    case "escape":
+                        return "trip throne " + what + ": " + VanceThroneTrip.DebugExit(what == "escape");
                     case "take":
                         VanceThroneTrip.TakeBack("console");
                         return "trip throne take asked";
@@ -745,12 +770,12 @@ internal static class VanceTrips
                     case "bin":
                     {
                         var bin = VanceThroneTrip.Bin();
-                        VanceTripWorld.Put(Ground(bin.Stand), bin.Yaw);
+                        VanceTripWorld.Put(bin.Inside, bin.Yaw);
                         VanceThroneTrip.BinScene(bin.Inside);
                         return "trip throne bin scene at " + bin.Inside;
                     }
                     default:
-                        throw new ArgumentException("trip throne [status | sit | go | hold [off] | catch | timeout | take | note [close] | bin]");
+                        throw new ArgumentException("trip throne [status | sit | go | hold [off] | catch | timeout | exit | escape | take | note [close] | bin]");
                 }
             }
             case "gags":

@@ -8,7 +8,7 @@ namespace Based.Content.MotelRoom;
 // happens. The story code calls them where the thing happens; they change nothing but this peer's own view and sound.
 internal static class VanceJuiceMoments
 {
-    private static readonly Color Blood = new(.34f, .015f, .01f, .92f), Sludge = new(.2f, .17f, .05f, .9f), Spittle = new(.62f, .64f, .5f, .55f);
+    private static readonly Color Blood = new(.34f, .015f, .01f, .92f), Sludge = new(.2f, .17f, .05f, .9f);
 
     private static Material Nail => VanceTripKit.Mat("juice-nail", new Color(.78f, .68f, .36f), .35f);
     private static Material Earth => VanceTripKit.Mat("juice-earth", new Color(.2f, .15f, .1f), .05f);
@@ -115,19 +115,17 @@ internal static class VanceJuiceMoments
         VanceJuice.Sound(null, .35f, VanceSounds.Kind.Squelch, 1.3f);
     }
 
-    internal static void Spit(Vector3 from)
+    internal static void Spit(Vector3 at, Vector3 normal, float floor)
     {
-        var mouth = from + new Vector3(0f, 1.45f, 0f);
         VanceJuice.Kick(-1.8f, 0f, -1.6f);
         VanceJuice.Punch(5f);
-        VanceJuice.Burst(VanceJuice.Dirt.Sludge, mouth, .5f, 2.5f, VanceJuice.Eye - mouth);
-        VanceJuice.Sound(mouth, .5f, "Small_Single_Splash_01");
-        VanceJuice.After(.12f, "spit", () => VanceJuice.Splat(Spittle, 7, .7f));
+        VanceJuice.Burst(VanceJuice.Dirt.Sludge, at + normal * .02f, .5f, 2.5f, normal);
+        VanceJuice.Spray(at + normal * .02f, normal * 1.1f + Vector3.up * .3f, .8f, 6, .02f, Earth, floor, 4f);
+        VanceJuice.Sound(at, .5f, "Small_Single_Splash_01");
     }
 
-    internal static void ScrapeWall(Vector3 wall)
+    internal static void ScrapeWall(Vector3 at, Vector3 normal, float floor)
     {
-        var at = wall + new Vector3(0f, 1.1f, 0f);
         for (int i = 0; i < 4; i++)
         {
             float side = i % 2 == 0 ? 1f : -1f;
@@ -135,20 +133,20 @@ internal static class VanceJuiceMoments
             {
                 VanceJuice.Kick(.5f, side * .35f, side * 1.3f);
                 VanceJuice.Shake(.16f);
-                VanceJuice.Spray(at, (VanceJuice.Eye - at).normalized * .9f + Vector3.up * .4f, .6f, 3, .03f, Earth, wall.y, 5f);
+                VanceJuice.Spray(at + normal * .02f, normal * .7f + Vector3.up * .3f, .5f, 4, .02f, Earth, floor, 5f);
             });
         }
-        VanceJuice.Burst(VanceJuice.Dirt.Dust, at, .35f, 2.5f);
+        VanceJuice.Burst(VanceJuice.Dirt.Dust, at + normal * .02f, .35f, 2.5f, normal);
     }
 
-    internal static void Snap(Vector3 wall, float power)
+    internal static void Snap(Vector3 at, Vector3 normal, float floor, float power)
     {
-        var at = wall + new Vector3(0f, 1f, 0f);
         VanceJuice.Kick(-1.8f * power, 0f, (UnityEngine.Random.value - .5f) * 5f * power);
         VanceJuice.Punch(-4f * power);
         VanceJuice.Shake(.22f * power);
         VanceJuice.Sound(at, .7f, VanceSounds.Kind.Thud, 1.3f);
-        VanceJuice.Spray(at, (VanceJuice.Eye - at).normalized * 1.6f + Vector3.up * 1.2f, .9f, 5, .05f, Earth, wall.y, 6f);
+        VanceJuice.Spray(at + normal * .02f, normal * 1.5f + Vector3.up * .9f, .9f, 7, .045f, Earth, floor, 6f);
+        VanceJuice.Burst(VanceJuice.Dirt.Dust, at + normal * .02f, .3f * power, 2f, normal);
     }
 
     // ---- the mix --------------------------------------------------------------------------------------------------
@@ -431,9 +429,9 @@ internal static class VanceJuiceMoments
             case "trash": Fed(true); break;
             case "tooth": ToothOut(); break;
             case "lick": Lick(); break;
-            case "spit": Spit(ahead + Vector3.down * 1.2f); break;
-            case "scrape": ScrapeWall(ahead + Vector3.down * 1.2f); break;
-            case "snap": Snap(ahead + Vector3.down * 1.2f, 1f); break;
+            case "spit": Spit(ahead, -VanceJuice.Ahead, ahead.y - 1.6f); break;
+            case "scrape": ScrapeWall(ahead, -VanceJuice.Ahead, ahead.y - 1.6f); break;
+            case "snap": Snap(ahead, -VanceJuice.Ahead, ahead.y - 1.6f, 1f); break;
             case "swallow": Swallow(); break;
             case "hit": Hit(); break;
             case "in": Suck(2.2f); break;

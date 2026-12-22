@@ -127,7 +127,6 @@ internal static class VanceQuestItems
         return texture;
     }
 
-#if DEBUG
     /// <summary>Puts a freshly rendered icon (named like Assets/vance-quest/icons) on its item for this session.</summary>
     internal static bool UseIcon(string iconName, Texture2D texture)
     {
@@ -145,7 +144,6 @@ internal static class VanceQuestItems
         DooDesch.Compat.GameCompat.Set(built, sprite, "_icon", "Icon");
         return true;
     }
-#endif
 
     private static string IconName(string id) => id switch
     {

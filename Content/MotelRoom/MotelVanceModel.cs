@@ -62,7 +62,12 @@ internal static class MotelVanceModel
     private static Vector3? _lookAt;
     private static string _state = "not attached";
 
+    private const string OwnPrefix = "Based_Vance_";
+
     internal static bool Active => Ours.Count > 0;
+
+    /// <summary>A part of his own model, on him or on a copy. On him it is switched off while nobody is near him.</summary>
+    internal static bool IsOwn(Renderer part) => part.name.StartsWith(OwnPrefix, StringComparison.Ordinal);
     internal static bool HasLamp { get; private set; }
 
     /// <summary>Puts the model on Mr. Vance. False (and the vanilla look stays) when anything it needs is missing.</summary>
@@ -513,7 +518,7 @@ internal static class MotelVanceModel
         mesh.bindposes = bind;
         mesh.hideFlags |= HideFlags.DontUnloadUnusedAsset;
 
-        var go = new GameObject("Based_Vance_" + skin.name);
+        var go = new GameObject(OwnPrefix + skin.name);
         go.transform.SetParent(_container, false);
         var renderer = go.AddComponent<SkinnedMeshRenderer>();
         renderer.sharedMesh = mesh;

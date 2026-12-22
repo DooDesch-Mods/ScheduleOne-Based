@@ -18,7 +18,7 @@ internal static class VanceQuestUi
     private const string BlockName = "Based_VanceReader";
     private static GameObject? _canvas, _reader, _flash, _paper;
     private static TextMeshProUGUI? _readerText, _flashText;
-    private static Image? _paperImage;
+    private static Image? _paperImage, _photoImage;
     private static Sprite? _flyerSheet, _hymnSheet;
     private static int _closedFrame = -1;
     private static float _flashUntil, _flashFrom;
@@ -132,11 +132,53 @@ internal static class VanceQuestUi
             _readerText.lineSpacing = 6f;
             _readerText.text = "<b><size=125%>" + title.ToUpperInvariant() + "</size></b>\n\n" + body;
         }
+        if (_photoImage != null) _photoImage.gameObject.SetActive(false);
+        _readerText.alignment = TextAlignmentOptions.TopLeft;
+        _readerText.rectTransform.offsetMax = new Vector2(-70f, -80f);
+        _readerText.rectTransform.offsetMin = new Vector2(70f, 80f);
         _reader.SetActive(true);
         if (!_readerOpen && PlayerSingleton<PlayerCamera>.InstanceExists) PlayerSingleton<PlayerCamera>.Instance.AddActiveUIElement(BlockName);
         _readerOpen = true;
         _readerOpenedAt = Time.unscaledTime;
         Mod.Log("Vance quest: reader opened for '" + title + "' (" + (handwritten ? "pencil page" : "printed flyer") + ").");
+    }
+
+    /// <summary>A polaroid held up to the eyes: the picture on its white card, what is written under it below.</summary>
+    internal static void ShowPhoto(Sprite? picture, string title, string body)
+    {
+        ShowReader(title, body, handwritten: false);
+        if (_reader == null || _paper == null || picture == null)
+        {
+            if (picture == null) Mod.Warn("Vance quest: the polaroid has no picture to show, only its writing.");
+            return;
+        }
+        if (_photoImage == null)
+        {
+            var go = NewRect("Photo");
+            go.transform.SetParent(_paper.transform, false);
+            _photoImage = go.AddComponent<Image>();
+            _photoImage.raycastTarget = false;
+        }
+        var card = new Vector2(760f, 920f);
+        foreach (string part in new[] { "Paper", "Shadow" })
+            _reader.transform.Find(part).GetComponent<RectTransform>().sizeDelta = card;
+        _paperImage!.sprite = null;
+        _paperImage.color = new Color(.93f, .92f, .87f);
+        var field = _photoImage.rectTransform;
+        field.anchorMin = field.anchorMax = new Vector2(.5f, 1f);
+        field.pivot = new Vector2(.5f, 1f);
+        field.sizeDelta = new Vector2(660f, 660f);
+        field.anchoredPosition = new Vector2(0f, -50f);
+        _photoImage.sprite = picture;
+        _photoImage.gameObject.SetActive(true);
+        _readerText!.text = body;
+        _readerText.fontStyle = FontStyles.Italic;
+        _readerText.fontSize = 40f;
+        _readerText.color = new Color(.2f, .2f, .26f);
+        _readerText.alignment = TextAlignmentOptions.Center;
+        _readerText.rectTransform.offsetMax = new Vector2(-70f, -720f);
+        _readerText.rectTransform.offsetMin = new Vector2(70f, 30f);
+        Mod.Log("Vance quest: the polaroid shows its picture.");
     }
 
     // A sheet drawn once: grain, a darker, stained rim, and for the hymn faint ruled lines and a torn top edge.

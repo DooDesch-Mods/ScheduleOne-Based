@@ -169,7 +169,7 @@ internal static class VanceJuice
     /// <summary>Plays one of Mr. Vance's own noises, at a place or flat at the camera.</summary>
     internal static void Sound(Vector3? at, float volume, VanceSounds.Kind kind, float pitch = 1f) => Hit(at, volume, pitch, VanceSounds.ClipOf(kind));
 
-    private static void Hit(Vector3? at, float volume, float pitch, AudioClip? clip)
+    internal static void Hit(Vector3? at, float volume, float pitch, AudioClip? clip, float reach = 26f)
     {
         if (clip == null) return;
         var go = new GameObject("Based_VanceHit_" + clip.name);
@@ -180,7 +180,7 @@ internal static class VanceJuice
         GameSound.Adopt(source, volume);
         source.spatialBlend = at.HasValue ? .9f : 0f;
         source.minDistance = 2.5f;
-        source.maxDistance = 26f;
+        source.maxDistance = reach;
         source.rolloffMode = AudioRolloffMode.Linear;
         source.Play();
         Played++;

@@ -261,7 +261,7 @@ internal static partial class MotelVanceCorner
     }
 
     // Dirty see-through glass on the game's Lit shader, so the teeth inside and the year label read from the room.
-    private static Material? JarGlass(Renderer? renderer)
+    internal static Material? JarGlass(Renderer? renderer)
     {
         if (renderer == null || renderer.sharedMaterial == null)
         {

@@ -117,7 +117,7 @@ SCENES = [
           "Im Westarm liegen die leeren Roben, zwischen ihnen brennen noch Kerzen. Danach kommt der Kobold zu dir und schenkt dir eine von Vances Waren.",
           WEST, 270, 5, "Talk6", items=["give flashlight 1"], after=["story choice wake", "trip robes", "reward goblin deploy"], sure=("trip status", r"robes (?!none)")),
     Scene("Der Thron",
-          "Nimm die Mischung und setz dich auf den Müllthron. In der Kathedrale jagt dich der King, sein Herzschlag wird schneller, je näher er ist. Lass dich einmal erwischen. Danach liegt dein Kram im Müllsack vorm Thron.",
+          "Nimm die Mischung und setz dich auf den Müllthron. Der King jagt dich, du hast rund vier Sekunden Vorsprung. In einem der 14 Tunnel fällt Licht durch einen offenen Gullydeckel: Leiter hoch, dann behältst du alles. Erwischt er dich, wachst du ohne deine Sachen im Müllcontainer auf, sie liegen im Müllsack vorm Thron.",
           (48.5, -7.9, 72.05), 90, 5, "Talk6", items=[MIX, "give baseballbat 1", "give {p} 5"], after=["story choice wake"]),
     Scene("Vigil über der Erde",
           "Du stehst im Hippie-Lager. Nimm die Mischung und nimm den Baseballschläger in die Hand. Er sieht aus wie eine Schrotflinte, die Leute am Feuer tragen Vances Kopf, die Gemeinde steht hinter dir. Gib den Gestalten etwa 30 Sekunden.",

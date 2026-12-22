@@ -148,6 +148,7 @@ internal static class VanceTripWake
                 return;
             }
             _waits = null;
+            VanceNapPhoto.Take(why);
             Pocket(reason + ", " + why);
         });
     }

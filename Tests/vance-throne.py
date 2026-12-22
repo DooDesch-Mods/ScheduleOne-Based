@@ -1,8 +1,8 @@
 """
 In-game check of the King's throne bad trip and the co-op gags of "Room One" (Based Content/MotelRoom/VanceThroneTrip,
 VanceQuestThrone, VanceTripGags): the plain sit when sober, the old teaser under Vigil by day, the trip at night from
-chapter 2 on (the pockets go to the host, the trash cathedral, the King's chase, caught or out of time), waking in the
-skip bin behind Hyland Medical with empty pockets, the pile and the note on the throne, the pile across save and load,
+chapter 2 on (the trash cathedral, the King's chase, the way out up a ladder with full pockets, or caught or out of time
+and the pockets go to the host), waking inside the skip bin behind Hyland Medical and climbing out, the pile and the note on the throne, the pile across save and load,
 taking everything back, and the gags (the bat as a gun, Vance heads, the congregation, the goblin) on and off with the
 Vigil. Drives a running test slot over the ScheduleMCP bridge, reads the Based log and takes shots into Tests/out/.
 Every check prints PASS or FAIL.
@@ -10,7 +10,7 @@ Every check prints PASS or FAIL.
 Needs a Debug build of Based and MapExpansions and a fresh test save 5. Vigil is forced with `trip vigil on` because the
 console cannot consume a product; the story chapter is set with `baseddiag story chapter`.
 
-    python _wt-Based-x/Tests/vance-throne.py [--slot mptest2] [--save 5] [--only teaser,trip,timeout,pile,save,take,gags]
+    python _wt-Based-x/Tests/vance-throne.py [--slot mptest2] [--save 5] [--only teaser,escape,trip,timeout,pile,save,take,gags]
 """
 import argparse
 import importlib.util
@@ -27,7 +27,7 @@ Run, s1 = _hall.Run, _hall.s1
 OUT = os.path.join(_here, "out")
 
 SITE = "site=motelroom"
-ALL = ["teaser", "trip", "timeout", "pile", "save", "take", "gags"]
+ALL = ["teaser", "escape", "trip", "timeout", "pile", "save", "take", "gags"]
 THRONE = (53.2, -8.0, 72.05)
 SLOT6 = (-1500.0 + 6 * 600.0, -3000.0, -1500.0)
 POCKETS = r"pockets now (\d+) slot\(s\) filled \[([^\]]*)\], cash ([\d.]+)"
@@ -64,6 +64,20 @@ def player_shot(r, slot, name):
     # The plain screenshot prints its path instead of JSON.
     res = s1(slot, "shot")
     return save_shot(r, res.get("path") or res.get("raw", "").strip().split("\n")[-1].strip(), name)
+
+
+def player(r):
+    st = r.g.call("get_state", {}, timeout_ms=6000).get("result") or {}
+    p = st.get("player") or {}
+    return p.get("x") or 0, p.get("y") or 0, p.get("z") or 0
+
+
+def press(r, query):
+    return r.g.call("interact", {"query": query}, timeout_ms=8000)
+
+
+# Street covers of the sewer, x and z; the player comes out beside one of them.
+COVERS = [(30, 86), (52.5, 52.5), (.5, 52.5), (-51.5, 91.5)]
 
 
 def status(r):
@@ -176,6 +190,42 @@ def main():
         r.check("before chapter 2 no trip begins", r.wait_line(mark, r"trip 4 \(the throne\) begins", 6) is None)
         trip(r, "reset", wait=2.0)
 
+    if "escape" in only:
+        story(r, "chapter 2")
+        r.cmd("settime 2300", wait=1.0)
+        trip(r, "vigil on")
+        fill(r)
+        before = pockets(status(r))
+        mark = sit(r, a.slot)
+        entered = r.wait_line(mark, r"Vance world: the player entered 'cathedral'", 25)
+        r.check("the throne trip opens for the escape", entered is not None, entered)
+        chase = r.wait_line(mark, r"the King gets up and gives chase; the way out is at", 25)
+        r.check("the King gives chase and there is a way out", chase is not None, chase)
+        time.sleep(1.0)
+        player_shot(r, a.slot, "escape-chase")
+        trip(r, "throne exit", wait=1.5)
+        player_shot(r, a.slot, "escape-light")
+        trip(r, "throne escape", wait=.6)
+        player_shot(r, a.slot, "escape-ladder")
+        if r.wait_line(mark, r"the player is on the ladder after", 2) is None:
+            r.note("interact: %s" % press(r, "ClimbOut"))
+        climbs = r.wait_line(mark, r"the player is on the ladder after", 6)
+        r.check("the player gets onto the ladder", climbs is not None, climbs)
+        time.sleep(1.0)
+        player_shot(r, a.slot, "escape-climb")
+        over = r.wait_line(mark, r"the chase ends: escaped after .* the pockets kept", 12)
+        r.check("the chase ends with the pockets kept", over is not None, over)
+        ends = r.wait_line(mark, r"trip 4 ends \(the player climbed out to the street\); waking at Manhole", 10)
+        r.check("the trip ends at a manhole", ends is not None, ends)
+        r.check("awake at Manhole", r.wait_line(mark, r"Vance trips: awake at Manhole", 15) is not None)
+        time.sleep(2.5)
+        player_shot(r, a.slot, "escape-street")
+        x, y, z = player(r)
+        r.check("the player stands beside a street cover", any(abs(x - cx) < 4 and abs(z - cz) < 4 for cx, cz in COVERS), (x, y, z))
+        r.check("the pockets are as before", pockets(status(r)) == before, before)
+        r.check("nothing was put on the throne", r.wait_line(mark, r"the King empties the pockets", .5) is None)
+        r.check("no trouble in the escape", not trouble(r, mark), trouble(r, mark)[:3])
+
     if "trip" in only:
         story(r, "chapter 2")
         r.cmd("settime 2300", wait=1.0)
@@ -190,12 +240,8 @@ def main():
         r.check("under Vigil at night in chapter 2 the throne takes the player", took is not None, took)
         r.check("the camera sinks into the throne", r.wait_line(mark, r"the throne swallows the player, the camera sinks", 8) is not None)
         r.check("trip 4 begins", r.wait_line(mark, r"trip 4 \(the throne\) begins at entrance 0", 8) is not None)
-        emptied = r.wait_line(mark, r"the King empties the pockets \(the throne trip begins\): 2 item\(s\), cash 300(\.\d+)?\.", 12)
-        r.check("the King empties both slots and the cash", emptied is not None, emptied)
-        stored = r.wait_line(mark, r"'throne-stash' \(0\) from .+? for \S+: yes, stored 3, 4 on the throne", 6)
-        r.check("the host stores the pockets plus the note (4 things)", stored is not None, stored)
-        built = r.wait_line(mark, r"the trash cathedral is built: (round room|box nave), (\d+) of 14 tunnels, (\d+) walls, (\d+) pieces of trash, King (baked|stand-in)", 12)
-        r.check("the trash cathedral is built from the sewer's rooms with the King", built is not None and "King baked" in built and "round room, 14 of 14" in built, built)
+        built = r.wait_line(mark, r"the trash cathedral is built: ", 12)
+        r.check("the trash cathedral is built with the King himself and a way out", built is not None and "King himself" in built and "14 of 14" in built and "the way out at" in built, built)
         entered = r.wait_line(mark, r"Vance world: the player entered 'cathedral'", 12)
         r.check("the player stands in the cathedral (slot 6)", entered is not None and "2100.00" in entered, entered)
         if entered:
@@ -203,8 +249,8 @@ def main():
             time.sleep(4.5)
         line = r.wait_line(mark, r"line queued \(Sewer King\): \"Who sat in my chair\?\"", 6)
         r.check("the King asks who sat in his chair", line is not None, line)
-        empty = pockets(status(r))
-        r.check("inside, the pockets are empty", empty[0] == 0 and empty[2] == 0, empty)
+        inside = pockets(status(r))
+        r.check("inside, the pockets are still full", inside == before, inside)
         shot(r, a.slot, "cathedral-nave", (SLOT6[0] + 1.5, SLOT6[1] + 2.4, SLOT6[2] + 9.0), (SLOT6[0], SLOT6[1] + 3.8, SLOT6[2] - 9.0), 85)
         shot(r, a.slot, "cathedral-pipe", (SLOT6[0] + 30.0, SLOT6[1] + 2.0, SLOT6[2] + 14.0), (SLOT6[0] + 30.0, SLOT6[1] + 1.6, SLOT6[2] + 40.0), 75)
         player_shot(r, a.slot, "cathedral-player")
@@ -217,6 +263,10 @@ def main():
         trip(r, "throne catch", wait=.5)
         caught = r.wait_line(mark, r"line queued \(Sewer King\): \"Got you\. Your pockets stay on my throne\.\"", 6)
         r.check("caught: the King says the pockets stay on his throne", caught is not None, caught)
+        emptied = r.wait_line(mark, r"the King empties the pockets \(the King caught the player\): 2 item\(s\), cash 300(\.\d+)?\.", 8)
+        r.check("caught: the King empties both slots and the cash", emptied is not None, emptied)
+        stored = r.wait_line(mark, r"'throne-stash' \(0\) from .+? for \S+: yes, stored 3, 4 on the throne", 6)
+        r.check("the host stores the pockets plus the note (4 things)", stored is not None, stored)
         ended = r.wait_line(mark, r"trip 4 ends \(the King caught the player\); waking at Bin", 8)
         r.check("the trip ends with the catch and wakes at the bin", ended is not None, ended)
         binpos = r.wait_line(mark, r"the skip bin '@Businesses/Hyland Medical/Exterior/Disposal skip bin' spans .* the player wakes inside at \(([-\d., ]+)\)", 10)
@@ -225,13 +275,20 @@ def main():
         r.check("the player wakes lying in the skip bin", lying is not None, lying)
         time.sleep(1.0)
         player_shot(r, a.slot, "bin-lying")
+        time.sleep(1.5)
+        player_shot(r, a.slot, "bin-lying-later")
         r.check("awake at Bin", r.wait_line(mark, r"Vance trips: awake at Bin", 8) is not None)
-        r.check("the player climbs out", r.wait_line(mark, r"the player is up after the bin \(done\)", 12) is not None)
+        r.check("the player gets up in the bin", r.wait_line(mark, r"the player is up after the bin \(done\)", 12) is not None)
+        time.sleep(1.0)
+        player_shot(r, a.slot, "bin-inside")
+        x, y, z = player(r)
+        r.check("the player stands inside the bin", 99.4 < x < 103.2 and 71.0 < z < 72.8, (x, y, z))
+        r.note("interact: %s" % press(r, "BinRim"))
+        r.check("the rim of the bin lets the player climb out", r.wait_line(mark, r"the player climbed out of the skip bin", 8) is not None)
+        time.sleep(1.5)
         player_shot(r, a.slot, "bin-out")
-        st = r.g.call("get_state", {}, timeout_ms=6000).get("result") or {}
-        p = st.get("player") or {}
-        near = abs((p.get("x") or 0) - 101.3) < 3 and abs((p.get("z") or 0) - 73.9) < 3
-        r.check("the player stands outside the bin behind Hyland Medical", near, p)
+        x, y, z = player(r)
+        r.check("the player stands outside the bin behind Hyland Medical", abs(x - 101.3) < 3 and 73 < z < 77, (x, y, z))
         after = pockets(status(r))
         r.check("after waking the pockets are empty", after[0] == 0 and after[2] == 0, after)
         r.check("no trouble and no health lost in the trip", not trouble(r, mark), trouble(r, mark)[:3])
@@ -247,6 +304,7 @@ def main():
         trip(r, "throne timeout", wait=.5)
         ran = r.wait_line(mark, r"line queued \(Sewer King\): \"Run, then\. Your pockets stay on my throne\.\"", 6)
         r.check("out of time: the King lets the player run", ran is not None, ran)
+        r.check("out of time the pockets go too", r.wait_line(mark, r"the King empties the pockets \(the chase ran out of time\)", 6) is not None)
         r.check("the timeout ends the trip at the bin", r.wait_line(mark, r"trip 4 ends \(the chase ran out of time\); waking at Bin|Vance trips: awake at Bin", 20) is not None)
         # The weed and, if set_cash left cents, a cash entry; the pile grows by exactly that, no second note.
         stored = r.wait_line(mark, r"'throne-stash' \(0\) .* stored (\d+), (\d+) on the throne", 2)

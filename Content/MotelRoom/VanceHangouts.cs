@@ -631,6 +631,14 @@ internal static class VanceHangouts
             case "tonight":
                 VanceQuest.MixShown();
                 return "hangout tonight: the mix was shown";
+            case "free":
+            {
+                // Whether the player can walk and look right now, and what holds them if not.
+                var cam = PlayerSingleton<PlayerCamera>.Instance;
+                var open = new List<string>();
+                foreach (var element in cam.activeUIElements) open.Add(element);
+                return "hangout free: move " + PlayerSingleton<PlayerMovement>.Instance.CanMove + ", look " + cam.CanLook + ", mouse " + Cursor.lockState + ", open [" + string.Join(", ", open) + "], " + VanceScene.Describe();
+            }
             case "morning":
                 if (!NativeBus.IsHost) throw new InvalidOperationException("Only the host runs a morning.");
                 VanceStory.SleepEnded();

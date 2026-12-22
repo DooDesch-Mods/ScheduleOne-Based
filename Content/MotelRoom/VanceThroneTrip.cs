@@ -31,6 +31,15 @@ internal static class VanceThroneTrip
     internal const string LineMid = "I can smell your pockets.";
     internal const string LineCaught = "Got you. Your pockets stay on my throne.";
     internal const string LineTimeout = "Run, then. Your pockets stay on my throne.";
+    // Mr. Vance's voice, which knows the way out.
+    internal const string SpeakerVance = "Mr. Vance";
+    internal const string HintRun = "Run. Somewhere the street shines in. Climb up there.";
+    internal const string HintLight = "Follow the cold light. Never the green one.";
+    internal const string HintDrip = "Listen. Where it drips, there is a ladder.";
+    internal const string HintNear = "Cold air. The ladder is close.";
+    internal const string LineEscaped = "You got out. Your pockets are still full.";
+    internal const string LineBelow = "Next time I close the lid.";
+    internal const string ClimbOut = "Climb out";
     internal const string NoteTitle = "From the King";
     internal const string NoteBody = "THIS CHAIR IS MINE.\nI emptied your pockets onto it.\nCount them. I did.\nSit again and I keep the teeth.\n\n- K.";
     internal const string TakeThings = "Take your things";
@@ -55,14 +64,17 @@ internal static class VanceThroneTrip
     internal static readonly Vector3 ThroneStand = new(53.2f, -9f, 72.05f);
     internal const float ThroneYaw = 90f;
 
-    private const float ChaseSeconds = 120f, MidAt = 50f, IntroSeconds = 3.6f, CatchDistance = 2.1f, KingScale = 2.6f;
+    private const float ChaseSeconds = 180f, MidAt = 50f, IntroSeconds = 3.6f;
+    // He grabs from close by only: a lunge starts at LungeFrom and has the player when he ends it within LungeCatch.
+    private const float TouchDistance = 1.5f, LungeFrom = 3.6f, LungeCatch = 2.1f, LungeSeconds = .55f, StumbleSeconds = 1.1f, RiseSeconds = 6f;
 
-    private enum Stage { Off, Intro, Chase, Ending }
+    private enum Stage { Off, Intro, Chase, Climb, Ending }
 
-    private static Transform? _root, _king;
+    private static Transform? _root;
     private static Stage _stage;
-    private static float _stageAt, _chaseTime, _stepPhase, _kingYaw;
-    private static bool _midSaid, _kingStandIn;
+    private static float _stageAt, _chaseTime, _lungeAt = -1f, _stumbleUntil;
+    private static bool _midSaid, _nearSaid, _emptied;
+    private static int _hints, _lunges;
     private static readonly List<Vector3> Trail = new();
     private static int _trailIndex;
     private static string _state = "never";
@@ -414,7 +426,8 @@ internal static class VanceThroneTrip
     // sewer's own tunnels, also doubled, leads from the one mouth to the other: its centre line runs along x and z = 70 and
     // x = 30 on both sides, with a quarter circle at each corner.
     private const float NaveRadius = 12f, NaveHeight = 12f, Mouth = 16f, RingX = 30f, RingZ = 70f, Bend = 10f;
-    private const float PipeHalf = 4f, PipeHeight = 6.5f, CurbInner = 2.9f, CurbHeight = .5f;
+    private const float PipeHalf = 4f, CurbHeight = .5f;
+    internal const float PipeHeight = 6.5f, CurbInner = 2.9f;
     private const string TunnelStraight = "Sewer/Tunnels/B Tunnel Straight (1)/B tunnels/Straight";
     private const string TunnelBend = "Sewer/Tunnels/B Tunnel Bend (1)/B tunnels/Bend";
     private const string RoundRoom = "Sewer/Round Room/Round room/Main";
@@ -454,7 +467,10 @@ internal static class VanceThroneTrip
         _stage = Stage.Intro;
         _stageAt = Time.time;
         _chaseTime = 0f;
-        _midSaid = _introSaid = _caught = false;
+        _midSaid = _nearSaid = _introSaid = _caught = _emptied = false;
+        _hints = _lunges = 0;
+        _lungeAt = -1f;
+        _stumbleUntil = 0f;
         Trail.Clear();
         _trailIndex = 0;
 
@@ -462,18 +478,20 @@ internal static class VanceThroneTrip
         var pipeWall = VanceTripKit.GameMat("B tunnels walls", () => VanceTripKit.Mat("throne-pipe", Color.white, .35f, VanceTripKit.Cached("throne-pipe", () => VanceTripKit.Speckle("throne-pipe", new Color(.3f, .27f, .21f), new Color(.2f, .14f, .09f), .08f, 403)), new Vector2(2f, 1f)));
         var naveWall = VanceTripKit.GameMat("C tunnels walls", () => VanceTripKit.Mat("throne-nave", Color.white, .2f, VanceTripKit.Cached("throne-nave", () => VanceTripKit.Wallpaper("throne-nave", new Color(.24f, .2f, .15f), new Color(.17f, .17f, .12f), 409)), new Vector2(3f, 3f)));
         var ring = Ring();
-        int tunnels = Tunnels(root);
+        var pieces = Tunnels(root);
+        int tunnels = pieces.Count;
         bool nave = VanceTripPieces.Take(VanceTripPieces.Frame(root, "Nave", new Vector3(40f, -9.25f, 36f), Vector3.zero, 0f, 2f), RoundRoom) != null;
         int walls = Shell(root, ring, tunnels == TunnelPieces, nave, sludge, pipeWall, naveWall);
 
-        DressPipes(root, ring);
+        string ill = VanceThroneTunnel.Build(root, ring, pieces, rng, StartClimb);
         DressNave(root, rng);
         int trash = Trash(root, rng, ring);
-        BuildKing(root);
+        // Beside his throne, so the player sees both when the trip begins.
+        VanceKing.Build(root, new Vector3(-2.5f, 0f, -4.4f));
         VanceTrips.Animate(Step);
         var spawn = new Vector3(0f, 0f, 5.5f);
         Trail.Add(spawn);
-        _state = "built: " + (nave ? "round room" : "box nave") + ", " + tunnels + " of " + TunnelPieces + " tunnels, " + walls + " walls, " + trash + " pieces of trash, King " + (_kingStandIn ? "stand-in" : "baked");
+        _state = "built: " + (nave ? "round room" : "box nave") + ", " + tunnels + " of " + TunnelPieces + " tunnels, " + walls + " walls, " + trash + " pieces of trash, " + ill + ", " + VanceKing.Describe();
         Mod.Log("Vance throne: the trash cathedral is " + _state + ".");
         return (spawn, 180f);
     }
@@ -481,26 +499,29 @@ internal static class VanceThroneTrip
     private const int TunnelPieces = 14;
 
     // The ring from the game's tunnel pieces, stretched along their run where a straight is longer or shorter than one piece.
-    private static int Tunnels(Transform root)
+    // Depth counts from the nave outwards: 0 the mouths, 2 to 4 the long tunnels, 6 the far one.
+    private static List<(GameObject Piece, int Depth)> Tunnels(Transform root)
     {
-        int placed = 0;
-        void Straight(Vector3 centre, float yaw, float length)
+        var placed = new List<(GameObject, int)>();
+        void Straight(Vector3 centre, float yaw, float length, int depth)
         {
             // One piece is 10 m long.
             var frame = VanceTripPieces.Frame(root, "Tunnel", new Vector3(27f, -9.25f, 56f), centre, yaw, new Vector3(2f, 2f, length / 10f));
-            if (VanceTripPieces.Take(frame, TunnelStraight) != null) placed++;
+            var piece = VanceTripPieces.Take(frame, TunnelStraight);
+            if (piece != null) placed.Add((piece, depth));
         }
         void Corner(Vector3 corner, float yaw)
         {
-            if (VanceTripPieces.Take(VanceTripPieces.Frame(root, "Bend", new Vector3(27f, -9.25f, 66f), corner, yaw, 2f), TunnelBend) != null) placed++;
+            var piece = VanceTripPieces.Take(VanceTripPieces.Frame(root, "Bend", new Vector3(27f, -9.25f, 66f), corner, yaw, 2f), TunnelBend);
+            if (piece != null) placed.Add((piece, corner.z > 1f ? 5 : 1));
         }
         foreach (int side in new[] { -1, 1 })
         {
-            Straight(new Vector3(side * (Mouth + RingX - Bend) / 2f, 0f, 0f), 90f, RingX - Bend - Mouth);
+            Straight(new Vector3(side * (Mouth + RingX - Bend) / 2f, 0f, 0f), 90f, RingX - Bend - Mouth, 0);
             const int parts = 3;
             float part = (RingZ - 2f * Bend) / parts;
-            for (int k = 0; k < parts; k++) Straight(new Vector3(side * RingX, 0f, Bend + part * (k + .5f)), 0f, part);
-            Straight(new Vector3(side * (RingX - Bend) / 2f, 0f, RingZ), 90f, RingX - Bend);
+            for (int k = 0; k < parts; k++) Straight(new Vector3(side * RingX, 0f, Bend + part * (k + .5f)), 0f, part, 2 + k);
+            Straight(new Vector3(side * (RingX - Bend) / 2f, 0f, RingZ), 90f, RingX - Bend, 6);
         }
         Corner(new Vector3(-RingX, 0f, RingZ), 0f);
         Corner(new Vector3(RingX, 0f, RingZ), 90f);
@@ -560,18 +581,26 @@ internal static class VanceThroneTrip
         return count;
     }
 
-    // The ring's light: a sick green tube under the vault every ten metres.
-    private static void DressPipes(Transform root, List<(Vector3 A, Vector3 B, Vector3? Centre)> ring)
+    // The throne's pallets carry the bare cubes they were modelled over, a hair inside the real wood, and some parts are there
+    // twice: at three times the size both flicker through each other. One of each pair goes.
+    private static void Unflicker(GameObject throne)
     {
-        float next = 3f;
-        foreach (var (a, b, _) in ring)
+        var seen = new List<(Bounds Box, string Look)>();
+        int hidden = 0;
+        foreach (var r in throne.GetComponentsInChildren<MeshRenderer>(true))
         {
-            float length = (b - a).magnitude;
-            var along = (b - a) / length;
-            for (; next < length; next += 10f)
-                VanceTripPieces.Tube(root, a + along * next + Vector3.up * (PipeHeight - .05f), Quaternion.LookRotation(along).eulerAngles.y, 2.2f, new Color(.68f, .88f, .58f), 12f, 3.2f).renderMode = LightRenderMode.ForcePixel;
-            next -= length;
+            if (r == null || !r.enabled) continue;
+            string look = r.sharedMaterial != null ? r.sharedMaterial.name.Replace(" (Instance)", "") : "Lit";
+            var box = r.bounds;
+            bool twice = look == "Lit" || seen.Any(s => (s.Box.center - box.center).magnitude < .02f && (s.Box.size - box.size).magnitude < .03f);
+            if (twice)
+            {
+                r.enabled = false;
+                hidden++;
+            }
+            else seen.Add((box, look));
         }
+        Mod.Log("Vance throne: " + hidden + " doubled parts of the throne hidden, " + seen.Count + " shown.");
     }
 
     // The nave: the King's throne against the south wall, pews facing it, candles, tall glowing windows of trash glass and
@@ -589,6 +618,7 @@ internal static class VanceThroneTrip
             throne.transform.localPosition = throneAt;
             throne.transform.localRotation = Quaternion.identity;
             throne.transform.localScale = Vector3.one * 3.2f;
+            Unflicker(throne);
         }
         else
         {
@@ -739,33 +769,19 @@ internal static class VanceThroneTrip
         return placed;
     }
 
-    private static void BuildKing(Transform root)
-    {
-        var king = VanceTripFigures.Find<Il2CppScheduleOne.NPCs.CharacterClasses.SewerKing>();
-        // Beside his throne, so the player sees both when the trip begins.
-        var start = new Vector3(-2.5f, 0f, -4.4f);
-        var figure = VanceTripFigures.Standing(king?.Avatar, root, start, 0f, "King", KingScale);
-        _kingStandIn = figure == null;
-        if (figure == null)
-        {
-            figure = VanceTripFigures.Robed(null, root, start, 0f, "King", sitting: false, scale: KingScale * 1.1f);
-            Mod.Log("Vance throne: the Sewer King is not in the scene; a giant robed figure chases instead.");
-        }
-        _king = figure.transform;
-        _kingYaw = 0f;
-        VanceTripKit.Lamp(_king, "KingGlow", new Vector3(0f, 2.2f, .8f), new Color(.9f, .55f, .3f), 6f, .9f);
-    }
-
     // ---------------------------------------------------------------------------------------------------------------
     // The chase (every frame while the world is open)
     // ---------------------------------------------------------------------------------------------------------------
 
+    private static Vector3 _player;
+
     private static void Step()
     {
-        if (_root == null || _king == null || !PlayerSingleton<PlayerMovement>.InstanceExists) return;
+        if (_root == null || !VanceKing.There || !PlayerSingleton<PlayerMovement>.InstanceExists) return;
         float dt = Time.deltaTime;
         var player = _root.InverseTransformPoint(PlayerSingleton<PlayerMovement>.Instance.transform.position) + Vector3.down;
         player.y = 0f;
+        _player = player;
         if (Trail.Count == 0 || (player - Trail[Trail.Count - 1]).sqrMagnitude > .36f)
         {
             Trail.Add(player);
@@ -776,69 +792,246 @@ internal static class VanceThroneTrip
             }
         }
         float age = Time.time - _stageAt;
-        var kingAt = _king.localPosition;
         switch (_stage)
         {
             case Stage.Intro:
-                Face(player - kingAt, dt);
+                VanceKing.Stand(player, 0f, dt);
                 if (age > .6f && !_introSaid)
                 {
                     _introSaid = true;
                     VanceTripUi.Say(Text.T(SpeakerKing), Text.T(LineIntro), 2.6f);
                 }
-                if (age >= IntroSeconds && !Hold)
-                {
-                    _stage = Stage.Chase;
-                    if (_root != null) _heart = VanceTripKit.Play("heartbeat-02-225103", _root, null, .45f, true);
-                    _stageAt = Time.time;
-                    Mod.Log("Vance throne: the King gets up and gives chase.");
-                }
+                if (age >= IntroSeconds && !Hold) StartChase();
                 break;
             case Stage.Chase:
-            {
-                _chaseTime += dt;
-                float speed = Mathf.Min(6.4f, 4.4f + .018f * _chaseTime);
-                Vector3 target;
-                if (Sees(kingAt, player))
-                {
-                    target = player;
-                    _trailIndex = Trail.Count - 1;
-                }
-                else
-                {
-                    while (_trailIndex < Trail.Count - 1 && (Trail[_trailIndex] - kingAt).sqrMagnitude < .8f) _trailIndex++;
-                    target = Trail[Mathf.Clamp(_trailIndex, 0, Trail.Count - 1)];
-                }
-                var to = target - kingAt;
-                to.y = 0f;
-                float step = Mathf.Min(speed * dt, to.magnitude);
-                if (to.sqrMagnitude > .0001f)
-                {
-                    kingAt += to.normalized * step;
-                    Face(to, dt);
-                }
-                Walk(kingAt, speed, dt);
-                VanceJuiceMoments.Hunted(_king.position, _heart);
-                var flat = player - kingAt;
-                flat.y = 0f;
-                if (flat.magnitude < CatchDistance) End(caught: true);
-                else if (_chaseTime >= ChaseSeconds) End(caught: false);
-                else if (!_midSaid && _chaseTime >= MidAt)
-                {
-                    _midSaid = true;
-                    VanceTripUi.Say(Text.T(SpeakerKing), Text.T(LineMid), 2.8f);
-                }
+                Chase(player, dt);
                 break;
-            }
-            case Stage.Ending:
-                Face(player - kingAt, dt);
-                if (age > 1.6f)
+            case Stage.Climb:
+                Climb(player, dt);
+                break;
+            default:
+                VanceKing.Stand(player, 0f, dt);
+                if (_stage == Stage.Ending && age > 1.6f)
                 {
                     _stage = Stage.Off;
                     VanceTrips.Finish(_caught ? "the King caught the player" : "the chase ran out of time");
                 }
                 break;
         }
+        if (_root != null) VanceThroneTunnel.Step(player, VanceKing.At, _stage is Stage.Chase or Stage.Climb, dt);
+    }
+
+    private static void StartChase()
+    {
+        _stage = Stage.Chase;
+        _stageAt = Time.time;
+        if (_root != null) _heart = VanceTripKit.Play("heartbeat-02-225103", _root, null, .45f, true);
+        VanceKing.Scream();
+        VanceTripUi.Say(Text.T(SpeakerVance), Text.T(HintRun), 4f);
+        Mod.Log("Vance throne: the King gets up and gives chase; the way out is at " + VanceThroneTunnel.Exit.ToString("F1") + ".");
+    }
+
+    private static void Chase(Vector3 player, float dt)
+    {
+        _chaseTime += dt;
+        var king = VanceKing.At;
+        bool sees = Sees(king, player);
+        Vector3 target;
+        if (sees)
+        {
+            target = player;
+            _trailIndex = Trail.Count - 1;
+        }
+        else
+        {
+            while (_trailIndex < Trail.Count - 1 && (Trail[_trailIndex] - king).sqrMagnitude < .8f) _trailIndex++;
+            target = Trail[Mathf.Clamp(_trailIndex, 0, Trail.Count - 1)];
+        }
+        float far = (player - king).magnitude;
+        // Close behind he is a little slower than a running player, further off he catches up, so he is always heard.
+        float speed = far > 14f ? 8.5f : far > 7f ? 6f : Mathf.Lerp(5.2f, 6f, _chaseTime / 120f);
+        if (_lungeAt >= 0f)
+        {
+            speed = 7.6f;
+            if (Time.time - _lungeAt >= LungeSeconds)
+            {
+                _lungeAt = -1f;
+                if (far < LungeCatch)
+                {
+                    End(caught: true);
+                    return;
+                }
+                _stumbleUntil = Time.time + StumbleSeconds;
+                Mod.Log("Vance throne: the King grabs and misses by " + far.ToString("0.0") + " m.");
+            }
+        }
+        else if (Time.time < _stumbleUntil) speed *= .35f;
+        // He comes out of the chair slowly: about four seconds for the player to see him and run.
+        else if (_chaseTime < RiseSeconds && far > LungeFrom) speed *= Mathf.Lerp(.15f, 1f, _chaseTime / RiseSeconds);
+        else if (sees && far < LungeFrom)
+        {
+            _lungeAt = Time.time;
+            _lunges++;
+            VanceKing.Scream();
+        }
+        VanceKing.Walk(target, player, speed, far < 11f && Time.time >= _stumbleUntil, dt);
+        VanceKing.Rave();
+        VanceJuiceMoments.Hunted(VanceKing.World, _heart);
+        far = (player - VanceKing.At).magnitude;
+        if (far < TouchDistance) End(caught: true);
+        else if (_chaseTime >= ChaseSeconds) End(caught: false);
+        else Hints(player);
+    }
+
+    // Mr. Vance's voice on the way, one line at a time and never over the King's.
+    private static void Hints(Vector3 player)
+    {
+        if (VanceTripUi.Talking) return;
+        if (!_nearSaid && VanceThroneTunnel.WayOut(player).Metres < 24f)
+        {
+            _nearSaid = true;
+            VanceTripUi.Say(Text.T(SpeakerVance), Text.T(HintNear), 3.4f);
+        }
+        else if (_hints == 0 && _chaseTime > 28f || _hints == 1 && _chaseTime > 70f || _hints == 2 && _chaseTime > 110f)
+        {
+            VanceTripUi.Say(Text.T(SpeakerVance), Text.T(_hints % 2 == 0 ? HintLight : HintDrip), 3.6f);
+            _hints++;
+        }
+        else if (!_midSaid && _chaseTime >= MidAt)
+        {
+            _midSaid = true;
+            VanceTripUi.Say(Text.T(SpeakerKing), Text.T(LineMid), 2.8f);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Up the ladder
+    // ---------------------------------------------------------------------------------------------------------------
+
+    private const float ClimbSeconds = 3.1f;
+    private const string ClimbBlock = "Based_VanceThroneClimb";
+    private static bool _climbing;
+    private static int _rung;
+    private static Vector3 _climbFrom;
+    private static Quaternion _climbLook = Quaternion.identity;
+
+    private static void StartClimb()
+    {
+        if (_stage != Stage.Chase || _root == null || !PlayerSingleton<PlayerCamera>.InstanceExists)
+        {
+            Mod.Log("Vance throne: nobody climbs out now, the stage is " + _stage + ".");
+            return;
+        }
+        var camera = PlayerSingleton<PlayerCamera>.Instance;
+        _stage = Stage.Climb;
+        _stageAt = Time.time;
+        _rung = 0;
+        _climbing = true;
+        _climbFrom = camera.transform.position;
+        _climbLook = camera.transform.rotation;
+        PlayerSingleton<PlayerMovement>.Instance.CanMove = false;
+        camera.AddActiveUIElement(ClimbBlock);
+        camera.OverrideTransform(_climbFrom, _climbLook, 0f);
+        VanceTripUi.ClearLines();
+        Mod.Log("Vance throne: the player is on the ladder after " + _chaseTime.ToString("0") + " s, the King " + (_player - VanceKing.At).magnitude.ToString("0.0") + " m behind.");
+    }
+
+    private static void Climb(Vector3 player, float dt)
+    {
+        if (_root == null) return;
+        float age = Time.time - _stageAt;
+        var foot = VanceThroneTunnel.Exit;
+        var turn = Quaternion.Euler(0f, VanceThroneTunnel.ExitYaw, 0f);
+        // He gets to the foot of the ladder and no higher.
+        var before = foot - (foot - VanceKing.At).normalized * 2.2f;
+        VanceKing.Walk(before, player + Vector3.up * Mathf.Clamp(age * 1.6f, 0f, 3.4f), 7.5f, true, dt);
+        VanceKing.Rave();
+        VanceJuiceMoments.Hunted(VanceKing.World, _heart);
+        if (age < .4f && (player - VanceKing.At).magnitude < TouchDistance)
+        {
+            LeaveLadder();
+            _stage = Stage.Chase;
+            End(caught: true);
+            return;
+        }
+        // Hand over hand: each rung is a pull and a short rest.
+        float share = Mathf.Clamp01((age - .35f) / (ClimbSeconds - .35f));
+        const int rungs = 7;
+        float pulled = (Mathf.Floor(share * rungs) + Mathf.SmoothStep(0f, 1f, share * rungs % 1f)) / rungs;
+        if (Mathf.FloorToInt(share * rungs) > _rung)
+        {
+            _rung++;
+            VanceJuice.Sound(null, .55f, _rung % 2 == 0 ? VanceSounds.Kind.Thud : VanceSounds.Kind.Scrape, 1.5f);
+            VanceJuice.Kick(1.4f, 0f, _rung % 2 == 0 ? 2.2f : -2.2f);
+        }
+        var eye = _root.TransformPoint(foot + turn * new Vector3(0f, Mathf.Lerp(1.7f, PipeHeight - .75f, pulled), -.55f));
+        var hole = _root.TransformPoint(foot + Vector3.up * (PipeHeight + .6f));
+        // Up into the light, once down to the hands below, and up again.
+        float down = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.05f, 1.4f, age)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, 2.35f, age)));
+        var up = Quaternion.LookRotation(hole - eye, _root.rotation * turn * Vector3.back);
+        var below = Quaternion.LookRotation(VanceKing.HeadWorld - eye, Vector3.up);
+        float take = Mathf.SmoothStep(0f, 1f, age / .5f);
+        if (PlayerSingleton<PlayerCamera>.InstanceExists)
+            PlayerSingleton<PlayerCamera>.Instance.OverrideTransform(Vector3.Lerp(_climbFrom, eye, take), Quaternion.Slerp(_climbLook, Quaternion.Slerp(up, below, down), take), 0f);
+        if (age >= ClimbSeconds) Escaped();
+    }
+
+    private static void Escaped()
+    {
+        _stage = Stage.Off;
+        _state = "escaped after " + _chaseTime.ToString("0") + " s";
+        if (_heart != null) Object.Destroy(_heart.gameObject);
+        VanceJuiceMoments.HuntOver();
+        VanceTripUi.ClearLines();
+        // The wake takes the movement over from here; the view stays in the hole until the screen is black.
+        if (PlayerSingleton<PlayerMovement>.InstanceExists) PlayerSingleton<PlayerMovement>.Instance.CanMove = true;
+        Mod.Log("Vance throne: the chase ends: " + _state + ", the pockets kept.");
+        VanceTrips.WakeAt(VanceTrips.Wake.Manhole);
+        VanceTrips.Finish("the player climbed out to the street");
+    }
+
+    private static void LeaveLadder()
+    {
+        if (!_climbing) return;
+        _climbing = false;
+        if (PlayerSingleton<PlayerCamera>.InstanceExists)
+        {
+            PlayerSingleton<PlayerCamera>.Instance.StopTransformOverride(0f);
+            PlayerSingleton<PlayerCamera>.Instance.RemoveActiveUIElement(ClimbBlock);
+        }
+        else Mod.Warn("Vance throne: the view could not be given back after the ladder, the camera is gone.");
+        if (PlayerSingleton<PlayerMovement>.InstanceExists) PlayerSingleton<PlayerMovement>.Instance.CanMove = true;
+        else Mod.Warn("Vance throne: the player's movement could not be given back after the ladder, it is gone.");
+    }
+
+    /// <summary>The first seconds on the street: the cover falls shut and the King is heard under it.</summary>
+    internal static void Surfaced(Vector3 cover)
+    {
+        VanceJuice.After(2.6f, "the cover falls shut", () =>
+        {
+            VanceJuice.Sound(cover, 1f, VanceSounds.Kind.Scrape, .8f);
+            VanceJuice.Sound(cover, 1f, VanceSounds.Kind.Boom);
+            VanceJuice.Kick(2.5f, 0f, 1.5f);
+            VanceJuice.Burst(VanceJuice.Dirt.Dust, cover + Vector3.up * .1f, 1f, 2.5f);
+            VanceKing.Below(cover);
+            VanceTripUi.Say(Text.T(SpeakerKing), Text.T(LineBelow), 2.8f);
+            VanceTripUi.Say(Text.T(SpeakerVance), Text.T(LineEscaped), 3.6f);
+        });
+    }
+
+    /// <summary>The trip is cut off (the effect ran out): out of the hole for whoever is on the ladder, else the King has them.</summary>
+    internal static VanceTrips.Wake CutOff()
+    {
+        if (_stage == Stage.Climb) return VanceTrips.Wake.Manhole;
+        Empty("the trip was cut off");
+        return VanceTrips.Wake.Bin;
+    }
+
+    private static void Empty(string why)
+    {
+        if (_emptied) return;
+        _emptied = true;
+        EmptyPockets(why);
     }
 
     private static bool Sees(Vector3 king, Vector3 player)
@@ -853,32 +1046,6 @@ internal static class VanceThroneTrip
         return !Physics.Raycast(from, dir / d, d - .8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
 
-    private static void Face(Vector3 direction, float dt)
-    {
-        if (_king == null) return;
-        direction.y = 0f;
-        if (direction.sqrMagnitude < .01f) return;
-        float want = Quaternion.LookRotation(direction).eulerAngles.y;
-        _kingYaw = Mathf.MoveTowardsAngle(_kingYaw, want, 260f * dt);
-        _king.localRotation = Quaternion.Euler(_stage == Stage.Chase ? 7f : 0f, _kingYaw, 0f);
-    }
-
-    // A heavy walk: the body bobs and sways with each stride and every foot lands with a thud.
-    private static void Walk(Vector3 at, float speed, float dt)
-    {
-        if (_king == null) return;
-        float before = Mathf.Sin(_stepPhase);
-        _stepPhase += dt * speed * 1.15f;
-        float now = Mathf.Sin(_stepPhase);
-        _king.localPosition = new Vector3(at.x, Mathf.Abs(now) * .28f, at.z);
-        _king.localRotation = Quaternion.Euler(7f, _kingYaw, now * 4f);
-        if (Math.Sign(before) != Math.Sign(now))
-        {
-            VanceTripKit.Play("stomp", _king, Vector3.zero, 1f, false);
-            VanceJuiceMoments.Footfall(_king.position);
-        }
-    }
-
     // The player's own heart, beating while the King is after them.
     private static AudioSource? _heart;
 
@@ -889,7 +1056,8 @@ internal static class VanceThroneTrip
         _stageAt = Time.time;
         _caught = caught;
         if (_heart != null) Object.Destroy(_heart.gameObject);
-        _state =(caught ? "caught" : "ran out of time") + " after " + _chaseTime.ToString("0") + " s";
+        Empty(caught ? "the King caught the player" : "the chase ran out of time");
+        _state = (caught ? "caught" : "ran out of time") + " after " + _chaseTime.ToString("0") + " s";
         VanceTripUi.ClearLines();
         VanceTripUi.Say(Text.T(SpeakerKing), Text.T(caught ? LineCaught : LineTimeout), 3.4f);
         if (caught)
@@ -904,24 +1072,39 @@ internal static class VanceThroneTrip
     /// <summary>Debug: ends the chase now, caught or by the clock.</summary>
     internal static bool ForceEnd(bool caught)
     {
-        if (_stage == Stage.Intro) { _stage = Stage.Chase; _stageAt = Time.time; }
+        if (_stage == Stage.Intro) StartChase();
         if (_stage != Stage.Chase) return false;
         End(caught);
         return true;
+    }
+
+    /// <summary>Debug: puts the player a few steps from the ladder, or on it.</summary>
+    internal static string DebugExit(bool climb)
+    {
+        if (_root == null) return "the throne trip is not open";
+        if (_stage == Stage.Intro) StartChase();
+        var turn = Quaternion.Euler(0f, VanceThroneTunnel.ExitYaw, 0f);
+        var at = VanceThroneTunnel.Exit + turn * new Vector3(0f, 0f, climb ? -1.1f : -9f);
+        VanceTripWorld.Put(_root.TransformPoint(at), VanceThroneTunnel.ExitYaw);
+        Trail.Clear();
+        Trail.Add(at);
+        _trailIndex = 0;
+        if (climb) StartClimb();
+        return (climb ? "on the ladder" : "9 m from the ladder") + " at " + VanceThroneTunnel.Exit.ToString("F1");
     }
 
     // ---------------------------------------------------------------------------------------------------------------
     // Waking in the skip bin
     // ---------------------------------------------------------------------------------------------------------------
 
-    /// <summary>Where the player stands after climbing out of the bin, and the point inside it they lie at.</summary>
+    /// <summary>Where the player stands after climbing out of the bin, facing away from it, and the point inside it they wake at.</summary>
     internal static (Vector3 Stand, float Yaw, Vector3 Inside) Bin()
     {
         var bin = GameObject.Find(BinPath);
         if (bin == null)
         {
             Mod.Warn("Vance throne: the skip bin behind Hyland Medical is not in the scene; the dumped position is used.");
-            return (BinStandGuess, 180f, BinInsideGuess);
+            return (BinStandGuess, 0f, BinInsideGuess);
         }
         var bounds = new Bounds(bin.transform.position, Vector3.zero);
         bool any = false;
@@ -932,14 +1115,14 @@ internal static class VanceThroneTrip
             else bounds.Encapsulate(r.bounds);
             any = true;
         }
-        if (!any) return (BinStandGuess, 180f, BinInsideGuess);
+        if (!any) return (BinStandGuess, 0f, BinInsideGuess);
         var inside = new Vector3(bounds.center.x, BinInsideGuess.y, bounds.center.z);
         var stand = new Vector3(bounds.center.x, BinStandGuess.y, bounds.max.z + 1.1f);
         Mod.Log("Vance throne: the skip bin '" + BinPath + "' spans " + bounds.min.ToString("F2") + " to " + bounds.max.ToString("F2") + "; the player wakes inside at " + inside.ToString("F2") + " and climbs out to " + stand.ToString("F2") + ".");
-        return (stand, 180f, inside);
+        return (stand, 0f, inside);
     }
 
-    /// <summary>The wake scene: lying in the bin looking up at the sky, then the camera climbs out to the player's head.</summary>
+    /// <summary>The wake scene: lying in the bin looking up at the sky, then the player gets to their feet in it and climbs out themselves.</summary>
     internal static void BinScene(Vector3 inside)
     {
         if (!PlayerSingleton<PlayerCamera>.InstanceExists || !PlayerSingleton<PlayerMovement>.InstanceExists)
@@ -957,6 +1140,7 @@ internal static class VanceThroneTrip
         camera.OverrideTransform(_binEye, _binLook, 0f);
         _binAt = Time.unscaledTime;
         _binRetakes = 0;
+        VanceThroneBin.Fill();
         Mod.Log("Vance throne: the player wakes lying in the skip bin, the pockets " + _pockets + ".");
     }
 
@@ -977,7 +1161,7 @@ internal static class VanceThroneTrip
         {
             if (PlayerSingleton<PlayerCamera>.InstanceExists) PlayerSingleton<PlayerCamera>.Instance.StopTransformOverride(1.3f);
             _binBlocked = false;
-            Mod.Log("Vance throne: the player climbs out of the skip bin.");
+            Mod.Log("Vance throne: the player gets up in the skip bin.");
         }
         if (age > 5.7f) ReleaseBin("done");
     }
@@ -1001,6 +1185,7 @@ internal static class VanceThroneTrip
     internal static void Tick()
     {
         BinTick();
+        VanceThroneBin.Tick();
         PollNote();
         if (Time.unscaledTime < _nextSlow) return;
         _nextSlow = Time.unscaledTime + 2f;
@@ -1026,8 +1211,10 @@ internal static class VanceThroneTrip
 
     internal static void Closed()
     {
+        LeaveLadder();
+        VanceKing.Clear();
+        VanceThroneTunnel.Clear();
         _root = null;
-        _king = null;
         _stage = Stage.Off;
         Trail.Clear();
         VanceJuiceMoments.HuntOver();
@@ -1040,6 +1227,7 @@ internal static class VanceThroneTrip
         if (_binAt >= 0f) Mod.Warn("Vance throne: the scene changed during the bin scene.");
         Closed();
         VanceThroneBags.Reset();
+        VanceThroneBin.Reset();
         _taking = _binBlocked = false;
         _binAt = -1f;
         _nextSlow = 0f;
@@ -1059,7 +1247,7 @@ internal static class VanceThroneTrip
     }
 
     internal static string Describe() =>
-        "throne trip: pockets now " + Pockets() + ", " +(_stage != Stage.Off ? "stage " + _stage + ", chase " + _chaseTime.ToString("0") + " s, trail " + Trail.Count + "/" + _trailIndex + ", " : "") + "last " + _state
+        "throne trip: pockets now " + Pockets() + ", " +(_stage != Stage.Off ? "stage " + _stage + ", chase " + _chaseTime.ToString("0") + " s, trail " + Trail.Count + "/" + _trailIndex + ", " + _lunges + " lunges, " + VanceKing.Describe() + ", " + VanceThroneTunnel.Describe() + ", " : "") + "last " + _state
         + ", pockets " + _pockets + ", taken " + _taken + ", piles " + AllPiles() + " (mine " + MyPile + ")" + (NativeBus.IsHost ? ", saved " + string.Join(" ", VanceThroneSave.Counts().Select(c => c.PlayerId + ":" + c.Count)) : "")
-        + ", " + VanceThroneBags.Describe() + (Wanted(out var why) ? ", the throne would take the player" : ", the throne would not take the player: " + why);
+        + ", " + VanceThroneBags.Describe() + ", " + VanceThroneBin.Describe() + (Wanted(out var why) ? ", the throne would take the player" : ", the throne would not take the player: " + why);
 }

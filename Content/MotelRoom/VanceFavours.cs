@@ -64,9 +64,8 @@ internal static class VanceFavours
     private static readonly Dictionary<Spot, Placed> Built = new();
     private static readonly HashSet<Spot> Forced = new();
     private static readonly List<Object> Assets = new();
-    private static bool _listening, _asking, _figureFailed;
+    private static bool _listening, _asking;
     private static float _nextSlow;
-    private static GameObject? _figure;
     private static Shader? _lit;
     private static int _nailJarDay = -1;
 
@@ -316,7 +315,7 @@ internal static class VanceFavours
 
     internal static void Tick()
     {
-        VanceTweens.Tick();
+        VanceHarvest.Tick();
         VanceNails.Tick();
         KeepFeet();
         if (Time.unscaledTime < _nextSlow) return;
@@ -368,7 +367,7 @@ internal static class VanceFavours
         if (!Built.TryGetValue(spot, out var placed)) return;
         Built.Remove(spot);
         if (placed.Root != null) Object.Destroy(placed.Root);
-        if (spot == Spot.Harvest) _figure = null;
+        if (spot == Spot.Harvest) VanceHarvest.Reset();
         if (spot == Spot.NailJar) MotelVanceCorner.ShelfJar(NailsBoard, NailsPlace, true);
         Mod.Log("Vance favours: " + spot + " removed (" + why + ").");
     }
@@ -624,109 +623,18 @@ internal static class VanceFavours
         }
         var placed = Trigger(Spot.Harvest, "Harvest", spot + new Vector3(0f, 1f, 0f), new Vector3(1.4f, 2f, 1.4f),
             () => (Text.T(PromptHarvest), !VanceScene.Active), () => Harvest(spot), 3.2f);
-        _figure = CloneFigure(placed.Root.transform, spot);
+        bool figure = VanceHarvest.Build(placed.Root.transform, spot);
+        var collider = placed.Root.GetComponentInChildren<BoxCollider>(true);
+        if (collider != null) collider.center = placed.Root.transform.InverseTransformPoint(VanceHarvest.Stand + Vector3.up);
         // A stub of candle beside him: the west arm has no light of its own, so without it the harvest is not seen.
-        var candle = VanceTripKit.Lamp(placed.Root.transform, "HarvestCandle", Vector3.zero, new Color(1f, .72f, .42f), 7f, 1.6f);
-        candle.transform.position = spot + new Vector3(.6f, .5f, .4f);
-        Mod.Log("Vance favours: he waits in the west arm at " + spot + " (" + floor + ", figure " + (_figure != null ? "built" : "missing") + ").");
-    }
-
-    // His own avatar, copied: the NPC stays in the cellar, the copy kneels in the sewer. Null when his avatar cannot be copied.
-    private static GameObject? CloneFigure(Transform parent, Vector3 at)
-    {
-        try
-        {
-            var source = MotelVance.Native?.Avatar != null ? MotelVance.Native.Avatar.gameObject : null;
-            if (source == null)
-            {
-                if (!_figureFailed) Mod.Warn("Vance favours: his avatar is not there; the harvest has no figure.");
-                _figureFailed = true;
-                return null;
-            }
-            var clone = Object.Instantiate(source);
-            clone.name = "Based_VanceHarvestFigure";
-            clone.transform.SetParent(parent, true);
-            clone.transform.position = at;
-            clone.transform.rotation = Quaternion.identity;
-            // The applicators read a parent link that Instantiate does not copy; they are off before their Start runs.
-            foreach (var applicator in clone.GetComponentsInChildren<Il2CppScheduleOne.Core.Avatar.AttachmentColorApplicator>(true)) applicator.enabled = false;
-            clone.SetActive(true);
-            var avatar = clone.GetComponent<Il2CppScheduleOne.AvatarFramework.Avatar>() ?? clone.GetComponentInChildren<Il2CppScheduleOne.AvatarFramework.Avatar>(true);
-            if (avatar != null)
-            {
-                avatar.CancelInvoke("UpdateAnimationActive");
-                avatar.SetVisible(true);
-            }
-            var impostor = clone.GetComponentInChildren<Il2CppScheduleOne.Avatar.Impostors.AvatarImpostor>(true);
-            if (impostor != null) impostor.gameObject.SetActive(false);
-            var look = clone.GetComponentInChildren<Il2CppScheduleOne.AvatarFramework.Animation.AvatarLookController>(true);
-            if (look != null) look.enabled = false;
-            var steps = clone.GetComponentInChildren<Il2CppScheduleOne.AvatarFramework.Animation.AvatarFootstepDetector>(true);
-            if (steps != null) steps.enabled = false;
-            foreach (var collider in clone.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
-            var animation = clone.GetComponentInChildren<Il2CppScheduleOne.AvatarFramework.Animation.AvatarAnimation>(true);
-            if (animation != null) animation.SetCrouched(true);
-            return clone;
-        }
-        catch (Exception error)
-        {
-            Mod.Error("Vance favours: his figure could not be copied for the harvest: " + error);
-            return null;
-        }
+        var candle = VanceTripKit.Lamp(placed.Root.transform, "HarvestCandle", Vector3.zero, new Color(1f, .72f, .42f), 7f, 3.2f);
+        candle.transform.position = VanceHarvest.Light;
+        Mod.Log("Vance favours: he waits in the west arm at " + spot + " (" + floor + ", figure " + (figure ? "built" : "missing") + ").");
     }
 
     internal static bool Harvest(Vector3 spot)
     {
-        var figure = _figure;
-        var player = PlayerSingleton<PlayerCamera>.InstanceExists ? PlayerSingleton<PlayerCamera>.Instance.transform.position : spot + new Vector3(0f, 1.6f, 3f);
-        var toPlayer = player - spot;
-        toPlayer.y = 0f;
-        if (toPlayer.sqrMagnitude < .01f) toPlayer = Vector3.back;
-        toPlayer.Normalize();
-        // The nearest wall within reach, for him to lick; the spot itself when there is none.
-        var wall = spot;
-        float best = 4.5f;
-        foreach (var direction in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
-            if (Physics.Raycast(spot + Vector3.up * 1f, direction, out RaycastHit hit, best, ~0, QueryTriggerInteraction.Ignore) && hit.distance > .5f)
-            {
-                best = hit.distance;
-                wall = hit.point - direction * .45f;
-                wall.y = spot.y;
-            }
-        var toWall = wall - spot;
-        toWall.y = 0f;
-        var wallFacing = toWall.sqrMagnitude > .01f ? Quaternion.LookRotation(toWall.normalized) : Quaternion.LookRotation(-toPlayer);
-        var faceUs = Quaternion.LookRotation(toPlayer);
-        var eye = player;
-        eye.y = spot.y + 1.3f;
-        var look = spot + new Vector3(0f, .9f, 0f);
-
-        void Tween(Vector3 to, Quaternion rot, float seconds)
-        {
-            if (figure != null) VanceTweens.Move(figure.transform, to, rot, seconds);
-        }
-        void Break(float power)
-        {
-            VanceSounds.Play(VanceSounds.Kind.Crack, .6f);
-            VanceJuiceMoments.Snap(wall, power);
-        }
-        if (figure != null) figure.transform.rotation = faceUs;
-        var beats = new List<VanceScene.Beat>
-        {
-            new(.9f, () => VanceScene.Subtitle(Text.T(LineHarvest1), 1.8f)),
-            new(2.0f, () => Tween(wall, wallFacing, 1.6f)),
-            new(3.8f, () => { VanceScene.Subtitle(Text.T(LineHarvest2), 3.4f); VanceSounds.Play(VanceSounds.Kind.Lick, .8f); VanceJuiceMoments.Lick(); }),
-            new(5.3f, () => { VanceSounds.Play(VanceSounds.Kind.Lick, .7f); VanceJuiceMoments.Lick(); }),
-            new(6.4f, () => { VanceSounds.Play(VanceSounds.Kind.Spit, .9f); VanceJuiceMoments.Spit(wall); }),
-            new(7.2f, () => Tween(spot, faceUs, 1.2f)),
-            new(8.6f, () => { VanceScene.Subtitle(Text.T(LineHarvest3), 3.4f); VanceSounds.Play(VanceSounds.Kind.Scrape, .8f); VanceJuiceMoments.ScrapeWall(wall); }),
-            new(9.7f, () => { VanceSounds.Play(VanceSounds.Kind.Scrape, .7f); VanceJuiceMoments.ScrapeWall(wall); }),
-            new(11.6f, () => { VanceScene.Subtitle(Text.T(LineHarvest4), 3.4f); Break(.6f); }),
-            new(12.2f, () => Break(.8f)),
-            new(12.8f, () => Break(1.2f)),
-            new(14.6f, () => VanceScene.Subtitle(Text.T(LineHarvest5), 3.2f))
-        };
-        return VanceScene.Begin("harvest", eye, look, .8f, beats, 17.5f, why =>
+        return VanceHarvest.Play(spot, why =>
         {
             Mod.Log("Vance favours: the harvest is over (" + why + "); asking the host.");
             VanceStory.Request("harvest", 0, (ok, reason) =>
@@ -797,10 +705,8 @@ internal static class VanceFavours
         Forced.Clear();
         foreach (var asset in Assets) if (asset != null) Object.Destroy(asset);
         Assets.Clear();
-        VanceTweens.Reset();
         VanceNails.Reset();
-        _figure = null;
-        _figureFailed = false;
+        VanceHarvest.Reset();
         _asking = false;
         _nailJarDay = -1;
         _nextSlow = 0f;
@@ -886,44 +792,4 @@ internal static class VanceFavours
         }
     }
 #endif
-}
-
-// A few moves of props over time, for the figure of the harvest.
-internal static class VanceTweens
-{
-    private sealed class Move_
-    {
-        public Transform Target = null!;
-        public Vector3 From, To;
-        public Quaternion FromRot, ToRot;
-        public float Start, Seconds;
-    }
-
-    private static readonly List<Move_> Active = new();
-
-    internal static void Move(Transform target, Vector3 to, Quaternion rotation, float seconds)
-    {
-        Active.RemoveAll(m => m.Target == target);
-        Active.Add(new Move_ { Target = target, From = target.position, To = to, FromRot = target.rotation, ToRot = rotation, Start = Time.unscaledTime, Seconds = Mathf.Max(.01f, seconds) });
-    }
-
-    internal static void Tick()
-    {
-        for (int i = Active.Count - 1; i >= 0; i--)
-        {
-            var m = Active[i];
-            if (m.Target == null)
-            {
-                Active.RemoveAt(i);
-                continue;
-            }
-            float t = Mathf.Clamp01((Time.unscaledTime - m.Start) / m.Seconds);
-            float eased = t * t * (3f - 2f * t);
-            m.Target.position = Vector3.Lerp(m.From, m.To, eased);
-            m.Target.rotation = Quaternion.Slerp(m.FromRot, m.ToRot, eased);
-            if (t >= 1f) Active.RemoveAt(i);
-        }
-    }
-
-    internal static void Reset() => Active.Clear();
 }
