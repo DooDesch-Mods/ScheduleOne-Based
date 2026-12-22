@@ -67,6 +67,10 @@ internal static class BungalowSite
         BoardSurfaceId = "based-bungalow-plan-board",
         BuyFirst = "Buy the Bungalow first.",
         QuestMarker = new UnityEngine.Vector3(-170f, -3.7f, 115.5f),
+        PhaseSounds = new Dictionary<string, Based.Runtime.WorkSound>
+        {
+            ["storey-roof"] = Based.Runtime.WorkSound.Interior
+        },
         PhaseTitles = new Dictionary<string, string>
         {
             ["storey-floor"] = "Floor",

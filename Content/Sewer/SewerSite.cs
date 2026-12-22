@@ -68,6 +68,11 @@ internal static class SewerSite
         BuyFirst = "Get into the Sewer Office first.",
         QuestMarker = new Vector3(51.1f, -9f, 72f),
         Withheld = KingStanding,
+        PhaseSounds = new Dictionary<string, Based.Runtime.WorkSound>
+        {
+            ["hall-breach"] = Based.Runtime.WorkSound.Breach,
+            ["room-breach"] = Based.Runtime.WorkSound.Breach
+        },
         PhaseTitles = new Dictionary<string, string>
         {
             ["hall-breach"] = "Breakthrough",

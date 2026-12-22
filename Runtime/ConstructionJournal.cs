@@ -23,7 +23,7 @@ internal static class ConstructionJournal
     private const float NoticeDelay = 4f;
 
     private readonly record struct Seen(UpgradeStage Stage, int Cycles, string Held, bool RainedOut);
-    private readonly record struct Notice(string Title, string Subtitle, float Due, bool Work);
+    private readonly record struct Notice(string Title, string Subtitle, float Due, WorkSound Sound);
 
     private static readonly Dictionary<(SiteDefinition, string), Seen> Last = new();
     private static readonly Dictionary<(SiteDefinition, string), UpgradeStage> LastFollowUp = new();
@@ -43,7 +43,6 @@ internal static class ConstructionJournal
 
     internal static void Tick(IEnumerable<SiteDefinition> sites)
     {
-        ConstructionSounds.Tick();
         GameSound.Tick();
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + Interval;
@@ -187,13 +186,13 @@ internal static class ConstructionJournal
         string done = site.FollowUp(page.UpgradeId)?.Done ?? "Ready to move in";
         // The list shrinks while the player clears the walls, and only the start of a hold is news.
         if (now.Held.Length > 0 && before.Held.Length == 0) Queue(Text.T(page.Title), Text.T("Construction on hold"));
-        else if (now.RainedOut && !before.RainedOut) Queue(Text.T(page.Title), Text.T("Rain soaked the site. One more night."), true);
-        else if (now.Stage == UpgradeStage.Complete && before.Stage != UpgradeStage.Complete) Queue(Text.T(page.Title), Text.T(done), true);
+        else if (now.RainedOut && !before.RainedOut) Queue(Text.T(page.Title), Text.T("Rain soaked the site. One more night."), WorkSound.Plain);
+        else if (now.Stage == UpgradeStage.Complete && before.Stage != UpgradeStage.Complete) Queue(Text.T(page.Title), Text.T(done), WorkSound.Finished);
         else if (now.Stage == UpgradeStage.Constructing && now.Cycles > before.Cycles)
         {
             string phase = Mod.Engine.CurrentPhase(state.BaseId, state.UpgradeId) ?? "";
             if (site.PhaseTitles.TryGetValue(phase, out string? title))
-                Queue(Text.T(title), NightsLeft(upgrade.ConstructionCycles - now.Cycles), true);
+                Queue(Text.T(title), NightsLeft(upgrade.ConstructionCycles - now.Cycles), site.PhaseSounds.TryGetValue(phase, out var sound) ? sound : WorkSound.Frame);
             else Mod.Warn("Morning notice skipped: phase " + phase + " has no title.");
         }
     }
@@ -206,23 +205,25 @@ internal static class ConstructionJournal
         bool seen = LastFollowUp.TryGetValue(key, out var before);
         LastFollowUp[key] = stage;
         if (!seen || stage == before) return;
-        if (stage == UpgradeStage.Complete) Queue(Text.T(followUp.Title), Text.T(followUp.Done), true);
+        if (stage == UpgradeStage.Complete) Queue(Text.T(followUp.Title), Text.T(followUp.Done), WorkSound.Finished);
         Mod.Log("Follow-up " + followUp.UpgradeId + " of " + site.Base.Id + " is now " + stage + ".");
     }
 
-    private static void Queue(string title, string subtitle, bool work = false) =>
-        Pending.Add(new Notice(title, subtitle, Time.unscaledTime + NoticeDelay, work));
+    private static void Queue(string title, string subtitle, WorkSound sound = WorkSound.None) =>
+        Pending.Add(new Notice(title, subtitle, Time.unscaledTime + NoticeDelay, sound));
 
     private static void ShowDue()
     {
+        var loudest = WorkSound.None;
         for (int i = Pending.Count - 1; i >= 0; i--)
         {
             if (Pending[i].Due > Time.unscaledTime) continue;
             var notice = Pending[i];
             Pending.RemoveAt(i);
             Notify(notice);
-            if (notice.Work) ConstructionSounds.Play();
+            if (notice.Sound > loudest) loudest = notice.Sound;
         }
+        ConstructionSounds.Play(loudest);
     }
 
     private static void Notify(Notice notice)

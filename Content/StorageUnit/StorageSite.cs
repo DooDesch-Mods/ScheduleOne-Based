@@ -19,6 +19,12 @@ internal static class StorageSite
         BoardSurfaceId = "based-storage-plan-board",
         BuyFirst = "Buy the Storage Unit first.",
         QuestMarker = new UnityEngine.Vector3(-9.84f, 0f, 98.5f),
+        PhaseSounds = new Dictionary<string, Based.Runtime.WorkSound>
+        {
+            ["east-open"] = Based.Runtime.WorkSound.Breach,
+            ["south-open"] = Based.Runtime.WorkSound.Breach,
+            ["loft-door"] = Based.Runtime.WorkSound.Interior
+        },
         PhaseTitles = new Dictionary<string, string>
         {
             ["loft-stair"] = "Steel stairs",

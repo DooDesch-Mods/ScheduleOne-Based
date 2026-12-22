@@ -148,7 +148,10 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     else { creator.Done(); Mod.Log("baseddiag: creator done with the default looks."); }
                     break;
                 case "morningsound":
-                    ConstructionSounds.Play();
+                    if (args.Count > 1 && args[1] == "report") { Mod.Log("baseddiag: " + ConstructionSounds.Report() + "."); break; }
+                    if (!Enum.TryParse(args.Count > 1 ? args[1] : "Finished", true, out WorkSound sound))
+                        throw new ArgumentException("baseddiag morningsound <" + string.Join("|", Enum.GetNames(typeof(WorkSound))) + ">");
+                    ConstructionSounds.Play(sound);
                     break;
                 case "hammer":
                     Hammer(args);
