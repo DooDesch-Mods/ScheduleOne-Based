@@ -42,7 +42,7 @@ internal static class VanceFavours
 
     // ---- places -----------------------------------------------------------------------------------------------------
 
-    // The floor in front of his kneeling place: behind his heels, so the trigger stays clear of his own.
+    // The floor in front of his kneeling place, where the player comes from.
     private static readonly Vector3 FeetAt = MotelVance.Spot + new Vector3(0f, 0f, -.5f);
     // The office is a closed shell with a door to knock on, so the letters lie outside it, on the round table on its porch.
     private static readonly Vector3 LettersAt = new(-57.62f, 1.753f, 72.2f);
@@ -307,7 +307,7 @@ internal static class VanceFavours
 
     private static Vector3 Where(Spot spot) => spot switch
     {
-        Spot.Feet => FeetAt,
+        Spot.Feet => VanceNails.Toes ?? FeetAt,
         Spot.Letters => LettersAt,
         Spot.Harvest => HarvestAt,
         Spot.Tooth => MotelTunnel.BucketAt,
@@ -317,6 +317,8 @@ internal static class VanceFavours
     internal static void Tick()
     {
         VanceTweens.Tick();
+        VanceNails.Tick();
+        KeepFeet();
         if (Time.unscaledTime < _nextSlow) return;
         _nextSlow = Time.unscaledTime + 1f;
         var player = Player.Local;
@@ -413,8 +415,8 @@ internal static class VanceFavours
 
     private static void BuildFeet()
     {
-        Trigger(Spot.Feet, "Feet", FeetAt + new Vector3(0f, .12f, 0f), new Vector3(.8f, .3f, .5f),
-            () => Held == TrimmersId || Forced.Contains(Spot.Feet) ? (Text.T(PromptNails), true) : (Text.T(PromptNailsNeedTrimmers), false),
+        var placed = Trigger(Spot.Feet, "Feet", FeetNow, new Vector3(.6f, .34f, .56f),
+            () => Held != TrimmersId && !Forced.Contains(Spot.Feet) ? (Text.T(PromptNailsNeedTrimmers), false) : (Text.T(PromptNails), !MotelVanceModel.Posing),
             () =>
             {
                 if (Held != TrimmersId && !Forced.Contains(Spot.Feet))
@@ -422,39 +424,45 @@ internal static class VanceFavours
                     Mod.Log("Vance favours: the toenails wait for the trimmers; the player holds " + (Held ?? "nothing") + ".");
                     return;
                 }
+                if (MotelVanceModel.Posing)
+                {
+                    Mod.Log("Vance favours: he does not stand yet; the toenails wait.");
+                    return;
+                }
                 CutNails();
             });
-        Mod.Log("Vance favours: his feet are a place to cut at " + FeetAt + ".");
+        // His own body has an interaction round his legs; at his toes the feet win.
+        placed.Talk!.Priority = 10;
+        Mod.Log("Vance favours: his feet are a place to cut at " + FeetNow + ".");
     }
 
-    private static void Snip(float volume, bool last)
+    // The middle of the box over his toes; the fixed floor place only stands in while he has no model of his own.
+    private static Vector3 FeetNow => (VanceNails.Toes ?? FeetAt) + new Vector3(0f, .12f, 0f);
+
+    // The box goes with his feet: he turns to whoever comes near.
+    private static void KeepFeet()
     {
-        VanceSounds.Play(VanceSounds.Kind.Crack, volume);
-        VanceJuiceMoments.NailCut(last);
+        if (!Built.TryGetValue(Spot.Feet, out var placed) || placed.Root == null) return;
+        var at = FeetNow;
+        if ((placed.Root.transform.position - at).sqrMagnitude < .0004f) return;
+        placed.Root.transform.position = at;
+        if (MotelVanceModel.Facing is { } facing) placed.Root.transform.rotation = Quaternion.LookRotation(facing);
     }
 
     internal static bool CutNails()
     {
-        var feet = MotelVance.Spot + new Vector3(0f, .05f, 0f);
-        var eye = FeetAt + new Vector3(0f, .6f, -.55f);
-        var beats = new List<VanceScene.Beat>
+        void Record()
         {
-            new(.8f, () => VanceScene.Subtitle(Text.T(LineNails1), 3.2f)),
-            new(1.4f, () => Snip(.8f, last: false)),
-            new(2.2f, () => Snip(.8f, last: false)),
-            new(2.9f, () => Snip(.9f, last: false)),
-            new(3.8f, () => Snip(.8f, last: false)),
-            new(4.4f, () => Snip(.9f, last: true)),
-            new(5.0f, () => VanceScene.Subtitle(Text.T(LineNails2), 3.2f))
-        };
-        return VanceScene.Begin("nails", eye, feet, .8f, beats, 8.2f, why =>
-        {
-            Mod.Log("Vance favours: the nails are cut (" + why + "); asking the host.");
+            Mod.Log("Vance favours: the nails are cut; asking the host.");
             VanceStory.Request("nails", 0, (ok, reason) =>
             {
                 if (!ok) Mod.Warn("Vance favours: the host did not record the nails (" + reason + ").");
             });
-        });
+        }
+        if (VanceNails.Ready) return VanceNails.Begin(Text.T(LineNails1), Text.T(LineNails2), Record);
+        Mod.Warn("Vance favours: he has no nails to cut by hand; the favour counts as done.");
+        Record();
+        return true;
     }
 
     // His clippings in a jar on the shelf, with the day on its label.
@@ -790,6 +798,7 @@ internal static class VanceFavours
         foreach (var asset in Assets) if (asset != null) Object.Destroy(asset);
         Assets.Clear();
         VanceTweens.Reset();
+        VanceNails.Reset();
         _figure = null;
         _figureFailed = false;
         _asking = false;
@@ -830,6 +839,8 @@ internal static class VanceFavours
             }
             case "nails":
                 return "favour nails: " + (CutNails() ? "started" : "not started");
+            case "nail":
+                return "favour nail: " + VanceNails.DebugClick(args.Count > 2 && int.TryParse(args[2], out int nail) ? nail : -1);
             case "harvest":
                 return "favour harvest: " + (Harvest(Built.TryGetValue(Spot.Harvest, out var h) && h.Root != null ? h.Root.transform.position - new Vector3(0f, 1f, 0f) : HarvestAt) ? "started" : "not started");
             case "give":
@@ -865,9 +876,9 @@ internal static class VanceFavours
                 SleepEnded();
                 return "favour mailout: ran the morning step";
             case "where":
-                return "favour where: feet " + FeetAt + ", letters " + LettersAt + ", harvest " + HarvestAt + ", bucket " + MotelTunnel.BucketAt + ", nail jar " + Where(Spot.NailJar);
+                return "favour where: " + VanceNails.Describe() + " feet " + FeetNow + ", letters " + LettersAt + ", harvest " + HarvestAt + ", bucket " + MotelTunnel.BucketAt + ", nail jar " + Where(Spot.NailJar);
             default:
-                throw new ArgumentException("favour [status | show <place|clear> | nails | harvest | give <what> [n] | letters | trash <n> | tooth | mailout | where]");
+                throw new ArgumentException("favour [status | show <place|clear> | nails | nail <0-9> | harvest | give <what> [n] | letters | trash <n> | tooth | mailout | where]");
         }
     }
 #endif

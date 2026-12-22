@@ -66,7 +66,7 @@ internal static class VanceScene
         _start = Time.unscaledTime;
         _standing = false;
         _active = true;
-        Mod.Log("Vance scene: '" + name + "' starts, " + _beats.Count + " beats over " + length.ToString("0.0") + " s.");
+        Mod.Log("Vance scene: '" + name + "' starts, " + _beats.Count + " beats" + (length < 3600f ? " over " + length.ToString("0.0") + " s" : ", ends on the player") + ".");
         return true;
     }
 
@@ -96,6 +96,9 @@ internal static class VanceScene
         if (age >= SkipAfter && Input.GetKeyDown(KeyCode.Escape)) Stand("skipped");
         else if (age >= _length) Stand("time");
     }
+
+    /// <summary>Ends the running scene now; the reason goes to its end callback.</summary>
+    internal static void End(string why) => Stand(why);
 
     private static void Stand(string why)
     {

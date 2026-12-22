@@ -97,6 +97,7 @@ internal static class MotelVanceModel
                 foreach (var skin in skins)
                     if (skin.sharedMesh != null) Bind(skin, copy.transform, rest);
                 if (Ours.Count == 0) return Fail("no skinned mesh could be bound");
+                foreach (var foot in Feet) foot.Find(rest);
                 LoadClips();
                 BuildTargets(rest);
                 Hide(avatar.transform);
@@ -144,6 +145,7 @@ internal static class MotelVanceModel
         _container = null;
         _animator = null;
         _hips = _head = null;
+        foreach (var foot in Feet) foot.Clear();
         _mode = Mode.Off;
         _lookAt = null;
         HasLamp = false;
@@ -209,6 +211,81 @@ internal static class MotelVanceModel
 
     private static float[]? _cracks;
 
+    // ---- his feet -------------------------------------------------------------------------------------------------
+
+    // A foot's ankle and toe bone, and the short jerk that goes on top of the animator's pose.
+    private sealed class Foot
+    {
+        private const float Seconds = .7f;
+        public readonly string Side;
+        public Transform? Toe;
+        public Matrix4x4 ToeHome;
+        private Transform? _ankle;
+        private Quaternion _written, _before;
+        private float _from = -10f, _power;
+        private bool _on;
+
+        internal Foot(string side) => Side = side;
+
+        internal void Find(Dictionary<string, (Transform Bone, Matrix4x4 Home)> rest)
+        {
+            if (rest.TryGetValue("mixamorig:" + Side + "ToeBase", out var toe)) (Toe, ToeHome) = toe;
+            else Mod.Warn("Mr. Vance's model: no " + Side + " toe bone.");
+            if (rest.TryGetValue("mixamorig:" + Side + "Foot", out var ankle)) _ankle = ankle.Bone;
+            else Mod.Warn("Mr. Vance's model: no " + Side + " foot bone; that foot does not jerk.");
+        }
+
+        internal void Clear()
+        {
+            Toe = _ankle = null;
+            _on = false;
+            _from = -10f;
+        }
+
+        internal void Jerk(float degrees) => (_from, _power) = (Time.time, degrees);
+
+        internal void Tick(Vector3 right)
+        {
+            if (_ankle == null) return;
+            // A bone the animator did not write this frame still holds the last jerk; it goes back first.
+            if (_on && Quaternion.Angle(_ankle.localRotation, _written) < .01f) _ankle.localRotation = _before;
+            float t = (Time.time - _from) / Seconds;
+            _on = t >= 0f && t < 1f;
+            if (!_on) return;
+            _before = _ankle.localRotation;
+            float angle = _power * (1f - t) * (1f - t) * Mathf.Abs(Mathf.Cos(t * 13f)) * Mathf.Min(1f, t * 14f);
+            _ankle.rotation = Quaternion.AngleAxis(-angle, right) * _ankle.rotation;
+            _written = _ankle.localRotation;
+        }
+    }
+
+    private static readonly Foot[] Feet = { new("Left"), new("Right") };
+
+    /// <summary>The toe bone of a foot and its place at rest in his own space (bone to container).</summary>
+    internal static bool Toe(bool left, out Transform? bone, out Matrix4x4 home)
+    {
+        var foot = Feet[left ? 0 : 1];
+        (bone, home) = (foot.Toe, foot.ToeHome);
+        return bone != null;
+    }
+
+    /// <summary>He jerks a foot up from the ankle; only while the animator holds him.</summary>
+    internal static void JerkFoot(bool left, float degrees) => Feet[left ? 0 : 1].Jerk(degrees);
+
+    /// <summary>Where his body looks, level; null without his model.</summary>
+    internal static Vector3? Facing
+    {
+        get
+        {
+            if (!Active || _container == null) return null;
+            var ahead = _container.forward;
+            ahead.y = 0f;
+            return ahead.sqrMagnitude < .001f ? null : ahead.normalized;
+        }
+    }
+
+    internal static bool Shown => _shown;
+
     /// <summary>True while one of his own clips moves him instead of the animator.</summary>
     internal static bool Posing => Active && _mode != Mode.Standing;
 
@@ -257,6 +334,8 @@ internal static class MotelVanceModel
                 }
                 break;
         }
+        if (_mode == Mode.Standing)
+            foreach (var foot in Feet) foot.Tick(_container.right);
         if (_head == null) return;
         // The tilt goes on top of a rotation written this frame; on a bone nobody rewrote it would add up.
         if (headSet) _head.localRotation *= Quaternion.Euler(0f, 0f, HeadTilt);

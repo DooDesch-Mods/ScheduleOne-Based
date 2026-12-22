@@ -384,6 +384,7 @@ internal static class Text
         ["That's five. I'm full. I'm never full. Look in my bucket in the morning."] =
             "Das sind fünf. Ich bin satt. Ich bin nie satt. Schau morgen früh in meinen Eimer.",
         ["Ahh. Careful, landlord. They hold the roots."] = "Ahh. Vorsicht, Vermieter. Die halten die Wurzeln fest.",
+        ["Click a nail to cut it ({0}/10)"] = "Klicke auf einen Nagel, um ihn zu schneiden ({0}/10)",
         ["Third row of my shelf. Today's date. I'm particular."] = "Dritte Reihe in meinem Regal. Heutiges Datum. Ich bin pingelig.",
         ["Watch."] = "Sieh zu.",
         ["Wall Sweat. Tastes of every Tuesday."] = "Wall Sweat. Schmeckt nach jedem Dienstag.",

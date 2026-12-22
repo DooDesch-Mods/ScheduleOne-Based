@@ -15,25 +15,38 @@ internal static class VanceJuiceMoments
     private static Material Paper => VanceTripKit.Mat("juice-paper", new Color(.86f, .82f, .7f), .05f);
     private static Material Sack => VanceTripKit.Mat("juice-sack", new Color(.05f, .05f, .055f), .5f);
 
-    private static readonly string[] Pings = { "coin_drop_01", "coin_drop_03", "Small hollow metal impact 4" };
+    internal static readonly string[] Pings = { "coin_drop_01", "coin_drop_03", "Small hollow metal impact 4" };
     private static readonly string[] Knocks = { "Small hollow metal impact 1", "Small hollow metal impact 2", "Small hollow metal impact 3" };
     private static readonly string[] Splashes = { "Small_Single_Splash_01", "Water splash" };
     private static readonly string[] Punches = { "hollywood_punch_01", "hollywood_punch_11", "hollywood_punch_13" };
 
     // ---- the favours ----------------------------------------------------------------------------------------------
 
-    /// <summary>A toenail snaps under the trimmers: it flies and lands ringing; the last one takes some of the toe along.</summary>
-    internal static void NailCut(bool last)
+    /// <summary>A big nail tears in and holds: it bleeds, and he groans.</summary>
+    internal static void NailTear(Vector3 toe, Vector3 towards, int hit)
     {
-        var toe = MotelVance.Spot + new Vector3(0f, .07f, -.12f);
+        VanceJuice.Kick(-1.4f * hit, 0f, UnityEngine.Random.value < .5f ? -1.8f : 1.8f);
+        VanceJuice.Punch(-3f * hit);
+        VanceJuice.Shake(.14f + .1f * hit);
+        VanceJuice.Spray(toe, Vector3.up * 1.4f + towards * .5f, .5f, 3, .007f, Nail, MotelCellar.CellarFloor, 6f, .3f, Pings);
+        VanceJuice.Burst(VanceJuice.Dirt.Blood, toe, .28f + .12f * hit, 2.5f, Vector3.up * .6f + towards);
+        VanceJuice.Sound(toe, .8f, VanceSounds.Kind.Squelch, 1.25f);
+        VanceJuice.Sound(Mouth(), .9f, VanceSounds.Kind.Gasp, hit == 1 ? .62f : .5f);
+        VanceJuice.Splat(Blood, hit);
+    }
+
+    /// <summary>A toenail snaps under the trimmers; a <paramref name="deep"/> cut takes some of the toe along.</summary>
+    internal static void NailCut(Vector3 toe, Vector3 towards, bool deep)
+    {
         float side = UnityEngine.Random.value < .5f ? -1f : 1f;
-        VanceJuice.Kick(last ? -3.4f : -1.7f, side * .7f, side * (last ? 4f : 2f));
-        VanceJuice.Punch(last ? -9f : -4f);
-        VanceJuice.Shake(last ? .42f : .2f);
-        VanceJuice.Spray(toe, new Vector3(side * .8f, 2.3f, -1.1f), .7f, last ? 7 : 3, .022f, Nail, MotelCellar.CellarFloor, 7f, .5f, Pings);
+        VanceJuice.Kick(deep ? -3.4f : -1.7f, side * .7f, side * (deep ? 4f : 2f));
+        VanceJuice.Punch(deep ? -9f : -4f);
+        VanceJuice.Shake(deep ? .42f : .2f);
+        VanceJuice.Spray(toe, Vector3.up * 1.9f + towards * .7f, .7f, deep ? 7 : 3, .008f, Nail, MotelCellar.CellarFloor, 7f, .5f, Pings);
         VanceJuice.Sound(toe, .5f, VanceSounds.Kind.Thud, 1.6f);
-        if (!last) return;
-        VanceJuice.Burst(VanceJuice.Dirt.Blood, toe, .7f, 3f, new Vector3(0f, .6f, -1f));
+        VanceJuice.Burst(VanceJuice.Dirt.Blood, toe, deep ? .7f : .2f, 3f, Vector3.up * .6f + towards);
+        if (!deep) return;
+        VanceJuice.Sound(Mouth(), 1f, VanceSounds.Kind.Gasp, .55f);
         VanceJuice.Sound(null, .8f, VanceSounds.Kind.Squelch);
         VanceJuice.Splat(Blood, 6);
         VanceJuice.Edge(new Color(.3f, 0f, 0f), .4f, .7f);
@@ -411,8 +424,8 @@ internal static class VanceJuiceMoments
         {
             case "status": return VanceJuice.Describe() + " " + VanceBreach.Describe();
             case "sources": return Sources();
-            case "nail": NailCut(false); break;
-            case "lastnail": NailCut(true); break;
+            case "nail": NailCut(ahead + Vector3.down * 1.2f, -VanceJuice.Ahead, false); break;
+            case "lastnail": NailCut(ahead + Vector3.down * 1.2f, -VanceJuice.Ahead, true); break;
             case "bucket": Bucket(); break;
             case "letters": Fed(false); break;
             case "trash": Fed(true); break;
