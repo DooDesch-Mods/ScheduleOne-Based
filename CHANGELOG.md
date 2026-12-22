@@ -4,6 +4,23 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.8.0] - 2026-12-22
+
+### Added
+- Sewer Office expansion: own the office and ask Jen for the plan. The rights cost $1,000.
+- North hall ($7,000, 3 nights): room for 4 employees. Mushroom room ($4,000, 2 nights): 2 more, and cool enough for mushrooms without an air conditioner.
+- Loading hatch ($1,500, 1 night): deliveries park in the alley behind the restaurant, and employees take the goods at the pallet in the mushroom room.
+
+### Mr. Vance
+- His story goes on once the rent is paid: night talks, favours, a tunnel out of his cellar and an ending you choose. The journal lists every step.
+- Three trips into his world. Sit under the Vigil at night and follow the marks.
+- The King's throne does something at night. Whatever you lose down there waits in a bag in front of it.
+- Trips show on your body, and friends in co-op see it too.
+- Flashlights flicker and go out down at his place.
+
+### Fixed
+- Quest items no longer disappear when you load a save from the main menu.
+
 ## [1.7.3] - 2026-12-19
 
 ### Fixed

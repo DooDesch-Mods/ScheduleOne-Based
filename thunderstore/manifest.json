@@ -6,9 +6,9 @@
   "dependencies": [
     "LavaGang-MelonLoader-0.7.3",
     "ifBars-S1API_Forked-3.2.5",
-    "DooDesch-Personnel-2.9.4",
+    "DooDesch-Personnel-2.9.8",
     "DooDesch-Sideload-1.38.2",
-    "DooDesch-MapExpansions-1.8.6"
+    "DooDesch-MapExpansions-1.9.0"
   ],
   "contributors": [
     "DooDesch"
