@@ -839,6 +839,10 @@ internal static class VanceFavours
             }
             case "nails":
                 return "favour nails: " + (CutNails() ? "started" : "not started");
+            case "stop":
+                // What Escape does: leaves the scene that runs, with everything done so far kept.
+                VanceScene.End("console");
+                return "favour stop: " + VanceScene.Describe();
             case "nail":
                 return "favour nail: " + VanceNails.DebugClick(args.Count > 2 && int.TryParse(args[2], out int nail) ? nail : -1);
             case "harvest":

@@ -53,11 +53,67 @@ def errors_since(r, mark):
     return [l for l in r.lines(mark) if "[Based]" in l and any(w in l for w in ("error", "Error", "Exception")) and "Vance" in l]
 
 
+def nails(r, slot, start):
+    """Toenails, cut by hand (tunnel stage 2 done, before stage 3)."""
+    s1(slot, "tp", *map(str, FEET))
+    r.check("his feet are a place to cut", r.wait_line(start, r"Vance favours: his feet are a place to cut at", 12) is not None)
+    fav(r, "give trimmers")
+    mark = r.mark()
+    fav(r, "nails")
+    r.check("the cutting starts with ten nails on", r.wait_line(mark, r"Vance nails: the cutting starts at .* with 0 of 10 off", 8) is not None)
+    time.sleep(1.2)
+    r.shot("hangouts-nails")
+
+    def click(nail, times=1):
+        for _ in range(times):
+            fav(r, "nail %d" % nail, wait=.7)
+    click(-1)
+    r.check("a click beside the nails cuts nothing", r.wait_line(mark, r"Vance nails: a click beside the nails", 4) is not None)
+    click(1)
+    click(0, 2)
+    r.check("a small nail falls at one click", r.wait_line(mark, r"Vance nails: nail 1 is off, 1 of 10", 4) is not None)
+    r.check("a big nail only tears at the first two", r.wait_line(mark, r"Vance nails: nail 0 tears, 2 of 3", 4) is not None and not r.lines(mark, r"Vance nails: nail 0 is off"))
+    # Out in the middle and back in: what is cut stays cut.
+    fav(r, "stop")
+    r.check("stopping keeps what is cut", r.wait_line(mark, r"Vance nails: stopped .* with 1 of 10 off", 8) is not None)
+    r.check("the mouse, the view and the hands come back", r.wait_line(mark, r"Vance nails: the mouse, the view and the hands are back", 8) is not None)
+    time.sleep(1.5)
+    mark = r.mark()
+    fav(r, "nails")
+    r.check("he goes on where he stopped", r.wait_line(mark, r"Vance nails: the cutting starts at .* with 1 of 10 off", 8) is not None)
+    time.sleep(1.2)
+    click(0, 3)
+    for nail in (2, 3, 4, 6, 7, 8, 9):
+        click(nail)
+    r.shot("hangouts-nails-one-left")
+    click(5, 3)
+    r.check("all ten nails are off", r.wait_line(mark, r"Vance nails: nail \d+ is off, 10 of 10", 6) is not None, r.lines(mark, r"Vance nails: nail")[-1:])
+    r.check("the host marks the nails", r.wait_line(mark, r"Vance story: Nails done", 30) is not None)
+    r.check("the player gets the mouse and the hands back", r.wait_line(mark, r"Vance nails: the mouse, the view and the hands are back", 12) is not None)
+    mark = r.mark()
+    s1(slot, "tp", *map(str, SHELF))
+    jar = r.wait_line(mark, r"Vance favours: the nail jar stands on the shelf, label day", 15)
+    r.check("a jar with today's date stands on his shelf", jar is not None, jar)
+    time.sleep(1.0)
+    r.shot("hangouts-nailjar")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default="mptest")
+    ap.add_argument("--only", choices=["nails"], help="only this part, set up by the scene jump")
     a = ap.parse_args()
     r = Run(a.slot)
+    if a.only == "nails":
+        scenes = importlib.util.spec_from_file_location("vance_scenes", os.path.join(_here, "vance-scenes.py"))
+        module = importlib.util.module_from_spec(scenes)
+        scenes.loader.exec_module(module)
+        start = r.mark()
+        module.jump(r, a.slot, 1 + next(i for i, s in enumerate(module.SCENES) if s.title == "Zehennägel"), "ogkush")
+        nails(r, a.slot, start)
+        trouble = errors_since(r, start)
+        r.check("no errors", not trouble, trouble[:3])
+        return r.summary()
     start = r.mark()
 
     # Setup: the cellar and the tunnel stand, Donna has her rent, the story is in chapter 1.
@@ -194,19 +250,8 @@ def main():
     hang(r, "tonight")
     r.check("showing the mix marks 'Tonight.'", r.wait_line(mark, r"Vance story: Tonight done", 8) is not None)
 
-    # 9. Toenails (tunnel stage 2 done, before stage 3).
-    s1(a.slot, "tp", *map(str, FEET))
-    r.check("his feet are a place to cut", r.wait_line(start, r"Vance favours: his feet are a place to cut at", 12) is not None)
-    fav(r, "give trimmers")
-    mark = r.mark()
-    fav(r, "nails")
-    r.check("the nail scene runs and the host marks the nails", r.wait_line(mark, r"Vance story: Nails done", 30) is not None)
-    mark = r.mark()
-    s1(a.slot, "tp", *map(str, SHELF))
-    jar = r.wait_line(mark, r"Vance favours: the nail jar stands on the shelf, label day", 15)
-    r.check("a jar with today's date stands on his shelf", jar is not None, jar)
-    time.sleep(1.0)
-    r.shot("hangouts-nailjar")
+    # 9. Toenails.
+    nails(r, a.slot, start)
 
     # 10. Trash bags (chapter 4) and the tooth.
     hang(r, "chapter 4")

@@ -116,7 +116,7 @@ internal static class VanceNails
         light.type = LightType.Point;
         light.color = new Color(1f, .86f, .62f);
         light.range = 1.6f;
-        light.intensity = .9f;
+        light.intensity = 2f;
         _lamp.transform.position = toes + _towards * .3f + Vector3.up * .5f;
         ShowCount();
         Mod.Log("Vance nails: the cutting starts at " + toes + " with " + Off + " of " + Count + " off.");
@@ -244,7 +244,7 @@ internal static class VanceNails
 
     private static void ShowCount()
     {
-        if (Singleton<HUD>.InstanceExists) Singleton<HUD>.Instance.ShowTopScreenText(string.Format(Text.T(Instruction), Off));
+        if (Singleton<HUD>.InstanceExists) Singleton<HUD>.Instance.ShowTopScreenText(Text.T(Instruction, Off));
     }
 
     // The hotbar and what the player holds are away while the mouse cuts, as in the game's own tasks.
