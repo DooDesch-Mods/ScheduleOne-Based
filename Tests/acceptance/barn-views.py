@@ -56,6 +56,8 @@ def main():
                 failed += 1
                 continue
             print("PASS enter %s" % stage, flush=True)
+        # An item in hand would show its placement ghost in every picture.
+        game.run("baseddiag site=barn folder drop", max_wait_ms=3000)
         game.run("setweather clear", max_wait_ms=3000)
         game.run("settime " + args.time, max_wait_ms=3000)
         time.sleep(3)
