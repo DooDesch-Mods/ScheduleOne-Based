@@ -215,6 +215,7 @@ internal static class VanceTrips
         VanceBadTrip.LateTick();
         VanceTripGags.LateTick();
         VanceJuice.LateTick();
+        VanceLamp.LateTick();
     }
 
     /// <summary>True while the eyes close or open between two worlds.</summary>
@@ -568,6 +569,7 @@ internal static class VanceTrips
         VanceBadTrip.Reset();
         VanceJuice.Reset();
         VanceBreach.Reset();
+        VanceLamp.Reset();
         ScreenTransition.ForceReset(TransitionKey);
         Animations.Clear();
         _phase = Phase.Idle;
@@ -631,6 +633,8 @@ internal static class VanceTrips
             }
             case "juice":
                 return VanceJuiceMoments.Debug(args.Skip(2).ToArray());
+            case "lamp":
+                return VanceLamp.Debug(args.Skip(2).ToArray());
             case "bad":
                 return VanceBadTrip.Debug(args.Skip(2).ToArray());
             case "finish":
@@ -749,7 +753,7 @@ internal static class VanceTrips
                     for (int i = 0; i < inventory.hotbarSlots.Count; i++)
                         if (inventory.hotbarSlots[i]?.ItemInstance?.ID == id)
                         {
-                            inventory.Equip(inventory.hotbarSlots[i]);
+                            MotelTunnel.DebugEquip(inventory, inventory.hotbarSlots[i]);
                             return "trip gags equip: slot " + i + " (" + id + ") equipped";
                         }
                     throw new InvalidOperationException("No hotbar slot holds " + id + ".");

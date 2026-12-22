@@ -789,6 +789,13 @@ internal static class MotelTunnel
 
     internal static void DebugOfferHeld() => Offer();
 
+    // The game's Equip takes the new slot in hand and leaves the old one there; the number keys put the old one away first.
+    internal static void DebugEquip(PlayerInventory inventory, HotbarSlot slot)
+    {
+        if (inventory.EquippedSlotIndex != -1) inventory.equippedSlot?.Deselect();
+        inventory.Equip(slot);
+    }
+
     // Takes the hotbar slot that holds the item in hand, as the player does with its number key.
     internal static void DebugHold(string itemId)
     {
@@ -796,7 +803,7 @@ internal static class MotelTunnel
         foreach (var slot in inventory.hotbarSlots)
         {
             if (slot?.ItemInstance == null || slot.ItemInstance.ID != itemId) continue;
-            inventory.Equip(slot);
+            DebugEquip(inventory, slot);
             Mod.Log("baseddiag: tunnel hold: " + slot.ItemInstance.Quantity + "x " + itemId + " in hand (slot " + inventory.EquippedSlotIndex + ").");
             return;
         }

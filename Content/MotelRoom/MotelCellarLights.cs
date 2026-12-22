@@ -195,6 +195,9 @@ internal static class MotelCellarLights
     private static GameObject? _root;
     private static float _next, _flickerUntil, _nextFlicker;
     private static bool? _shown;
+
+    /// <summary>True once the cellar is finished; he lives in it from then on.</summary>
+    internal static bool Shown => _shown == true;
     private static bool _buildFailed;
     private static readonly List<(Light Light, float Intensity)> Lights = new();
 

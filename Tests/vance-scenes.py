@@ -51,7 +51,7 @@ class Scene:
 MIX = "quest mix right"
 SCENES = [
     Scene("Erster Weg in den Keller",
-          "Du stehst oben an der Kellertreppe. Geh runter. Unten erschrickt dich Vance: Kreischen, flackernde Lampe, Kamerawackeln. Danach sprich mit ihm bis „And if I pay?“.",
+          "Du stehst oben an der Kellertreppe. Geh runter. Unten erschrickt dich Vance: Kreischen, flackernde Lampe, Kamerawackeln. Danach sprich mit ihm bis „And if I pay?“. Mach dabei die Taschenlampe an: Unten flackert sie und geht aus, oben geht sie wieder an.",
           (-69.0, 1.7, 81.15), 270, 0, tunnel=0, quest=0, rent=0, hour=2100, look=(-72.0, -.4, 81.16), after=["secret scare reset"], sure=("secret scare status", r"done here=False")),
     Scene("Donnas Miete",
           "Du stehst vor dem Motelbüro. Klopf an, Donna kommt heraus. Zahl ihr die 1.994 Dollar Miete, dann erzähl es Vance im Keller.",
@@ -108,24 +108,25 @@ SCENES = [
           "Setz dich zu ihm. Danach ist der Weg zur Gemeinde offen.",
           VANCE, 342, 5, "Talk4"),
     Scene("Reise 3: die Gemeinde",
-          "Nimm die Mischung und folge den Strichen. In der Kirche entscheidest du: wecken oder schlafen lassen. Geh nach vorn, dann drehen sich alle Köpfe zu dir. Achte auf Kerzen, Grollen und das Aufwachen.",
-          (41.5, -7.9, 75.3), 270, 5, "Talk5", items=[MIX, "give flashlight 1"]),
+          "Nimm die Mischung und folge den Strichen zur Tür rechts vor dir, die Taschenlampe hilft. In der Kirche entscheidest du: wecken oder schlafen lassen. Geh nach vorn, dann drehen sich alle Köpfe zu dir. Achte auf Kerzen, Grollen und das Aufwachen.",
+          (37.0, -8.04, 72.6), 30, 5, "Talk5", items=[MIX, "give flashlight 1"]),
     Scene("Letzte Nacht",
           "Setz dich ein letztes Mal zu ihm. Diese Fassung gilt nach „Wecken“.",
           VANCE, 342, 5, "Trip3", after=["story choice wake"]),
     Scene("Leere Roben und Kobold",
-          "Im Westarm liegen die leeren Roben. Danach kommt der Kobold zu dir und schenkt dir eine von Vances Waren.",
+          "Im Westarm liegen die leeren Roben, zwischen ihnen brennen noch Kerzen. Danach kommt der Kobold zu dir und schenkt dir eine von Vances Waren.",
           WEST, 270, 5, "Talk6", items=["give flashlight 1"], after=["story choice wake", "trip robes", "reward goblin deploy"], sure=("trip status", r"robes (?!none)")),
     Scene("Der Thron",
           "Nimm die Mischung und setz dich auf den Müllthron. In der Kathedrale jagt dich der King, sein Herzschlag wird schneller, je näher er ist. Lass dich einmal erwischen. Danach liegt dein Kram im Müllsack vorm Thron.",
-          (48.5, -7.9, 72.05), 90, 5, "Talk6", items=[MIX, "give baseballbat 1", "give {p} 5"], before=["sewerking"], after=["story choice wake"]),
+          (48.5, -7.9, 72.05), 90, 5, "Talk6", items=[MIX, "give baseballbat 1", "give {p} 5"], after=["story choice wake"]),
     Scene("Vigil über der Erde",
           "Du stehst im Hippie-Lager. Nimm die Mischung und nimm den Baseballschläger in die Hand. Er sieht aus wie eine Schrotflinte, die Leute am Feuer tragen Vances Kopf, die Gemeinde steht hinter dir. Gib den Gestalten etwa 30 Sekunden.",
-          (93.0, 5.3, -126.0), 90, 5, "Talk6", hour=1700, items=[MIX, "give baseballbat 1"], after=["story choice wake"]),
+          (97.0, 4.96, -129.0), 80, 5, "Talk6", hour=1700, items=[MIX, "give baseballbat 1"], after=["story choice wake"]),
 ]
 
 BREACH = 1 + next(i for i, scene in enumerate(SCENES) if scene.title == "Der Durchbruch")
 CALL = 1 + next(i for i, scene in enumerate(SCENES) if "quest call now" in scene.after)
+KING = 1 + next(i for i, scene in enumerate(SCENES) if scene.title.startswith("Reise 3"))
 
 
 def diag(r, text, wait=.3):
@@ -169,6 +170,9 @@ def jump(r, slot, number, product):
         diag(r, "story mark Breach")
     else:
         diag(r, "trip juice breach again")
+    # He guards his office and strikes for 30 health; the third trip and the throne lie next to it.
+    if number >= KING:
+        diag(r, "sewerking", .5)
     for command in scene.before:
         diag(r, command, .5)
 
@@ -176,6 +180,8 @@ def jump(r, slot, number, product):
     r.cmd("settime %d" % scene.hour, wait=.8)
     s1(slot, "tp", *map(str, scene.at), "--yaw", str(scene.yaw))
     r.cmd("clearinventory", wait=.5)
+    # What the scene before did to the player ends with it.
+    r.cmd("sethealth 100", wait=.3)
     r.set_cash(CASH)
     for item in scene.items:
         text = item.format(p=product)
