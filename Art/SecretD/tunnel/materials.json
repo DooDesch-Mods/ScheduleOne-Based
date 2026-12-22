@@ -35,6 +35,15 @@
       0
     ]
   },
+  "tunnel_loosebrick": {
+    "smoothness": 0.08,
+    "metallic": 0.0,
+    "emission": [
+      0,
+      0,
+      0
+    ]
+  },
   "tunnel_metal": {
     "smoothness": 0.45,
     "metallic": 0.8,

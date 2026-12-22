@@ -427,7 +427,7 @@ internal static class VanceHangouts
         for (int i = 0; i < count; i++)
         {
             string ware = MotelVanceWares.Ids[UnityEngine.Random.Range(0, MotelVanceWares.Ids.Length)];
-            if (!VanceFavours.Give(ware, 1)) Mod.Error("Vance hangouts: the gift " + ware + " could not be put in the inventory; it is lost for today.");
+            if (!VanceFavours.GiveOrHold(ware)) Mod.Error("Vance hangouts: the gift " + ware + " could not be put in the inventory; it is lost for today.");
             else Mod.Log("Vance hangouts: the daily gift is 1 x " + ware + " (" + (i + 1) + " of " + count + ").");
         }
     }

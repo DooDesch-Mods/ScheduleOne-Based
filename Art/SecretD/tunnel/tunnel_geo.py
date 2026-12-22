@@ -13,7 +13,8 @@ MATS = {
     "tunnel_alcove": ["tunnel_earth", "tunnel_floor", "tunnel_metal"],
     "tunnel_gallery": ["tunnel_earth", "tunnel_floor"],
     "tunnel_end_brick": ["tunnel_brick", "tunnel_earth"],
-    "tunnel_breach": ["tunnel_brick", "tunnel_earth"],
+    "tunnel_breach": ["tunnel_brick", "tunnel_earth", "tunnel_loosebrick"],
+    "tunnel_lastbrick": ["tunnel_loosebrick"],
     "tunnel_timbers": ["tunnel_timber"],
     "tunnel_cable": ["tunnel_cable", "tunnel_metal"],
     "tunnel_bulb": ["tunnel_bulb"],
@@ -1003,7 +1004,7 @@ def build_rubble(mb, rng, tube):
         zi = float(np.interp(y, ys, np.array([np.interp(x, xs, Z[:, j]) for j in range(len(ys))])))
         L = rng.uniform(0.06, 0.12)
         brick_piece(mb, np.array([x, y, zi + 0.005]), L, 0.1025 * rng.uniform(0.6, 1.0), 0.065, rng.uniform(0, math.pi),
-                    rng.uniform(-0.4, 0.4), rng.uniform(-0.3, 0.3), 0)
+                    rng.uniform(-0.4, 0.4), rng.uniform(-0.3, 0.3), 2)
     # crumb strip across the hole, 3 mm over the floor
     Qs = np.array([[14.565, 5.75, tc.Z_E + 0.003], [14.76, 5.75, tc.Z_E + 0.003], [14.76, 7.15, tc.Z_E + 0.003], [14.565, 7.15, tc.Z_E + 0.003]])
     b = mb.add(Qs, Qs[:, :2])
@@ -1031,38 +1032,73 @@ def build_rubble(mb, rng, tube):
         if any(np.hypot(x - px, y - py) < 0.5 * (L + pl) * 0.75 + 0.03 for px, py, pl in placed):
             continue
         placed.append((x, y, L))
-        brick_piece(mb, np.array([x, y, tc.Z_E + Hh / 2]), L, W, Hh, ang, 0.0, 0.0, 0)
+        brick_piece(mb, np.array([x, y, tc.Z_E + Hh / 2]), L, W, Hh, ang, 0.0, 0.0, 2)
     return dict(pile_top=pile_top, loose_bricks=len(placed))
 
 
+def loose_brick(mb, variant, rng, mat, half=False, size=(tc.BRICK_L, tc.BRICK_W, tc.BRICK_H), turn=None, at=(0.0, 0.0, 0.0)):
+    """One brick round its own middle, long side on X: worn arrises, knocked-off corners, a ragged end when it is half."""
+    L, W, H = size
+    if half:
+        L *= 0.5
+    planes = []
+    ex = np.eye(3)
+    hs = np.array([L, W, H]) / 2
+    for a in range(3):                                   # arrises
+        for b in range(a + 1, 3):
+            for sa in (-1, 1):
+                for sb in (-1, 1):
+                    n = (ex[a] * sa + ex[b] * sb) / math.sqrt(2)
+                    planes.append((n, float(np.dot(np.abs(n), hs)) - rng.uniform(0.0012, 0.0032)))
+    for _ in range(int(rng.integers(3, 6))):             # corners that broke off
+        s = rng.choice([-1.0, 1.0], 3)
+        n = s * np.array([rng.uniform(0.35, 1.0), rng.uniform(0.35, 1.0), rng.uniform(0.35, 1.0)])
+        n /= np.linalg.norm(n)
+        planes.append((n, float(np.dot(np.abs(n), hs)) - rng.uniform(0.006, 0.017)))
+    waves = [(rng.standard_normal(2) * 55.0, rng.uniform(0, 6.28), rng.uniform(0.002, 0.005)) for _ in range(4)]
+    R = np.eye(3) if turn is None else turn
+    areas = tc.loose_areas(variant)
+
+    def line(length, n):
+        e = 0.0045
+        return np.concatenate([[-length / 2], np.linspace(-length / 2 + e, length / 2 - e, n), [length / 2]])
+
+    def shape(P):
+        P = P.copy()
+        for n, d in planes:
+            over = np.clip(P @ n - d, 0, None)
+            P -= over[..., None] * n
+        if half:
+            end = smooth(L / 2 - 0.035, L / 2, P[..., 0])
+            P[..., 0] += end * sum(a * np.sin(P[..., 1] * k[0] + P[..., 2] * k[1] + f) for k, f, a in waves)
+        return P
+
+    lines = [line(L, 4 if half else 6), line(W, 4), line(H, 3)]
+    for axis, (ia, ib) in ((2, (0, 1)), (1, (0, 2)), (0, (1, 2))):
+        for side in (-1, 1):
+            A_, B_ = np.meshgrid(lines[ia], lines[ib], indexing="ij")
+            P = np.zeros(A_.shape + (3,))
+            P[..., ia], P[..., ib], P[..., axis] = A_, B_, side * hs[axis]
+            name = {2: "bed", 1: "stretcher", 0: "broken" if half and side > 0 else "header"}[axis]
+            u0, v0, w, h = areas[name]
+            uu, vv = A_ + hs[ia], B_ + hs[ib]
+            if side < 0 and axis == 1 and not half:
+                uu = 2 * hs[ia] - uu                     # the two long sides do not mirror each other
+            uv = np.stack([(u0 + np.clip(uu, 0, w)) / tc.LOOSE_TEX_SIZE, (v0 + np.clip(vv, 0, h)) / tc.LOOSE_TEX_SIZE], -1)
+            nq = np.cross(P[1, 0] - P[0, 0], P[0, 1] - P[0, 0])
+            mb.grid(shape(P) @ R.T + np.asarray(at), uv, mat, nq[axis] * side < 0)
+
+
 def brick_piece(mb, c, L, W, H, yaw, pitch, roll, mat):
-    C = []
+    """A lying brick of the rubble in the same clay as the single bricks; on edge when it is higher than wide."""
     cy, sy = math.cos(yaw), math.sin(yaw)
     cp, sp = math.cos(pitch), math.sin(pitch)
+    roll = roll + (math.pi / 2 if H > W else 0.0)
     cr, sr = math.cos(roll), math.sin(roll)
     Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
     Ry = np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
     Rx = np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
-    R = np.einsum("ij,jk,kl->il", Rz, Ry, Rx)
-    for sx in (-1, 1):
-        for sy_ in (-1, 1):
-            for sz in (-1, 1):
-                v = np.array([sx * L / 2, sy_ * W / 2, sz * H / 2])
-                C.append(c + np.einsum("ij,j->i", R, v))
-    q0 = len(mb.verts)
-    mb.box(C, mat)
-    # map the box onto a brick in the brick texture (a damp-free brick in the middle of the panel)
-    k = int((-3.90 - tc.BRICK_TEX_Z0) // tc.PITCH_H) + int(abs(c[0] * 37 + c[1] * 11)) % 5
-    off = (k % 2) * tc.PITCH_L * 0.5
-    i = int((6.40 - tc.BRICK_TEX_Y0 - off) // tc.PITCH_L) + int(abs(c[0] * 13 + c[1] * 29)) % 3 - 1
-    m = tc.JOINT / 2 + 0.004
-    by0 = tc.BRICK_TEX_Y0 + off + i * tc.PITCH_L + m
-    bz0 = tc.BRICK_TEX_Z0 + k * tc.PITCH_H + m
-    bw, bh = tc.PITCH_L - 2 * m, tc.PITCH_H - 2 * m
-    uv0 = tc.brick_uv(by0, bz0)
-    for f0 in range(q0, len(mb.verts), 4):
-        l1 = max(mb.uvs[f0 + 1][0], 1e-6)
-        l2 = max(mb.uvs[f0 + 2][1], 1e-6)
-        for q in range(f0, f0 + 4):
-            u, v = mb.uvs[q]
-            mb.uvs[q] = [uv0[0] + u / l1 * bw / tc.BRICK_TEX_SIZE, uv0[1] + v / l2 * bh / tc.BRICK_TEX_SIZE]
+    seed = int(abs(c[0] * 3700 + c[1] * 1100))
+    half = L < 0.15
+    size = (L * 2 if half else L, max(W, H), min(W, H))
+    loose_brick(mb, seed % 6, np.random.default_rng(seed), mat, half, size, Rz @ Ry @ Rx, c)

@@ -6,7 +6,7 @@ and reads the Based log lines. Every check prints PASS or FAIL.
 
 Needs a Debug build of Based and a test save 5 with at least one unlocked customer.
 
-    python _wt-Based-x/Tests/vance-rewards.py [--slot mptest]
+    python _wt-Based-x/Tests/vance-rewards.py [--slot mptest] [--only pockets]
 """
 import argparse
 import importlib.util
@@ -30,11 +30,32 @@ def errors_since(r, mark):
     return [l for l in r.lines(mark) if "[Based]" in l and any(w in l for w in ("Vigil:", "Robe:", "Wares discount", "congregation robe")) and any(w in l for w in ("error", "Error", "Exception"))]
 
 
+def pockets(r):
+    """Gifts with full pockets wait and go in as soon as slots are free."""
+    r.cmd("clearinventory", wait=1.0)
+    for item in ("banana", "cuke", "donut", "baseballbat", "fryingpan", "machete", "trashbag", "acid", "phosphorus"):
+        r.cmd("give %s 1" % item, wait=.3)
+    mark = r.mark()
+    diag(r, "favour hand")
+    said = r.wait_line(mark, r"favour hand: (\d+) waiting", 6)
+    r.check("with full pockets all three wares wait", said is not None and "hand: 3 waiting" in said, said)
+    r.check("none is added while the pockets are full", not r.lines(mark, " added to the inventory"))
+    mark = r.mark()
+    r.cmd("clearinventory", wait=3.0)
+    added = r.lines(mark, " added to the inventory")
+    r.check("all three go in once there is room", len(added) == 3, added)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default="mptest")
+    ap.add_argument("--only", choices=["pockets"], help="run just this part")
     a = ap.parse_args()
     r = Run(a.slot)
+    pockets(r)
+    if a.only:
+        r.summary()
+        return
     start = r.mark()
 
     # 1. The robe item is registered at the start of the scene.
@@ -136,7 +157,7 @@ def main():
     diag(r, "reward goblin give", wait=1.5)
     hand = r.wait_line(mark, r"Goblin: hands (based_\w+) to", 8)
     r.check("the goblin's hand-over names one of Mr. Vance's wares", hand is not None, hand)
-    got = r.wait_line(mark, r"Goblin: based_\w+ is in the inventory", 8)
+    got = r.wait_line(mark, r"Goblin: based_\w+ was handed over", 8)
     r.check("the ware reaches the target player's inventory", got is not None, got)
 
     mark = r.mark()
@@ -153,7 +174,7 @@ def main():
     r.check("he grabs and does not take meth", grabs is not None, grabs)
     handed = r.wait_line(mark, r"Goblin: hands (based_\w+) to", 10)
     r.check("he hands over a ware", handed is not None, handed)
-    r.check("the ware reaches the inventory after his grab", r.wait_line(mark, r"Goblin: based_\w+ is in the inventory", 10) is not None)
+    r.check("the ware reaches the inventory after his grab", r.wait_line(mark, r"Goblin: based_\w+ was handed over", 10) is not None)
     mark = r.mark()
     diag(r, "reward goblin status", wait=2.0)
     state = r.wait_line(mark, r"goblin: gives True, \d+ gift\(s\) handed, (Retreating|Inactive)", 6)

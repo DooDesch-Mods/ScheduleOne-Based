@@ -6,6 +6,7 @@ Rebuilds from scratch: textures (exported PNGs for brick, metal, cable, bulb; re
 floor, timber), every mesh, tunnel.blend, tunnel.fbx, materials.json and stats.json.
 """
 import json
+import math
 import os
 import sys
 import time
@@ -31,6 +32,7 @@ MATERIALS_JSON = {
     "tunnel_floor": {"smoothness": 0.07, "metallic": 0.0, "emission": [0, 0, 0]},
     "tunnel_timber": {"smoothness": 0.1, "metallic": 0.0, "emission": [0, 0, 0]},
     "tunnel_brick": {"smoothness": 0.08, "metallic": 0.0, "emission": [0, 0, 0]},
+    "tunnel_loosebrick": {"smoothness": 0.08, "metallic": 0.0, "emission": [0, 0, 0]},
     "tunnel_metal": {"smoothness": 0.45, "metallic": 0.8, "emission": [0, 0, 0]},
     "tunnel_cable": {"smoothness": 0.3, "metallic": 0.0, "emission": [0, 0, 0]},
     "tunnel_bulb": {"smoothness": 0.85, "metallic": 0.0, "emission": [0.6, 0.468, 0.3]},
@@ -136,7 +138,7 @@ def textures():
     paths["tunnel_brick"] = (os.path.join(tc.UNITY_DIR, "tunnel_brick_albedo.png"), os.path.join(tc.UNITY_DIR, "tunnel_brick_normal.png"))
     tc.write_png(paths["tunnel_brick"][0], a); tc.write_png(paths["tunnel_brick"][1], n)
     log("tunnel_brick %dx%d albedo mean %.1f (%.1fs)" % (a.shape[1], a.shape[0], a.mean(), time.time() - t0))
-    for name, fn in (("tunnel_metal", tt.metal_tex), ("tunnel_cable", tt.cable_tex)):
+    for name, fn in (("tunnel_loosebrick", tt.loose_brick_tex), ("tunnel_metal", tt.metal_tex), ("tunnel_cable", tt.cable_tex)):
         a, n = fn()
         pa, pn = os.path.join(tc.UNITY_DIR, name + "_albedo.png"), os.path.join(tc.UNITY_DIR, name + "_normal.png")
         tc.write_png(pa, a); tc.write_png(pn, n)
@@ -235,7 +237,15 @@ def main():
     binfo.update(tg.build_rubble(mb, rng, tube))
     binfo.update(bricks=n_b, crust_width=crust_w, slab_tris=len(tris))
     info["tunnel_breach"] = binfo
-    add_object(coll, "tunnel_breach", mb, mats("tunnel_breach"))
+    breach = add_object(coll, "tunnel_breach", mb, mats("tunnel_breach"))
+    breach.data.set_sharp_from_angle(angle=math.radians(38))
+    # the single bricks of the last wall: six whole ones and two halves
+    for i in range(8):
+        half = i >= 6
+        mbb = tc.MeshBuilder()
+        tg.loose_brick(mbb, i, np.random.default_rng(940 + i), 0, half)
+        brick = add_object(coll, "tunnel_lastbrick_%s%d" % ("half_" if half else "", i - 5 if half else i + 1), mbb, mats("tunnel_lastbrick"))
+        brick.data.set_sharp_from_angle(angle=math.radians(30))
     add_object(coll, "tunnel_marker_o", tg.build_marker((0.0, 0.0, 0.0)), mats("tunnel_marker"))
     add_object(coll, "tunnel_marker_f", tg.build_marker((tc.X_F, tc.Y_E, tc.Z_E)), mats("tunnel_marker"))
     bpy.context.view_layer.update()

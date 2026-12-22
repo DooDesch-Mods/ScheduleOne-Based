@@ -135,6 +135,33 @@ internal static class VanceFavours
         return true;
     }
 
+    // Gifts the host has given that found no free slot. The host gives each only once, so they wait for room.
+    private static readonly List<string> Waiting = new();
+    private static float _nextWaiting;
+
+    /// <summary>Puts a gift into the inventory, now or as soon as a slot is free. False only when it can never be taken.</summary>
+    internal static bool GiveOrHold(string id)
+    {
+        if (Il2CppScheduleOne.Registry.GetItem(id) == null || !PlayerSingleton<PlayerInventory>.InstanceExists || HasRoom(id, 1)) return Give(id, 1);
+        Waiting.Add(id);
+        Mod.Log("Vance favours: " + id + " waits for a free slot (" + Waiting.Count + " waiting).");
+        if (Waiting.Count == 1) Notices.Send(Text.T("Mr. Vance"), Text.T(VanceGoblin.NoRoomLine), null, 5f, false);
+        return true;
+    }
+
+    private static void HandOver()
+    {
+        if (Waiting.Count == 0 || Time.unscaledTime < _nextWaiting) return;
+        _nextWaiting = Time.unscaledTime + 1f;
+        for (int i = 0; i < Waiting.Count; i++)
+        {
+            if (!HasRoom(Waiting[i], 1)) continue;
+            string id = Waiting[i];
+            Waiting.RemoveAt(i--);
+            Give(id, 1);
+        }
+    }
+
     private static string? Held => PlayerSingleton<PlayerInventory>.InstanceExists ? PlayerSingleton<PlayerInventory>.Instance.equippedSlot?.ItemInstance?.ID : null;
 
     // ---- host: requests and the morning ------------------------------------------------------------------------------
@@ -318,6 +345,7 @@ internal static class VanceFavours
         VanceHarvest.Tick();
         VanceNails.Tick();
         KeepFeet();
+        HandOver();
         if (Time.unscaledTime < _nextSlow) return;
         _nextSlow = Time.unscaledTime + 1f;
         var player = Player.Local;
@@ -645,7 +673,7 @@ internal static class VanceFavours
                     return;
                 }
                 foreach (string ware in MotelVanceWares.Ids)
-                    if (!Give(ware, 1)) Mod.Error("Vance favours: the harvest's " + ware + " could not be put in the inventory.");
+                    if (!GiveOrHold(ware)) Mod.Error("Vance favours: the harvest's " + ware + " could not be put in the inventory.");
             });
         });
     }
@@ -707,6 +735,8 @@ internal static class VanceFavours
         Assets.Clear();
         VanceNails.Reset();
         VanceHarvest.Reset();
+        if (Waiting.Count > 0) Mod.Warn("Vance favours: the scene changed while " + string.Join(", ", Waiting) + " waited for a free slot; lost.");
+        Waiting.Clear();
         _asking = false;
         _nailJarDay = -1;
         _nextSlow = 0f;
@@ -767,6 +797,9 @@ internal static class VanceFavours
                 };
                 return "favour give " + id + " x" + n + ": " + (Give(id, n) ? "added" : "failed");
             }
+            case "hand":
+                foreach (string ware in MotelVanceWares.Ids) GiveOrHold(ware);
+                return "favour hand: " + Waiting.Count + " waiting";
             case "take":
                 TakeLetters();
                 return "favour take: the letters were taken";

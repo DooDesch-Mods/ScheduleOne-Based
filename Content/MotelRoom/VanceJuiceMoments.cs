@@ -348,7 +348,7 @@ internal static class VanceJuiceMoments
         VanceJuice.Shake(.42f * power * near);
         VanceJuice.Punch(-4f * power);
         VanceJuice.Sound(at, 1f, VanceSounds.Kind.Thud, 1f - .12f * power);
-        VanceJuice.Burst(VanceJuice.Dirt.Dust, at, .5f * power, 3f);
+        VanceJuice.Burst(VanceJuice.Dirt.Mortar, at, 1.1f * power, 3f);
     }
 
     /// <summary>The wall comes down.</summary>
@@ -365,8 +365,8 @@ internal static class VanceJuiceMoments
             var spot = at + new Vector3(UnityEngine.Random.Range(-.6f, .6f), UnityEngine.Random.Range(-.8f, .6f), UnityEngine.Random.Range(-.5f, .5f));
             VanceJuice.After(i * .11f, "the dust", () =>
             {
-                VanceJuice.Burst(VanceJuice.Dirt.Dust, spot, 1.6f, 5f);
-                VanceJuice.Burst(VanceJuice.Dirt.Smoke, spot, 1.1f, 5f);
+                VanceJuice.Burst(VanceJuice.Dirt.Mortar, spot, 2.6f, 5f);
+                VanceJuice.Burst(VanceJuice.Dirt.Mortar, spot, 1.6f, 5f);
             });
         }
         if (near > .4f) VanceJuice.After(.15f, "dirt on the lens", () => VanceJuice.Splat(new Color(.24f, .19f, .13f, .85f), 10));

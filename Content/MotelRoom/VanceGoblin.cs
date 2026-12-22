@@ -107,17 +107,9 @@ internal static class VanceGoblin
                 Mod.Error("Goblin: the gift " + packet.Ware + " cannot be taken, " + (inventory == null ? "there is no player inventory" : "the item is not registered") + ".");
                 return;
             }
-            var instance = definition.GetDefaultInstance(1);
-            if (!inventory.CanItemFitInInventory(instance, 1))
-            {
-                Mod.Warn("Goblin: the gift " + packet.Ware + " is lost, the inventory is full.");
-                Notices.Send(Text.T(Title), Text.T(NoRoomLine), null, 5f, false);
-                return;
-            }
-            inventory.AddItemToInventory(instance);
-            VanceJuiceMoments.Find(packet.Ware);
+            VanceFavours.GiveOrHold(packet.Ware);
             Notices.Send(Text.T(Title), Text.T(GiftLine), null, 8f, false);
-            Mod.Log("Goblin: " + packet.Ware + " is in the inventory.");
+            Mod.Log("Goblin: " + packet.Ware + " was handed over.");
         }
         catch (Exception error) { Mod.Error("Goblin: a gift could not be taken: " + error); }
     }

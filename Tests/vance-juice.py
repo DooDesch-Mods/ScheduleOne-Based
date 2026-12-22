@@ -6,7 +6,7 @@ ScheduleMCP bridge and reads the Based log. Every check prints PASS or FAIL.
 
 Needs a Debug build of Based and MapExpansions and a loaded test save.
 
-    python _wt-Based-x/Tests/vance-juice.py [--slot mptest] [--only sources,moments,breach] [--shots]
+    python _wt-Based-x/Tests/vance-juice.py [--slot mptest] [--only sources,moments,bricks,breach] [--shots]
 """
 import argparse
 import importlib.util
@@ -23,7 +23,7 @@ _spec.loader.exec_module(_hall)
 Run, s1 = _hall.Run, _hall.s1
 
 SITE = "baseddiag site=motelroom "
-ALL = ["sources", "moments", "breach"]
+ALL = ["sources", "moments", "bricks", "breach"]
 PLACE = (-71.0, 1.0, 77.0)
 MOMENTS = ["nail", "lastnail", "bucket", "letters", "trash", "tooth", "lick", "spit", "scrape", "snap", "swallow", "hit", "in", "land",
            "wake", "rent", "seen", "risen", "toppled", "swallowed", "step", "caught", "dig", "strike", "down", "find"]
@@ -100,6 +100,36 @@ def moments(r, slot, shots):
     r.check("moments: the sound is back at full", not s["hush"] and (s["listener"] > .99 or s["listener"] == 0), s["listener"])
 
 
+def bricks(r, slot):
+    """The last wall blow by blow: every brick keeps its map, with one picture from the tunnel per stage."""
+    r.cmd("setowned motelroom", wait=.6)
+    r.cmd(SITE + "phase cellar:complete", wait=3.0)
+    r.cmd(SITE + "tunnel set 3", wait=3.0)
+    juice(r, "breach again", .5)
+    s1(slot, "tp", "--yaw", "90", "--", "-60.0", "-5.0", "88.0")
+    time.sleep(3)
+    front = ("cam", "shot", "--eye", "-55.9", "-6.1", "90.2", "--target", "-53.4", "-6.75", "90.5", "--sight", "off", "--fov", "65", "--hud", "hide")
+    floor = ("cam", "shot", "--eye", "-54.0", "-5.9", "90.45", "--target", "-52.4", "-7.5", "90.45", "--sight", "off", "--fov", "75", "--hud", "hide")
+    low = ("cam", "shot", "--eye", "-50.9", "-6.9", "89.6", "--target", "-52.6", "-7.45", "90.5", "--sight", "off", "--fov", "60", "--hud", "hide")
+    for step, what in ((0, "stands"), (1, "blow-1"), (2, "blow-2"), (3, "blow-3"), (4, "fallen")):
+        if step:
+            juice(r, "breach " + ("hit" if step < 4 else "fall"), .2)
+            if step == 4:
+                picture(slot, "bricks-falling", *floor)
+            time.sleep(2.2)
+        mark = r.mark()
+        juice(r, "breach look", .3)
+        said = r.wait_line(mark, r"Bricks with their map \d+", 4) or "no answer"
+        found = re.search(r"Bricks with their map (\d+), without (\d+)", said)
+        r.check("bricks: %s, all with their map" % what, found and int(found.group(1)) > 100 and found.group(2) == "0", said[-160:])
+        if step < 4:
+            picture(slot, "bricks-" + what, *front)
+        else:
+            picture(slot, "bricks-fallen", *floor)
+            picture(slot, "bricks-fallen-low", *low)
+    s1(slot, "cam", "release")
+
+
 def breach(r, slot, shots):
     r.cmd("setowned motelroom", wait=.6)
     r.cmd(SITE + "phase cellar:complete", wait=3.0)
@@ -148,6 +178,8 @@ def main():
         time.sleep(4)
     if "moments" in want:
         moments(r, a.slot, a.shots)
+    if "bricks" in want:
+        bricks(r, a.slot)
     if "breach" in want:
         breach(r, a.slot, a.shots)
     trouble = [l for l in r.lines(start) if re.search(TROUBLE, l)]

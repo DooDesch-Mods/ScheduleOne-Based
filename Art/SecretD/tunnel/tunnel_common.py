@@ -521,6 +521,29 @@ LADDER_KEEP = dict(x0=15.85, x1=16.35, y0=7.15, y1=7.85)
 LOOSE_BRICKS = dict(x0=14.75, x1=15.7, y0=5.7, y1=7.1)
 
 
+# single bricks: a map of their own, one cell per variant with all sides of the brick
+BRICK_W = 0.1025
+LOOSE_TEX = 1024
+LOOSE_TEX_SIZE = 0.66        # metres the map covers
+LOOSE_COLS, LOOSE_ROWS = 2, 3
+LOOSE_PAD = 0.004
+
+
+def loose_cell(variant):
+    """Lower left corner (metres) of a variant cell. In it: the stretcher (L x H) below the bed (L x W), and to the
+    right the header (W x H) below the broken end (W x H)."""
+    v = variant % (LOOSE_COLS * LOOSE_ROWS)
+    return (v % LOOSE_COLS) * (LOOSE_TEX_SIZE / LOOSE_COLS) + LOOSE_PAD, (v // LOOSE_COLS) * (LOOSE_TEX_SIZE / LOOSE_ROWS) + LOOSE_PAD
+
+
+def loose_areas(variant):
+    """(u0, v0, width, height) in metres of the four areas of a variant."""
+    u, v = loose_cell(variant)
+    p = 2 * LOOSE_PAD
+    return dict(stretcher=(u, v, BRICK_L, BRICK_H), bed=(u, v + BRICK_H + p, BRICK_L, BRICK_W),
+                header=(u + BRICK_L + p, v, BRICK_W, BRICK_H), broken=(u + BRICK_L + p, v + BRICK_H + p, BRICK_W, BRICK_H))
+
+
 def brick_uv(y, z):
     return np.stack([(np.asarray(y) - BRICK_TEX_Y0) / BRICK_TEX_SIZE, (np.asarray(z) - BRICK_TEX_Z0) / BRICK_TEX_SIZE], -1)
 

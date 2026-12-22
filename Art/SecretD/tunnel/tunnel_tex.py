@@ -17,6 +17,57 @@ def u8(a):
     return (np.clip(a, 0, 1) * 255.0 + 0.5).astype(np.uint8)
 
 
+def loose_brick_tex(seed=1994):
+    """The map of the single bricks: burnt clay with grog, burn pits and fire flashes, worn arrises, and the mortar that
+    stayed on the beds and heads."""
+    rng = np.random.default_rng(seed)
+    N, S = tc.LOOSE_TEX, tc.LOOSE_TEX_SIZE
+    px = S / N
+    c = (np.arange(N) + 0.5) * px
+    U = c[None, :] * np.ones((N, 1))
+    V = (S - c)[:, None] * np.ones((1, N))     # image row 0 is the top
+    n_fine = pnoise((N, N), rng, 2, 7, 1.0)
+    n_mid = pnoise((N, N), rng, 8, 46, 1.3)
+    n_low = pnoise((N, N), rng, 60, 420, 1.6)
+    grog = pnoise((N, N), rng, 3, 9, 0.6)
+    drag = pnoise((N, N), rng, 3, 60, 1.2, (1.0, 6.0))
+    lime = pnoise((N, N), rng, 14, 120, 1.5)
+    palette = np.array([[134, 62, 42], [150, 77, 51], [112, 50, 35], [160, 93, 64], [98, 45, 33], [140, 68, 48]], np.float32) / 255.0
+    alb = np.ones((N, N, 3), np.float32) * palette[0] * 0.8
+    Hm = np.zeros((N, N), np.float32)
+    grow = tc.LOOSE_PAD                        # paint past the area so that mips do not bleed
+    for variant in range(tc.LOOSE_COLS * tc.LOOSE_ROWS):
+        base = palette[variant % len(palette)]
+        for area, (u0, v0, w, h) in tc.loose_areas(variant).items():
+            m = (U > u0 - grow) & (U < u0 + w + grow) & (V > v0 - grow) & (V < v0 + h + grow)
+            de = np.minimum(np.minimum(U - u0, u0 + w - U), np.minimum(V - v0, v0 + h - V))
+            if area == "broken":
+                # raw clay from the inside: lighter, coarser, full of grog
+                col = base * 1.16 * (1.0 + 0.13 * n_mid + 0.12 * n_fine)[..., None]
+                hh = 0.0011 * n_mid + 0.0005 * n_fine
+                bits = smooth(0.9, 1.5, grog)
+                col = col * (1 - bits)[..., None] + np.array([0.66, 0.50, 0.38]) * bits[..., None]
+            else:
+                fire = smooth(0.2, 1.7, n_low)
+                col = base * (1.0 + 0.09 * n_fine + 0.10 * n_mid + 0.10 * drag)[..., None]
+                col = col * (1.0 - 0.42 * fire)[..., None]
+                bits = smooth(1.35, 1.9, grog)
+                col = col * (1 - 0.7 * bits)[..., None] + 0.7 * np.array([0.60, 0.42, 0.31]) * bits[..., None]
+                pits = smooth(1.3, 2.0, -grog)
+                col = col * (1.0 - 0.62 * pits)[..., None]
+                wear = smooth(0.006, 0.0, de + 0.0012 * n_mid)
+                col = col * (1.0 + 0.20 * wear)[..., None]
+                left = {"bed": 0.45, "header": 0.8, "stretcher": 1.45}[area]
+                rim = 0.55 * smooth(0.010, 0.0, de) if area == "stretcher" else 0.0
+                stuck = smooth(left, left + 0.45, lime + rim + 0.10 * n_mid)
+                mortar = np.array([0.50, 0.44, 0.36]) * (0.86 + 0.12 * n_mid + 0.10 * n_fine)[..., None]
+                col = col * (1 - 0.92 * stuck)[..., None] + mortar * 0.92 * stuck[..., None]
+                hh = 0.00025 * n_mid + 0.00022 * n_fine + 0.0002 * drag - 0.0011 * pits + stuck * (0.0014 + 0.0004 * n_mid + 0.0004 * n_fine)
+            alb[m] = col[m]
+            Hm[m] = hh[m]
+    return u8(alb), to_normal(blur(Hm, 0.7), px, 1.0)
+
+
 def brick_tex(seed=5150, N=1024):
     rng = np.random.default_rng(seed)
     S = tc.BRICK_TEX_SIZE

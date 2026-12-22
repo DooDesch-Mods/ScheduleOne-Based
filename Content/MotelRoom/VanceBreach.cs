@@ -1,4 +1,5 @@
 using Based.Core;
+using Based.Runtime;
 using Il2CppScheduleOne.PlayerScripts;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -21,6 +22,7 @@ internal static class VanceBreach
 
     private static GameObject? _wall;
     private static readonly List<Transform> Bricks = new();
+    private static readonly List<Transform> Beds = new();
     private static readonly List<Vector3> Places = new();
     private static float _struckAt = -1f, _nextLook;
     private static int _blow;
@@ -51,37 +53,67 @@ internal static class VanceBreach
         else if (Vector3.Distance(player.transform.position, Middle) < Reach) Begin("the player came near");
     }
 
-    private static Material Brick(int shade) => VanceTripKit.Mat("breach-brick-" + shade, Color.white, .08f, VanceTripKit.Cached("breach-brick-" + shade,
-        () => VanceTripKit.Speckle("breach-brick-" + shade, new Color(.36f + shade * .05f, .2f + shade * .025f, .15f + shade * .02f), new Color(.22f + shade * .03f, .14f, .11f), .22f, 71 + shade)));
+    // Courses of single bricks laid half over half, a little crooked: nobody mixed the mortar well in 1994. The bricks are
+    // models with a map of their own on every side, so they look the same in the wall, pushed out of it and on the floor.
+    private const float Course = .076f;
+    private const int PerCourse = 6, Wholes = 6, Halves = 2;
 
-    // Courses of bricks laid half over half, a little crooked: nobody mixed the mortar well in 1994.
     private static void Build()
     {
-        const float length = .28f, height = .127f, joint = .012f;
         var rng = new System.Random(1994);
         _wall = new GameObject("Based_VanceLastBricks");
         Bricks.Clear();
-        int courses = Mathf.RoundToInt((Top - Bottom) / height);
+        Beds.Clear();
+        int courses = Mathf.RoundToInt((Top - Bottom) / Course);
+        float height = (Top - Bottom) / courses, pitch = (North - South) / PerCourse;
         for (int course = 0; course < courses; course++)
         {
             float y = Bottom + (course + .5f) * height;
-            for (float z = South - (course % 2 == 0 ? 0f : length / 2f); z < North - .001f; z += length)
+            if (course % 2 == 0)
             {
-                float from = Mathf.Max(z, South), to = Mathf.Min(z + length, North);
-                if (to - from < .05f) continue;
-                var size = new Vector3(East - West, height - joint, to - from - joint);
-                var at = new Vector3(Middle.x + ((float)rng.NextDouble() - .5f) * .03f, y, (from + to) / 2f);
-                var turn = Quaternion.Euler(0f, ((float)rng.NextDouble() - .5f) * 5f, ((float)rng.NextDouble() - .5f) * 2f);
-                Bricks.Add(VanceTripKit.Box(_wall.transform, "Brick", at, size, Brick(rng.Next(3)), false, turn).transform);
+                for (int i = 0; i < PerCourse; i++) Lay(rng, y, South + (i + .5f) * pitch, false);
+                continue;
             }
+            Lay(rng, y, South + pitch * .25f, true);
+            for (int i = 1; i < PerCourse; i++) Lay(rng, y, South + i * pitch, false);
+            Lay(rng, y, North - pitch * .25f, true);
         }
-        // The mortar between them, set back so the joints read as joints.
-        VanceTripKit.Box(_wall.transform, "Mortar", Middle, new Vector3((East - West) * .55f, Top - Bottom, North - South), VanceTripKit.Mat("breach-mortar", new Color(.27f, .25f, .22f), .02f), false);
+        if (Bricks.Count == 0) Mod.Warn("Vance breach: the brick models are missing; the hole stays open to the eye and closed to the feet.");
         VanceTripKit.Blocker(_wall.transform, "Closed", Middle, new Vector3(.3f, Top - Bottom, North - South));
         Places.Clear();
         foreach (var brick in Bricks) Places.Add(brick.position);
         _state = "stands with " + Bricks.Count + " bricks";
         Mod.Log("Vance breach: the last bricks stand in the hole (" + Bricks.Count + ").");
+    }
+
+    private static void Lay(System.Random rng, float y, float z, bool half)
+    {
+        string name = half ? "tunnel_lastbrick_half_" + (1 + rng.Next(Halves)) : "tunnel_lastbrick_" + (1 + rng.Next(Wholes));
+        var at = new Vector3(Middle.x + ((float)rng.NextDouble() - .5f) * .022f, y, z);
+        var brick = SecretDAssets.Spawn("tunnel", name, _wall!.transform, at, Quaternion.identity);
+        var skin = brick != null ? brick.GetComponentInChildren<Renderer>() : null;
+        if (brick == null || skin == null) return;
+        var size = skin.bounds.size;
+        // The long side runs along the wall; which end and which bed look where is left to chance.
+        var turn = Quaternion.Euler(rng.Next(2) * 180f, rng.Next(2) * 180f, 0f) * Quaternion.Euler(0f, size.x > size.z ? 90f : 0f, 0f);
+        var crooked = Quaternion.Euler(0f, ((float)rng.NextDouble() - .5f) * 4f, ((float)rng.NextDouble() - .5f) * 1.6f);
+        brick.transform.rotation = crooked * turn * brick.transform.rotation;
+        skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        MotelCellarLights.Own(skin);
+        Bricks.Add(brick.transform);
+        Beds.Add(Bed(brick.transform, new Vector3(Middle.x, y, z), half));
+    }
+
+    // Every brick carries the mortar around it, set back so the joints read as joints. A blow then moves both, and the wall
+    // cracks open between them; one sheet for the whole wall would swallow the bricks a blow pushes back.
+    private static Transform Bed(Transform brick, Vector3 at, bool half)
+    {
+        float height = (Top - Bottom) / Mathf.RoundToInt((Top - Bottom) / Course), pitch = (North - South) / PerCourse;
+        var bed = VanceTripKit.Box(_wall!.transform, "Mortar", at, new Vector3((East - West) * .55f, height, half ? pitch * .5f : pitch), VanceTripKit.Mat("breach-mortar", Color.white, .02f,
+            VanceTripKit.Cached("breach-mortar", () => VanceTripKit.Speckle("breach-mortar", new Color(.33f, .31f, .27f), new Color(.2f, .185f, .16f), .3f, 94)), new Vector2(.5f, .2f)), false);
+        MotelCellarLights.Own(bed.GetComponent<MeshRenderer>());
+        bed.transform.SetParent(brick, true);
+        return bed.transform;
     }
 
     private static void Begin(string why)
@@ -98,26 +130,34 @@ internal static class VanceBreach
         if (_wall == null) { _struckAt = -1f; return; }
         while (_blow < Blows.Length && age >= Blows[_blow].At)
         {
-            VanceJuiceMoments.WallStrike(Middle, Blows[_blow].Power);
-            // Every blow pushes the bricks a little further out of their courses.
-            for (int i = 0; i < Bricks.Count; i++)
-            {
-                if (Bricks[i] == null) continue;
-                float middle = 1f - Mathf.Clamp01(new Vector2(Places[i].y - Middle.y, Places[i].z - Middle.z).magnitude / 1.1f);
-                Bricks[i].position += new Vector3((.012f + .05f * middle) * Blows[_blow].Power, 0f, 0f);
-                Bricks[i].Rotate(UnityEngine.Random.insideUnitSphere * (5f * middle), Space.World);
-            }
-            _blow++;
+            Push(Blows[_blow++].Power);
         }
         if (age < Falls) return;
         _struckAt = -1f;
         Fall();
     }
 
+    // Every blow pushes the bricks a little further out of their courses.
+    private static void Push(float power)
+    {
+        VanceJuiceMoments.WallStrike(Middle, power);
+        for (int i = 0; i < Bricks.Count; i++)
+        {
+            if (Bricks[i] == null) continue;
+            float middle = 1f - Mathf.Clamp01(new Vector2(Places[i].y - Middle.y, Places[i].z - Middle.z).magnitude / 1.1f);
+            Bricks[i].position += new Vector3((.012f + .05f * middle) * power, 0f, 0f);
+            Bricks[i].Rotate(UnityEngine.Random.insideUnitSphere * (5f * middle), Space.World);
+        }
+    }
+
     private static void Fall()
     {
         _down = true;
         _state = "open";
+        // The mortar breaks to dust; it goes with the wall.
+        foreach (var bed in Beds)
+            if (bed != null && _wall != null) bed.SetParent(_wall.transform, true);
+        Beds.Clear();
         foreach (var brick in Bricks)
         {
             if (brick == null) continue;
@@ -126,7 +166,7 @@ internal static class VanceBreach
             // He pushes from the tunnel, so most of it goes into the sewer and some of it back at the player's feet.
             float way = UnityEngine.Random.value < .8f ? 1f : -.5f;
             var speed = new Vector3(way * UnityEngine.Random.Range(1.2f, 3.6f) * (.5f + high), UnityEngine.Random.Range(0f, 1.8f), UnityEngine.Random.Range(-.9f, .9f));
-            VanceJuice.Throw(brick, speed, Bottom, UnityEngine.Random.Range(5f, 8f), .8f, "Generic smooth hammer impact 1", "Generic smooth hammer impact 2", "Generic smooth hammer impact 3");
+            VanceJuice.ThrowBlock(brick, speed, Bottom, UnityEngine.Random.Range(5f, 8f), .8f, "Generic smooth hammer impact 1", "Generic smooth hammer impact 2", "Generic smooth hammer impact 3");
         }
         Bricks.Clear();
         VanceJuiceMoments.WallDown(Middle);
@@ -167,12 +207,28 @@ internal static class VanceBreach
         Bricks.Clear();
         Places.Clear();
         _struckAt = -1f;
+        _blow = 0;
         _nextLook = 0f;
         _down = false;
         _state = "no wall";
     }
 
     internal static string Describe() => "breach: " + _state + ", recorded " + VanceStory.Has(VanceStory.Milestone.Breach) + ".";
+
+#if DEBUG
+    private static string Skins()
+    {
+        int with = 0, without = 0;
+        foreach (var brick in Object.FindObjectsOfType<MeshRenderer>())
+        {
+            if (!brick.name.StartsWith("Based_SecretD_tunnel_lastbrick", StringComparison.Ordinal)) continue;
+            var skin = brick.sharedMaterial;
+            if (skin != null && skin.GetTexture("_BaseMap") != null && skin.GetTexture("_BumpMap") != null) with++;
+            else without++;
+        }
+        return " Bricks with their map " + with + ", without " + without + ".";
+    }
+#endif
 
 #if DEBUG
     internal static string Debug(string what)
@@ -183,12 +239,21 @@ internal static class VanceBreach
                 if (_wall == null) Build();
                 Begin("console");
                 break;
+            // One blow, or the fall, at a time, so that every stage can be looked at.
+            case "hit":
+                if (_wall == null) Build();
+                Push(Blows[Mathf.Min(_blow++, Blows.Length - 1)].Power);
+                break;
+            case "fall":
+                if (_wall == null) Build();
+                Fall();
+                break;
             case "again":
                 Reset();
                 VanceStory.HostSet(VanceStory.KeyMilestones, (int)(VanceStory.Done & ~VanceStory.Milestone.Breach), "console breach again");
                 break;
         }
-        return Describe();
+        return Describe() + Skins();
     }
 #endif
 }

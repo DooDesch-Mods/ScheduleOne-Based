@@ -212,7 +212,7 @@ internal static class VanceJuice
     // Particles of the game
     // ---------------------------------------------------------------------------------------------------------------
 
-    internal enum Dirt { Blood, Sludge, Dust, Smoke, Sparks, Flies }
+    internal enum Dirt { Blood, Sludge, Dust, Smoke, Sparks, Flies, Mortar }
 
     // The system in the game's scene that is copied, and the colour it is given (none: its own).
     private static readonly Dictionary<Dirt, (string Name, Color? Colour)> Sources = new()
@@ -220,6 +220,8 @@ internal static class VanceJuice
         [Dirt.Blood] = ("Blood Mist", null),
         [Dirt.Sludge] = ("Blood Mist", new Color(.3f, .25f, .08f, .9f)),
         [Dirt.Dust] = ("HeadPoof", new Color(.46f, .4f, .33f, .55f)),
+        // Between bricks the game's hard-edged puffs read as smooth lumps of clay, so this one is drawn as soft haze.
+        [Dirt.Mortar] = ("HeadPoof", new Color(.3f, .27f, .23f, .3f)),
         [Dirt.Smoke] = ("HeadPoof", new Color(.12f, .11f, .1f, .7f)),
         [Dirt.Sparks] = ("FX_Sparks_01", null),
         [Dirt.Flies] = ("Flies", null)
@@ -251,6 +253,7 @@ internal static class VanceJuice
                 // A system scales by its own transform only (the game build has no scalingMode), so the nested ones get it too.
                 if (system.gameObject != go) system.transform.localScale *= scale;
                 if (colour.HasValue) main.startColor = new ParticleSystem.MinMaxGradient(colour.Value);
+                if (dirt == Dirt.Mortar && Haze() is { } haze) system.GetComponent<ParticleSystemRenderer>().sharedMaterial = haze;
                 system.Clear();
                 system.Play();
             }
@@ -268,6 +271,32 @@ internal static class VanceJuice
             VanceTripKit.WarnOnce("juice-burst-" + dirt, "Vance juice: " + dirt + " could not go off: " + error.Message);
             return false;
         }
+    }
+
+    private static Material? _haze;
+
+    /// <summary>A soft cloud that takes the particles' own colour.</summary>
+    private static Material? Haze()
+    {
+        if (_haze != null) return _haze;
+        var shader = Shader.Find("Sprites/Default");
+        if (shader == null)
+        {
+            VanceTripKit.WarnOnce("juice-haze", "Vance juice: the game has no sprite shader; the mortar dust keeps the hard-edged puffs.");
+            return null;
+        }
+        const int s = 64;
+        var px = new Color32[s * s];
+        for (int y = 0; y < s; y++)
+        for (int x = 0; x < s; x++)
+        {
+            float dx = (x + .5f) / s * 2f - 1f, dy = (y + .5f) / s * 2f - 1f;
+            float cloud = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy)) * (.55f + .75f * Mathf.PerlinNoise(x * .11f + 7f, y * .11f + 3f));
+            px[y * s + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(cloud * cloud * 1.8f));
+        }
+        _haze = new Material(shader) { name = "Based_VanceHaze", mainTexture = VanceTripKit.Tex("juice-haze", s, s, px) };
+        _haze.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+        return _haze;
     }
 
     private static ParticleSystem? Source(string name)
@@ -289,7 +318,7 @@ internal static class VanceJuice
     // Chips: small solid pieces that fly, bounce and lie still
     // ---------------------------------------------------------------------------------------------------------------
 
-    private const int MostChips = 180;
+    private const int MostChips = 260;
 
     private sealed class Chip
     {
@@ -298,6 +327,9 @@ internal static class VanceJuice
         internal float Floor, Until;
         internal int Bounces;
         internal bool Paper;
+        // Half the sides of a block that lies down flat, along its own axes; zero for crumbs and paper.
+        internal Vector3 Half;
+        internal Quaternion? Lie;
         internal float Sway;
         internal string[] Lands = Array.Empty<string>();
         internal float LandVolume;
@@ -320,6 +352,36 @@ internal static class VanceJuice
             Until = Time.unscaledTime + seconds, Lands = lands, LandVolume = landVolume
         });
         Chipped++;
+    }
+
+    /// <summary>A loose block: it rests on its corners while it tumbles and then lies down on one of its sides.</summary>
+    internal static void ThrowBlock(Transform piece, Vector3 speed, float floor, float seconds, float landVolume = 0f, params string[] lands)
+    {
+        Throw(piece, speed, floor, seconds, landVolume, lands);
+        var mesh = piece.GetComponentInChildren<MeshFilter>()?.sharedMesh;
+        if (mesh == null) return;
+        Chips[Chips.Count - 1].Half = Vector3.Scale(mesh.bounds.extents, piece.lossyScale);
+    }
+
+    /// <summary>How far a turned block reaches down from its middle.</summary>
+    private static float Reach(Quaternion turn, Vector3 half) =>
+        Mathf.Abs((turn * Vector3.right).y) * half.x + Mathf.Abs((turn * Vector3.up).y) * half.y + Mathf.Abs((turn * Vector3.forward).y) * half.z;
+
+    /// <summary>The turn in which the block lies on the side it leans to most; it stays on its small end only when it stands upright.</summary>
+    private static Quaternion Lying(Quaternion turn, Vector3 half)
+    {
+        float longest = Mathf.Max(half.x, half.y, half.z), best = -1f;
+        var side = Vector3.up;
+        foreach (var (axis, length) in new[] { (Vector3.right, half.x), (Vector3.up, half.y), (Vector3.forward, half.z) })
+        {
+            float up = (turn * axis).y, weight = Mathf.Abs(up);
+            if (length >= longest && weight < .97f) continue;
+            if (weight <= best) continue;
+            best = weight;
+            side = turn * axis * Mathf.Sign(up);
+        }
+        // A degree or two off, as blocks lie on each other's crumbs; it also keeps two tops from sharing one plane.
+        return Quaternion.Euler(UnityEngine.Random.Range(-2.5f, 2.5f), 0f, UnityEngine.Random.Range(-2.5f, 2.5f)) * Quaternion.FromToRotation(side, Vector3.up) * turn;
     }
 
     /// <summary>Several boxes of a material thrown from a place, in a cone round a direction.</summary>
@@ -402,7 +464,16 @@ internal static class VanceJuice
                 continue;
             }
             if (left < .6f) chip.T.localScale = chip.Size * (left / .6f);
-            if (chip.Bounces > 4) continue;
+            bool block = chip.Half != Vector3.zero;
+            if (chip.Bounces > 4)
+            {
+                if (!block) continue;
+                chip.Lie ??= Lying(chip.T.rotation, chip.Half);
+                chip.T.rotation = Quaternion.RotateTowards(chip.T.rotation, chip.Lie.Value, 420f * dt);
+                var down = chip.T.position;
+                chip.T.position = new Vector3(down.x, chip.Floor + Reach(chip.T.rotation, chip.Half), down.z);
+                continue;
+            }
             chip.Speed += Vector3.down * 9.8f * dt;
             if (chip.Paper)
             {
@@ -411,7 +482,7 @@ internal static class VanceJuice
                 chip.Speed += new Vector3(Mathf.Sin(now * 5f + chip.Sway), 0f, Mathf.Cos(now * 4.1f + chip.Sway * 2f)) * (1.6f * dt);
             }
             var at = chip.T.position + chip.Speed * dt;
-            float rest = chip.Floor + chip.Size.y * .5f;
+            float rest = chip.Floor + (block ? Reach(chip.T.rotation, chip.Half) : chip.Size.y * .5f);
             if (at.y < rest && chip.Speed.y < 0f)
             {
                 at.y = rest;
