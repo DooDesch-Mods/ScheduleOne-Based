@@ -4,6 +4,23 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.9.0] - 2026-12-22
+
+### Added
+- Blow the wall in the Sewer Office yourself: the north hall and the mushroom room come with charges and a detonator. Pressing it saves you a night, or sleep and the crew does it.
+- First look: a finished room stays dark until somebody walks in, then its lamps come on one by one. Rooms you already have stay as they are.
+- Vance's papers hang on any wall of your own properties. Click to hang one, hold to take it down.
+- A flyer in the Sewer Office points you to Jen. Own the office and ask her too early, and she tells you what has to happen first.
+
+### Changed
+- The build board shows every build as a photo: grey while something is missing, coloured when you can build it, stamped when it is finished.
+- Click a photo for its floor plan, price and steps. The board on the wall shows the same list.
+- The morning after a night of work sounds like the work: breakthrough, frame, interior, and a finale when the build is finished.
+
+### Fixed
+- The hoods in Mr. Vance's church floated metres away from their heads.
+- Things can hang on the north wall and the old door of the Sewer Office again before you order the expansion.
+
 ## [1.8.0] - 2026-12-22
 
 ### Added
