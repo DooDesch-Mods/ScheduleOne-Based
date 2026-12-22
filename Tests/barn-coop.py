@@ -179,7 +179,9 @@ def brew(host, client):
     bc.s1(host.slot, "tp", 194.5, 1.1, -10.5)
     time.sleep(1)
     host.run("baseddiag brew done", "baseddiag brew:", 5000)
-    both("the wort is ready", r"based_brewkettle at [^|]*out 1 based_blackwort")
+    both("the wort waits to be drained", r"based_brewkettle at [^|]*Ready, in 0, young 1")
+    client.run("baseddiag brew start", "baseddiag brew:", 5000)
+    both("the wort is drained", r"based_brewkettle at [^|]*young 0, out 1 based_blackwort", 20)
     client.run("baseddiag brew take", "baseddiag brew:", 5000)
     both("the client took the wort", r"based_brewkettle at [^|]*out 0")
     for peer in (host, client):
@@ -198,7 +200,7 @@ def brew(host, client):
 
 
 def beerstory(host, client):
-    """The recipe, Ray's sale and the loaves on the tray, each read by the other peer."""
+    """The recipe, Hank's find and the loaves on the tray, each read by the other peer."""
     bc.enter(host, "cellar")
     out_of_creator(client)
     client.run("baseddiag brew gear read", "baseddiag brew:", 5000)
@@ -206,16 +208,26 @@ def beerstory(host, client):
     client.shot("coop-client-recipe")
     client.run("baseddiag brew gear shut", "baseddiag brew:", 3000)
     for peer in (host, client):
-        ok, line = peer.until(r"recipe True, offered True", 15, "gear", "brew")
-        peer.check("the client's reading opens Ray's offer", ok, "" if ok else line[:300])
+        ok, line = peer.until(r"recipe True, asked 0.*hank \"I need", 15, "gear", "brew")
+        peer.check("after the client's reading both can ask Hank", ok, "" if ok else line[:300])
     host.run("clearinventory")
     host.run("changecash 5000")
     time.sleep(1)
-    host.run("baseddiag brew gear kettle", "Ray sold|refused|failed", 6000)
-    host.run("baseddiag brew gear barrel", "Ray sold|refused|failed", 6000)
+    client.run("baseddiag brew gear hank", "baseddiag brew:", 5000)
+    time.sleep(1)
+    host.run("settime 1000")
+    host.run("baseddiag brew gear due", "Hank calls", 9000)
+    client.run("baseddiag brew gear answer", "baseddiag brew:", 5000)
+    for peer in (host, client):
+        ok, line = peer.until(r"news True, paid False, bought 0, lot 3", 15, "gear", "brew")
+        peer.check("Hank's news reach both and the find stands behind the store", ok, "" if ok else line[:400])
+    host.run("baseddiag brew gear pay", "Hank got|refused|no cash", 6000)
+    ok, line = client.until(r"paid True", 15, "gear", "brew")
+    client.check("the host's payment counts for both", ok, "" if ok else line[:400])
+    host.run("baseddiag brew gear take", "fetched|not taken", 6000)
     for peer in (host, client):
         ok, line = peer.until(r"bought 3", 15, "gear", "brew")
-        peer.check("the host's purchase is noted", ok, "" if ok else line[:300])
+        peer.check("what the host fetched is noted", ok, "" if ok else line[:300])
     for peer in (host, client):
         bc.s1(peer.slot, "tp", 190.0 if peer is host else 189.0, -2.0, -14.0, "--yaw", 180)
     time.sleep(2)

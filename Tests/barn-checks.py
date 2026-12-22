@@ -47,11 +47,11 @@ LEAN_FLOOR, LEAN_WEST, LEAN_EAST, LEAN_SOUTH, LEAN_NORTH = .1, 182.90, 200.90, -
 LEAN_SWITCH = (193.72, 1.40, -3.40)
 # The table, the timber and the can that stand in the shed while its frame does.
 LEAN_STANDING = [(184.9, -2.9, 188.2, -.8), (196.0, -2.2, 199.2, -.3), (188.2, -1.5, 189.6, -.3)]
-CELLAR_SWITCH = (183.20, -1.70, -5.90)
+CELLAR_SWITCH = (200.70, -1.70, -7.25)
 # What the crew leaves standing in the cellar while it works, and the finished room's columns: west, south, east, north.
 CELLAR_STANDING = {
-    "cellar-dig": [(188.0, -8.9, 189.8, -5.7), (189.3, -9.9, 190.9, -8.3), (183.4, -10.3, 185.5, -8.9)],
-    "cellar-walls": [(190.3, -12.1, 194.1, -10.1), (184.7, -11.0, 187.3, -8.4), (194.7, -17.2, 197.0, -16.0), (192.4, -17.9, 193.6, -16.5), (199.6, -9.3, 200.8, -6.8)]
+    "cellar-dig": [(194.4, -15.3, 196.2, -14.0), (194.4, -10.3, 196.9, -7.9), (196.4, -14.2, 198.7, -12.4)],
+    "cellar-walls": [(183.2, -9.4, 184.3, -6.5), (190.3, -12.1, 194.1, -10.1), (184.7, -11.0, 187.9, -8.4), (194.7, -17.2, 197.0, -16.0), (192.4, -17.9, 193.6, -16.5), (199.6, -9.3, 200.8, -6.8)]
                     + [(x - .55, z - .55, x + .55, z + .55) for x in (184.7, 187.0, 189.5, 194.4, 196.9, 199.4) for z in (-15.8, -11.1, -7.1)]
                     + [(x - .62, z - .62, x + .62, z + .62) for x in (187.45, 191.95, 196.45) for z in (-13.35, -8.85)],
     "cellar": [(x - .55, z - .55, x + .55, z + .55) for x in (187.45, 191.95, 196.45) for z in (-13.35, -8.85)]}
@@ -98,13 +98,13 @@ def path(c, a, b):
 def cellar_nav(c, stage):
     if stage == "cellar-order":
         return
-    east, south = (190.7, -10.1) if stage == "cellar-dig" else (200.7, -18.1)
+    west, south, north = (194.7, -15.1, -7.6) if stage == "cellar-dig" else (183.2, -18.1, -4.1)
     bad, points = [], 0
-    x = 183.2 + .5
-    while x <= east - .4:
+    x = west + .5
+    while x <= 200.7 - .4:
         z = south + .5
-        while z <= -4.1 - .4:
-            in_core = 183.9 < x < 188.6 and z > -6.0 or z > -6.0 and stage == "cellar-dig"
+        while z <= north - .4:
+            in_core = x > 198.8 and -13.0 < z < -8.3 or x > 198.8 and stage == "cellar-dig"
             standing = any(w <= x <= e and s <= z <= n for w, s, e, n in CELLAR_STANDING[stage])
             if not in_core and not standing:
                 points += 1
@@ -115,11 +115,11 @@ def cellar_nav(c, stage):
         x += 1.0
     c.check("%s: %d floor points reached from the barn" % (stage, points), not bad, "%d missed: %s" % (len(bad), "; ".join(bad[:14])) if bad else "")
     # The barn's floor round the shaft keeps its way, and no path walks over the opening.
-    for name, a, b, most in (("round the stair to the west", (190.0, .1, -7.0), (183.4, .1, -4.7), 11), ("along the north wall", (190.5, .1, -4.6), (198.0, .1, -5.0), 9)):
+    for name, a, b, most in (("round the stair to the loft's steps", (198.6, .1, -14.4), (200.0, .1, -6.8), 11), ("beside the stair", (198.6, .1, -13.4), (198.6, .1, -6.8), 8)):
         status, length, end = path(c, a, b)
         c.check("%s: the barn's floor is walkable %s" % (stage, name), status == "PathComplete" and length < most and abs(end[1] - .1) < .15, (status, length, end))
-    status, length, _ = path(c, (183.5, .1, -4.75), (189.5, .1, -4.75))
-    c.check("%s: nobody walks over the opening" % stage, status == "PathComplete" and length > 7.2, (status, length))
+    status, length, _ = path(c, (200.05, .1, -13.6), (200.05, .1, -7.0))
+    c.check("%s: nobody walks over the opening" % stage, status == "PathComplete" and length > 6.9, (status, length))
 
 
 def lean_nav(c, stage):
@@ -249,14 +249,14 @@ def cellar_grid(c):
         offs = [l.strip()[-220:] for l in lines if "gridedges grid %s " % numbers in l and re.search(r"off [-\d.]+ cm|reaches more than|goes on past", l)]
         # The landing at the foot of the stair and the strip before it are floor without tiles. A column is 40 cm wide
         # and stands in the middle of its 50 cm tile.
-        real = [o for o in offs if "'_Temp/" not in o and not ("Block.column-" in o and "off 5.0 cm" in o) and not re.search(r"edge at \(18[34]\.\d+,[-\d.]+,-[56]\.\d+\)", o)]
+        real = [o for o in offs if "'_Temp/" not in o and not ("Block.column-" in o and "off 5.0 cm" in o) and not re.search(r"edge at \((19[89]|200)\.\d+,[-\d.]+,-([789]|1[0-4])\.\d+\)", o)]
         c.check("cellar: the cellar's grid ends at its walls", " PASS:" in v or bool(offs) and not real, (v[-200:], real[:6]))
 
 
 def zfight(c, stage):
     if stage in ("order", "cellar-order", "lean-order", "dock"):
         return
-    lines = c.run("baseddiag site=barn zfight " + ("based_barn_cellar 192 -1 -11 24 182.95 -3.05 -10.35 190.95 3 -3.85" if stage == "cellar-dig" else "based_barn_cellar 192 -1 -11 24 182.95 -3.05 -18.35 200.95 3 -3.85" if stage.startswith("cellar") else "based_barn_lean_to 192 1.5 -2 22 182.6 -.3 -3.39 201.2 5 1" if stage.startswith("lean") else "based_ 190 1.5 -22 22"), "zfight done|usage", 60000)
+    lines = c.run("baseddiag site=barn zfight " + ("based_barn_cellar 197 -1 -11 24 194.45 -3.05 -15.35 200.95 3 -7.35" if stage == "cellar-dig" else "based_barn_cellar 192 -1 -11 24 182.95 -3.05 -18.35 200.95 3 -3.85" if stage.startswith("cellar") else "based_barn_lean_to 192 1.5 -2 22 182.6 -.3 -3.39 201.2 5 1" if stage.startswith("lean") else "based_ 190 1.5 -22 22"), "zfight done|usage", 60000)
     c.check("%s: z-fight check ran" % stage, any("zfight done" in l for l in lines), "" if any("zfight done" in l for l in lines) else lines[-3:])
     # A pair with a [box] compares bounds of parts whose mesh cannot be read, which is no drawn face.
     pairs = [l.strip() for l in lines if "baseddiag zfight: FAIL" in l and l.count("[mesh]") == 2]
@@ -275,9 +275,9 @@ CELLAR_SPOTS = [
     ("in the middle", (190.0, -11.0), (189.7, -12.6)),
     ("in the south-east corner", (198.8, -16.2), (199.9, -17.3)),
     ("in the north-east corner", (198.8, -6.2), (199.9, -4.9)),
-    ("beside the stair's wall", (189.8, -7.0), (189.4, -5.4)),
+    ("beside the stair's wall", (197.4, -11.2), (198.7, -10.7)),
 ]
-CLOSED_SPOTS = [("before the stair's head", (190.8, -6.6), (188.9, -4.7)), ("on the stair", (189.6, -4.75), (187.7, -4.75))]
+CLOSED_SPOTS = [("before the stair's head", (198.3, -14.8), (199.9, -13.3)), ("on the stair", (198.3, -11.6), (199.9, -11.0))]
 
 
 def ghost(c, stand, aim, floor, aim_floor):
@@ -389,7 +389,7 @@ def wall(c, stage):
 def lights(c, stage):
     if stage not in ("complete", "cellar", "lean-to"):
         return
-    here, name, lamps = {"complete": (SWITCH, "greenhouse-switch", 3), "cellar": (CELLAR_SWITCH, "cellar-switch", 8), "lean-to": (LEAN_SWITCH, "lean-to-switch", 6)}[stage]
+    here, name, lamps = {"complete": (SWITCH, "greenhouse-switch", 3), "cellar": (CELLAR_SWITCH, "cellar-switch", 9), "lean-to": (LEAN_SWITCH, "lean-to-switch", 6)}[stage]
     at = "%.2f %.2f %.2f .5" % here
     for action in ("off", "on"):
         lines = c.run("mxswitch %s %s" % (at, action), "never", 2500)

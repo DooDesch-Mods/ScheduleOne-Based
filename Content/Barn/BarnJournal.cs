@@ -121,8 +121,12 @@ internal static class BarnJournal
         "12 bottles per barrel instead of 8",
         () => BarnOffering.CellarDone && (BlackRye.Found || BrewGear.Known), () => Beer.HasYeast, () => QuestManager.CreateQuest<BarnBeerQuest>(),
         new("Look behind the sack in the Barn's cellar", () => BrewGear.Known, () => true, () => Sack),
-        new("Buy a brew kettle and a beer barrel from Ray", () => BrewGear.Bought || BrewGear.Tapped, () => BrewGear.Known, () => BrewGear.RayAt),
-        new("Brew black wort from 8 ears of black rye", () => BrewGear.Brewed, () => BrewGear.Known, () => CellarMiddle),
+        new("Ask for a brew kettle at Dan's Hardware", () => BrewGear.AskedDan || BrewGear.AskedHank || BrewGear.Tapped, () => BrewGear.Known, () => BrewGear.DanAt),
+        new("Ask for a brew kettle at Handy Hank's", () => BrewGear.AskedHank || BrewGear.Tapped, () => BrewGear.Known, () => BrewGear.HankAt),
+        new("Wait for Hank's call", () => BrewGear.News || BrewGear.Tapped, () => BrewGear.AskedHank, () => BrewGear.HankAt),
+        new("Pay Hank for the kettle and the barrel", () => BrewGear.Paid || BrewGear.Tapped, () => BrewGear.News, () => BrewGear.HankAt),
+        new("Fetch both behind Handy Hank's", () => BrewGear.Bought || BrewGear.Tapped, () => BrewGear.Paid, () => BrewGear.LotAt + Vector3.up),
+        new("Brew black wort from 8 ears of black rye", () => BrewGear.Brewed, () => BrewGear.Bought, () => CellarMiddle),
         new("Let it ferment and tap the barrel", () => BrewGear.Tapped, () => BrewGear.Brewed, () => CellarMiddle),
         new(OneNight, () => Beer.HasYeast, () => BrewGear.Tapped, () => BarnOffering.Circle + Vector3.up, () => BarnOffering.Held ? OneNight : BreadFirst));
 

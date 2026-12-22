@@ -1,4 +1,5 @@
 using Based.Content.MotelRoom;
+using Based.Runtime;
 using DooDesch.Transition;
 using Il2CppScheduleOne;
 using Il2CppScheduleOne.DevUtilities;
@@ -26,7 +27,7 @@ internal static class BarnOfferingTrip
     internal const string LineAwake = "His eyes are open.";
     internal const string HintSkip = "Jump: skip";
     // The congregation's own words; they are never translated.
-    private const string Prayer1 = "Panem nigrum. Panem noctis.", Prayer2 = "Vigilia longa. Terra esurit.", Prayer3 = "Terra esurit. Terra esurit.";
+    private const string Prayer1 = "Panem nigrum. Panem noctis.", Prayer2 = "Vigilia longa. Terra esurit.";
 
     internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.115f, .085f, .070f), Fog = new Color(.020f, .008f, .005f) };
 
@@ -253,7 +254,7 @@ internal static class BarnOfferingTrip
         var (at, turn) = Eye(age);
         camera.OverrideTransform(_root.TransformPoint(at), turn, 0f);
         Figures(age, at);
-        if (_choir != null) _choir.volume = Mathf.Lerp(.12f, .62f, age / BlowAt);
+        if (_choir != null) GameSound.Drive(_choir, Mathf.Lerp(.12f, .62f, age / BlowAt));
         if (_struck)
         {
             if (Time.unscaledTime - _began > EndAt - BlowAt)
@@ -310,10 +311,9 @@ internal static class BarnOfferingTrip
             VanceJuice.Sound(null, .8f, VanceSounds.Kind.Thud);
             VanceJuice.Shake(.35f);
         });
-        At(19.4f, "year", () => VanceTripUi.Say(vance, Text.T(LineYear), 3.6f));
+        At(18.5f, "year", () => VanceTripUi.Say(vance, Text.T(LineYear), 3.6f));
         At(LaidAt - .3f, "laid", () => VanceJuice.Sound(null, 1f, VanceSounds.Kind.Thud, .8f));
-        At(25.2f, "field", () => VanceTripUi.Say(vance, Text.T(LineField), 3.4f));
-        At(28.95f, "prayer3", () => VanceTripUi.Say("", Prayer3, 1.6f));
+        At(23.9f, "field", () => VanceTripUi.Say(vance, Text.T(LineField), 3.4f));
         At(29.7f, "awake", () =>
         {
             VanceTripUi.ClearLines();

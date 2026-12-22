@@ -1,37 +1,36 @@
-using System.IO;
-using System.Reflection;
 using Based.Content.MotelRoom;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using MapExpansions;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace Based.Content.Barn;
 
-// What the crew leaves in the niche of the cellar's east wall: burnt-down candles on the sill and the year 1971 scratched
-// into a slab of plaster. Every peer places its own; nothing of it collides, is used or synced. In the finished cellar the
-// sack of rye stands beside them (RyeSack). The same tick wakes trash that hangs in the air of the stair's opening after the barn's
-// floor went.
+// What comes to light in the cellar: the altar niche in the west wall with its slab of 1971 and burnt-down candles, and
+// the burnt end of a church pew, in the pit and in the walled room. Every peer places its own; nothing of it is used or
+// synced. In the finished cellar somebody has lit the candles, and the sack of rye stands beside them (RyeSack). The same
+// tick wakes trash that hangs in the air of the stair's opening after the barn's floor went.
 internal static class BarnCellarFinds
 {
-    private const string Resource = "Based.Assets.barn-niche-1971.png";
     private const float CheckInterval = 1f;
-    private static readonly Bounds Shaft = SiteKit.BoundsOf(184.3f, BarnCellar.Floor, -5.4f, 188.2f, .45f, -4.1f);
+    private static readonly Bounds Shaft = SiteKit.BoundsOf(199.4f, BarnCellar.Floor, -12.6f, 200.7f, .45f, -8.7f);
 
-    // Along the niche (z), depth from the wall's face, radius and height of each candle's rest; wax runs out under it.
-    private static readonly (float Z, float Depth, float Radius, float Height, float Puddle)[] Candles =
+    // Each candle's wick in the niche's own measures, as the model "shrine" has them (station_shrine.py, CANDLES).
+    private static readonly Vector3[] Wicks =
     {
-        (-11.41f, .17f, .030f, .105f, .055f), (-11.30f, .11f, .027f, .045f, .060f), (-11.18f, .19f, .032f, .024f, .070f),
-        (-11.05f, .23f, .028f, .150f, .055f), (-10.98f, .11f, .031f, .070f, .058f)
+        new(.364f, .194f, -.159f), new(.274f, .094f, -.049f), new(.174f, .254f, -.169f), new(.074f, .064f, -.059f),
+        new(-.026f, .154f, -.149f), new(.364f, .054f, .031f), new(-.046f, .114f, .031f)
     };
+    private const float FlameWide = .040f, FlameTall = .085f, Glow = 1.15f, Seen = 26f;
 
     private static GameObject? _root, _sack;
-    private static Texture2D? _texture;
+    private static readonly List<Transform> Flames = new();
+    private static Light? _light;
     private static float _next;
-    private static bool _failed;
+    private static string? _built;
 
     internal static void Tick()
     {
+        Flicker();
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + CheckInterval;
         string? state = MapExpansionsApi.IsWorldStateApplied(BarnDefinition.CellarExpansionId)
@@ -39,22 +38,16 @@ internal static class BarnCellarFinds
         bool open = state is BarnCellar.DigState or BarnCellar.WallsState or BarnCellar.CompleteState;
         if (open) MotelCellarTrash.Wake(Shaft.Contains, "Barn cellar");
         BarnCellarLook.Tick(open);
+        BarnLamps.Tick();
         TickSack(state == BarnCellar.CompleteState);
-        bool wanted = state is BarnCellar.WallsState or BarnCellar.CompleteState;
-        if (!wanted)
-        {
-            if (_root != null) { Mod.Log("Barn cellar niche cleared: no niche stands on this peer."); Object.Destroy(_root); }
-            _root = null;
-            return;
-        }
-        if (_root != null || _failed) return;
-        _root = Build();
-        if (_root == null) _failed = true;
-        else
-        {
-            BarnCellarLook.OwnAll(_root);
-            Mod.Log("Barn cellar niche dressed: " + Candles.Length + " candles, the year " + (_texture != null ? "on its slab." : "is missing."));
-        }
+        string? wanted = open ? state : null;
+        if (wanted == _built) return;
+        if (_root != null) { Mod.Log("Barn cellar finds cleared."); Object.Destroy(_root); }
+        _root = null;
+        _light = null;
+        Flames.Clear();
+        _built = wanted;
+        if (wanted != null) Build(wanted);
     }
 
     private static void TickSack(bool wanted)
@@ -67,98 +60,81 @@ internal static class BarnCellarFinds
             return;
         }
         _sack = new GameObject("Based_BarnCellarSack");
+        _sack.transform.SetPositionAndRotation(BarnCellar.Niche, BarnCellar.NicheTurn);
         RyeSack.Build(_sack.transform);
         BarnCellarLook.OwnAll(_sack);
         Mod.Log("Barn cellar: the sack of rye stands in the niche" + (RyeSack.Empty ? ", empty for today." : "."));
     }
 
-    private static GameObject? Build()
+    private static void Build(string state)
     {
-        var lit = Shader.Find("Universal Render Pipeline/Lit");
-        if (lit == null)
+        _root = new GameObject("Based_BarnCellarFinds");
+        var root = _root.transform;
+        bool shrine = state != BarnCellar.DigState, pew = state != BarnCellar.CompleteState;
+        if (shrine && BreadModels.Put("shrine", root, BarnCellar.Niche, BarnCellar.NicheTurn, 1f) == null) Mod.Error("Barn cellar finds: no model of the niche; the wall has a bare hole.");
+        if (pew)
         {
-            Mod.Warn("Barn cellar niche stays empty: the URP Lit shader is not loaded.");
-            return null;
+            bool pit = state == BarnCellar.DigState;
+            if (BreadModels.Put("pew", root, pit ? BarnCellar.PitPew : BarnCellar.RoomPew, pit ? BarnCellar.PitPewTurn : BarnCellar.RoomPewTurn, 1f) == null)
+                Mod.Error("Barn cellar finds: no model of the pew.");
         }
-        Material Flat(string name, Color color, float smoothness)
-        {
-            var material = new Material(lit) { name = name };
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Metallic", 0f);
-            material.SetFloat("_Smoothness", smoothness);
-            return material;
-        }
-        var root = new GameObject("Based_BarnCellarNiche");
-        var wax = Flat("Based_NicheWax", new Color(.70f, .63f, .48f), .35f);
-        var wick = Flat("Based_NicheWick", new Color(.05f, .045f, .04f), .1f);
-        // The sill's top, a little over the niche's lower edge.
-        const float sill = BarnCellar.NicheBottom + .012f;
-        foreach (var (z, depth, radius, height, puddle) in Candles)
-        {
-            var foot = new Vector3(BarnCellar.East + depth, sill, z);
-            Part(root, PrimitiveType.Cylinder, wax, foot + Vector3.up * (height * .5f - .002f), new Vector3(radius * 2f, height * .5f, radius * 2f));
-            // The run-out wax is a flat dome, sunk to its middle in the sill.
-            Part(root, PrimitiveType.Sphere, wax, foot, new Vector3(puddle * 2f, .022f, puddle * 1.7f));
-            Part(root, PrimitiveType.Sphere, wax, foot + new Vector3(-puddle * .5f, 0f, puddle * .45f), new Vector3(puddle * 1.1f, .014f, puddle * 1.2f));
-            Part(root, PrimitiveType.Cylinder, wick, foot + Vector3.up * (height + .008f), new Vector3(.005f, .011f, .005f));
-        }
-        var texture = LoadTexture();
-        if (texture == null) return root;
-        var plaster = Flat("Based_NichePlaster", Color.white, .05f);
-        plaster.mainTexture = texture;
-        plaster.SetTexture("_BaseMap", texture);
-        // The slab leans on the niche's back wall. A quad's visible side looks down its own -z, here towards the room.
-        const float width = .46f, tall = .24f, thick = .02f;
-        var slab = new GameObject("Slab");
-        slab.transform.SetParent(root.transform, false);
-        slab.transform.SetPositionAndRotation(new Vector3(BarnCellar.NicheBack - .045f, BarnCellar.NicheBottom + .012f + .30f, -11.24f), Quaternion.Euler(6f, 90f, 1.5f));
-        var face = Part(slab, PrimitiveType.Quad, plaster, Vector3.zero, new Vector3(width, tall, 1f));
-        face.transform.localPosition = new Vector3(0f, 0f, -thick * .5f - .0008f);
-        var body = Part(slab, PrimitiveType.Cube, Flat("Based_NicheSlab", new Color(.42f, .39f, .34f), .05f), Vector3.zero, new Vector3(width, tall, thick));
-        body.transform.localPosition = Vector3.zero;
-        return root;
+        BarnCellarLook.OwnAll(_root);
+        if (state == BarnCellar.CompleteState) Light(root);
+        Mod.Log("Barn cellar finds placed: " + (shrine ? "the niche, " + (Flames.Count > 0 ? Flames.Count + " candles lit" : "its candles dead") : "no niche yet") + (pew ? ", the pew." : "."));
     }
 
-    private static GameObject Part(GameObject parent, PrimitiveType shape, Material material, Vector3 at, Vector3 scale)
+    private static void Light(Transform root)
     {
-        var part = GameObject.CreatePrimitive(shape);
-        Object.Destroy(part.GetComponent<Collider>());
-        part.transform.SetParent(parent.transform, false);
-        part.transform.localPosition = at;
-        part.transform.localScale = scale;
-        part.GetComponent<MeshRenderer>().sharedMaterial = material;
-        return part;
+        var niche = new GameObject("NicheFire").transform;
+        niche.SetParent(root, false);
+        niche.localPosition = BarnCellar.Niche;
+        niche.localRotation = BarnCellar.NicheTurn;
+        var fire = VanceTripKit.Glow("candle-flame", new Color(1f, .74f, .40f), 2.6f, VanceTripKit.Cached("offering-flame", BarnOfferingTrip.FlamePicture));
+        foreach (var wick in Wicks) Flames.Add(VanceTripKit.Panel(niche, "Flame", wick, Vector3.back, new Vector2(FlameWide, FlameTall), fire).transform);
+        _light = VanceTripKit.Lamp(niche, "NicheLight", new Vector3(.12f, .36f, .06f), new Color(1f, .62f, .28f), 3.6f, Glow);
     }
 
-    private static Texture2D? LoadTexture()
+    // The flames turn to the eye, each with its own rhythm. Now and then a breath of air bows them all at once and the
+    // light in the niche sinks with them.
+    private static void Flicker()
     {
-        if (_texture != null) return _texture;
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Resource);
-        if (stream == null)
+        if (Flames.Count == 0 || _light == null || !PlayerSingletonReady(out var eye)) return;
+        if ((BarnCellar.Niche - eye).sqrMagnitude > Seen * Seen) return;
+        float now = Time.time, breath = Mathf.Clamp01((Mathf.PerlinNoise(now * .23f, 41.7f) - .66f) * 6f);
+        for (int i = 0; i < Flames.Count; i++)
         {
-            Mod.Warn("Barn cellar niche has no year: the resource " + Resource + " is missing.");
-            return null;
+            var flame = Flames[i];
+            if (flame == null) continue;
+            float tall = FlameTall * (.76f + .46f * Mathf.PerlinNoise(now * 3.1f, i * 1.9f)) * (1f - .55f * breath);
+            var foot = BarnCellar.InNiche(Wicks[i].x, Wicks[i].y, Wicks[i].z);
+            var away = Vector3.ProjectOnPlane(foot - eye, Vector3.up);
+            flame.localScale = new Vector3(FlameWide * (1f + .25f * breath), tall, 1f);
+            flame.position = foot + Vector3.up * (tall * .42f);
+            if (away.sqrMagnitude < .001f) continue;
+            float lean = 5f * (Mathf.PerlinNoise(now * 1.7f, i * 3.3f + 9f) - .5f) + 24f * breath * Mathf.PerlinNoise(now * 5f, i);
+            flame.rotation = Quaternion.LookRotation(away, Vector3.up) * Quaternion.Euler(0f, 0f, lean);
         }
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-        if (!ImageConversion.LoadImage(texture, (Il2CppStructArray<byte>)buffer.ToArray(), false))
-        {
-            Mod.Warn("Barn cellar niche has no year: its texture could not be decoded.");
-            Object.Destroy(texture);
-            return null;
-        }
-        texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
-        return _texture = texture;
+        _light.intensity = Glow * (.80f + .32f * Mathf.PerlinNoise(now * 4.3f, 2.2f)) * (1f - .6f * breath);
     }
 
-    // A new scene destroys the niche's things; the next tick builds them again.
+    private static bool PlayerSingletonReady(out Vector3 eye)
+    {
+        eye = default;
+        if (!Il2CppScheduleOne.DevUtilities.PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.InstanceExists) return false;
+        eye = Il2CppScheduleOne.DevUtilities.PlayerSingleton<Il2CppScheduleOne.PlayerScripts.PlayerCamera>.Instance.transform.position;
+        return true;
+    }
+
+    // A new scene destroys the finds; the next tick builds them again.
     internal static void Reset()
     {
         _root = _sack = null;
+        _light = null;
+        Flames.Clear();
+        _built = null;
         RyeSack.Reset();
-        _failed = false;
         _next = 0;
         BarnCellarLook.Reset();
+        BarnLamps.Reset();
     }
 }

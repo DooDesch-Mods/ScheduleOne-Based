@@ -33,10 +33,11 @@ internal static class BrewModels
         internal readonly List<float> BubbleAge = new();
         internal readonly List<Transform> Lamps = new(), Flow = new();
         internal readonly List<float> FlowAt = new();
-        internal Transform? Water, Stream;
+        internal Transform? Water;
         internal Light? Fire, Glow;
         internal Transform? Pile, Grain;
         internal AudioSource? Hum;
+        internal Il2CppTMPro.TextMeshPro? Words;
         internal float Seed, NextPuff, Gas, Spin, NextGlug, GlugAt = -9f;
 
         internal Transform? this[string part] => Parts.TryGetValue(part, out var found) && found != null ? found : null;
@@ -84,6 +85,9 @@ internal static class BrewModels
         foreach (var name in new[] { "LiquidVisuals", "OutputVisuals" }) root.Find(name)?.gameObject.SetActive(false);
         return part;
     }
+
+    /// <summary>The bare look of a kettle or a barrel, for one that stands somewhere to be fetched.</summary>
+    internal static int Stand(Transform parent, bool kettle) => Whole(parent, kettle, null);
 
     // Everything of a station; with a station given the moving parts are kept there, else they only stand in place.
     private static int Whole(Transform parent, bool kettle, Station? station)
@@ -173,7 +177,6 @@ internal static class BrewModels
             s.FlowAt.Add(-1f);
         }
         s.Glow = VanceTripKit.Lamp(s.Root, "Glow", new Vector3(0f, 1.12f, KettleZ), Color.white, 1.7f, 0f);
-        s.Stream = Round(s.Root, "Stream", SpoutAt, .022f, .3f, Water);
         for (int i = 0; i < BrewStations.EarsNeeded; i++)
         {
             var ear = BreadModels.Put("sheaf", s.Root, EarPlace(i), Quaternion.Euler(70f, i * 137f, 0f), .55f);
@@ -192,6 +195,7 @@ internal static class BrewModels
             bubble.name = "Bubble";
             Object.Destroy(bubble.GetComponent<Collider>());
             bubble.transform.SetParent(s.Root, false);
+            bubble.transform.localScale = Vector3.one * .001f;
             bubble.GetComponent<MeshRenderer>().sharedMaterial = Foam;
             bubble.SetActive(false);
             s.Bubbles.Add(bubble.transform);
@@ -213,7 +217,6 @@ internal static class BrewModels
         }
         var glass = s["airlockglass"];
         if (glass != null) foreach (var renderer in glass.GetComponentsInChildren<MeshRenderer>(true)) renderer.sharedMaterial = VanceTripKit.Mat("brew-glass", new Color(.52f, .62f, .64f), .95f);
-        s.Stream = Round(s.Root, "Stream", TapAt, .010f, .1f, Black);
     }
 
     private static void Keep(Station s, string key, string model, Vector3 at, Quaternion turn)
@@ -430,6 +433,8 @@ internal static class BrewModels
                 float a = UnityEngine.Random.value * Mathf.PI * 2f, d = Mathf.Sqrt(UnityEngine.Random.value) * Inside(y) * .88f;
                 bubble.localPosition = new Vector3(Mathf.Cos(a) * d, y, KettleZ + Mathf.Sin(a) * d);
                 s.BubbleAge[i] = 0f;
+                // It starts from nothing; without this the first picture shows the size of its last life, or a sphere of a metre.
+                bubble.localScale = Vector3.one * .001f;
                 On(bubble, true);
                 continue;
             }
@@ -480,19 +485,21 @@ internal static class BrewModels
         {
             int ears = 0;
             foreach (var slot in native.IngredientSlots) ears += slot.Quantity;
+            // The second round is only the last drops into the bucket.
+            bool full = BrewStations.WaitsForTap(native), simmers = cooking && !full;
             for (int i = 0; i < s.Ears.Count; i++) On(s.Ears[i], i < ears && !cooking);
-            On(s["wort"], native.OutputSlot.Quantity > 0);
-            On(s.Stream, false);
+            On(s["wort"], native.OutputSlot.Quantity > 0 || full && cooking);
             Fill(s, 0f);
             Lights(s, 0);
             Level(s.Water, Full, 0f);
-            Level(s["mash"], Full - .02f, cooking ? 1f : 0f);
-            float heat = cooking ? .35f + .35f * Mathf.Clamp01(native.RemainingCookTime / (float)BrewStations.KettleMinutes) : .06f;
+            Level(s["mash"], Full - .02f, simmers || full && !cooking ? 1f : 0f);
+            float heat = simmers ? .68f : full && !cooking ? .30f : .06f;
             Needle(s, heat + .01f * Mathf.PerlinNoise(Time.time * 2f, s.Seed));
-            Burn(s, cooking ? .35f : 0f, dt);
-            Shine(s, cooking ? .7f : 0f, cooking ? Time.time * .05f + s.Seed : -1f);
-            Boil(s, Full - .02f, cooking ? .35f : 0f, dt);
-            if (cooking && s["mash"] is { } mash) mash.Rotate(0f, dt * 7f, 0f, Space.Self);
+            Burn(s, simmers ? .45f : 0f, dt);
+            Shine(s, simmers ? .7f : 0f, simmers ? Time.time * .05f + s.Seed : -1f);
+            Boil(s, Full - .02f, simmers ? .7f : 0f, dt);
+            if (simmers && s["mash"] is { } mash) mash.Rotate(0f, dt * 9f, 0f, Space.Self);
+            Sign(s, 1.62f);
             return;
         }
         int bottles = native.OutputSlot.Quantity;
@@ -502,8 +509,26 @@ internal static class BrewModels
         On(s["taphandle"], tapped);
         On(s["airlock"], cooking || young || tapped);
         On(s["airlockglass"], cooking || young || tapped);
-        On(s.Stream, false);
         for (int i = 0; i < s.Bottles.Count; i++) On(s.Bottles[i], i < bottles);
+        Sign(s, 1.52f);
+    }
+
+    // The words over a station: what it does, how long that takes and what the player does next.
+    private static void Sign(Station s, float high)
+    {
+        string words = BrewStations.Words(s.Native, s.Kettle ? BrewStations.KettleId : BrewStations.BarrelId);
+        var at = s.World(new Vector3(0f, high, 0f));
+        bool near = words.Length > 0 && (at - VanceJuice.Eye).sqrMagnitude < 5f * 5f;
+        if (s.Words == null)
+        {
+            if (!near) return;
+            s.Words = VanceTripKit.Words(s.Root, "Words", new Vector3(0f, high, 0f), Vector3.back, "", .85f, new Color(1f, .86f, .56f), 2.4f);
+        }
+        On(s.Words.transform, near);
+        if (!near) return;
+        if (s.Words.text != words) s.Words.text = words;
+        var away = Vector3.ProjectOnPlane(at - VanceJuice.Eye, Vector3.up);
+        if (away.sqrMagnitude > .01f) s.Words.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
     }
 
     // The small noises: steam over the kettle, the airlock's glug on the barrel.
@@ -513,12 +538,13 @@ internal static class BrewModels
         float now = Time.time;
         if (s.Kettle)
         {
-            if (cooking && now >= s.NextPuff)
+            bool simmers = cooking && !BrewStations.WaitsForTap(s.Native);
+            if (simmers && now >= s.NextPuff)
             {
-                s.NextPuff = now + UnityEngine.Random.Range(1.3f, 2.4f);
+                s.NextPuff = now + UnityEngine.Random.Range(.7f, 1.5f);
                 Puff(s, new Vector3(UnityEngine.Random.Range(-.15f, .15f), .98f, KettleZ), .7f);
             }
-            Loop(s, cooking ? "Pot of liquid boil loop" : null, .22f);
+            Loop(s, simmers ? "Pot of liquid boil loop" : null, .09f, .85f);
             return;
         }
         var glass = s["airlockglass"];
@@ -548,8 +574,9 @@ internal static class BrewModels
         {
             s.Hum = VanceTripKit.Play(clip, s.Root, new Vector3(0f, .8f, 0f), volume, true);
             if (s.Hum == null) return;
+            s.Hum.maxDistance = 9f;
         }
-        s.Hum.volume = volume;
+        GameSound.Drive(s.Hum, volume);
         s.Hum.pitch = pitch;
     }
 

@@ -117,9 +117,10 @@ internal static class BreadDebug
     private static string Harvest()
     {
         int plants = 0, ears = 0;
-        foreach (var plant in Object.FindObjectsOfType<Il2CppScheduleOne.Growing.Plant>())
+        // Through the pots: a plant in a building the game has switched off is not found by its own type.
+        foreach (var plant in Object.FindObjectsOfType<Pot>().Where(p => !p.isGhost && IsRye(p)).Select(p => p.Plant).ToList())
         {
-            if (plant.SeedDefinition == null || plant.SeedDefinition.ID != BlackRye.SeedId || !plant.IsFullyGrown) continue;
+            if (!plant.IsFullyGrown) continue;
             plants++;
             foreach (var ear in plant.FinalGrowthStage.GetComponentsInChildren<Il2CppScheduleOne.Growing.PlantHarvestable>(false).ToArray())
             {

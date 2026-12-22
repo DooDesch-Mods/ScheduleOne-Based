@@ -1,12 +1,12 @@
-"""The loaves on the oven's tray and the way to the beer: recipe, Ray's sale, journal, Mr. Vance in the cellar.
+"""The loaves on the oven's tray and the way to the beer: recipe, Hank's find, journal, Mr. Vance in the cellar.
 
 Needs a Debug build of Based and MapExpansions, a loaded save and the Barn owned (`setowned barn`):
 
-    python Tests/barn-story.py --slot mptest2 [--only loaves,recipe,ray,journal,vance] [--out <folder>]
+    python Tests/barn-story.py --slot mptest2 [--only loaves,recipe,hank,journal,vance] [--out <folder>]
 
   loaves   eight loaves rise in the oven, get their crosses and lie in the output as eight pieces
-  recipe   the sheet sticks behind the sack; reading it is noted and opens Ray's offer
-  ray      kettle and barrel for cash, one of each in the pockets, the money is gone
+  recipe   the sheet sticks behind the sack; reading it is noted and both clerks can be asked
+  hank     asked, he calls a day later; paid once, kettle and barrel are fetched behind his store; then he sells more
   journal  the page "Last Rites" follows the steps
   vance    he stands in the cellar, speaks once and leaves unseen
 """
@@ -33,6 +33,43 @@ class Story(bo.Offering):
 
     def gear(self, step=""):
         return self.ask("gear " + step, topic="brew")
+
+    def choices(self):
+        found = self.game.call("ui_find", {"query": "Dialogue"}, timeout_ms=8000) or {}
+        return [e.get("label") or "" for e in (found.get("result") or {}).get("elements") or [] if "DialogueChoice" in (e.get("path") or "")]
+
+    def pick(self, words, seconds=10):
+        """Clicks the choice with these words in the open conversation; skips lines that offer none."""
+        seen, end = [], time.time() + seconds
+        while time.time() < end:
+            seen = self.choices()
+            hit = next((label for label in seen if words in label), None)
+            if hit:
+                self.game.call("ui_click", {"query": hit}, timeout_ms=8000)
+                time.sleep(.9)
+                return True, seen
+            if not seen:
+                self.game.call("dialogue_continue", {}, timeout_ms=5000)
+            time.sleep(.5)
+        return False, seen
+
+    def talk(self, who, *picks):
+        """A conversation at the counter: clicks the picks one after the other, with a picture after each."""
+        where = {"dan": (-20.5, -2.9, 136.4, 0), "hank": (107.3, 1.1, 24.9, 180)}[who]
+        bc.s1(self.slot, "tp", *where[:3], "--yaw", where[3])
+        time.sleep(2)
+        self.gear("talk " + who)
+        time.sleep(1.2)
+        for i, words in enumerate(picks):
+            ok, seen = self.pick(words)
+            self.check("%s: he can be told \"%s\"" % (who, words), ok, "" if ok else seen)
+            time.sleep(1.8)
+            self.shot("talk-%s-%s" % (who, re.sub("[^a-z]+", "-", words.lower())[:24]))
+        for _ in range(6):
+            self.game.call("dialogue_continue", {}, timeout_ms=5000)
+            time.sleep(.3)
+        self.gear("talk end-" + who)
+        time.sleep(.6)
 
 
 def loaves(c):
@@ -79,10 +116,10 @@ def loaves(c):
 
 def recipe(c):
     c.oven("close")
-    bc.s1(c.slot, "tp", 199.6, -2.0, -10.7, "--yaw", 90)
+    bc.s1(c.slot, "tp", 184.3, -2.0, -11.3, "--yaw", 270)
     time.sleep(1.5)
-    c.shot("recipe-niche", (199.7, -1.35, -11.0), (201.0, -1.62, -10.8), 48)
-    c.shot("recipe-near", (200.35, -1.45, -10.72), (201.05, -1.66, -10.60), 48)
+    c.shot("recipe-niche", (184.2, -1.35, -11.0), (182.9, -1.62, -11.2), 48)
+    c.shot("recipe-near", (183.55, -1.45, -11.28), (182.85, -1.66, -11.40), 48)
     line = c.gear("read")
     time.sleep(1)
     c.shot("recipe-read")
@@ -91,26 +128,56 @@ def recipe(c):
     c.gear("shut")
 
 
-def ray(c):
+def hank(c):
     c.run("clearinventory")
-    c.run("changecash 5000")
+    c.run("changecash 9000")
+    c.run("settime 1000")
     time.sleep(2)
     line = c.gear()
-    c.check("ray: he offers the gear", "offered True" in line, line[:300])
-    text = " ".join(c.run("baseddiag brew gear kettle", "Ray sold|refused|failed|no room", 6000))
-    c.check("ray: the kettle for $2,500", "Ray sold " + KETTLE + " for $2,500" in text, text[-300:])
-    text = " ".join(c.run("baseddiag brew gear barrel", "Ray sold|refused|failed|no room", 6000))
-    c.check("ray: the barrel for $1,200", "Ray sold " + BARREL + " for $1,200" in text, text[-300:])
+    c.check("hank: both clerks can be asked", 'dan "Do you sell' in line and 'hank "I need a kettle' in line, line[:500])
+    c.talk("dan", "Do you sell brew kettles")
+    ok, line = c.until(r'asked 1.*dan ""', 8, "gear", "brew")
+    c.check("hank: Dan is asked once", ok, line[:400])
+    c.talk("hank", "I need a kettle")
+    ok, line = c.until(r'asked 3, due False, news False.*hank "Any luck', 8, "gear", "brew")
+    c.check("hank: he looks around and does not call on the same day", ok, line[:400])
+    text = " ".join(c.run("baseddiag brew gear due", "Hank calls|no phone|not place", 9000))
+    c.check("hank: on his day the phone rings", "the phone rings, Hank calls" in text, text[-300:])
+    time.sleep(2)
+    c.shot("hank-call")
+    c.gear("answer")
+    ok, line = c.until(r"news True, paid False, bought 0, lot 3", 8, "gear", "brew")
+    c.check("hank: after his news both stand behind the store", ok, line[:400])
+    bc.s1(c.slot, "tp", 123.9, 1.1, 24.6, "--yaw", 120)
+    time.sleep(2.5)
+    c.shot("hank-lot", (122.9, 1.8, 25.4), (125.8, .7, 22.4), 62)
+    c.shot("hank-lot-near", (124.0, 1.6, 21.0), (125.8, .7, 21.7), 60)
+    c.gear("take")
     time.sleep(1)
     line = c.gear()
-    c.check("ray: both purchases are noted", "bought 3" in line, line[:300])
+    c.check("hank: nothing is fetched before it is paid", "bought 0" in line, line[:400])
+    before = float(((c.game.call("get_state", {}, timeout_ms=6000) or {}).get("result") or {}).get("cash") or 0)
+    c.talk("hank", "I am here for the kettle", "Here is the money")
+    after = float(((c.game.call("get_state", {}, timeout_ms=6000) or {}).get("result") or {}).get("cash") or 0)
+    c.check("hank: both cost $3,700", abs(before - after - 3700) < 1, (before, after))
+    bc.s1(c.slot, "tp", 123.9, 1.1, 24.6, "--yaw", 120)
+    time.sleep(1)
+    c.shot("hank-lot-paid", (124.0, 1.6, 21.0), (125.8, .7, 21.7), 60)
+    text = " ".join(c.run("baseddiag brew gear take", BARREL + " fetched", 8000))
+    ok, line = c.until(r"paid True, bought 3, lot 0", 8, "gear", "brew")
+    c.check("hank: both are fetched and gone from the grass", ok, line[:400])
+    c.check("hank: one of each in the pockets", KETTLE + " fetched" in text and BARREL + " fetched" in text, text[-400:])
+    time.sleep(1.5)
+    c.talk("hank", "I need another kettle", "Beer Barrel - $1,200")
+    last = float(((c.game.call("get_state", {}, timeout_ms=6000) or {}).get("result") or {}).get("cash") or 0)
+    c.check("hank: he sells another barrel for $1,200", abs(after - last - 1200) < 1, (after, last))
 
 
 def journal(c):
     time.sleep(2)
     line = c.gear()
     page = line[line.find("journal Last Rites"):]
-    c.check("journal: the page is open and asks for the wort", re.search(r"0:done 1:done 2:open", page), page[:400])
+    c.check("journal: the page is open and asks for the wort", re.search(r"0:done 1:done 2:done 3:done 4:done 5:done 6:(open|done 7:open)", page), page[:400])
 
 
 def vance(c):
@@ -135,7 +202,7 @@ def vance(c):
     c.check("vance: he is gone once nobody looks", ok and "visited True" in line, line[:500])
 
 
-PARTS = {"loaves": loaves, "recipe": recipe, "ray": ray, "journal": journal, "vance": vance}
+PARTS = {"loaves": loaves, "recipe": recipe, "hank": hank, "journal": journal, "vance": vance}
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

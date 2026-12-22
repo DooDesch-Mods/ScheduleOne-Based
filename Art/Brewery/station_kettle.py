@@ -238,12 +238,12 @@ def hopper(m):
             strip = []
             for q in (a, b):
                 for across in (-.036, .004):
-                    for out in (-.003, .0045):
+                    for out in (-.003, .0080):
                         strip.append(put(flip(Vector((q.x + across, q.y, q.z + out)))))
             m.hull(strip, "iron", .48, .002, "y")
             for t in (.18, .5, .82):
                 q = a.lerp(b, t)
-                m.rivet(put(flip(Vector((q.x - .017, q.y, q.z + .0045)))), spin @ flip(Vector((0, -.5, 1))), .0062, "iron", .85)
+                m.rivet(put(flip(Vector((q.x - .017, q.y, q.z + .0080)))), spin @ flip(Vector((0, -.5, 1))), .0062, "iron", .85)
         # The rim: a thick rail on every side, mitred by an iron corner.
         w = wide(HOPPER_TOP)
         m.box((-w - .038, HOPPER_TOP - .012, w - .004), (w + .004, HOPPER_TOP + .022, w + .036), "darkoak", m.tone(.8, .1), .008, spin, (x, 0, z), wob=.0014)

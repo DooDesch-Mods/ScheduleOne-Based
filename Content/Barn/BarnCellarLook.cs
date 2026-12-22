@@ -15,7 +15,7 @@ internal static class BarnCellarLook
 {
     private const string Panel = "MapExpansions.Panel.";
     // Below the barn's floor. A thing belongs to the cellar when its middle lies in here and it does not reach up past it.
-    private static readonly Bounds Below = SiteKit.BoundsOf(BarnCellar.West - .7f, BarnCellar.Floor - .5f, BarnCellar.South - .7f, BarnCellar.East + .9f, .2f, BarnCellar.North + .7f);
+    private static readonly Bounds Below = SiteKit.BoundsOf(BarnCellar.West - .9f, BarnCellar.Floor - .5f, BarnCellar.South - .7f, BarnCellar.East + .7f, .2f, BarnCellar.North + .7f);
     private const float Deepest = -.15f, Highest = .5f;
     private const int ItemsPerTick = 12;
 

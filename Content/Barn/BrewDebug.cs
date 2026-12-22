@@ -23,11 +23,18 @@ internal static class BrewDebug
             case "status":
                 break;
             case "gear":
-                // gear read|shut|kettle|barrel|come: the recipe behind the sack, Ray's sale without his dialogue, Mr. Vance in the cellar.
+                // gear read|shut|talk dan/hank/end-hank|dan|hank|due|answer|pay|take|kettle|barrel|come: the recipe, the clerks and the pickup without their dialogues, Mr. Vance in the cellar.
                 switch (args.Count > 2 ? args[2] : "")
                 {
                     case "read": BrewGear.Read(); break;
                     case "shut": MotelRoom.VanceQuestUi.CloseReader("a command"); break;
+                    case "dan": BrewGear.Ask(1); break;
+                    case "hank": BrewGear.Ask(2); break;
+                    case "talk": BrewGear.DebugTalk(args[3]); break;
+                    case "due": BrewGear.DebugDue(); break;
+                    case "answer": BrewGear.Heard("answered by a command"); break;
+                    case "pay": BrewGear.Pay(); break;
+                    case "take": BrewGear.Take(1); BrewGear.Take(2); break;
                     case "kettle": BrewGear.Sell(BrewStations.KettleId); break;
                     case "barrel": BrewGear.Sell(BrewStations.BarrelId); break;
                     case "come": BarnTasting.Force = true; break;

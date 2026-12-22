@@ -130,7 +130,6 @@
     <EmbeddedResource Include="Chatter/**/*.json" />
     <EmbeddedResource Include="Assets/folder-icon.png" LogicalName="Based.Assets.folder-icon.png" />
     <EmbeddedResource Include="Assets/sunroom-plaque.png" LogicalName="Based.Assets.sunroom-plaque.png" />
-    <EmbeddedResource Include="Assets/barn-niche-1971.png" LogicalName="Based.Assets.barn-niche-1971.png" />
     <!-- Black rye and Daily Bread, built by Assets/barn/make_models.py. -->
     <EmbeddedResource Include="Assets/barn/*.glb;Assets/barn/*.png" LogicalName="Based.Assets.barn.%(Filename)%(Extension)" />
     <!-- Birthday cake from Kenney's Food Kit (CC0, Assets/cake/License.txt), converted from its GLB. -->

@@ -295,10 +295,13 @@ PAINT = {
     "water": ([(22, 48, 52), (44, 84, 88), (86, 134, 136), (168, 210, 206)], (150, 190, 188), (14, 30, 32)),
     "beer": ([(16, 8, 6), (30, 15, 10), (48, 25, 14), (74, 41, 22)], (90, 54, 30), (8, 4, 3)),
     "glass": ([(150, 170, 168), (176, 194, 192), (200, 216, 213), (224, 236, 233)], (244, 250, 248), (92, 108, 106)),
+    "slab": ([(92, 84, 72), (124, 114, 98), (152, 141, 122), (182, 170, 149)], (212, 201, 180), (36, 31, 26)),
+    "wax": ([(150, 138, 112), (184, 172, 144), (208, 198, 172), (230, 222, 200)], (238, 232, 214), (74, 62, 46)),
+    "char": ([(13, 12, 12), (24, 22, 21), (39, 36, 34), (62, 57, 53)], (118, 110, 102), (5, 4, 4)),
     "soot": ([(12, 10, 10), (18, 15, 14), (26, 22, 20), (36, 31, 28)], (44, 38, 34), (6, 5, 5)),
 }
 # How each kind shines in the game: metallic, roughness. Kinds that share a look share a material there.
-SHINE = {"copper": (.55, .30), "brass": (.55, .30), "iron": (.45, .50), "steel": (.55, .34), "bottle": (0, .12), "beer": (0, .14), "mash": (0, .52), "water": (0, .46), "china": (0, .28), "glass": (0, .12), "red": (.20, .42)}
+SHINE = {"copper": (.55, .30), "brass": (.55, .30), "iron": (.45, .50), "steel": (.55, .34), "bottle": (0, .12), "beer": (0, .14), "mash": (0, .52), "water": (0, .46), "china": (0, .28), "glass": (0, .12), "red": (.20, .42), "wax": (0, .40)}
 MATTE = (0, .84)
 
 
@@ -426,7 +429,14 @@ def painted(kind, image):
         value = n.math("ADD", tone, n.math("MULTIPLY", n.math("SUBTRACT", n.noise(place, 9, 4), .5), .7))
         relief, depth = n.math("ADD", n.math("MULTIPLY", blot, .8), n.math("MULTIPLY", n.noise(place, 150, 3), .35)), .0016
         extra = ("rust", n.math("MULTIPLY", n.step(blot, .57, .70), .75 if kind == "iron" else .35))
-    elif kind in ("brick", "stone", "mortar"):
+    elif kind == "char":
+        # Burnt wood breaks into scales along its grain; ash lies on their backs.
+        scales = n.cells(n.vec("ADD", stretch(17, 44, 44), n.vec("MULTIPLY", n.new("ShaderNodeTexNoise").outputs["Color"], (.5, .5, .5))), 1.0, "DISTANCE_TO_EDGE").outputs["Distance"]
+        cut = n.step(scales, .10, .015)
+        ash = n.noise(place, 30, 5, .7)
+        value = n.math("ADD", n.math("MULTIPLY", tone, .7), n.math("SUBTRACT", n.math("ADD", n.math("MULTIPLY", scales, .5), n.math("MULTIPLY", ash, .55)), .30))
+        relief, depth, extra = n.math("SUBTRACT", n.step(scales, 0, .28), n.math("MULTIPLY", cut, .5)), .0032, ("dark", n.math("MULTIPLY", cut, .85))
+    elif kind in ("brick", "stone", "mortar", "slab"):
         pits = n.noise(place, 95, 5, .7)
         lumps = n.noise(place, 22, 4, .6)
         value = n.math("ADD", n.math("MULTIPLY", tone, .8), n.math("SUBTRACT", n.math("ADD", n.math("MULTIPLY", pits, .45), n.math("MULTIPLY", lumps, .5)), .36))
@@ -516,12 +526,34 @@ def painted(kind, image):
         burnt = n.math("MULTIPLY", n.math("MULTIPLY", mark.outputs["Alpha"], n.step(front.outputs[1], .3, .5)), n.math("MULTIPLY", inside, n.step(parts.outputs[1], .30, .32)))
         colour = n.mix(n.math("MULTIPLY", burnt, n.math("ADD", .62, n.math("MULTIPLY", n.noise(place, 40, 4), .5))), colour, linear((26, 13, 8)))
         relief = n.math("SUBTRACT", relief, n.math("MULTIPLY", burnt, 1.2))
+    if CARVE is not None and kind in ("slab", "stone"):
+        parts = n.new("ShaderNodeSeparateXYZ")
+        n.link(place, parts.inputs[0])
+        if kind == "slab":
+            # The year is cut into the slab's face; the player sees +x on the left.
+            image_, (cx, cy, wide, tall) = CARVE
+            across = n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", parts.outputs[0], cx), -1 / wide), .5)
+            up = n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", parts.outputs[2], cy), 1 / tall), .5)
+            where = n.new("ShaderNodeCombineXYZ")
+            n.link(across, where.inputs[0])
+            n.link(up, where.inputs[1])
+            mark = n.new("ShaderNodeTexImage", image=image_, extension="CLIP")
+            n.link(where.outputs[0], mark.inputs["Vector"])
+            front = n.new("ShaderNodeSeparateXYZ")
+            n.link(geometry.outputs["Normal"], front.inputs[0])
+            cut_ = n.math("MULTIPLY", mark.outputs["Alpha"], n.step(front.outputs[1], .5, .8))
+            colour = n.mix(n.math("MULTIPLY", cut_, .88), colour, linear((30, 22, 17)))
+            relief = n.math("SUBTRACT", relief, n.math("MULTIPLY", cut_, 1.6))
+        # Fifty years of candle smoke: black under the arch, thinner downwards and to the front.
+        smoke = n.math("ADD", parts.outputs[2], n.math("MULTIPLY", n.math("SUBTRACT", n.noise(place, 6, 5), .5), .36))
+        smoke = n.math("MULTIPLY", n.step(smoke, .50, 1.0), n.step(parts.outputs[1], .09, -.08))
+        colour = n.mix(n.math("MULTIPLY", smoke, .86), colour, linear((17, 14, 12)))
     # Dirt gathers in the joints, light rubs the edges bright.
     outside = n.step(near, .42, .80)
-    wear = {"mash": 0, "water": 0, "bottle": .25, "china": .3, "glass": .3, "beer": 0, "foam": .1, "grain": .35, "grist": .3, "mortar": 0, "cloth": .25, "copper": .85, "brass": .9, "iron": .8, "steel": .8, "red": .8, "soot": .1}.get(kind, .62)
+    wear = {"mash": 0, "water": 0, "bottle": .25, "china": .3, "glass": .3, "beer": 0, "foam": .1, "grain": .35, "grist": .3, "mortar": 0, "cloth": .25, "copper": .85, "brass": .9, "iron": .8, "steel": .8, "red": .8, "soot": .1, "wax": .15, "char": .7}.get(kind, .62)
     rubbed = n.math("MULTIPLY", n.math("MULTIPLY", edge, outside), n.math("MULTIPLY", n.step(patchy, .30, .62), wear), clamp=True)
     colour = n.mix(rubbed, colour, linear(worn))
-    grime = {"mash": 0, "water": 0, "beer": .2, "foam": .35, "bottle": .3, "glass": .3, "china": .45}.get(kind, .92)
+    grime = {"mash": 0, "water": 0, "beer": .2, "foam": .35, "bottle": .3, "glass": .3, "china": .45, "wax": .28}.get(kind, .92)
     colour = n.mix(n.math("MULTIPLY", n.step(near, .74, .16), grime), colour, linear(dirt))
     # A soft shadow of the larger shapes, so the model reads in flat light too.
     colour = n.mix(1.0, colour, n.ramp(far, [(142, 132, 128), (204, 199, 196), (255, 255, 255)]), "MULTIPLY")
@@ -536,7 +568,7 @@ def painted(kind, image):
         colour = n.mix(n.math("MULTIPLY", soot, HEARTH), colour, linear((20, 15, 13)))
 
     # The game's picture is graded towards strong colours; what looks right there is paler here.
-    pale = {"oak": .60, "darkoak": .62, "brick": .74, "copper": .80, "brass": .76, "cork": .7, "rope": .7, "cloth": .72, "grist": .75, "foam": .8, "mash": .8}.get(kind)
+    pale = {"oak": .60, "darkoak": .62, "brick": .74, "copper": .80, "brass": .76, "cork": .7, "rope": .7, "cloth": .72, "grist": .75, "foam": .8, "mash": .8, "wax": .62, "slab": .8}.get(kind)
     if pale:
         weaker = n.new("ShaderNodeHueSaturation")
         weaker.inputs["Saturation"].default_value = pale
@@ -564,3 +596,5 @@ def painted(kind, image):
 HEARTH = 1.0
 # The picture whose upper right quarter is burnt into the oak; only for the barrel.
 BRAND = None
+# The picture cut into the shrine's slab and where the slab is (middle x, y, width, height); only for the shrine.
+CARVE = None

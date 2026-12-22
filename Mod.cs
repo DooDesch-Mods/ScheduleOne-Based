@@ -494,7 +494,7 @@ public sealed class Mod : MelonMod
             Timed("Based.BarnOffering", "the offering in the Barn", Content.Barn.BarnOffering.Tick);
             Timed("Based.BarnDecor", "candle stands and crosses", Content.Barn.BarnDecor.Tick);
             Timed("Based.BreadLoaves", "the loaves on the oven's tray", Content.Barn.BreadLoaves.Tick);
-            Timed("Based.BrewGear", "Ray's brewing gear", Content.Barn.BrewGear.Tick);
+            Timed("Based.BrewGear", "the brewing gear from the hardware stores", Content.Barn.BrewGear.Tick);
             Timed("Based.BarnTasting", "Mr. Vance in the Barn's cellar", Content.Barn.BarnTasting.Tick);
             Timed("Based.BarnJournal", "the page Daily Bread", Content.Barn.BarnJournal.Tick);
             Timed("Based.Vance", "Mr. Vance", Content.MotelRoom.MotelVance.Tick);

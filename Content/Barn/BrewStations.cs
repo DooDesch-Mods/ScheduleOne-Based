@@ -19,9 +19,9 @@ namespace Based.Content.Barn;
 // copies of the game's cauldron, so placing, slots, cook time, saving, co-op and a chemist's work are the game's own; the
 // patches below answer only for a cauldron whose item is one of these two. S1API takes no cauldron recipes (its issue 152).
 //
-// The barrel works in two rounds. The first turns wort into young beer, which lies in the slot that holds the cauldron's
-// gasoline: a full barrel, ready to be tapped. The second is the tapping and gives the bottles. Which round runs is read from
-// that slot alone, so it is saved and synced like any other item.
+// Both work in two rounds. The first leaves its product in the slot that holds the cauldron's gasoline: wort in the kettle,
+// young beer in the barrel. The second takes it out by hand: the kettle is drained into the bucket, the barrel is tapped.
+// Which round runs is read from that slot alone, so it is saved and synced like any other item.
 internal static class BrewStations
 {
     // Saved with placed items and inventories; never rename them.
@@ -99,7 +99,7 @@ internal static class BrewStations
     internal static string InputOf(string id) => id == KettleId ? BlackRye.EarId : Beer.WortId;
     private static int NeedOf(string id) => id == KettleId ? EarsNeeded : 1;
 
-    /// <summary>The barrel holds beer that waits for the tap.</summary>
+    /// <summary>The first round is over: the kettle waits to be drained, the barrel for its tap.</summary>
     internal static bool WaitsForTap(Cauldron station) => station.LiquidSlot != null && station.LiquidSlot.Quantity > 0;
 
     // Runs for every station in the world, on the host and on clients, when it is built and before its save is read into it.
@@ -113,8 +113,8 @@ internal static class BrewStations
             return;
         }
         foreach (var slot in station.IngredientSlots) Accept(slot, InputOf(args.ItemId!));
-        // The kettle never takes a liquid; the barrel's young beer is put there by the host alone.
-        Accept(station.LiquidSlot, Beer.YoungId);
+        // The host alone puts the first round's product there.
+        Accept(station.LiquidSlot, args.ItemId == KettleId ? Beer.WortId : Beer.YoungId);
         SetTime(station);
         BrewModels.Appeared(station, args.ItemId!);
         if (args.ItemId == BarrelId && station.CameraPosition != null)
@@ -136,7 +136,7 @@ internal static class BrewStations
 
     // A chemist reads the time from the station when the work is done.
     private static void SetTime(Cauldron station) =>
-        station.CookTime = IdOf(station) == KettleId ? KettleMinutes : WaitsForTap(station) ? TapMinutes : BarrelMinutes;
+        station.CookTime = WaitsForTap(station) ? TapMinutes : IdOf(station) == KettleId ? KettleMinutes : BarrelMinutes;
 
     private static int Have(Cauldron station)
     {
@@ -148,7 +148,7 @@ internal static class BrewStations
     // What the running or the next round leaves in the station, and in which slot.
     private static (ItemInstance? Item, ItemSlot Slot) Result(Cauldron station, string id, EQuality quality)
     {
-        if (id == KettleId) return (Beer.Wort(quality), station.OutputSlot);
+        if (id == KettleId) return (Beer.Wort(quality), WaitsForTap(station) ? station.OutputSlot : station.LiquidSlot);
         if (!WaitsForTap(station)) return (Beer.Young(quality), station.LiquidSlot);
         return (Beer.Bottles(station.LiquidSlot.Quantity, quality), station.OutputSlot);
     }
@@ -157,7 +157,7 @@ internal static class BrewStations
     {
         if (station.RemainingCookTime > 0) return Cauldron.EState.Cooking;
         SetTime(station);
-        if (!(id == BarrelId && WaitsForTap(station)) && Have(station) < NeedOf(id)) return Cauldron.EState.MissingIngredients;
+        if (!WaitsForTap(station) && Have(station) < NeedOf(id)) return Cauldron.EState.MissingIngredients;
         var (item, slot) = Result(station, id, EQuality.Standard);
         return item == null || slot.GetCapacityForItem(item) < item.Quantity ? Cauldron.EState.OutputFull : Cauldron.EState.Ready;
     }
@@ -166,8 +166,8 @@ internal static class BrewStations
     internal static EQuality Take(Cauldron station, string id)
     {
         SetTime(station);
-        // The young beer stays in its slot until the tapping is over: it tells the round apart.
-        if (id == BarrelId && WaitsForTap(station)) return QualityOf(station.LiquidSlot.ItemInstance);
+        // The first round's product stays in its slot until the second is over: it tells the rounds apart.
+        if (WaitsForTap(station)) return QualityOf(station.LiquidSlot.ItemInstance);
         var worst = EQuality.Heavenly;
         int left = NeedOf(id);
         for (int i = station.IngredientSlots.Length - 1; i >= 0 && left > 0; i--)
@@ -195,10 +195,11 @@ internal static class BrewStations
             Mod.Error("Brewing: " + id + " is done but its product is missing; the round is lost.");
             return;
         }
-        if (id == BarrelId && slot.Pointer == station.OutputSlot.Pointer) station.LiquidSlot.ChangeQuantity(-station.LiquidSlot.Quantity);
+        bool last = slot.Pointer == station.OutputSlot.Pointer;
+        if (last) station.LiquidSlot.ChangeQuantity(-station.LiquidSlot.Quantity);
         slot.InsertItem(item);
         SetTime(station);
-        BrewGear.Made(id, item.ID);
+        if (last) BrewGear.Made(id, item.ID);
         Mod.Log("Brewing: " + id + " gives " + item.Quantity + " x " + item.ID + ", quality " + QualityOf(item) + ".");
     }
 
@@ -208,8 +209,21 @@ internal static class BrewStations
 
     internal static string Working(Cauldron station, string id)
     {
-        string time = station.RemainingCookTime / 60 + ":" + (station.RemainingCookTime % 60).ToString("00") + " h";
-        return id == KettleId ? Text.T("Cooling down, {0} left", time) : WaitsForTap(station) ? Text.T("The foam settles") : Text.T("Fermenting, {0} left", time);
+        string time = Left(station);
+        if (WaitsForTap(station)) return id == KettleId ? Text.T("The last drops") : Text.T("The foam settles");
+        return id == KettleId ? Text.T("Simmering, {0} left", time) : Text.T("Fermenting, {0} left", time);
+    }
+
+    private static string Left(Cauldron station) => station.RemainingCookTime / 60 + ":" + (station.RemainingCookTime % 60).ToString("00") + " h";
+
+    internal static string Ready_(string id) => id == KettleId ? Text.T("Ready to drain") : Text.T("Ready to tap");
+
+    /// <summary>The words over the station; empty while there is nothing to wait for and nothing to do.</summary>
+    internal static string Words(Cauldron station, string id)
+    {
+        if (station.RemainingCookTime > 0)
+            return WaitsForTap(station) ? "" : Working(station, id) + "\n<size=65%><color=#C9BFA8>" + (id == KettleId ? Text.T("Then drain it into the bucket") : Text.T("Then hammer in the tap")) + "</color></size>";
+        return WaitsForTap(station) ? "<color=#9CF07A>" + Ready_(id) + "</color>" : "";
     }
 
     /// <summary>The player's work at the station is done: takes the ingredients and starts the time on every peer.</summary>
@@ -320,7 +334,7 @@ internal static class BrewPanelPatch
         __instance.InstructionLabel.enabled = !ready || BrewStations.WaitsForTap(station);
         __instance.InstructionLabel.text = state switch
         {
-            Cauldron.EState.Ready => Text.T("Ready to tap"),
+            Cauldron.EState.Ready => BrewStations.Ready_(id),
             Cauldron.EState.Cooking => BrewStations.Working(station, id),
             Cauldron.EState.OutputFull => Text.T("Output is full"),
             _ => BrewStations.Missing(id)

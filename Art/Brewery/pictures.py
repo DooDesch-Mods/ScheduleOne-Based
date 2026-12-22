@@ -2,6 +2,7 @@
 and the thermometer's dial (right bottom).
 
     python Art/Brewery/pictures.py <out.png>
+    python Art/Brewery/pictures.py --carving <out.png>      the year and the cross cut into the shrine's slab
 """
 import importlib.util
 import math
@@ -113,5 +114,31 @@ def picture():
     return image
 
 
+def carving():
+    """Strokes of a chisel: the year, a rough cross on its head to each side, a line under them."""
+    w, h = 1024, 698
+    r = random.Random(1971)
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    cut = lambda points, wide: shaky(draw, points, (0, 0, 0, 255), wide, r)
+    curve = lambda cx, cy, rx, ry, a, b: [(cx + math.cos(math.radians(a + (b - a) * k / 14)) * rx, cy + math.sin(math.radians(a + (b - a) * k / 14)) * ry) for k in range(15)]
+    top, foot = 150, 440
+    cut([(238, top + 62), (282, top), (282, foot)], 24)
+    cut(curve(408, top + 84, 58, 84, 0, 360), 23)
+    cut([(466, top + 84), (456, top + 200), (418, foot)], 23)
+    cut([(520, top + 6), (640, top), (566, foot)], 24)
+    cut([(706, top + 56), (752, top), (752, foot)], 24)
+    for x in (112, 906):
+        cut([(x, 176), (x, 430)], 17)
+        cut([(x - 44, 364), (x + 44, 364)], 17)
+    cut([(150, 530), (874, 520)], 11)
+    for x in range(200, 860, 66):
+        cut([(x, 552), (x + r.uniform(-10, 10), 600 + r.uniform(-8, 14))], 8)
+    return image
+
+
 if __name__ == "__main__":
-    picture().save(sys.argv[1])
+    if sys.argv[1] == "--carving":
+        carving().save(sys.argv[2])
+    else:
+        picture().save(sys.argv[1])

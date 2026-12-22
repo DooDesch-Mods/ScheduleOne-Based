@@ -2,9 +2,10 @@
 
 Needs a Debug build of Based and MapExpansions, a loaded save and the Barn owned:
 
-    python Tests/barn-brew.py --slot mptest2 [--only batch,window,save,chemist] [--out <folder>]
+    python Tests/barn-brew.py --slot mptest2 [--only batch,pour,window,save,chemist] [--out <folder>]
 
   batch    a batch from eight ears to eight bottles, through the panel's button and the game's own cook time
+  pour     the bucket held over the funnel, tipped with care, and the bung driven in with fast blows
   window   the lab oven's window, left open, does not stand over the brewing
   save     the kettle cooking, a barrel fermenting, one waiting for its tap, bottles in a station and in the pockets:
            all as before after a reload
@@ -100,7 +101,11 @@ def batch(c):
     c.expect("the last step starts the kettle", KETTLE, r"Cooking, in 0.*left 2[34]\d min")
     c.shot("kettle-cooking", (195.6, 1.75, -9.7), (194.5, .85, -8.0), 45)
     c.brew("done")
-    c.expect("the kettle gives one bucket of better wort", KETTLE, "out 1 based_blackwort Premium")
+    c.expect("the wort waits in the kettle until it is drained", KETTLE, "Ready, in 0, young 1, out 0")
+    c.shot("kettle-ready", (195.6, 1.75, -9.7), (194.5, .85, -8.0), 45)
+    marks = work(c, "drain", "good")
+    c.check("a good hand drains well", marks and sum(marks) / len(marks) >= .8, marks)
+    c.expect("drained it gives one bucket of better wort", KETTLE, "young 0, out 1 based_blackwort Premium", 20)
     c.shot("kettle-wort", (195.6, 1.75, -9.7), (194.5, .85, -8.0), 45)
     line = c.brew("take")
     c.check("the wort is in the pockets", "1 x based_blackwort" in line, line[-200:])
@@ -122,6 +127,15 @@ def batch(c):
     time.sleep(2)
     line = c.brew()
     c.check("the beer is discovered", "discovered True" in line, line[-300:])
+
+
+def pour(c):
+    empty(c)
+    c.place(BARREL, 189.0, -8.0)
+    c.stand(189.0, -10.0)
+    c.brew("load")
+    marks = work(c, "pour", "good")
+    c.check("a good hand pours and locks well", len(marks) == 2 and min(marks) >= .8, marks)
 
 
 def window(c):
@@ -216,7 +230,7 @@ def chemist(c):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--slot", required=True)
-    parser.add_argument("--only", default="batch,window,save,chemist")
+    parser.add_argument("--only", default="batch,pour,window,save,chemist")
     parser.add_argument("--out", default="")
     parser.add_argument("--save", type=int, default=5)
     args = parser.parse_args()
@@ -225,7 +239,7 @@ def main():
         os.makedirs(args.out, exist_ok=True)
         c.out = args.out
     for name in args.only.split(","):
-        save(c, args.save) if name == "save" else {"batch": batch, "window": window, "chemist": chemist}[name](c)
+        save(c, args.save) if name == "save" else {"batch": batch, "pour": pour, "window": window, "chemist": chemist}[name](c)
     print("%s barn brew: %d of %d failed" % ("FAIL" if c.failed else "PASS", c.failed, c.count))
     sys.exit(1 if c.failed else 0)
 

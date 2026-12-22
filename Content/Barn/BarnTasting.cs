@@ -19,7 +19,7 @@ internal static class BarnTasting
 
     private static readonly Vector3[] Spots =
     {
-        new(199.7f, BarnCellar.Floor, -12.2f), new(199.7f, BarnCellar.Floor, -9.6f), new(198.0f, BarnCellar.Floor, -11.0f), new(195.0f, BarnCellar.Floor, -11.0f), new(192.0f, BarnCellar.Floor, -11.0f)
+        new(184.2f, BarnCellar.Floor, -12.3f), new(184.2f, BarnCellar.Floor, -9.7f), new(185.9f, BarnCellar.Floor, -11.0f), new(188.9f, BarnCellar.Floor, -11.0f), new(191.9f, BarnCellar.Floor, -11.0f)
     };
 
     private static bool _listening, _said, _asked;
@@ -75,7 +75,7 @@ internal static class BarnTasting
         if (Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, out RaycastHit ground, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) at = ground.point;
         _visitor = new GameObject("Based_TastingVance");
         _visitor.transform.position = at;
-        MotelVanceModel.WithStandingPose(() => _body = VanceTripFigures.Standing(MotelVance.Native?.Avatar, _visitor.transform, Vector3.zero, 270f, "Vance")?.transform);
+        MotelVanceModel.WithStandingPose(() => _body = VanceTripFigures.Standing(MotelVance.Native?.Avatar, _visitor.transform, Vector3.zero, 90f, "Vance")?.transform);
         if (_body == null)
         {
             VanceStory.WarnOnce("tasting-body", "Barn tasting: Mr. Vance has no body in this save; he does not come to the cellar.");

@@ -43,9 +43,9 @@ internal static class RyeSack
         }
         var root = new GameObject("RyeSack").transform;
         root.SetParent(parent, false);
-        // Beside the candles on the sill. Its front looks along -x into the room.
-        root.position = new Vector3(BarnCellar.East + .20f, BarnCellar.NicheBottom + .012f, -10.72f);
-        root.rotation = Quaternion.Euler(0f, 9f, 0f);
+        // The parent stands on the niche's sill. Beside the candles; the sack's front (-x) looks out of the niche.
+        root.localPosition = new Vector3(-.255f, 0f, -.12f);
+        root.localRotation = Quaternion.Euler(0f, 99f, 0f);
         if (BreadModels.Put("sack", root, Vector3.zero, Quaternion.identity, 1f) == null)
             Mod.Error("Rye sack: no model; only its prompt marks the place in the niche.");
         VanceTripKit.Interact(root, "TakeRye", new Vector3(0f, .17f, 0f), new Vector3(.36f, .40f, .40f),

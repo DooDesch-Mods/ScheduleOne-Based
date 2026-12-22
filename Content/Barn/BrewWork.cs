@@ -16,8 +16,8 @@ using Text = Based.UI.Text;
 namespace Based.Content.Barn;
 
 // The brewing by hand. The kettle: grind the ears with the crank, open the water up to the rivets, stir the mash, keep the
-// boil in the green. The barrel: pour the wort in, and a day later hammer the tap in and fill the bottles. Each step gives a
-// mark from 0 to 1; their mean raises or lowers the batch by one quality. Nothing is taken from the station before the last
+// boil in the green, and when it has simmered long enough drain it into the bucket. The barrel: tip the wort into the funnel,
+// drive the bung in, and a day later hammer the tap in and fill the bottles. Each step gives a mark from 0 to 1; their mean raises or lowers the batch by one quality. Nothing is taken from the station before the last
 // step is done, so stopping half way costs nothing.
 //
 // It runs as an input state of its own on top of the station's, like the game's own tasks: the mouse is free, Escape stops.
@@ -34,9 +34,9 @@ internal static class BrewWork
         [Step.Water] = (new(-.05f, 1.72f, 1.12f), new(-.24f, 1.00f, -.14f), 58f),
         [Step.Stir] = (new(0f, 1.78f, .72f), new(0f, .84f, -.06f), 56f),
         [Step.Boil] = (new(.10f, .76f, 1.58f), new(.03f, .56f, 0f), 58f),
-        [Step.Draw] = (new(-.40f, 1.12f, 1.05f), new(-.56f, .46f, .06f), 50f),
-        [Step.Pour] = (new(.42f, 1.74f, .86f), new(.02f, 1.16f, -.10f), 56f),
-        [Step.Lock] = (new(.30f, 1.55f, .62f), new(0f, 1.13f, -.09f), 48f),
+        [Step.Draw] = (new(-.46f, 1.24f, .92f), new(-.60f, .44f, .06f), 50f),
+        [Step.Pour] = (new(0f, 1.80f, 1.08f), new(0f, 1.30f, -.09f), 58f),
+        [Step.Lock] = (new(0f, 1.62f, .82f), new(0f, 1.24f, -.09f), 54f),
         [Step.Hammer] = (new(-.36f, .94f, 1.16f), new(.02f, .58f, .36f), 52f),
         [Step.Bottle] = (new(.12f, .74f, 1.10f), new(.10f, .36f, .42f), 46f),
         [Step.Done] = (new(.34f, .98f, 1.20f), new(.40f, .52f, .10f), 54f)
@@ -125,7 +125,8 @@ internal static class BrewWork
         station.Worked = true;
         Steps.Clear();
         Marks.Clear();
-        if (station.Kettle) Steps.AddRange(new[] { Step.Grind, Step.Water, Step.Stir, Step.Boil, Step.Draw });
+        if (station.Kettle && BrewStations.WaitsForTap(native!)) Steps.Add(Step.Draw);
+        else if (station.Kettle) Steps.AddRange(new[] { Step.Grind, Step.Water, Step.Stir, Step.Boil });
         else if (BrewStations.WaitsForTap(native!)) Steps.AddRange(new[] { Step.Hammer, Step.Bottle, Step.Done });
         else Steps.AddRange(new[] { Step.Pour, Step.Lock });
         _auto = Hand.Length > 0;
@@ -163,7 +164,8 @@ internal static class BrewWork
     {
         var native = _native!;
         float mean = Marks.Count > 0 ? Marks.Average() : .5f;
-        int better = mean >= .8f ? 1 : mean < .4f ? -1 : 0;
+        // Draining moves what is done already and leaves its quality alone.
+        int better = Steps.Contains(Step.Draw) ? 0 : mean >= .8f ? 1 : mean < .4f ? -1 : 0;
         Mod.Log("Brewing: marks " + string.Join(", ", Marks.Select(m => m.ToString("0.00"))) + ", mean " + mean.ToString("0.00") + ", quality " + better.ToString("+0;-0;0") + ".");
         Clean();
         BrewStations.Start(native, better);
@@ -183,6 +185,7 @@ internal static class BrewWork
             BrewModels.Shine(_s, 0f);
         }
         VanceJuice.HoldEdge(0f);
+        BrewFlow.Clear();
         if (_closing) return;
         _closing = true;
         var station = _s;
@@ -190,6 +193,7 @@ internal static class BrewWork
         _native = null;
         foreach (var piece in Loose) if (piece != null) Object.Destroy(piece.gameObject);
         Loose.Clear();
+        _pail = _skin = null;
         Quiet();
         if (station != null && station.Root != null)
         {
@@ -275,6 +279,7 @@ internal static class BrewWork
         _lastAngle = null;
         _groove = _spin = 0f;
         _notes = _run = 0;
+        _grabbed = false;
         VanceJuice.HoldEdge(0f);
         if (_at >= Steps.Count) { Finish(); return; }
         var view = Views[Now];
@@ -300,6 +305,7 @@ internal static class BrewWork
         float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
         _spent += dt;
         Read();
+        BrewFlow.Tick(dt);
         // A hard hit holds the picture for a blink.
         if (Time.unscaledTime < _stop) return;
         if (_over.HasValue)
@@ -329,7 +335,8 @@ internal static class BrewWork
     {
         if (s.Kettle)
         {
-            BrewModels.Burn(s, Now == Step.Draw ? .3f : 0f, dt);
+            BrewModels.Burn(s, Now == Step.Boil && _over.HasValue ? .45f : 0f, dt);
+            if (Now == Step.Boil && _over.HasValue) BrewModels.Boil(s, _level, .7f, dt);
             // The wheel runs out by itself, the last of the grist comes down.
             if (Now == Step.Grind)
             {
@@ -341,7 +348,6 @@ internal static class BrewWork
             if (Now == Step.Water && _over.HasValue) BrewModels.Lights(s, _lit, _state2, .9f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 14f)));
             if (s["mash"] is { } mash && mash.gameObject.activeSelf) mash.Rotate(0f, _speed * dt * .5f, 0f, Space.Self);
         }
-        BrewModels.On(s.Stream, false);
     }
 
     private static void Enter()
@@ -379,22 +385,35 @@ internal static class BrewWork
                 VanceJuice.Sound(s.World(BrewModels.KnobAt), .5f, "Metal light ding");
                 break;
             case Step.Draw:
-                Tell(Text.T("Black wort"));
-                BrewModels.On(s["wort"], true);
+                Tell(Text.T("Hold to open the tap, let go at the upper hoop"));
+                BrewModels.On(s["wort"], false);
+                BrewModels.Level(s["mash"], BrewModels.Full - .02f, 1f);
+                Pail(BrewModels.BucketAt);
+                Skin(0f, 0f, Vector3.forward);
                 break;
             case Step.Pour:
-                Tell(Text.T("Hold to tip the bucket. Let the funnel swallow"));
+                Tell(Text.T("Hold the bucket over the funnel and tip it with A and D"));
                 BrewModels.On(s["airlock"], false);
                 BrewModels.On(s["airlockglass"], false);
-                Loose.Add(Put("wort", new Vector3(-.26f, 1.36f, -.09f), Quaternion.identity));
+                Pail(PailRest - Vector3.up * PailHalf);
+                Skin(1f, 0f, Vector3.forward);
+                _hand = PailRest;
+                _tilt = _turning = 0f;
                 Loose.Add(Put("funnel", BrewModels.BungAt, Quaternion.identity));
                 _swallow = BrewModels.Round(s.Root, "Swallow", BrewModels.BungAt, .1f, .003f, BrewModels.Black);
                 Loose.Add(_swallow);
                 break;
             case Step.Lock:
-                Tell(Text.T("Click to press the airlock in"));
-                Lift(s["airlock"], .19f);
-                Lift(s["airlockglass"], .19f);
+                Tell(Text.T("Hold the bung and pull it down into the hole"));
+                foreach (var piece in Loose) if (piece != null) Object.Destroy(piece.gameObject);
+                Loose.Clear();
+                _pail = _skin = null;
+                _stage = _slow = _blows = 0;
+                _depth = 0f;
+                _hand = BungRest;
+                BrewModels.On(s["airlock"], true);
+                if (s["airlock"] is { } bung) bung.localPosition = _hand;
+                BrewModels.On(s["airlockglass"], false);
                 break;
             case Step.Hammer:
                 Tell(Text.T("Hold to swing back, let go at the top"));
@@ -413,13 +432,6 @@ internal static class BrewWork
                 Tell("");
                 break;
         }
-    }
-
-    private static void Lift(Transform? part, float high)
-    {
-        if (part == null) return;
-        BrewModels.On(part, true);
-        part.localPosition = BrewModels.BungAt + Vector3.up * high;
     }
 
     private static Transform Put(string model, Vector3 at, Quaternion turn)
@@ -475,7 +487,7 @@ internal static class BrewWork
         bool bites = _progress > before;
         BrewModels.Heap(s, _progress);
         BrewModels.Slide(s, bites ? Mathf.Clamp01(pace / 800f) : 0f, _progress, dt);
-        BrewModels.Loop(s, pace > 40f ? "Sand pour" : null, Mathf.Clamp01(pace / 600f) * .55f, .6f + Mathf.Clamp01(pace / 1000f) * .8f);
+        BrewModels.Loop(s, pace > 40f ? "Sand pour" : null, Mathf.Clamp01(pace / 600f) * .30f, .6f + Mathf.Clamp01(pace / 1000f) * .8f);
         var rollers = s.World(new Vector3(BrewModels.HopperAt.x, 1.22f, BrewModels.HopperAt.z));
         // The kernels crackle between the rollers, faster and higher with the wheel.
         if (bites && pace > 60f && Time.unscaledTime >= _nextTick)
@@ -545,16 +557,8 @@ internal static class BrewWork
         _state2 = state;
         BrewModels.Lights(s, lit, state, state == 0 ? 0f : .45f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 11f)));
         BrewModels.Shine(s, lit / (float)BrewModels.Rivets * .45f, state == 1 ? .32f : state == 2 ? 0f : .1f);
-        // The liquid in the jet swings a little and splashes where it lands.
-        if (s.Stream != null)
-        {
-            BrewModels.On(s.Stream, _speed > .05f);
-            float top = BrewModels.SpoutAt.y, tall = top - y;
-            s.Stream.localPosition = new Vector3(BrewModels.SpoutAt.x, y + tall * .5f, BrewModels.SpoutAt.z);
-            float wide = .030f * _speed * (1f + .15f * Mathf.Sin(Time.time * 40f));
-            s.Stream.localScale = new Vector3(wide, tall * .5f, wide);
-        }
-        BrewModels.Loop(s, _speed > .05f ? "Running water loop" : null, _speed * .6f, .8f + _progress * .7f);
+        if (_speed > .05f) BrewFlow.Run(s.World(BrewModels.SpoutAt), Vector3.down, Mathf.Clamp01(_speed), .62f, BrewFlow.Water, s.World(new Vector3(0f, y, 0f)).y);
+        BrewModels.Loop(s, _speed > .05f ? "Running water loop" : null, _speed * .26f, .8f + _progress * .7f);
         var land = s.World(new Vector3(BrewModels.SpoutAt.x, y, BrewModels.SpoutAt.z));
         if (_speed > .3f && Time.unscaledTime >= _nextTick)
         {
@@ -569,7 +573,6 @@ internal static class BrewWork
             VanceJuice.Sound(land, .8f, "Water splash");
             VanceJuice.Splash(s.World(new Vector3(0f, Brim, .34f)), s.Root.forward * 1.3f + Vector3.up * .6f, .7f, 26, .02f, BrewModels.Water, s.Root.position.y, 2f);
             VanceJuice.Kick(2f);
-            BrewModels.On(s.Stream, false);
             _level = Brim - .03f;
             Mark(.15f);
             Over(.9f);
@@ -628,13 +631,14 @@ internal static class BrewWork
                 VanceJuice.Kick(0f, 0f, (_notes % 2 == 0 ? .35f : -.35f) * (1f + _groove));
             }
         }
-        BrewModels.Loop(s, pace > 60f ? "Liquid stirring" : null, Mathf.Clamp01(pace / 500f) * .7f, .75f + _progress * .5f);
+        BrewModels.Loop(s, pace > 60f ? "Liquid stirring" : null, Mathf.Clamp01(pace / 500f) * .34f, .75f + _progress * .5f);
         BrewModels.Boil(s, _level, Mathf.Clamp01(pace / 600f) * .5f, dt);
         // It starts to sing: a choir swells with the pace and the progress.
         if (_choir == null) _choir = VanceTripKit.Play("choir", s.Root, middle, .01f, true);
         if (_choir != null)
         {
-            _choir.volume = Mathf.Lerp(_choir.volume, _progress * Mathf.Clamp01(pace / 300f) * .7f, dt * 4f);
+            _sing = Mathf.Lerp(_sing, _progress * Mathf.Clamp01(pace / 300f) * .42f, dt * 4f);
+            GameSound.Drive(_choir, _sing);
             _choir.pitch = .85f + _progress * .45f;
         }
         if (wild && Time.unscaledTime >= _nextTick)
@@ -657,12 +661,13 @@ internal static class BrewWork
     }
 
     private static AudioSource? _choir;
-    private static float _paddleAngle, _turned;
+    private static float _paddleAngle, _turned, _sing;
 
     private static void Quiet()
     {
         if (_choir != null) Object.Destroy(_choir.gameObject);
         _choir = null;
+        _sing = 0f;
     }
 
     private const float Green = .62f, Red = .80f, GreenSeconds = 5.5f;
@@ -678,7 +683,7 @@ internal static class BrewWork
         if (_down) VanceJuice.Punch(1.2f);
         BrewModels.Burn(s, _held ? 1f : .16f, dt);
         BrewModels.Needle(s, _value + Mathf.Sin(Time.time * 31f) * .004f);
-        BrewModels.Loop(s, "Pot of liquid boil loop", .12f + Mathf.Clamp01(_value) * .7f, .7f + _value * .5f);
+        BrewModels.Loop(s, "Pot of liquid boil loop", .05f + Mathf.Clamp01(_value) * .24f, .7f + _value * .5f);
         bool inside = _value > Green && _value < Red;
         if (inside)
         {
@@ -736,81 +741,179 @@ internal static class BrewWork
         BrewModels.Puff(s, new Vector3(0f, 1.0f, BrewModels.KettleZ), 1.8f);
         VanceJuice.Kick(-2.4f);
         Mark(1.15f - _boiledOver * .4f - Mathf.Max(0f, _spent - 13f) * .025f);
-        Over(.9f);
+        Tell(Text.T("It simmers for {0} hours, then you drain it", BrewStations.KettleMinutes / 60));
+        Over(2.6f);
     }
 
     private static int _boiledOver;
 
+    // ---- the bucket -------------------------------------------------------------------------------------------------
+
+    // The empty bucket and the wort's surface in it, which rises, sinks and stays level while the bucket is tipped.
+    private static Transform? _pail, _skin;
+    private const float PailHalf = .12f, PailRim = .115f, PailWide = .122f, PailFull = .1865f;
+
+    private static void Pail(Vector3 at)
+    {
+        _pail = Put("bucket", at, Quaternion.identity);
+        Loose.Add(_pail);
+        _skin = BreadModels.Put("wortskin", _pail, new Vector3(0f, PailFull, 0f), Quaternion.identity, 1f)?.transform;
+    }
+
+    private static void Skin(float full, float tilt, Vector3 axis)
+    {
+        if (_skin == null || _pail == null) return;
+        BrewModels.On(_skin, full > .02f);
+        float level = Mathf.LerpUnclamped(.030f, PailFull, full), lean = Mathf.Min(Mathf.Abs(tilt), 42f), slope = Mathf.Tan(lean * Mathf.Deg2Rad);
+        level = Mathf.Max(.030f, Mathf.Min(level, .232f - .105f * slope));
+        float wide = (.087f + .132f * level) / .112f;
+        _skin.localPosition = new Vector3(0f, level, 0f);
+        _skin.localScale = new Vector3(wide / Mathf.Cos(lean * Mathf.Deg2Rad), 1f, wide);
+        _skin.rotation = Quaternion.AngleAxis(tilt - Mathf.Sign(tilt) * lean, axis) * _s!.Root.rotation;
+    }
+
     private static void Draw(Station s, float dt)
     {
-        _progress = Mathf.Min(1f, _progress + dt / 1.7f);
-        if ((int)(_progress * 8f) > _notes) Note(_notes++, .18f);
-        BrewModels.Shine(s, 1.2f * (1f - _progress), .09f);
-        var bucket = s["wort"];
-        var stream = s.Stream;
-        if (stream != null)
+        _speed = Mathf.MoveTowards(_speed, _held ? 1f : 0f, dt * (_held ? 3f : 7f));
+        if (_down || _up) VanceJuice.Sound(s.World(BrewModels.OutletAt), .25f, "Metal Squeak");
+        float before = _progress;
+        _progress += _speed * dt / 4f;
+        if ((int)(_progress * 8f) > (int)(before * 8f) && _progress <= 1.05f) Note((int)(_progress * 8f), .16f);
+        float rim = BrewModels.BucketAt.y + Mathf.Lerp(.03f, PailFull, _progress);
+        if (_speed > .05f)
         {
-            var renderer = stream.GetComponent<MeshRenderer>();
-            if (renderer.sharedMaterial != BrewModels.Black) renderer.sharedMaterial = BrewModels.Black;
-            BrewModels.On(stream, _progress < 1f);
-            float low = BrewModels.BucketAt.y + .06f + _progress * .13f, high = BrewModels.OutletAt.y;
-            stream.localPosition = new Vector3(BrewModels.OutletAt.x, (low + high) * .5f, BrewModels.OutletAt.z);
-            stream.localScale = new Vector3(.026f, (high - low) * .5f, .026f);
+            BrewFlow.Run(s.World(BrewModels.OutletAt), Vector3.down, _speed, .52f, BrewFlow.Wort, s.World(new Vector3(0f, rim, 0f)).y);
+            if (Time.unscaledTime >= _nextTick)
+            {
+                _nextTick = Time.unscaledTime + .09f;
+                var land = s.World(new Vector3(BrewModels.OutletAt.x, rim, BrewModels.OutletAt.z));
+                VanceJuice.Splash(land, Vector3.up * .55f, .25f, 1, .006f, BrewModels.Black, land.y - .01f, .4f);
+            }
         }
-        if (bucket != null) bucket.localScale = new Vector3(1f, 1f + .02f * Mathf.Sin(Time.time * 34f) * (1f - _progress), 1f);
-        BrewModels.Level(s["mash"], Mathf.Lerp(_level, _level - .05f, _progress), 1f);
-        BrewModels.Burn(s, .3f, dt);
-        BrewModels.Loop(s, _progress < 1f ? "Liquid fill" : null, .6f, .8f + _progress * .6f);
-        if (_progress < 1f) return;
+        if (_pail != null) _pail.localScale = new Vector3(1f, 1f + .012f * Mathf.Sin(Time.time * 34f) * _speed, 1f);
+        Skin(_progress, 0f, Vector3.forward);
+        BrewModels.Level(s["mash"], Mathf.Lerp(BrewModels.Full - .02f, .60f, _progress), _progress < 1.3f ? 1f : 0f);
+        BrewModels.Shine(s, .7f * _speed, .09f);
+        BrewModels.Loop(s, _speed > .05f ? "Liquid fill" : null, .30f * _speed, .7f + _progress * .8f);
+        bool over = _progress > 1.17f;
+        if (!over && (_held || _speed > .05f || _progress < .86f)) return;
         BrewModels.Loop(s, null, 0f);
-        if (stream != null) stream.GetComponent<MeshRenderer>().sharedMaterial = BrewModels.Water;
-        VanceJuice.Sound(s.World(BrewModels.BucketAt), .6f, "Wood impact 1");
-        VanceJuice.Kick(-1.2f);
-        _over ??= Time.unscaledTime + .5f;
+        var top = s.World(BrewModels.BucketAt + Vector3.up * .24f);
+        if (over)
+        {
+            VanceJuice.Sound(top, .6f, "Water splash");
+            VanceJuice.Splash(top, Vector3.up * 1.1f, .9f, 22, .016f, BrewModels.Black, s.Root.position.y, 2.5f);
+            VanceJuice.Kick(1.6f, 0f, 1.2f);
+        }
+        else VanceJuice.Sound(top, .5f, "Wood impact 1");
+        Mark(over ? .2f : 1f - Mathf.Max(0f, Mathf.Abs(_progress - 1f) - .07f) * 3f);
+        Tell(Text.T("Carry the bucket to a beer barrel"));
+        Over(1.4f);
     }
 
     // ---- the barrel -------------------------------------------------------------------------------------------------
 
-    private static float _funnel, _spilt;
+    private static float _funnel, _spilt, _aside;
     private static Transform? _swallow;
+
+    // The held part: where its middle is, how far it leans, how it was gripped. The game's stations work the same way: the
+    // mouse carries it in an upright plane before the player, left and right turn it.
+    private static readonly Vector3 PailRest = new(-.40f, 1.44f, BrewModels.BungAt.z);
+    private static Vector3 _hand, _grip;
+    private static bool _grabbed;
+    private static float _tilt, _turning, _axis;
+
+    private static Vector3 Ahead => Vector3.ProjectOnPlane(PlayerSingleton<PlayerCamera>.Instance.Camera.transform.forward, Vector3.up).normalized;
+
+    // The pointer in the upright plane through the bung hole.
+    private static Vector3 Point(Station s)
+    {
+        var ray = PlayerSingleton<PlayerCamera>.Instance.Camera.ScreenPointToRay(new Vector3(_pointer.x, _pointer.y, 0f));
+        var plane = new Plane(Ahead, s.World(BrewModels.BungAt));
+        return plane.Raycast(ray, out float far) ? ray.GetPoint(far) : s.World(BrewModels.BungAt);
+    }
+
+    private static bool Near(Vector3 world, float share)
+    {
+        var at = PlayerSingleton<PlayerCamera>.Instance.Camera.WorldToScreenPoint(world);
+        return (new Vector2(at.x, at.y) - _pointer).magnitude < Screen.height * share;
+    }
+
+    // Moves the held part after the mouse; let go it returns to its rest.
+    private static void Carry(Station s, float dt, Vector3 rest, float reach, Func<Vector3, Vector3> within)
+    {
+        if (_down && Near(s.World(_hand), reach))
+        {
+            _grabbed = true;
+            _grip = s.World(_hand) - Point(s);
+            VanceJuice.Sound(s.World(_hand), .25f, "Wood impact 1");
+        }
+        if (!_held) _grabbed = false;
+        var target = _grabbed ? s.Root.InverseTransformPoint(Point(s) + _grip) : rest + Vector3.up * Mathf.Sin(Time.time * 2.2f) * .008f;
+        target.z = BrewModels.BungAt.z;
+        _hand = Vector3.Lerp(_hand, _grabbed ? within(target) : target, Mathf.Clamp01(dt * (_grabbed ? 16f : 6f)));
+    }
 
     private static void Pour(Station s, float dt)
     {
-        var bucket = Loose.Count > 0 ? Loose[0] : null;
-        _speed = Mathf.MoveTowards(_speed, _held ? 1f : 0f, dt * (_held ? .75f : 2.4f));
-        float flow = Mathf.Clamp01((_speed - .30f) / .70f) * (_progress < 1f ? 1f : 0f);
-        if (bucket != null)
-        {
-            float tilt = Mathf.Lerp(0f, 96f, Mathf.SmoothStep(0f, 1f, _speed));
-            bucket.localRotation = Quaternion.Euler(0f, 0f, -tilt);
-            bucket.localPosition = Vector3.Lerp(new Vector3(-.26f, 1.36f, -.09f), new Vector3(-.225f, 1.40f, -.09f), _speed);
-        }
+        Carry(s, dt, PailRest, .20f, at => new Vector3(Mathf.Clamp(at.x, -.60f, .60f), Mathf.Clamp(at.y, 1.36f, 1.78f), at.z));
+        _turning = Mathf.Lerp(_turning, _grabbed ? -_axis * 125f : 0f, Mathf.Clamp01(dt * 7f));
+        _tilt = Mathf.Clamp(_tilt + _turning * dt, -150f, 150f);
+        if (!_grabbed) _tilt = Mathf.Lerp(_tilt, 0f, Mathf.Clamp01(dt * 6f));
+        var axis = Ahead;
+        var turn = Quaternion.AngleAxis(_tilt, axis) * s.Root.rotation;
+        var middle = s.World(_hand);
+        if (_pail != null) _pail.SetPositionAndRotation(middle - turn * Vector3.up * PailHalf, turn);
+        // The fuller it is the earlier it runs.
+        float left = 1f - _progress, starts = Mathf.Lerp(88f, 27f, Mathf.Pow(left, .7f)), past = Mathf.Abs(_tilt) - starts;
+        float flow = left > 0f && past > 0f ? Mathf.Clamp01(.22f + past / 45f) : 0f;
+        Skin(left, _tilt, axis);
+        var low = Vector3.ProjectOnPlane(Vector3.down, turn * Vector3.up).normalized;
+        var lip = middle + turn * Vector3.up * PailRim + low * PailWide;
+        var hole = s.World(BrewModels.BungAt);
+        float beside = Vector3.ProjectOnPlane(lip + low * .02f - hole, Vector3.up).magnitude;
+        bool hits = beside < .105f;
+        float part = flow * dt * .27f;
+        _progress = Mathf.Min(1f, _progress + part);
+        float into = hits ? flow : 0f;
         // The funnel swallows at its own pace; more than it holds runs over the barrel.
-        _progress = Mathf.Min(1f, _progress + Mathf.Min(flow, .62f) * dt / 2.6f);
-        _funnel = Mathf.Max(0f, _funnel + (flow - .62f) * dt * 1.5f);
-        if (s.Stream != null)
+        _funnel = Mathf.Max(0f, _funnel + (into - .62f) * dt * 1.1f);
+        if (flow > 0f)
         {
-            BrewModels.On(s.Stream, flow > .02f);
-            var lip = new Vector3(-.035f, 1.385f, -.09f);
-            float low = BrewModels.BungAt.y + .09f;
-            s.Stream.localPosition = new Vector3(-.012f, (lip.y + low) * .5f, -.09f);
-            s.Stream.localScale = new Vector3(.012f + .040f * flow, (lip.y - low) * .5f, .012f + .040f * flow);
+            float funnel = hole.y + .10f, wood = hole.y - .03f;
+            BrewFlow.Run(lip, low + Vector3.down * .25f, flow, .62f, BrewFlow.Wort, s.Root.position.y, at =>
+            {
+                var flat = s.Root.InverseTransformPoint(at) - BrewModels.BungAt;
+                return at.y < funnel && new Vector2(flat.x, flat.z).magnitude < .106f || at.y < wood && Mathf.Abs(flat.x) < .33f;
+            });
+            if (!hits)
+            {
+                _aside += part;
+                if (Time.unscaledTime >= _nextTick)
+                {
+                    _nextTick = Time.unscaledTime + .12f;
+                    var wet = new Vector3(lip.x, Mathf.Abs(s.Root.InverseTransformPoint(lip).x) < .33f ? wood : s.Root.position.y + .01f, lip.z);
+                    VanceJuice.Splash(wet, Vector3.up * .9f, .7f, 3, .012f, BrewModels.Black, s.Root.position.y, 2f);
+                    VanceJuice.Sound(wet, .3f, "Small_Single_Splash_01");
+                    Tell(Text.T("Keep it over the funnel"));
+                }
+            }
         }
-        BrewModels.Loop(s, flow > .02f ? "Liquid fill" : null, .3f + flow * .5f, .6f + _progress * .9f);
+        BrewModels.Loop(s, flow > .02f ? "Liquid fill" : null, .14f + flow * .20f, .6f + _progress * .9f);
         if (_swallow != null)
         {
             float full = Mathf.Clamp01(_funnel / .30f), high = .062f + .056f * full;
-            BrewModels.On(_swallow, flow > .02f || _funnel > .01f);
+            BrewModels.On(_swallow, into > .02f || _funnel > .01f);
             float across = Mathf.Lerp(.062f, .205f, full);
             _swallow.localPosition = BrewModels.BungAt + Vector3.up * high;
             _swallow.localScale = new Vector3(across, .0015f, across);
             _swallow.Rotate(0f, 420f * dt, 0f);
         }
         // The barrel swallows: every eighth a gulp, higher the fuller it is.
-        if (flow > .02f && (int)(_progress * 8f) > _notes)
+        if (into > .02f && (int)(_progress * 8f) > _notes)
         {
-            _notes++;
-            VanceJuice.Sound(s.World(BrewModels.BungAt), .5f, VanceSounds.Kind.Gulp, .8f + _notes * .09f);
+            _notes = (int)(_progress * 8f);
+            VanceJuice.Sound(s.World(BrewModels.BungAt), .45f, VanceSounds.Kind.Gulp, .8f + _notes * .09f);
             Note(_notes, .16f);
             VanceJuice.Kick(.5f, 0f, _notes % 2 == 0 ? .4f : -.4f);
         }
@@ -819,49 +922,138 @@ internal static class BrewWork
             _funnel = 0f;
             _spilt++;
             var at = s.World(BrewModels.BungAt + Vector3.up * .12f);
-            VanceJuice.Sound(at, .7f, "Water splash");
+            VanceJuice.Sound(at, .6f, "Water splash");
             VanceJuice.Splash(at, Vector3.up * 1.3f, 1.1f, 20, .022f, BrewModels.Black, s.Root.position.y, 2.5f);
             VanceJuice.Kick(1.6f, 0f, 1.5f);
             Tell(Text.T("Too fast! Let the funnel swallow"));
         }
         if (_progress < 1f) return;
         BrewModels.Loop(s, null, 0f);
-        BrewModels.On(s.Stream, false);
-        Mark((_spent < 13f ? 1f : .75f) - _spilt * .3f);
+        Mod.Log("Brewing: poured, " + (_aside * 100f).ToString("0") + " % beside the funnel, " + _spilt + " x over its rim.");
+        Mark((_spent < 22f ? 1f : .8f) - _spilt * .25f - Mathf.Max(0f, _aside - .04f) * 2.2f);
         Over(.8f);
     }
+
+    // ---- the bung ----------------------------------------------------------------------------------------------------
+
+    // First the hand brings it down into the hole, then the mallet drives it in, then the glass goes on top.
+    private static int _stage, _slow;
+    private static float _swing, _swingFrom, _pointerFrom, _peak, _fastest;
+    private const float Loosely = .045f, BungTop = .040f, FullSwing = 85f, Reach = 300f;
+    private static readonly Vector3 BungRest = BrewModels.BungAt + new Vector3(-.13f, .27f, 0f);
 
     private static void Lock(Station s, float dt)
     {
         var bung = s["airlock"];
         var glass = s["airlockglass"];
-        if (Loose.Count > 0)
+        var mallet = s["mallet"];
+        var hole = BrewModels.BungAt;
+        if (_stage == 0)
         {
-            foreach (var piece in Loose) if (piece != null) Object.Destroy(piece.gameObject);
-            Loose.Clear();
+            Carry(s, dt, BungRest, .16f, at =>
+            {
+                float aside = Mathf.Abs(at.x - hole.x);
+                // Close over the hole it slides to the middle; beside it the wood stops it.
+                if (aside < .055f && at.y < hole.y + .15f) at.x = hole.x;
+                return new Vector3(Mathf.Clamp(at.x, -.45f, .45f), Mathf.Clamp(at.y, hole.y + (aside < .055f ? Loosely - .01f : .055f), hole.y + .42f), at.z);
+            });
+            if (bung != null) bung.localPosition = _hand;
+            if (_hand.y > hole.y + Loosely + .003f || Mathf.Abs(_hand.x - hole.x) > .012f) return;
+            _stage = 1;
+            _grabbed = false;
+            _swing = 34f;
+            _peak = _fastest = _depth = 0f;
+            VanceJuice.Sound(s.World(hole), .4f, "Wood impact 1");
+            VanceJuice.Kick(.8f);
+            Tell(Text.T("Hold, raise the mallet and strike down fast"));
+            return;
         }
-        if (_down && _value == 0f) _value = 1f;
-        float high = .19f;
-        if (_value > 0f)
+        if (bung != null) bung.localPosition = hole + Vector3.up * Mathf.Lerp(Loosely, 0f, _depth);
+        if (_stage == 1)
         {
-            _progress = Mathf.Min(1f, _progress + dt / .12f);
-            high = Mathf.Lerp(.19f, 0f, _progress * _progress);
+            if (_down) (_swingFrom, _pointerFrom) = (_swing, _pointer.y);
+            float target = 34f + Mathf.Sin(Time.time * 2.2f) * 1.5f;
+            if (_held)
+            {
+                target = _swingFrom + (_pointer.y - _pointerFrom) / Screen.height * Reach;
+                // Past either end the hand turns round where it is, without a way back to make up for.
+                float kept = Mathf.Clamp(target, -30f, FullSwing);
+                _swingFrom += kept - target;
+                target = kept;
+            }
+            float was = _swing;
+            _swing = Mathf.Lerp(_swing, target, Mathf.Clamp01(dt * (_held ? 32f : 7f)));
+            if (_held)
+            {
+                if (_swing > was) { _peak = Mathf.Max(_peak, _swing); if (_swing - was > .5f) _fastest = 0f; }
+                else _fastest = Mathf.Max(_fastest, (was - _swing) / Mathf.Max(dt, .001f));
+            }
+            Swing(mallet, hole, Mathf.Max(0f, _swing));
+            if (!_held || _swing > 0f || was <= 0f && _peak <= 0f) return;
+            if (_peak > 14f) Strike(s, s.World(hole + Vector3.up * BungTop));
+            _peak = 0f;
+            _fastest = 0f;
+            if (_depth < 1f) return;
+            _stage = 2;
+            _value = 0f;
+            BrewModels.On(glass, true);
+            return;
         }
-        else high += Mathf.Sin(Time.time * 3f) * .012f;
-        foreach (var part in new[] { bung, glass }) if (part != null) part.localPosition = BrewModels.BungAt + Vector3.up * high;
-        if (_progress < 1f) return;
-        var at = s.World(BrewModels.BungAt);
-        VanceJuice.Sound(at, .9f, "Cork pop");
-        VanceJuice.Sound(at, .5f, "Wood impact 2");
-        VanceJuice.Kick(3f);
+        // The mallet goes back, the glass comes down.
+        if (mallet != null)
+        {
+            mallet.localPosition = Vector3.Lerp(mallet.localPosition, BrewModels.MalletAt, Mathf.Clamp01(dt * 8f));
+            mallet.localRotation = Quaternion.Slerp(mallet.localRotation, BrewModels.MalletRest, Mathf.Clamp01(dt * 8f));
+        }
+        _value = Mathf.Min(1f, _value + dt / .34f);
+        if (glass != null) glass.localPosition = hole + Vector3.up * Mathf.Lerp(.22f, 0f, _value * _value);
+        if (_value < 1f) return;
+        var at = s.World(hole);
+        VanceJuice.Sound(at, .8f, "Cork pop");
         VanceJuice.Punch(-4f);
-        VanceJuice.Burst(VanceJuice.Dirt.Dust, at, .4f, 2f);
         Flash(Gold, .4f, .5f);
         Party(at, 24, 2.2f, 1.1f);
-        Stop(.06f);
-        VanceJuice.After(.55f, "the first glug", () => VanceJuice.Sound(at, .6f, VanceSounds.Kind.Gulp, 1.7f));
+        VanceJuice.After(.55f, "the first glug", () => VanceJuice.Sound(at, .5f, VanceSounds.Kind.Gulp, 1.7f));
+        Mark(1f - _slow * .15f - Mathf.Max(0, _blows - _slow - 4) * .1f);
         Tell(Text.T("One day and it is beer"));
-        Over(1.5f);
+        Over(1.7f);
+    }
+
+    // The mallet turns about its grip at the player's right hand; at 0 degrees its head lies on the bung.
+    private static void Swing(Transform? mallet, Vector3 hole, float degrees)
+    {
+        if (mallet == null) return;
+        float a = degrees * Mathf.Deg2Rad, top = BungTop + Mathf.Lerp(Loosely, 0f, _depth);
+        var grip = hole + new Vector3(-.33f, top + .083f, 0f);
+        var handle = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+        mallet.localPosition = Vector3.Lerp(mallet.localPosition, grip, .5f);
+        mallet.localRotation = Quaternion.LookRotation(new Vector3(handle.y, -handle.x, 0f), handle);
+    }
+
+    private static void Strike(Station s, Vector3 at)
+    {
+        float power = Mathf.InverseLerp(170f, 720f, _fastest);
+        _blows++;
+        Mod.Log("Brewing: blow " + _blows + " on the bung with " + _fastest.ToString("0") + " degrees a second, power " + power.ToString("0.00") + ".");
+        if (power < .22f)
+        {
+            _slow++;
+            VanceJuice.Sound(at, .25f, "Wood impact 1");
+            Shout(Text.T("TOO SLOW!"), new Color(1f, .52f, .34f));
+            return;
+        }
+        _depth = Mathf.Min(1f, _depth + Mathf.Lerp(.24f, .50f, power));
+        VanceJuice.Sound(at, .4f + power * .3f, "Wood impact 3", "Wood impact 2");
+        VanceJuice.Sound(at, .22f * power, "Generic smooth hammer impact 1", "Generic smooth hammer impact 2");
+        VanceJuice.Kick(1.4f + 2.6f * power, 0f, power * 1.5f);
+        VanceJuice.Shake(.12f + .3f * power);
+        VanceJuice.Punch(-4f * power);
+        VanceJuice.Burst(VanceJuice.Dirt.Dust, at, .25f, 1.6f);
+        VanceJuice.Spray(at, Vector3.up * 1.1f, .8f, 3 + (int)(power * 8f), .010f, BrewModels.Wood, s.Root.position.y, 2.5f);
+        Note(Mathf.Min(10, 2 + (int)(_depth * 8f)), .24f);
+        Stop(.03f + .05f * power);
+        if (power > .7f) { Flash(Gold, .5f, .35f); Glint(at, 12); }
+        Shout(power > .7f ? Text.T("BAM!") : Text.T("THUD"), power > .7f ? new Color(1f, .82f, .30f) : new Color(.9f, .86f, .76f));
     }
 
     private const int Blows = 3;
@@ -999,17 +1191,10 @@ internal static class BrewWork
         // It leans while it fills; its mouth stays under the tap.
         _bottle.localRotation = Quaternion.Euler(0f, 0f, -14f * _speed + Mathf.Sin(Time.time * 47f) * .5f * _speed);
         if (_slide >= 1f) _bottle.localPosition = BrewModels.GrateAt + Mouth - _bottle.localRotation * Mouth;
-        if (s.Stream != null)
-        {
-            BrewModels.On(s.Stream, _speed > .05f);
-            var renderer = s.Stream.GetComponent<MeshRenderer>();
-            if (renderer.sharedMaterial != BrewModels.Black) renderer.sharedMaterial = BrewModels.Black;
-            float high = BrewModels.TapAt.y - .062f, low = BrewModels.GrateAt.y + .195f;
-            s.Stream.localPosition = new Vector3(0f, (high + low) * .5f, BrewModels.GrateAt.z);
-            s.Stream.localScale = new Vector3(.013f * _speed, (high - low) * .5f, .013f * _speed);
-        }
+        if (_speed > .05f)
+            BrewFlow.Run(s.World(new Vector3(0f, BrewModels.TapAt.y - .062f, BrewModels.GrateAt.z)), Vector3.down, _speed, .20f, BrewFlow.Wort, s.World(new Vector3(0f, BrewModels.GrateAt.y + .200f, 0f)).y);
         // A bottle that fills sounds higher and higher: that tells when to let go.
-        BrewModels.Loop(s, _speed > .05f ? "Liquid fill" : null, .6f * _speed, .65f + _beer * 1.15f);
+        BrewModels.Loop(s, _speed > .05f ? "Liquid fill" : null, .30f * _speed, .65f + _beer * 1.15f);
         if (_beer > 1.03f && _head == 0f)
         {
             _head = 1f;
@@ -1055,7 +1240,6 @@ internal static class BrewWork
         Tell(Text.T("Hold to pour, let go at the neck ({0}/{1})", _filled, Count));
         if (_filled < Count) return;
         BrewModels.Loop(s, null, 0f);
-        BrewModels.On(s.Stream, false);
         if (handle != null) handle.localRotation = Quaternion.identity;
         Marks.Add(Mathf.Clamp01(_great / Mathf.Max(1, _filled)));
         Over(.45f);
@@ -1124,6 +1308,7 @@ internal static class BrewWork
             Vector3 mouse = GameInput.GetPointerPosition();
             _pointer = new Vector2(mouse.x, mouse.y);
             _held = GameInput.GetButton(GameInput.ButtonCode.PrimaryClick);
+            _axis = GameInput.MotionAxis.x;
         }
         _down = _held && !before;
         _up = !_held && before;
@@ -1149,6 +1334,13 @@ internal static class BrewWork
         return -Mathf.Clamp(turned, -most * 4f * dt, most * 4f * dt);
     }
 
+    // Puts the script's pointer on a place in the world.
+    private static void Show(Vector3 world)
+    {
+        var at = PlayerSingleton<PlayerCamera>.Instance.Camera.WorldToScreenPoint(world);
+        _pointer = new Vector2(at.x, at.y);
+    }
+
     // Works the step like a careful hand, or like a clumsy one.
     private static void Bot()
     {
@@ -1170,10 +1362,24 @@ internal static class BrewWork
                 _held = _autoGood ? _value + _speed * .10f < .71f : _boiledOver < 1 || _value + _speed * .10f < .71f;
                 break;
             case Step.Pour:
-                _held = _autoGood ? _speed < .70f && _progress < 1f : _progress < 1f;
+                Show(_grabbed ? _s!.World(new Vector3(_autoGood ? -.165f : -.02f, 1.50f, BrewModels.BungAt.z)) - _grip : _s!.World(_hand));
+                _held = Age > .6f;
+                float runs = Mathf.Abs(_tilt) - Mathf.Lerp(88f, 27f, Mathf.Pow(1f - _progress, .7f));
+                bool there = _grabbed && Mathf.Abs(_hand.y - 1.50f) < .03f;
+                _axis = !there ? 0f : !_autoGood || runs < 10f ? -1f : runs > 17f ? 1f : 0f;
+                break;
+            case Step.Draw:
+                _held = _autoGood ? _progress < .97f : _progress < 1.2f;
+                break;
+            case Step.Lock when _stage == 0:
+                Show(_grabbed ? _s!.World(BrewModels.BungAt) - _grip : _s!.World(_hand));
+                _held = Age > .8f;
                 break;
             case Step.Lock:
-                _held = Age > 1f;
+                // Up, then down: quickly, or too slowly for the first two blows of the clumsy hand.
+                float fall = _autoGood || _slow > 1 ? .10f : .95f, beat = .45f + fall, t = (now - _from) % beat;
+                _held = _stage == 1;
+                _pointer = new Vector2(Screen.width * .5f, Screen.height * (.5f + (t < .45f ? Mathf.Lerp(-.2f, .2f, t / .45f) : Mathf.Lerp(.2f, -.2f, (t - .45f) / fall))));
                 break;
             case Step.Hammer:
                 _held = _speed <= 0f && (_autoGood ? _progress * 2.6f < 1.5f : _progress * 2.6f < .5f) && Age > .7f;
@@ -1256,7 +1462,7 @@ internal static class BrewWork
     internal static void Fresh()
     {
         _boiledOver = _blows = _filled = _streak = _missed = 0;
-        _great = _force = _funnel = _spilt = _depth = _foam = _turned = _holding = 0f;
+        _great = _force = _funnel = _spilt = _aside = _depth = _foam = _turned = _holding = 0f;
         _lit = _state2 = 0;
         _stop = 0f;
         _level = BrewModels.Full;

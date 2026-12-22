@@ -56,7 +56,7 @@ internal sealed class BarnCrew : ConstructionCrew
             : (new Vector3(190.42f, BarnLeanTo.Floor, -.98f), new Vector3(190.42f, 1.02f, -.40f))
     };
 
-    // In the pit both strike the earth between the posts, one at the south and one at the west face. In the room they lay
+    // In the pit both strike the earth between the posts, one at the west and one at the north face. In the room they lay
     // the south wall's lower ends. The foreman keeps to the day's table.
     private static (Vector3 At, Vector3 Face) CellarStation(int index, bool secondary, string? phase)
     {
@@ -64,11 +64,11 @@ internal sealed class BarnCrew : ConstructionCrew
         if (index == Foreman)
         {
             if (phase == null)
-                return secondary ? (new Vector3(187.95f, .1f, -4.5f), new Vector3(187.1f, .75f, -4.4f))
-                    : (new Vector3(184.45f, .1f, -4.5f), new Vector3(185.3f, .75f, -4.4f));
+                return secondary ? (BarnCellar.OrderTable + new Vector3(-.95f, 0f, -.35f), BarnCellar.OrderTable + new Vector3(0f, .7f, -.35f))
+                    : (BarnCellar.OrderTable + new Vector3(-.95f, 0f, .45f), BarnCellar.OrderTable + new Vector3(0f, .7f, .45f));
             if (phase == "cellar-dig")
-                return secondary ? (BarnCellar.PitTable + new Vector3(-1.0f, 0f, .7f), BarnCellar.PitTable + new Vector3(-.3f, .7f, .7f))
-                    : (BarnCellar.PitTable + new Vector3(-1.0f, 0f, -.4f), BarnCellar.PitTable + new Vector3(-.3f, .7f, -.4f));
+                return secondary ? (BarnCellar.PitTable + new Vector3(.7f, 0f, 1.0f), BarnCellar.PitTable + new Vector3(.7f, .7f, .3f))
+                    : (BarnCellar.PitTable + new Vector3(-.4f, 0f, 1.0f), BarnCellar.PitTable + new Vector3(-.4f, .7f, .3f));
             return secondary ? (BarnCellar.RoomTable + new Vector3(-1.65f, 0f, 0f), BarnCellar.RoomTable + new Vector3(-.9f, .7f, 0f))
                 : (BarnCellar.RoomTable + new Vector3(0f, 0f, .95f), BarnCellar.RoomTable + new Vector3(0f, .7f, .3f));
         }
@@ -80,11 +80,11 @@ internal sealed class BarnCrew : ConstructionCrew
         }
         if (index == Carpenter)
         {
-            float x = secondary ? 186.4f : 187.5f;
-            return (new Vector3(x, low, -9.48f), new Vector3(x, low + .95f, -10.10f));
+            float z = secondary ? -10.8f : -11.9f;
+            return (new Vector3(195.32f, low, z), new Vector3(194.70f, low + .95f, z));
         }
-        float z = secondary ? -8.2f : -7.0f;
-        return (new Vector3(BarnCellar.West + .62f, low, z), new Vector3(BarnCellar.West, low + .95f, z));
+        float face = secondary ? 196.6f : 197.8f;
+        return (new Vector3(face, low, -8.22f), new Vector3(face, low + .95f, -7.60f));
     }
 
     private static (Vector3 At, Vector3 Face) GreenhouseStation(int index, bool secondary, string? phase) => index switch

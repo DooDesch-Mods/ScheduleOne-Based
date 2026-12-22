@@ -76,8 +76,8 @@ def sack(c):
     c.ask("take")
     time.sleep(1)
     c.check("and no more on the same day", c.pocket(SEED) == 10 and "sack empty True" in c.ask("status"), c.pocket(SEED))
-    c.shot("sack", (199.3, -1.45, -11.7), (201.0, -1.75, -10.95))
-    c.shot("sack-near", (200.1, -1.6, -10.85), (200.95, -1.85, -10.72))
+    c.shot("sack", (184.6, -1.45, -10.3), (182.9, -1.75, -11.05))
+    c.shot("sack-near", (183.8, -1.6, -11.15), (182.95, -1.85, -11.28))
 
 
 def fixtures(c):

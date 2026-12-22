@@ -219,9 +219,9 @@ def crate():
 # What is carried
 # ----------------------------------------------------------------------------------------------------------------------
 
-def wort():
+def wort(name="wort", full=True):
     """A wooden bucket of black wort: staves, two hoops, a rope with wooden grip."""
-    m = Model("wort", 6)
+    m = Model(name, 6)
     staves, high = 14, .235
     q = lambda y: .097 + .031 * y / high
     for k in range(staves):
@@ -242,13 +242,8 @@ def wort():
         for s in (-.05, .05):
             out = Vector((math.cos(1.2 + s), 0, math.sin(1.2 + s)))
             m.rivet(out * (q((y0 + y1) / 2) + .0058) + Vector((0, (y0 + y1) / 2, 0)), out, .0045, "iron", .85)
-    m.lathe([(0, .150), (.108, .150), (.112, .188), (.055, .1865), (0, .186)], "mash", .5, 32, cut=0)
-    r = m.r
-    for i in range(64):
-        a = r.uniform(0, 2 * math.pi)
-        s = r.uniform(.004, .010)
-        d = (.108 - s * r.uniform(.8, 1.4)) if i < 52 else r.uniform(.02, .09)
-        m.lump((math.cos(a) * d, .1875, math.sin(a) * d), (s, s * .5, s), "foam", m.tone(.6, .25), detail=1)
+    if full:
+        surface(m, .1875)
     for s in (-1, 1):
         ear = [(-.017, -.060), (.017, -.060), (.017, .008), (.010, .020), (-.010, .020), (-.017, .008)]
         m.plate(ear, .008, "iron", .5, bevel=.002, spin=turn((0, 1, 0), 90), at=(s * (q(high - .02) + .004), high, 0), grain="y")
@@ -258,6 +253,29 @@ def wort():
     m.tube(hoop, .0072, "rope", .55, 10)
     a = [(math.cos(t) * .131, high + .004 + math.sin(t) * .092, math.sin(t) * -.035) for t in [math.pi * (.36 + .28 * k / 6) for k in range(7)]]
     m.tube(a, [.0110, .0135, .0140, .0140, .0140, .0135, .0110], "oak", .78, 14)
+    return m
+
+
+def surface(m, y):
+    """The wort's surface in the bucket with its ring of foam."""
+    m.lathe([(0, y - .0375), (.108, y - .0375), (.112, y + .0005), (.055, y - .001), (0, y - .0015)], "mash", .5, 32, cut=0)
+    r = m.r
+    for i in range(64):
+        a = r.uniform(0, 2 * math.pi)
+        s = r.uniform(.004, .010)
+        d = (.108 - s * r.uniform(.8, 1.4)) if i < 52 else r.uniform(.02, .09)
+        m.lump((math.cos(a) * d, y, math.sin(a) * d), (s, s * .5, s), "foam", m.tone(.6, .25), detail=1)
+
+
+def bucket():
+    """The same bucket empty; C# puts the surface into it."""
+    return wort("bucket", full=False)
+
+
+def wortskin():
+    """The surface alone, at the origin."""
+    m = Model("wortskin", 6)
+    surface(m, 0.0)
     return m
 
 
