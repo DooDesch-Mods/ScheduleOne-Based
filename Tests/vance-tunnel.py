@@ -135,6 +135,10 @@ def main():
     r.cmd("baseddiag %s tunnel" % SITE, wait=0.8)
     r.check("he digs tonight and asks for nothing more", r.wait_line(mark, r"tunnel: finished 0/3, digging True, .*nothing asked", 4) is not None,
             r.lines(mark, "tunnel:")[-1:])
+    mark = r.mark()
+    r.cmd("baseddiag %s roomone" % SITE, wait=0.8)
+    r.check("the journal ticks the bucket off and says to sleep", r.wait_line(mark, r"vance journal: .*4:done 5:open 6:-", 4) is not None,
+            r.lines(mark, "vance journal")[-1:])
     # The scraping at night.
     mark = r.mark()
     r.cmd("settime 2200", wait=3.0)

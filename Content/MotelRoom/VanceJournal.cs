@@ -25,12 +25,16 @@ internal static class VanceJournal
 
     private static Vector3 At(string key) => Points.TryGetValue(key, out var at) ? at : MotelVance.Spot;
     private static Vector3 Vance() => MotelVance.Spot;
+    // The bed is furniture the player can move, so the step to sleep points at the middle of the motel room.
+    private static readonly Vector3 Room = new(-71f, 1.6f, 78f);
 
     private static bool Talk(int n) => VanceStory.Has(VanceStory.TalkBit(n));
     private static bool M(VanceStory.Milestone m) => VanceStory.Has(m);
     private static int Flags => VanceQuest.Flags;
     private static int Cellar => Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId).StoryStep;
     private static int Tunnel => MotelTunnel.Finished();
+    // The bucket for stage n was full: he digs it tonight, or it stands already.
+    private static bool Digs(int n) => Tunnel >= n || Tunnel == n - 1 && MotelTunnel.Digging();
 
     internal static readonly Step[] Steps =
     {
@@ -40,10 +44,13 @@ internal static class VanceJournal
         new(0, "Tell Mr. Vance", () => Cellar >= MotelDefinition.StoryTold, () => Cellar >= MotelDefinition.StoryPaid, Vance),
         // Chapter 1, The Pipes Breathe.
         new(1, "Sit with Mr. Vance at night", () => Talk(1), () => true, Vance),
-        new(1, "Fill his bucket: 3 of your product", () => Tunnel >= 1, () => Talk(1), () => At("bucket")),
-        new(1, "Fill his bucket: 8 of your product", () => Tunnel >= 2, () => Tunnel >= 1, () => At("bucket")),
+        new(1, "Fill his bucket: 3 of your product", () => Digs(1), () => Talk(1), () => At("bucket")),
+        new(1, "Sleep until morning, he digs tonight", () => Tunnel >= 1, () => Digs(1), () => Room),
+        new(1, "Fill his bucket: 8 of your product", () => Digs(2), () => Tunnel >= 1, () => At("bucket")),
+        new(1, "Sleep until morning, he digs tonight", () => Tunnel >= 2, () => Digs(2), () => Room),
         new(1, "Cut his toenails", () => M(VanceStory.Milestone.Nails), () => Tunnel >= 2, Vance),
-        new(1, "Fill his bucket: 15 of your product", () => Tunnel >= 3, () => M(VanceStory.Milestone.Nails), () => At("bucket")),
+        new(1, "Fill his bucket: 15 of your product", () => Digs(3), () => M(VanceStory.Milestone.Nails), () => At("bucket")),
+        new(1, "Sleep until morning, he digs tonight", () => Tunnel >= 3, () => Digs(3), () => Room),
         new(1, "Look at what lies at the breach", () => (Flags & VanceQuest.FlyerTaken) != 0, () => Tunnel >= 3, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.Flyer)),
         // Chapter 2, The Sacrament.
         new(2, "Take the three jars from his shelf", () => (Flags & (VanceQuest.JarWallTaken | VanceQuest.JarSpoonTaken | VanceQuest.JarCandyTaken)) == (VanceQuest.JarWallTaken | VanceQuest.JarSpoonTaken | VanceQuest.JarCandyTaken), () => true, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.JarSpoon)),
