@@ -74,11 +74,11 @@ internal static class VanceJuice
 
     internal static void Tick()
     {
-        for (int i = Later.Count - 1; i >= 0; i--)
+        // After a long frame several parts are due at once; they run in the order of their times.
+        if (Later.Count > 0) foreach (var part in Later.Where(l => Time.unscaledTime >= l.At).OrderBy(l => l.At).ToArray())
         {
-            var (at, what, run) = Later[i];
-            if (Time.unscaledTime < at) continue;
-            Later.RemoveAt(i);
+            var (_, what, run) = part;
+            if (!Later.Remove(part)) continue;
             try { run(); }
             catch (Exception error) { Mod.Error("Vance juice: a part of '" + what + "' failed: " + error); }
         }

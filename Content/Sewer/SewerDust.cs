@@ -10,7 +10,7 @@ namespace Based.Content.Sewer;
 // these stay in the room for as long as dust does. Each cloud is one quad that faces the camera.
 internal static class SewerDust
 {
-    private const int Most = 70;
+    private const int Most = 90;
 
     private sealed class Cloud
     {
@@ -50,14 +50,14 @@ internal static class SewerDust
     internal static void Blast(Vector3 middle, Vector3 towards)
     {
         var along = Vector3.Cross(Vector3.up, towards);
-        for (int i = 0; i < 34; i++)
+        for (int i = 0; i < 46; i++)
         {
-            bool core = i < 14;
+            bool core = i < 22;
             var at = middle + along * UnityEngine.Random.Range(-1.3f, 1.3f) + Vector3.up * UnityEngine.Random.Range(-.9f, .9f) + towards * UnityEngine.Random.Range(.05f, .5f);
-            var speed = towards * UnityEngine.Random.Range(core ? 2.6f : .5f, core ? 6.5f : 2.4f) + along * UnityEngine.Random.Range(-1.6f, 1.6f) + Vector3.up * UnityEngine.Random.Range(-.3f, .7f);
+            var speed = towards * UnityEngine.Random.Range(core ? 3f : .8f, core ? 8.5f : 4f) + along * UnityEngine.Random.Range(-2.2f, 2.2f) + Vector3.up * UnityEngine.Random.Range(-.3f, .7f);
             float shade = UnityEngine.Random.Range(.8f, 1.15f);
-            Puff(at, speed, UnityEngine.Random.Range(.6f, 1.1f), UnityEngine.Random.Range(core ? 2.2f : 2.8f, core ? 3.4f : 4.4f), UnityEngine.Random.Range(core ? 5f : 8f, core ? 8f : 13f),
-                new Color(.23f * shade, .195f * shade, .155f * shade, core ? .62f : .42f));
+            Puff(at, speed, UnityEngine.Random.Range(.9f, 1.6f), UnityEngine.Random.Range(core ? 3.4f : 4.4f, core ? 5f : 6.4f), UnityEngine.Random.Range(core ? 5f : 9f, core ? 8f : 14f),
+                new Color(.42f * shade, .36f * shade, .285f * shade, core ? .6f : .4f));
         }
     }
 
@@ -76,11 +76,11 @@ internal static class SewerDust
                 Clouds.RemoveAt(i);
                 continue;
             }
-            cloud.Speed *= Mathf.Exp(-2.1f * dt);
+            cloud.Speed *= Mathf.Exp(-1.25f * dt);
             var at = cloud.T.position + (cloud.Speed + Vector3.down * .05f) * dt;
             cloud.T.position = at;
             cloud.T.localScale = Vector3.one * Mathf.Lerp(cloud.Small, cloud.Large, 1f - Mathf.Pow(1f - age, 3f));
-            float alpha = Mathf.Clamp01(age * cloud.Seconds / .12f) * Mathf.Pow(1f - age, 1.4f);
+            float alpha = Mathf.Clamp01(age * cloud.Seconds / .12f) * Mathf.Pow(1f - age, 1.15f);
             if (eye != null)
             {
                 var gaze = at - eye.position;

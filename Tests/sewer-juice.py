@@ -8,7 +8,7 @@ Pictures go to Tests/out/juice-*.png for a person to look at. Every check prints
 Needs a Debug build of Based and a fresh test save 5. The blast and the first look of the hall are watched from the
 player's own eyes.
 
-    python _wt-Based-x/Tests/sewer-juice.py [--slot mptest] [--client mptest4] [--parts note,papers,hall,room,hatch,reload]
+    python _wt-Based-x/Tests/sewer-juice.py [--slot mptest] [--client mptest4] [--parts note,papers,hall,room|overnight,hatch,reload]
 """
 import argparse
 import importlib.util
@@ -87,6 +87,32 @@ def rights(r, peers):
     r.check("Jen's note is gone with the folder", r.wait_line(mark, r"Sewer note: Jen's note is gone", 8) is not None)
 
 
+def ready(r):
+    """What the parts after the note build on: the King is beaten, the office owned and the folder bought."""
+    r.cmd("setowned seweroffice", wait=1.0)
+    r.cmd(SITE + "sewerking", wait=1.0)
+    r.cmd("sethealth 100", wait=.5)
+    r.set_cash(40000)
+    r.cmd(SITE + "buy rights", wait=2.0)
+
+
+def overnight(r, slot, upgrade, wall):
+    """Nobody presses the detonator: the crew opens the wall over night and takes the charges along."""
+    line = told(r, "blast", r"baseddiag: blast")
+    r.check("overnight: the charges hang on the wall", bool(line) and upgrade in line and "scenery True" in line, line)
+    mark = r.mark()
+    night(r)
+    line = told(r, "blast", r"baseddiag: blast")
+    r.check("overnight: the charges are gone in the morning", bool(line) and "scenery False" in line, line)
+    r.check("overnight: nothing went off", r.wait_line(mark, r"Sewer blast: bang", 1) is None)
+    line = r.wait_line(mark, r"phase=room-breach, upgrade=" + re.escape(upgrade), 5)
+    r.check("overnight: the first night is done", bool(line), line)
+    look(slot, r, TABLE, wall)
+    r.shot("juice-overnight")
+    bad = errors_since(r, mark)
+    r.check("overnight: no sewer errors", not bad, bad[:3])
+
+
 def hang(r, slot, item, stand, at, name):
     r.cmd("give " + item, wait=.8)
     mark = r.mark()
@@ -142,7 +168,7 @@ def blast(r, slot, peers, upgrade, name, wall):
     line = told(r, "blast press", r"detonator pressed")
     r.check("%s: with somebody at the wall the detonator refuses" % name, bool(line) and "too close" in line.lower(), line)
     r.check("%s: and the fuse stays out" % name, "fuse out" in (told(r, "blast", r"baseddiag: blast") or ""))
-    look(slot, r, (53.0, -8.0, 68.6) if name == "hall" else (54.2, -8.0, 71.6), wall)
+    look(slot, r, (50.9, -8.0, 68.4) if name == "hall" else (54.2, -8.0, 71.6), wall)
     time.sleep(1.5)
     marks = [(p, p.mark()) for p in [r] + peers]
     r.cmd(SITE + "blast press", wait=.2)
@@ -196,10 +222,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", default="mptest")
     ap.add_argument("--client")
+    ap.add_argument("--load", action="store_true", help="save and load the game first")
     ap.add_argument("--parts", default="note,papers,hall,room,hatch,reload")
     a = ap.parse_args()
     parts = a.parts.split(",")
     r = Run(a.slot)
+    if a.load:
+        _reload.reload(r, 5)
+        time.sleep(15)
     peers = [Run(a.client)] if a.client else []
     for peer in peers:
         # The joined player watches from the office's south-east corner, clear of every wall that goes.
@@ -207,6 +237,8 @@ def main():
     if "note" in parts:
         note(r, a.slot, peers)
         rights(r, peers)
+    else:
+        ready(r)
     if "papers" in parts:
         papers(r, a.slot, peers)
     if "hall" in parts:
@@ -222,6 +254,9 @@ def main():
         order(r, ROOM)
         blast(r, a.slot, peers, ROOM, "room", (47.2, -7.9, 72.3))
         unveil(r, a.slot, peers, ROOM, "room", 1, (48.0, -8.0, 72.3), (42.0, -7.9, 72.3, -1, 0), 2)
+    elif "overnight" in parts:
+        order(r, ROOM)
+        overnight(r, a.slot, ROOM, (47.2, -7.9, 72.3))
     if "hatch" in parts:
         order(r, HATCH)
         unveil(r, a.slot, peers, HATCH, "hatch", 1, (45.6, -8.0, 73.0), (43.95, -6.4, 74.0, -1, 0), 0)

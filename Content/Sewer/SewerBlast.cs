@@ -267,7 +267,7 @@ internal static class SewerBlast
         _nextDust = Time.unscaledTime + Mathf.Lerp(2.6f, .8f, left);
         var spot = _dustAt + new Vector3(UnityEngine.Random.Range(-.9f, .9f), UnityEngine.Random.Range(-.7f, .9f), UnityEngine.Random.Range(-.4f, .4f));
         VanceJuice.Burst(VanceJuice.Dirt.Dust, spot, Mathf.Lerp(.8f, 2.2f, left), 6f);
-        SewerDust.Puff(spot, new Vector3(UnityEngine.Random.Range(-.4f, .4f), .1f, UnityEngine.Random.Range(-.4f, .4f)), .5f, Mathf.Lerp(1.4f, 2.6f, left), 6f, new Color(.23f, .195f, .155f, .3f * left));
+        SewerDust.Puff(spot, new Vector3(UnityEngine.Random.Range(-.4f, .4f), .1f, UnityEngine.Random.Range(-.4f, .4f)), .7f, Mathf.Lerp(2f, 3.6f, left), 6f, new Color(.42f, .36f, .285f, .34f * left));
     }
 
     private static void PrepareChunks(Wall wall)
