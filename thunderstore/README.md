@@ -31,7 +31,7 @@ still need something first, and finished ones carry a red stamp. Click a photo f
 4. **Move in** on the fourth morning. The new space is part of the property: place stations and storage in it
    like in the old room, and hire 3 employees instead of 1.
 
-A finished room stays dark until somebody walks in. Then the lamps come on one by one.
+A finished room stays dark until somebody walks in. Then the lamps flicker on one by one.
 
 You can keep using the room during construction. Keep the red walls clear, or the work goes on hold.
 Or pay the crew $2,000 more to move what stands on the red walls and put it back after the build.

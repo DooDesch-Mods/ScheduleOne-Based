@@ -8,7 +8,7 @@ project adheres to Semantic Versioning.
 
 ### Added
 - Blow the wall in the Sewer Office yourself: the north hall and the mushroom room come with charges and a detonator. Pressing it saves you a night, or sleep and the crew does it.
-- First look: a finished room stays dark until somebody walks in, then its lamps come on one by one. Rooms you already have stay as they are.
+- First look: a finished room stays dark until somebody walks in, then its lamps flicker on one by one. Carports, decks and loading docks get one last hammer blow.
 - Vance's papers hang on any wall of your own properties. Click to hang one, hold to take it down.
 - A flyer in the Sewer Office points you to Jen. Own the office and ask her too early, and she tells you what has to happen first.
 

@@ -1,12 +1,13 @@
 """In-game check of the first look at finished builds (Runtime/FirstLook.cs): PASS or FAIL per check.
 
-    python Tests/first-look.py --slot mptestN [--builds annex loft ...] [--no-night]
+    python Tests/first-look.py --slot mptestN [--builds annex loft ...] [--no-night] [--client mptestM]
 
 Needs a Debug build of Based and a save 5 the test may build in.
   <build> waits     finished and not seen: every lamp of the room is dark
   <build> shows     a player walks in: every lamp goes on (rooms), the last blow falls (the others)
   <build> once      walking in again changes nothing
   night             the Sweatshop's last night leaves the room waiting, and a room finished without one stays lit
+  <build> co-op     with --client: the joined player sees the room wait, walks in first, and both see it lit
 Pictures go to Tests/out/look-<build>-dark|lit.png.
 """
 import argparse
@@ -115,6 +116,29 @@ def check(slot, name):
     report(state(slot, upgrade)[0] == 2, name + " once")
 
 
+def coop(host, client, name):
+    """The joined player gets the first look; the host stands elsewhere."""
+    site, upgrade, stand, at, lamps = BUILDS[name]
+    run(host, "setowned", site)
+    run(host, "baseddiag", "site=" + site, "phase", "complete", upgrade, until="baseddiag")
+    time.sleep(6)
+    for slot in (host, client):
+        s1(slot, "tp", *AWAY)
+    run(host, "baseddiag", "firstlook", upgrade, until="firstlook showing")
+    time.sleep(5)
+    for slot, who in ((host, "host"), (client, "joined player")):
+        fact, on, count = state(slot, upgrade)
+        report(fact == 1 and on <= 0 and count == lamps, "%s co-op: waits for the %s" % (name, who), "fact %d, %d of %d lamps on" % (fact, on, count))
+    walk_in(client, site, stand, at)
+    time.sleep(12)
+    shot(client, name + "-coop-lit")
+    for slot, who in ((host, "host"), (client, "joined player")):
+        fact, on, count = state(slot, upgrade)
+        report(fact == 2, "%s co-op: the %s has seen it" % (name, who), "fact %d" % fact)
+        log = [l for l in s1(slot, "log", "--grep", "First look", "-n", "300").splitlines() if upgrade in l and ("go on" in l or "the last blow" in l)]
+        report(bool(log), "%s co-op: the moment plays for the %s" % (name, who), log[-1] if log else "")
+
+
 def middle(name):
     return {"wing": (-57, 2, 140.6), "storey": (-173, 1.5, 115.5), "sunroom": (-179.7, -1.5, 115.4), "annex": (-71, 3, 78.3), "backroom": (-77.5, 3, 84.2),
             "loft": (-5.5, 5.9, 108.8), "east": (0.6, 5.9, 108.8), "south": (1.1, 5.9, 97.7)}[name]
@@ -138,11 +162,15 @@ def main():
     ap.add_argument("--slot", required=True)
     ap.add_argument("--builds", nargs="+", choices=list(BUILDS), default=list(BUILDS))
     ap.add_argument("--no-night", action="store_true")
+    ap.add_argument("--client", help="a joined second slot: only the co-op check runs")
     args = ap.parse_args()
     s1(args.slot, "time", "1200")
     for name in args.builds:
-        check(args.slot, name)
-    if not args.no_night:
+        if args.client:
+            coop(args.slot, args.client, name)
+        else:
+            check(args.slot, name)
+    if not args.no_night and not args.client:
         night(args.slot)
     errors = [l for l in s1(args.slot, "log", "--grep", "First look", "-n", "400").splitlines() if "First look" in l and ("WARN" in l.upper() or "ERROR" in l.upper())]
     report(not errors, "no first-look warnings", " | ".join(errors))
