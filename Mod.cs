@@ -159,6 +159,7 @@ public sealed class Mod : MelonMod
         Content.Sewer.SewerBlast.Listen();
         Content.Sewer.SewerOrder.Listen();
         Content.Sewer.SewerUnveil.Listen();
+        FirstLook.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -238,6 +239,7 @@ public sealed class Mod : MelonMod
             Content.Sewer.SewerBlast.Reset();
             Content.Sewer.SewerDust.Reset();
             Content.Sewer.SewerUnveil.Reset();
+            FirstLook.Reset();
             Content.Sewer.SewerNote.Reset();
             Content.MotelRoom.VancePapers.Reset();
             StaffRoom.Reset();
@@ -429,6 +431,7 @@ public sealed class Mod : MelonMod
             Timed("Based.SewerBlast", "the sewer blast", Content.Sewer.SewerBlast.Tick);
             Timed("Based.SewerDust", "the dust of the sewer blast", Content.Sewer.SewerDust.Tick);
             Timed("Based.SewerUnveil", "the first look at a sewer room", Content.Sewer.SewerUnveil.Tick);
+            Timed("Based.FirstLook", "the first look at a finished build", FirstLook.Tick);
             Timed("Based.SewerNote", "Jen's note", Content.Sewer.SewerNote.Tick);
             Timed("Based.VancePapers", "papers on the walls", Content.MotelRoom.VancePapers.Tick);
             Timed("Based.SewerPallet", "goods on the sewer pallet", Content.Sewer.SewerPallet.Tick);
@@ -1175,7 +1178,11 @@ public sealed class Mod : MelonMod
             return;
         }
         var texts = Secrets.RecordMissed(cycle, waiting, rained, source);
-        foreach (var (_, upgradeId) in Finished().Except(finishedBefore)) Content.Sewer.SewerUnveil.Finished(upgradeId);
+        foreach (var (_, upgradeId) in Finished().Except(finishedBefore))
+        {
+            Content.Sewer.SewerUnveil.Finished(upgradeId);
+            FirstLook.Finished(upgradeId);
+        }
         Changed();
         foreach (var text in texts) text();
         Log("Construction sleep cycle " + cycle + " applied; revision " + Engine.Revision + ".");

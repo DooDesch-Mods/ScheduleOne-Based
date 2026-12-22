@@ -262,6 +262,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     if (args.Count > 1) Mod.Log("baseddiag: " + Content.Sewer.SewerUnveil.DebugWait(args[1]) + ".");
                     Mod.Log("baseddiag: unveil " + Content.Sewer.SewerUnveil.Describe());
                     break;
+                case "firstlook":
+                    // firstlook [upgrade]: this finished build waits for its first look again; no argument only reports.
+                    if (args.Count > 1) Mod.Log("baseddiag: " + FirstLook.DebugWait(args[1]) + ".");
+                    Mod.Log("baseddiag: firstlook " + FirstLook.Describe());
+                    break;
                 case "papers":
                     // papers [hang|take]: hang the paper in the hand on the wall ahead, or take the first one down.
                     if (args.Count > 1 && args[1] == "hang") Mod.Log("baseddiag: " + Content.MotelRoom.VancePapers.DebugHang() + ".");

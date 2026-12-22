@@ -89,6 +89,9 @@ internal static class ConstructionSounds
     private static readonly Dictionary<string, AudioClip> Clips = new(StringComparer.Ordinal);
     private static readonly HashSet<string> Missing = new(StringComparer.Ordinal);
     private static GameObject? _holder;
+    private static float _ends;
+
+    internal static bool Playing => Time.unscaledTime < _ends;
 
     private static IEnumerable<Hit> Nails()
     {
@@ -114,6 +117,7 @@ internal static class ConstructionSounds
     {
         foreach (var source in Sources)
             if (source != null) source.Stop();
+        _ends = 0f;
     }
 
     internal static void Play(WorkSound sound)
@@ -124,6 +128,7 @@ internal static class ConstructionSounds
         Reset();
         float volume = BaseVolume * Singleton<AudioManager>.Instance.GetVolume(EAudioType.FX);
         double start = UnityEngine.AudioSettings.dspTime + Lead;
+        _ends = Time.unscaledTime + Lead + piece.Max(h => h.At) + .8f;
         int played = 0;
         foreach (var hit in piece)
         {
