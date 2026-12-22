@@ -109,6 +109,7 @@ internal static partial class MotelVanceCorner
             if (asset != null) Object.Destroy(asset);
         Assets.Clear();
         Flies.Clear();
+        Flames.Clear();
         _props = 0;
         _models = 0;
         _cursedOk = 0;
@@ -146,9 +147,44 @@ internal static partial class MotelVanceCorner
         Guard("rat skeletons", () => { if (!models || !ModelRats(t)) BuildRats(t); });
         Guard("spoons and foil", () => { if (!models || !ModelSpoons(t)) BuildSpoons(t); });
         Guard("polaroids", () => BuildPolaroids(t, models));
+        Guard("candles", () => BuildCandles(t));
         Mod.Log("Motel Vance corner built: " + _props + " props (" + _models + " models), cursed looks " + _cursedOk + "/" + _cursedTotal
                 + ", polaroid render " + _polaroid + ".");
         return root;
+    }
+
+    // His own light: two heaps of candles, one at his feet that lights his face from below and throws his shadow over the
+    // wall behind him, one under the scratched word. Without them he is a black shape at night.
+    private static readonly List<(Light Light, float Full, float Seed)> Flames = new();
+
+    private static void BuildCandles(Transform root)
+    {
+        var glow = new Color(1f, .66f, .34f);
+        AddFlame(root, "CandlesFeet", new Vector3(-72.86f, Floor, 85.2f), 20f, 1.5f, .62f, glow, 3.2f, 1.9f, LightShadows.Hard);
+        AddFlame(root, "CandlesWall", new Vector3(-71.86f, Floor, 86.0f), 140f, 1.2f, .5f, glow, 1.7f, 1.2f, LightShadows.None);
+    }
+
+    // The light of the first heap reaches above the ground, so it casts shadows and the ground keeps it from the motel room.
+    private static void AddFlame(Transform root, string name, Vector3 at, float yaw, float scale, float height, Color colour, float range,
+        float intensity, LightShadows shadows)
+    {
+        if (VanceTripKit.Model("23_candles", root, at, Quaternion.Euler(0f, yaw, 0f), scale) == null)
+        {
+            Mod.Warn("Motel Vance corner: the candle model is missing; " + name + " and its light are left out.");
+            return;
+        }
+        var light = VanceTripKit.Lamp(root, name, at + Vector3.up * height, colour, range, intensity);
+        light.shadows = shadows;
+        Flames.Add((light, intensity, at.x * 7f));
+        _props++;
+        _models++;
+    }
+
+    // Slow and shallow: a flame that breathes, never a flash.
+    private static void Flicker(float time)
+    {
+        foreach (var (light, full, seed) in Flames)
+            if (light != null) light.intensity = full * (.78f + .3f * Mathf.PerlinNoise(time * 2.6f, seed) + .06f * Mathf.PerlinNoise(time * 9f, seed));
     }
 
     // A failing part is logged and skipped so the rest of the lair still stands.
@@ -477,6 +513,7 @@ internal static partial class MotelVanceCorner
             if (cam != null && (cam.transform.position - TvAt).sqrMagnitude > AnimateRange * AnimateRange) return;
 
             float t = Time.time;
+            Flicker(t);
             for (int i = 0; i < Flies.Count; i++)
             {
                 var f = Flies[i];
