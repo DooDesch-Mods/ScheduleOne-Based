@@ -1,6 +1,7 @@
 using Il2CppScheduleOne.Delivery;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Property;
+using Based.Content.MotelRoom;
 using MapExpansions;
 using UnityEngine;
 
@@ -28,6 +29,7 @@ internal static class SewerHatch
     private static float _leaves, _drop, _nextLookup;
     private static bool _wasOpen, _missingLogged;
     private static bool? _forced;
+    private static string _forcedBy = "";
 
     internal static void Tick()
     {
@@ -44,11 +46,11 @@ internal static class SewerHatch
         bool open = _forced ?? VanInBay();
         if (open != _wasOpen)
         {
-            Mod.Log(open ? "Sewer hatch opens: " + (_forced == true ? "opened from the console." : "a delivery van stands in the bay.")
-                : "Sewer hatch closes: " + (_forced == false ? "closed from the console." : "the bay is empty."));
+            Mod.Log(open ? "Sewer hatch opens: " + (_forced == true ? "opened by " + _forcedBy + "." : "a delivery van stands in the bay.")
+                : "Sewer hatch closes: " + (_forced == false ? "closed by " + _forcedBy + "." : "the bay is empty."));
             _wasOpen = open;
         }
-        float dt = Time.deltaTime;
+        float dt = Time.deltaTime, leavesBefore = _leaves, dropBefore = _drop;
         if (open)
         {
             _leaves = Mathf.MoveTowards(_leaves, 1f, dt / LeafSeconds);
@@ -60,6 +62,33 @@ internal static class SewerHatch
             if (_drop <= 0f) _leaves = Mathf.MoveTowards(_leaves, 0f, dt / LeafSeconds);
         }
         Pose();
+        Weight(leavesBefore, dropBefore);
+    }
+
+    // The leaves creak off their frame and land with a thud that shakes dust out of the shaft; the hook clanks at both ends.
+    private static void Weight(float leaves, float drop)
+    {
+        var shaft = new Vector3(SewerDock.HatchX, SewerDock.Ground - .3f, SewerDock.HatchZ);
+        var below = new Vector3(SewerDock.HatchX, SewerHall.Ceiling, SewerDock.HatchZ);
+        if (_leaves > leaves && leaves <= 0f || _leaves < leaves && leaves >= 1f)
+        {
+            VanceJuice.Hit(shaft, 1f, .7f, VanceTripKit.Clip("Metal Squeak"), 30f);
+            VanceJuice.Hit(shaft, 1f, .85f, VanceTripKit.Clip(_leaves > leaves ? "Metal hatch open" : "Metal hatch close"), 30f);
+            if (_leaves > leaves) VanceJuice.Burst(VanceJuice.Dirt.Dust, below, 1.6f, 6f, Vector3.down);
+        }
+        if (_leaves >= 1f && leaves < 1f || _leaves <= 0f && leaves > 0f)
+        {
+            VanceJuice.Sound(shaft, 1f, VanceSounds.Kind.Thud, .7f);
+            VanceJuice.Hit(shaft, 1f, .6f, VanceTripKit.Clip("Metal impact 1"), 34f);
+            VanceJuice.Shake(.4f * VanceJuice.Closeness(below, 14f));
+            VanceJuice.Burst(VanceJuice.Dirt.Dust, below, 1.8f, 7f, Vector3.down);
+            VanceJuice.Burst(VanceJuice.Dirt.Dust, shaft + Vector3.up * .4f, 1.4f, 5f, Vector3.up);
+        }
+        if (_drop >= 1f && drop < 1f || _drop <= 0f && drop > 0f)
+        {
+            VanceJuice.Hit(_hook!.T.position, .9f, .9f, VanceTripKit.Clip("Metal impact 3"), 24f);
+            VanceJuice.Shake(.12f * VanceJuice.Closeness(_hook.T.position, 8f));
+        }
     }
 
     private static bool Ready() =>
@@ -156,11 +185,12 @@ internal static class SewerHatch
         return null;
     }
 
-    // From the console: open or close it regardless of the bay, or hand it back to the bay with null.
-    internal static void Force(bool? open)
+    // Opens or closes it regardless of the bay, or hands it back to the bay with null.
+    internal static void Force(bool? open, string why = "the console")
     {
         _forced = open;
-        Mod.Log("Sewer hatch: " + (open == null ? "follows the bay again." : open.Value ? "held open from the console." : "held shut from the console."));
+        _forcedBy = why;
+        Mod.Log("Sewer hatch: " + (open == null ? "follows the bay again" : open.Value ? "held open" : "held shut") + " (" + why + ").");
     }
 
     internal static string Describe() =>

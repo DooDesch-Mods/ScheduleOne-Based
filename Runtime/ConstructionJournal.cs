@@ -192,7 +192,8 @@ internal static class ConstructionJournal
         {
             string phase = Mod.Engine.CurrentPhase(state.BaseId, state.UpgradeId) ?? "";
             if (site.PhaseTitles.TryGetValue(phase, out string? title))
-                Queue(Text.T(title), NightsLeft(upgrade.ConstructionCycles - now.Cycles), site.PhaseSounds.TryGetValue(phase, out var sound) ? sound : WorkSound.Frame);
+                Queue(Text.T(title), NightsLeft(upgrade.ConstructionCycles - now.Cycles),
+                    Content.Sewer.SewerBlast.JustBlew ? WorkSound.None : site.PhaseSounds.TryGetValue(phase, out var sound) ? sound : WorkSound.Frame);
             else Mod.Warn("Morning notice skipped: phase " + phase + " has no title.");
         }
     }

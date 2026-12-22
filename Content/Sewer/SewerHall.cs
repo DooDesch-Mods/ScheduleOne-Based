@@ -83,9 +83,14 @@ public static class SewerHall
     // there or overhang it.
     private static readonly Bounds OpeningSpace = BoundsOf(DoorWest - .06f, Floor - .1f, OfficeNorth - .35f, DoorEast + .06f, DoorTop + .06f, WallBack + .35f);
 
+    // No state at all is the untouched office.
     internal static bool OpeningOpen() =>
-        MapExpansionsApi.IsWorldStateApplied(SewerDefinition.HallExpansionId)
-        && MapExpansionsApi.GetWorldState(SewerDefinition.HallExpansionId) != OrderState;
+        MapExpansionsApi.GetWorldState(SewerDefinition.HallExpansionId) is { } state && state != OrderState
+        && MapExpansionsApi.IsWorldStateApplied(SewerDefinition.HallExpansionId);
+
+    // Where the finished hall's lamps hang, X and Z.
+    internal static readonly (string Name, float X, float Z)[] Lamps =
+        { ("sw", 49f, 78.4f), ("se", 53f, 78.4f), ("mw", 49f, 83.05f), ("me", 53f, 83.05f), ("nw", 49f, 87.7f), ("ne", 53f, 87.7f) };
 
     internal static bool InOpening(Vector3 point) => OpeningSpace.Contains(point) && OpeningOpen();
 
@@ -226,7 +231,7 @@ public static class SewerHall
         Solid(geometry, "hall-ceiling", OfficeCeiling, HallWest - WallThickness, Ceiling, WallDrawn, HallEast + WallThickness, Ceiling + .2f, HallNorth + WallThickness);
         Frame(geometry);
         // The bars throw their light downward; three rows 4.65 m apart leave no end wall more than 2.35 m from a bar.
-        foreach (var (name, x, z) in new[] { ("sw", 49f, 78.4f), ("se", 53f, 78.4f), ("mw", 49f, 83.05f), ("me", 53f, 83.05f), ("nw", 49f, 87.7f), ("ne", 53f, 87.7f) })
+        foreach (var (name, x, z) in Lamps)
         {
             var bar = Kit.Copy("hall-bar-" + name, Bar, BarPivot, new Vector3(x, BarPivot.y, z), 0f);
             bar.LightsOn = true;

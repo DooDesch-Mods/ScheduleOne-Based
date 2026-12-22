@@ -41,6 +41,8 @@ var checks = new (string Name, Action Run)[]
     ("undo takes a finished build back once, returns its price and payer, and it can be ordered again", UndoRefunds),
     ("the real Ming definition passes DefinitionRegistry with its saved ids, prices and phases", MingThroughRegistry),
     ("a permit completes on its rights payment and unlocks a menu of builds, one at a time", PermitMenu),
+    ("the first night of a build can be opened by day and costs no night of the save", FirstNight),
+    ("papers on a wall are kept, dropped, taken down and limited", Papers),
     ("definitions reject a permit with construction, phases or effects", PermitDefinitions),
     ("a tip counts once, only during construction, only on the host, and survives save/load", Tips),
     ("an offering counts once in any stage, only on the host, and survives save/load", Offerings),
@@ -150,6 +152,55 @@ static void Sequential()
     Equal(3, engine.CompletedEffects("fixture").Count);
     Equal("loading-dock", engine.CompletedEffects("fixture")[2].Effect.Kind);
     Equal(600, engine.GetUpgrade("fixture", "dock").RightsPaid + engine.GetUpgrade("fixture", "dock").ConstructionPaid);
+}
+static void FirstNight()
+{
+    var engine = Engine(PermitFixture());
+    Pay(engine, "permit", "permit", PurchaseKind.Rights);
+    Equal("not-constructing", engine.OpenFirstNight("fixture", "storey").Reason);
+    Pay(engine, "storey", "storey", PurchaseKind.Construction);
+    long night = engine.ExportState().LastSleepCycle;
+    Equal("first-night-opened", engine.OpenFirstNight("fixture", "storey").Reason);
+    Equal((1, UpgradeStage.Constructing), (engine.GetUpgrade("fixture", "storey").CompletedCycles, engine.GetUpgrade("fixture", "storey").Stage));
+    Equal(night, engine.ExportState().LastSleepCycle);
+    Equal("already-open", engine.OpenFirstNight("fixture", "storey").Reason);
+    engine = RoundTrip(engine, PermitFixture());
+    engine.AdvanceSleep(night + 1);
+    Equal(2, engine.GetUpgrade("fixture", "storey").CompletedCycles);
+    engine.AdvanceSleep(night + 2);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "storey").Stage);
+    Pay(engine, "carport", "carport", PurchaseKind.Construction);
+    Equal("single-night", engine.OpenFirstNight("fixture", "carport").Reason);
+}
+static void Papers()
+{
+    var engine = Engine(PermitFixture());
+    var paper = new HungPaper { Id = "a", Item = "note", X = 1, Y = 2, Z = 3, Yaw = 90, Roll = 2, Arg = 4 };
+    Equal("paper-hung", engine.HangPaper(paper).Reason);
+    Equal("already-hung", engine.HangPaper(paper).Reason);
+    Equal("invalid-paper", engine.HangPaper(new HungPaper { Id = "b", Item = "note", X = float.NaN }).Reason);
+    engine = RoundTrip(engine, PermitFixture());
+    var hung = engine.Papers().Single();
+    Equal(("note", 1f, 2f, 3f, 90f, 2f, 4, false), (hung.Item, hung.X, hung.Y, hung.Z, hung.Yaw, hung.Roll, hung.Arg, hung.Lying));
+    Equal("paper-dropped", engine.DropPaper("a", -1f).Reason);
+    Equal("already-lying", engine.DropPaper("a", -1f).Reason);
+    Equal((true, -1f), (engine.Papers()[0].Lying, engine.Papers()[0].Y));
+    Equal("paper-taken", engine.TakePaper("a", out var taken).Reason);
+    Equal("note", taken!.Item);
+    Equal("unknown-paper", engine.TakePaper("a", out _).Reason);
+    for (int i = 0; i < UpgradeEngine.MaxPapers; i++) Equal(true, engine.HangPaper(new HungPaper { Id = "p" + i, Item = "note" }).Applied);
+    Equal("too-many-papers", engine.HangPaper(new HungPaper { Id = "more", Item = "note" }).Reason);
+
+    // Broken papers in a save cost only themselves.
+    var saved = engine.ExportState();
+    saved.Papers[0].Item = "";
+    saved.Papers[1].Id = saved.Papers[2].Id;
+    var warnings = new List<string>();
+    var loaded = Engine(PermitFixture());
+    loaded.MigrationWarning += warnings.Add;
+    loaded.RestoreState(saved);
+    Equal(UpgradeEngine.MaxPapers - 2, loaded.Papers().Count);
+    Equal(1, warnings.Count(w => w.Contains("wall paper")));
 }
 static BaseDefinition PermitFixture() => new("fixture", "isolated-property", new[]
 {

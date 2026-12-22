@@ -155,6 +155,10 @@ public sealed class Mod : MelonMod
         Content.MotelRoom.VanceFavours.Listen();
         Content.MotelRoom.VanceTrips.Listen();
         Content.MotelRoom.VanceRewards.Listen();
+        Content.MotelRoom.VancePapers.Listen();
+        Content.Sewer.SewerBlast.Listen();
+        Content.Sewer.SewerOrder.Listen();
+        Content.Sewer.SewerUnveil.Listen();
         MapExpansionsApi.PeerWorldStateRequested += SendSnapshot;
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
@@ -231,6 +235,11 @@ public sealed class Mod : MelonMod
             Content.Sewer.SewerCover.Reset();
             Content.Sewer.SewerHatch.Reset();
             Content.Sewer.SewerPallet.Reset();
+            Content.Sewer.SewerBlast.Reset();
+            Content.Sewer.SewerDust.Reset();
+            Content.Sewer.SewerUnveil.Reset();
+            Content.Sewer.SewerNote.Reset();
+            Content.MotelRoom.VancePapers.Reset();
             StaffRoom.Reset();
             foreach (var site in Sites) site.Crew?.Cleanup();
             Payments.ResetForMenu();
@@ -335,6 +344,7 @@ public sealed class Mod : MelonMod
         Timed("Based.VanceModel", "Mr. Vance's model", Content.MotelRoom.MotelVanceModel.LateTick);
         Timed("Based.CellarDark", "the cellar's ambient light", Content.MotelRoom.MotelCellarLights.LateTick);
         Timed("Based.VanceTripWorld", "the Vance world's light", Content.MotelRoom.VanceTrips.LateTick);
+        Timed("Based.CrewArms", "the crew's arms", Content.Sewer.SewerCrew.Instance.LateTick);
 #if DEBUG
         Timed("Based.DebugWalk", "the debug walk", DebugWalk.Tick);
 #endif
@@ -416,6 +426,11 @@ public sealed class Mod : MelonMod
             Timed("Based.MotelDockSign", "motel dock sign", Content.MotelRoom.MotelDockSign.Tick);
 #endif
             Timed("Based.SewerHatch", "sewer loading hatch", Content.Sewer.SewerHatch.Tick);
+            Timed("Based.SewerBlast", "the sewer blast", Content.Sewer.SewerBlast.Tick);
+            Timed("Based.SewerDust", "the dust of the sewer blast", Content.Sewer.SewerDust.Tick);
+            Timed("Based.SewerUnveil", "the first look at a sewer room", Content.Sewer.SewerUnveil.Tick);
+            Timed("Based.SewerNote", "Jen's note", Content.Sewer.SewerNote.Tick);
+            Timed("Based.VancePapers", "papers on the walls", Content.MotelRoom.VancePapers.Tick);
             Timed("Based.SewerPallet", "goods on the sewer pallet", Content.Sewer.SewerPallet.Tick);
             Timed("Based.SewerPalletMenu", "van storage opened at the sewer pallet", Content.Sewer.SewerPallet.Watch);
             Timed("Based.MotelSecret", "motel secret", Content.MotelRoom.MotelSecret.Tick);
@@ -554,14 +569,17 @@ public sealed class Mod : MelonMod
         try
         {
             // The crew follows the build under construction; the crew decides which builds and stages it works on.
-            string followed = Constructing(site) ?? site.UpgradeId;
+            string? building = Constructing(site);
+            // A finished sewer room keeps its crew until somebody has seen the lamps go on.
+            string? unveil = building == null && site.Base.Id == Content.Sewer.SewerDefinition.BaseId ? Content.Sewer.SewerUnveil.CrewAt : null;
+            string followed = building ?? unveil ?? site.UpgradeId;
             var state = Engine.GetUpgrade(site.Base.Id, followed);
             if (site.Crew is Content.SiteCrews.ConstructionCrew crew)
             {
                 crew.Follow(followed);
                 crew.RainedOut(state.WasRainedOut());
             }
-            site.Crew.Update(state.Stage, Engine.CurrentPhase(state.BaseId, state.UpgradeId));
+            site.Crew.Update(state.Stage, unveil != null ? Content.Sewer.SewerUnveil.PhaseOf(unveil) : Engine.CurrentPhase(state.BaseId, state.UpgradeId));
             site.Crew.Tick();
         }
         catch (Exception error) { Contain("crew of " + site.Base.Id, error); }
@@ -1157,6 +1175,7 @@ public sealed class Mod : MelonMod
             return;
         }
         var texts = Secrets.RecordMissed(cycle, waiting, rained, source);
+        foreach (var (_, upgradeId) in Finished().Except(finishedBefore)) Content.Sewer.SewerUnveil.Finished(upgradeId);
         Changed();
         foreach (var text in texts) text();
         Log("Construction sleep cycle " + cycle + " applied; revision " + Engine.Revision + ".");

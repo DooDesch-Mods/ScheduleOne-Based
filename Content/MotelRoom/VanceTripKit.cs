@@ -1217,7 +1217,7 @@ internal static class VanceTripKit
     {
         if (Clips.TryGetValue(name, out var cached)) return cached;
         AudioClip? clip = null;
-        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), _ => GameSound.Find(name) }; }
+        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), "clap" => Clap(), _ => GameSound.Find(name) }; }
         catch (Exception error) { Mod.Warn("Vance trips: the sound " + name + " could not be built: " + error.Message); }
         if (clip == null) WarnOnce("clip " + name, "Vance trips: no sound named " + name + ".");
         Clips[name] = clip;
@@ -1300,6 +1300,24 @@ internal static class VanceTripKit
             data[i] = low * bite * .9f;
         }
         return Make("chew", data, rate);
+    }
+
+    // Two palms: a dull slap with a short tail.
+    private static AudioClip Clap()
+    {
+        const int rate = 22050;
+        var data = new float[(int)(rate * .14f)];
+        var rng = new System.Random(53);
+        float low = 0f, wide = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float t = i / (float)rate;
+            float noise = (float)(rng.NextDouble() * 2 - 1);
+            low += (noise - low) * .42f;
+            wide += (low - wide) * .07f;
+            data[i] = (low - wide) * (Mathf.Exp(-t * 95f) + .16f * Mathf.Exp(-t * 28f)) * 1.5f;
+        }
+        return Make("clap", data, rate);
     }
 
     // A giant's footfall: a low thud that drops in pitch, with a slap of wet trash on top.

@@ -43,8 +43,11 @@ public static class SewerChamber
     private static readonly Bounds OpeningSpace = BoundsOf(WallInner - .35f, Floor - .1f, DoorSouth - .06f, WallInner + .35f, DoorTop + .06f, DoorNorth + .06f);
 
     internal static bool OpeningOpen() =>
-        MapExpansionsApi.IsWorldStateApplied(SewerDefinition.RoomExpansionId)
-        && MapExpansionsApi.GetWorldState(SewerDefinition.RoomExpansionId) != OrderState;
+        MapExpansionsApi.GetWorldState(SewerDefinition.RoomExpansionId) is { } state && state != OrderState
+        && MapExpansionsApi.IsWorldStateApplied(SewerDefinition.RoomExpansionId);
+
+    // Where the finished room's lamps hang, X and Z.
+    internal static readonly (string Name, float X, float Z)[] Lamps = { ("s", 42.9f, 74f), ("n", 42.9f, 78.2f) };
 
     internal static bool InOpening(Vector3 point) => OpeningSpace.Contains(point) && OpeningOpen();
     internal static bool OverlapsOpening(Bounds bounds) => OpeningSpace.Intersects(bounds) && OpeningOpen();
@@ -177,9 +180,9 @@ public static class SewerChamber
         else Solid(opening, "room-ceiling-plate", OfficeCeiling, SewerDock.HoleWest, Ceiling, SewerDock.HoleSouth, SewerDock.HoleEast, Ceiling + .2f, SewerDock.HoleNorth);
         state.Copies.Add(opening);
         Frame(geometry);
-        foreach (var (name, z) in new[] { ("s", 74f), ("n", 78.2f) })
+        foreach (var (name, x, z) in Lamps)
         {
-            var bar = Kit.Copy("room-bar-" + name, Bar, BarPivot, new Vector3(42.9f, BarPivot.y, z), 0f);
+            var bar = Kit.Copy("room-bar-" + name, Bar, BarPivot, new Vector3(x, BarPivot.y, z), 0f);
             bar.LightsOn = true;
             bar.LightRange = 6.5f;
             bar.LightSwitch = RoomSwitch;

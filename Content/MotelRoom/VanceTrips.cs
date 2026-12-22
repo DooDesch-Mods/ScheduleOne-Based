@@ -554,6 +554,7 @@ internal static class VanceTrips
         if (PlayerSingleton<PlayerInventory>.Instance.equippedSlot?.ItemInstance?.ID != VanceQuestItems.Polaroid) return;
         if (!GameInput.GetButtonDown(GameInput.ButtonCode.PrimaryClick) || GameInput.IsTyping) return;
         if (!PlayerSingleton<PlayerCamera>.InstanceExists || PlayerSingleton<PlayerCamera>.Instance.activeUIElements.Count > 0) return;
+        if (VancePapers.WallAhead) return;
         ShowPolaroid();
     }
 

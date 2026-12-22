@@ -70,9 +70,45 @@ internal abstract class ConstructionCrew : ISiteCrew
     protected virtual string Tool(int index) => "Avatar/Equippables/Hammer";
     // Whether the worker reaches for material between bursts of work.
     protected virtual bool GrabsBetweenSwings(int index) => index != ForemanIndex;
+    // Whether the crew stays on site around the clock instead of from eight to six, and whether it takes smoke breaks.
+    protected virtual bool AnyHour => false;
+    protected virtual bool TakesBreaks => true;
+    // A blow landed on this peer: the spot the tool struck and the way back to the worker.
+    protected virtual void Struck(int index, Vector3 at, Vector3 back) { }
 
-    protected bool WorkingHours => WorksOn(_stage, _phase) && NetworkSingleton<TimeManager>.InstanceExists &&
-        NetworkSingleton<TimeManager>.Instance.CurrentTime >= 800 && NetworkSingleton<TimeManager>.Instance.CurrentTime < 1800;
+    /// <summary>On this peer: the visible workers clap or cover their ears for some seconds.</summary>
+    internal void Arms(CrewArms.Pose pose, float seconds, bool foreman = true)
+    {
+        foreach (var worker in Workers.Values)
+            if (worker.Visible && (foreman || worker.Index != ForemanIndex)) worker.Arms.Play(pose, seconds);
+    }
+
+    /// <summary>Host: a visible worker plays one of the game's gestures for everyone; index -1 means the whole crew.</summary>
+    internal void Gesture(string trigger, int index = -1)
+    {
+        if (!InstanceFinder.IsServer) return;
+        foreach (var worker in Workers.Values)
+            if (worker.Visible && (index < 0 || worker.Index == index)) worker.Gesture(trigger);
+    }
+
+    /// <summary>On this peer: a line over the worker's head.</summary>
+    internal void Say(int index, string text, float seconds)
+    {
+        foreach (var worker in Workers.Values)
+            if (worker.Visible && worker.Index == index) worker.Say(text, seconds);
+    }
+
+    /// <summary>Host: the worker is on site and stands at his place.</summary>
+    internal bool InPlace(int index) => Workers.Values.Any(w => w.Index == index && w.Visible && w.AtWork);
+
+    internal void LateTick()
+    {
+        foreach (var worker in Workers.Values)
+            if (worker.Visible) worker.Arms.LateTick();
+    }
+
+    protected bool WorkingHours => WorksOn(_stage, _phase) && NetworkSingleton<TimeManager>.InstanceExists && (AnyHour ||
+        NetworkSingleton<TimeManager>.Instance.CurrentTime >= 800 && NetworkSingleton<TimeManager>.Instance.CurrentTime < 1800);
 
     protected bool IsVisible(string id) => Workers.TryGetValue(id, out var worker) && worker.Visible;
 
@@ -304,6 +340,12 @@ internal abstract class ConstructionCrew : ISiteCrew
         private static bool _cigaretteMissing;
         private string? _failure;
         internal bool Visible;
+        internal readonly CrewArms Arms;
+        internal bool AtWork => _stationWorking;
+
+        internal void Gesture(string trigger) => _native.SetAnimationTrigger_Networked(null, trigger);
+
+        internal void Say(string text, float seconds) => _native.DialogueHandler.ShowWorldspaceDialogue(text, seconds);
 #if DEBUG
         private int _soundCount;
         private string _lastSoundClip = "";
@@ -336,6 +378,7 @@ internal abstract class ConstructionCrew : ISiteCrew
             _audio.volume = 0.14f;
             _audio.dopplerLevel = 0;
             _animator = npc.gameObject.GetComponentInChildren<Animator>(true);
+            Arms = new CrewArms(_native.Avatar, npc.gameObject.transform);
             _nextAction = Time.time + index * 2.35f;
             OpenTalkAngle(crew, npc);
         }
@@ -403,6 +446,7 @@ internal abstract class ConstructionCrew : ISiteCrew
         // True while the worker is on a break. A break starts about once a game hour, never for the whole crew at once.
         private bool TickBreak()
         {
+            if (!_crew.TakesBreaks) return false;
             int now = GameMinute();
             if (now < 0) return OnBreak;
             // A clock set back (console, another mod) leaves the plan hours ahead; the plan starts over from now.
@@ -829,6 +873,7 @@ internal abstract class ConstructionCrew : ISiteCrew
                         var clip = clips[_soundIndex++ % clips.Length];
                         _audio.pitch = 0.95f + ((_soundIndex - 1) % 3) * 0.05f;
                         _audio.PlayOneShot(clip);
+                        _crew.Struck(_index, _audio.transform.position, -Npc.gameObject.transform.forward);
 #if DEBUG
                         _soundCount++;
                         _lastSoundClip = clip.name;

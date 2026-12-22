@@ -1,4 +1,5 @@
 using Based.Core;
+using Based.Runtime;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Map;
 using UnityEngine;
@@ -165,8 +166,21 @@ internal static class SewerSite
 
     // The host saves the King's defeat; a client sees it as the King's body switched off, which the game sends to every
     // peer once the save is loaded.
-    private static string KingStanding()
+    // The game never tells a player who joins later that the King fell, so the host keeps it as a fact of Based's own state.
+    private const string KingFact = "sewer.king";
+
+    /// <summary>Host: carries the King's defeat into the shared state once the game records it.</summary>
+    internal static void ShareKing()
     {
+        if (!NativeBus.IsHost || Mod.Engine.GetFact(KingFact).Value == 1 || KingStanding().Length > 0) return;
+        var set = Mod.Engine.SetFact(KingFact, 1);
+        Mod.Log("Sewer site: the King is beaten; every player hears of it (" + set.Reason + ").");
+        if (set.Applied) Mod.Changed();
+    }
+
+    internal static string KingStanding()
+    {
+        if (Mod.Engine.GetFact(KingFact).Value == 1) return "";
         if (!NetworkSingleton<SewerManager>.InstanceExists) return "the sewer is not loaded";
         var sewer = NetworkSingleton<SewerManager>.Instance;
         if (sewer.HasSewerKingBeenDefeated) return "";
