@@ -17,7 +17,8 @@
 
 ## What it does
 
-Own the Sweatshop and ask Mrs. Ming to expand it. The plan opens as a clipboard with the floor plan.
+Own the Sweatshop and ask Mrs. Ming to expand it. The plan opens as a clipboard with a photo of every build: grey ones
+still need something first, and finished ones carry a red stamp. Click a photo for its floor plan and steps.
 
 1. **Buy the rights** for $1,000. This needs the Sweatshop itself first.
 2. **Order the construction** for $3,000.

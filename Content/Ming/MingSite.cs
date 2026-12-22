@@ -69,6 +69,9 @@ internal static class MingSite
         {
             new SiteFollowUp(MingDefinition.DockUpgradeId, "Loading dock: Sweatshop", "Ready for deliveries",
                 new[] { "Deliveries park in the yard behind the restaurant.", "Employees can unload the van from there." })
+            {
+                Name = "Loading dock"
+            }
         }
     };
 

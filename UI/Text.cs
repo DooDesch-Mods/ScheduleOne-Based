@@ -582,5 +582,7 @@ internal static class Text
         ["Someone else's things"] = "Die Sachen von jemand anderem",
         ["Your things"] = "Deine Sachen",
         ["From the King's throne"] = "Vom Thron des Königs",
+        ["Needs a building permit first."] = "Braucht zuerst die Baugenehmigung.",
+        ["Can be built now"] = "Jetzt baubar",
     });
 }
