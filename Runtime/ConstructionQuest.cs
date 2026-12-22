@@ -12,7 +12,7 @@ namespace Based.Runtime;
 // so the quest holds no state of its own. S1API rebuilds it from the save by its class name.
 public abstract class ConstructionQuest : Quest
 {
-    private const string IconResource = "Based.Assets.quest-icon.png";
+    private const string IconResource = "Based.Assets.quest-icon.png", RoomOneResource = "Based.Assets.quest-icon-room-one.png";
     private static Sprite? _icon;
     private static bool _iconAbsent;
 
@@ -28,19 +28,22 @@ public abstract class ConstructionQuest : Quest
     protected override bool AutoBegin => true;
 
     // Unity destroys runtime sprites when a save is left for the menu, so a destroyed one is built again.
-    protected override Sprite? QuestIcon
-    {
-        get
-        {
-            if (_icon != null) return _icon;
-            if (_iconAbsent) return null;
-            _icon = LoadIcon();
-            _iconAbsent = _icon == null;
-            return _icon;
-        }
-    }
+    protected override Sprite? QuestIcon => Icon;
 
-    internal static Sprite? Icon => _icon;
+    internal static Sprite? Icon => Load(IconResource, ref _icon, ref _iconAbsent);
+
+    // The page "Room One" has its own mark, an eye that does not close.
+    private static Sprite? _roomOne;
+    private static bool _roomOneAbsent;
+    internal static Sprite? RoomOneIcon => Load(RoomOneResource, ref _roomOne, ref _roomOneAbsent);
+
+    private static Sprite? Load(string resource, ref Sprite? icon, ref bool absent)
+    {
+        if (icon != null || absent) return icon;
+        icon = LoadIcon(resource);
+        absent = icon == null;
+        return icon;
+    }
 
     // The layout stays fixed because the game restores entry states by index: the order, then one entry per phase.
     protected override void OnCreated()
@@ -52,12 +55,12 @@ public abstract class ConstructionQuest : Quest
         foreach (var phase in site.UpgradeOf(page.UpgradeId).Phases) AddEntry(Text.T(site.PhaseTitles[phase.Id]), site.QuestMarker);
     }
 
-    private static Sprite? LoadIcon()
+    private static Sprite? LoadIcon(string resource)
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(IconResource);
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource);
         if (stream == null)
         {
-            Mod.Warn("Quest icon resource is missing; the quest uses the default icon.");
+            Mod.Warn("Quest icon resource " + resource + " is missing; the quest uses the default icon.");
             return null;
         }
         using var buffer = new MemoryStream();

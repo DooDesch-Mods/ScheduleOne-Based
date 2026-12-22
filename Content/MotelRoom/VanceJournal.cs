@@ -18,7 +18,30 @@ internal static class VanceJournal
 {
     private const float Interval = 1f;
 
-    internal sealed record Step(int Chapter, string Text, Func<bool> Done, Func<bool> Open, Func<Vector3> Point);
+    // Now is the wording for the moment when it differs from Text (a talk that has to wait for the next night).
+    internal sealed record Step(int Chapter, string Text, Func<bool> Done, Func<bool> Open, Func<Vector3> Point, Func<string>? Now = null)
+    {
+        internal string Wording => Now?.Invoke() ?? Text;
+    }
+
+    private const string SitAtNight = "Sit with Mr. Vance at night", SitNextNight = "Sleep first, then sit with Mr. Vance the next night";
+    private const string SleepOn = "Sleep until the next morning", SleepDigest = "Sleep until the next morning, he is digesting", LookIn = "Look in on Mr. Vance";
+
+    // One talk a night: after one the next has to wait, and so does everyone while he sleeps.
+    private static string TalkWording() => VanceStory.TalkedTonight() || VanceStory.Asleep ? SitNextNight : SitAtNight;
+
+    // What the page says while no step of the story is open: the day has to pass, or he is worth a visit.
+    private static bool WaitsForMorning => VanceStory.Closed(VanceStory.Chapter) || M(VanceStory.Milestone.Trash) && !M(VanceStory.Milestone.Tooth);
+    private static string WaitWording() =>
+        M(VanceStory.Milestone.Trash) && !M(VanceStory.Milestone.Tooth) ? SleepDigest : WaitsForMorning ? SleepOn : LookIn;
+
+    // The last entry: open exactly while no other one is, so the page never stands there without a task.
+    private static bool NothingElse()
+    {
+        for (int i = 0; i < Steps.Length - 1; i++)
+            if (!Steps[i].Done() && VanceStory.Opened(Steps[i].Chapter) && Steps[i].Open()) return false;
+        return true;
+    }
 
     // Places the parts of the quest put their entries' markers at; a step without one points at Mr. Vance.
     internal static readonly Dictionary<string, Vector3> Points = new(StringComparer.Ordinal);
@@ -43,35 +66,38 @@ internal static class VanceJournal
         new(0, "Pay Donna thirty years of rent ($1,994)", () => Cellar >= MotelDefinition.StoryPaid, () => Cellar >= MotelDefinition.StoryTalked, () => At("donna")),
         new(0, "Tell Mr. Vance", () => Cellar >= MotelDefinition.StoryTold, () => Cellar >= MotelDefinition.StoryPaid, Vance),
         // Chapter 1, The Pipes Breathe.
-        new(1, "Sit with Mr. Vance at night", () => Talk(1), () => true, Vance),
+        new(1, SitAtNight, () => Talk(1), () => true, Vance, TalkWording),
         new(1, "Fill his bucket: 3 of your product", () => Digs(1), () => Talk(1), () => At("bucket")),
         new(1, "Sleep until morning, he digs tonight", () => Tunnel >= 1, () => Digs(1), () => Room),
         new(1, "Fill his bucket: 8 of your product", () => Digs(2), () => Tunnel >= 1, () => At("bucket")),
         new(1, "Sleep until morning, he digs tonight", () => Tunnel >= 2, () => Digs(2), () => Room),
-        new(1, "Cut his toenails", () => M(VanceStory.Milestone.Nails), () => Tunnel >= 2, Vance),
+        new(1, "Cut his toenails (bring trimmers)", () => M(VanceStory.Milestone.Nails), () => Tunnel >= 2, Vance),
         new(1, "Fill his bucket: 15 of your product", () => Digs(3), () => M(VanceStory.Milestone.Nails), () => At("bucket")),
         new(1, "Sleep until morning, he digs tonight", () => Tunnel >= 3, () => Digs(3), () => Room),
         new(1, "Look at what lies at the breach", () => (Flags & VanceQuest.FlyerTaken) != 0, () => Tunnel >= 3, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.Flyer)),
         // Chapter 2, The Sacrament.
         new(2, "Take the three jars from his shelf", () => (Flags & (VanceQuest.JarWallTaken | VanceQuest.JarSpoonTaken | VanceQuest.JarCandyTaken)) == (VanceQuest.JarWallTaken | VanceQuest.JarSpoonTaken | VanceQuest.JarCandyTaken), () => true, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.JarSpoon)),
-        new(2, "Find the note in the west arm", () => (Flags & VanceQuest.HymnTaken) != 0, () => true, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.Hymn)),
+        new(2, "Find the hymn note in the west arm of the sewer", () => (Flags & VanceQuest.HymnTaken) != 0, () => true, () => VanceQuestWorld.SpotOf(VanceQuest.Piece.Hymn)),
         new(2, "Answer the phone at night", () => VanceQuest.Answered(), () => true, Vance),
-        new(2, "Sit with Mr. Vance at night", () => Talk(2), () => true, Vance),
+        new(2, SitAtNight, () => Talk(2), () => true, Vance, TalkWording),
         new(2, "Bring him the letters from Donna's porch", () => M(VanceStory.Milestone.Mail), () => M(VanceStory.Milestone.MailOut), () => At("letters")),
-        new(2, "Help him harvest in the west arm at night", () => M(VanceStory.Milestone.Harvest), () => true, () => At("harvest")),
+        new(2, "Help him harvest in the west arm of the sewer at night", () => M(VanceStory.Milestone.Harvest), () => true, () => At("harvest")),
         new(2, "Show him the mix", () => M(VanceStory.Milestone.Tonight), () => M(VanceStory.Milestone.Harvest | VanceStory.Milestone.Mail) && Talk(2), Vance),
         // Chapter 3, The Vigil.
         new(3, "Take the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip1), () => true, () => At("trip1")),
-        new(3, "Sit with Mr. Vance at night", () => Talk(3), () => M(VanceStory.Milestone.Trip1), Vance),
+        new(3, SitAtNight, () => Talk(3), () => M(VanceStory.Milestone.Trip1), Vance, TalkWording),
         // Chapter 4, The Toy Town.
         new(4, "Feed him five trash bags", () => M(VanceStory.Milestone.Trash), () => true, Vance),
         new(4, "Take what he left in his bucket", () => M(VanceStory.Milestone.ToothTaken), () => M(VanceStory.Milestone.Tooth), () => At("bucket")),
         new(4, "Take the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip2), () => M(VanceStory.Milestone.ToothTaken), () => At("trip2")),
-        new(4, "Sit with Mr. Vance at night", () => Talk(4), () => M(VanceStory.Milestone.Trip2), Vance),
+        new(4, SitAtNight, () => Talk(4), () => M(VanceStory.Milestone.Trip2), Vance, TalkWording),
         // Chapter 5, The Landlord.
-        new(5, "Sit with Mr. Vance at night", () => Talk(5), () => true, Vance),
+        new(5, SitAtNight, () => Talk(5), () => true, Vance, TalkWording),
         new(5, "Take the Vigil at night and follow the marks", () => M(VanceStory.Milestone.Trip3), () => Talk(5), () => At("trip3")),
-        new(5, "Sit with Mr. Vance one last time", () => Talk(6), () => M(VanceStory.Milestone.Trip3), Vance)
+        new(5, "Sit with Mr. Vance one last time", () => Talk(6), () => M(VanceStory.Milestone.Trip3), Vance,
+            () => VanceStory.TalkedTonight() || VanceStory.Asleep ? SitNextNight : "Sit with Mr. Vance one last time"),
+        // Any chapter: what to do while the story waits. It ends only with the finale.
+        new(0, SleepOn, () => VanceStory.Finished, NothingElse, () => WaitsForMorning ? Room : MotelVance.Spot, WaitWording)
     };
 
     internal static readonly string[] Descriptions =
@@ -135,6 +161,12 @@ internal static class VanceJournal
                 WarnOnce("ended", "Vance journal: the page \"Room One\" ended in this save; it is not opened again.", info: true);
                 return;
             }
+            // The game takes a completed quest off its lists, so the finished story looks like one that never had a page.
+            if (VanceStory.Finished)
+            {
+                WarnOnce("finished", "Vance journal: the finale is over; the page \"Room One\" stays closed.", info: true);
+                return;
+            }
             QuestManager.CreateQuest<MotelVanceQuest>();
             Mod.Log("Vance journal: page \"Room One\" started.");
             return;
@@ -151,10 +183,10 @@ internal static class VanceJournal
         for (int i = 0; i < Steps.Length; i++)
         {
             var step = Steps[i];
-            string text = Text.T(step.Text);
-            if (entries[i].Title != text) entries[i].Title = text;
             try
             {
+                string text = Text.T(step.Wording);
+                if (entries[i].Title != text) entries[i].Title = text;
                 wants[i] = step.Done() ? QuestState.Completed : VanceStory.Opened(step.Chapter) && step.Open() ? QuestState.Active : QuestState.Inactive;
             }
             catch (Exception error)
@@ -172,9 +204,10 @@ internal static class VanceJournal
         for (int i = 0; i < Steps.Length; i++)
             if (wants[i] is { } want && want != QuestState.Active && entries[i].State != want) entries[i].SetState(want);
         SetDescription(DescriptionNow());
-        if (VanceStory.Finished && active < 0 && QuestManager.GetQuestByName(Title) != null)
+        // The last finished entry completes the page by itself; one that is still listed is completed here.
+        if (VanceStory.Finished && active < 0)
         {
-            quest.Complete();
+            if (QuestManager.GetQuestByName(Title) != null) quest.Complete();
             Mod.Log("Vance journal: page \"Room One\" completed, the finale is over.");
         }
     }
@@ -218,6 +251,17 @@ internal static class VanceJournal
         }
         return "vance journal: " + string.Join(" ", parts);
     }
+
+#if DEBUG
+    // What the page in the game shows as open tasks right now, next to what the story facts say.
+    internal static string DebugPage()
+    {
+        var quest = QuestManager.GetQuestByName(Title);
+        if (quest == null) return "journal page: none, " + Describe();
+        var open = quest.QuestEntries.Where(e => e.State == QuestState.Active).Select(e => "\"" + e.Title + "\"").ToList();
+        return "journal page: " + open.Count + " open [" + string.Join(", ", open) + "], " + Describe();
+    }
+#endif
 }
 
 // The journal page "Room One". It keeps the class name of the page from before the chapters, so a saved page loads into it;
@@ -227,7 +271,7 @@ public sealed class MotelVanceQuest : Quest
     protected override string Title => VanceJournal.Title;
     protected override string Description => VanceJournal.DescriptionNow();
     protected override bool AutoBegin => true;
-    protected override Sprite? QuestIcon => Based.Runtime.ConstructionQuest.Icon;
+    protected override Sprite? QuestIcon => Based.Runtime.ConstructionQuest.RoomOneIcon;
 
     protected override void OnCreated()
     {

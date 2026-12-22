@@ -125,6 +125,7 @@
       <LogicalName>Based.Assets.based.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Assets/quest-icon.png" LogicalName="Based.Assets.quest-icon.png" />
+    <EmbeddedResource Include="Assets/quest-icon-room-one.png" LogicalName="Based.Assets.quest-icon-room-one.png" />
     <!-- Staff chatter packs; the default manifest name is Based.Chatter.<lang>.<topic>.json. -->
     <EmbeddedResource Include="Chatter/**/*.json" />
     <EmbeddedResource Include="Assets/folder-icon.png" LogicalName="Based.Assets.folder-icon.png" />

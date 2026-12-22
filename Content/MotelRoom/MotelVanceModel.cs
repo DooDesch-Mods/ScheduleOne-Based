@@ -552,11 +552,19 @@ internal static class MotelVanceModel
     {
         foreach (var r in avatar.GetComponentsInChildren<Renderer>(true))
         {
-            if (r == null || OurPointers.Contains(r.Pointer) || r.name.StartsWith("Based_", StringComparison.Ordinal)) continue;
+            if (r == null || OurPointers.Contains(r.Pointer) || HungOnHim(r.transform, avatar)) continue;
             if (Hidden.Any(h => h != null && h.Pointer == r.Pointer)) continue;
             Hidden.Add(r);
             r.enabled = false;
         }
+    }
+
+    // What Based hangs on his bones (his nails, what he holds) is no part of the vanilla body.
+    private static bool HungOnHim(Transform part, Transform avatar)
+    {
+        for (var t = part; t != null && t != avatar; t = t.parent)
+            if (t.name.StartsWith("Based_", StringComparison.Ordinal)) return true;
+        return false;
     }
 
     private static void BuildTargets(Dictionary<string, (Transform Bone, Matrix4x4 Home)> rest)

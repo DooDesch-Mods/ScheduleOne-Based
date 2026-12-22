@@ -462,12 +462,13 @@ internal static class VanceStory
     }
 
 #if DEBUG
-    // baseddiag site=motelroom story [status | chapter <0-5> | mark <milestone> | clear <milestone> | choice <none|wake|sleep> | talkreset | morning]
+    // baseddiag site=motelroom story [status | journal | chapter <0-5> | mark <milestone> | clear <milestone> | choice <none|wake|sleep> | talkreset | morning]
     internal static string Debug(List<string> args)
     {
         // args[0] is "story"; the debug command drops the "site=" token.
         string sub = args.Count > 1 ? args[1].ToLowerInvariant() : "status";
         if (sub == "status") return Describe();
+        if (sub == "journal") return VanceJournal.DebugPage();
         if (!NativeBus.IsHost) throw new InvalidOperationException("Only the host can change the story.");
         switch (sub)
         {
@@ -518,7 +519,7 @@ internal static class VanceStory
                 SleepEnded();
                 return "story morning run: " + Describe();
             default:
-                throw new ArgumentException("story [status | chapter <0-5> | mark <milestone> | clear <milestone> | choice <none|wake|sleep> | talkreset | morning]");
+                throw new ArgumentException("story [status | journal | chapter <0-5> | mark <milestone> | clear <milestone> | choice <none|wake|sleep> | talkreset | morning]");
         }
     }
 #endif

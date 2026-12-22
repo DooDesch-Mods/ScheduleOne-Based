@@ -83,6 +83,7 @@ internal static class VanceQuest
     private static bool _listening, _wasActive;
     private static float _next, _tripAt, _nextMix;
     private static int _ringDay = -1;
+    private static int _heldDay = -1;
     // True while the call rings because the night reached 3:33; only that call is withdrawn when the night is over, a
     // call from the console rings out on its own.
     private static bool _ringByNight;
@@ -420,6 +421,13 @@ internal static class VanceQuest
         if (player == null || player.IsSleeping) return;
         int day = NetworkSingleton<TimeManager>.Instance.ElapsedDays;
         if (_ringDay == day) return;
+        if (VanceTripWorld.Inside)
+        {
+            // Nobody picks up a phone in a trip; it rings as soon as they are out, or tomorrow night.
+            if (_heldDay != day) Mod.Log("Vance quest: the call waits, the player is inside a trip.");
+            _heldDay = day;
+            return;
+        }
         _ringDay = day;
         _ringByNight = Ring("3:33 on day " + day);
     }
