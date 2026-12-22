@@ -5,8 +5,9 @@ using UnityEngine;
 namespace Based.Content.Sewer;
 
 // Jen's crew at the Sewer Office: a foreman at the table in the south-east corner and two diggers who work the rock on the
-// first night and lay brick on the second; the mushroom room needs only one of them. On the order day only the foreman is
-// on site.
+// first night and lay brick on the second; the mushroom room needs only one of them. On the order day the charges hang on
+// the wall and all three stand back from it. A finished room keeps them on site until the first player has seen its lamps
+// go on (SewerUnveil).
 internal sealed class SewerCrew : ConstructionCrew
 {
     internal const string ForemanId = "based_sewer_foreman";
@@ -51,6 +52,18 @@ internal sealed class SewerCrew : ConstructionCrew
         }
     };
 
+    // The order day: the diggers wait at a distance from the wall that is about to go, on the side away from the detonator.
+    private static readonly Station[] WaitForHall = { St(48.4f, 69.6f, 51.1f, 1.4f, 75.05f), St(50.2f, 69.1f, 51.1f, 1.4f, 75.05f) };
+    private static readonly Station[] WaitForRoom = { St(51.2f, 73.9f, 47.15f, 1.3f, 72.3f), St(50.6f, 69.1f, 47.15f, 1.3f, 72.3f) };
+
+    // The first look at a finished room: the foreman at his breaker box, the diggers lined up beside the way in.
+    private static readonly Dictionary<string, Station[]> Unveil = new(StringComparer.Ordinal)
+    {
+        [SewerUnveil.HallPhase] = new[] { St(53.15f, 74.35f, 53.15f, 1.3f, 75.05f), St(48.6f, 74.1f, 51.1f, 1.3f, 75.05f), St(54.4f, 73.3f, 51.1f, 1.3f, 75.6f) },
+        [SewerUnveil.RoomPhase] = new[] { St(47.9f, 73.65f, 47.15f, 1.3f, 73.65f), St(48.5f, 70.5f, 47.15f, 1.3f, 72.3f), St(49.9f, 73.9f, 47.15f, 1.3f, 72.3f) },
+        [SewerUnveil.HatchPhase] = new[] { St(42.2f, 75.6f, 43.95f, 2.2f, 74f), St(45.05f, 75.7f, 43.95f, 2.2f, 74f), St(41.4f, 73.2f, 43.95f, 2.2f, 74f) }
+    };
+
     private static Station St(float x, float z, float faceX, float faceRise, float faceZ) =>
         new(new Vector3(x, Floor, z), new Vector3(faceX, Floor + faceRise, faceZ));
 
@@ -63,10 +76,34 @@ internal sealed class SewerCrew : ConstructionCrew
     protected override Vector3 SpawnPosition => new(48.6f, Floor + .1f, 68.2f);
     protected override bool Owns(Personnel.PersonnelNpc npc) => npc is SewerWorkerNpc;
 
-    // The foreman is at the table from the order day on; the diggers come with the first night.
-    protected override bool WorksOn(Core.UpgradeStage stage, string? phase) => stage == Core.UpgradeStage.Constructing;
-    protected override bool OnJob(int index, string? phase) => index == 0 || (phase != null && (index == 1 || phase != "room-breach"));
-    protected override bool WantsHammer(int index, bool secondary, string? phase) => index != 0;
+    // The builds without a wall to blow need only the foreman on the order day.
+    protected override bool WorksOn(Core.UpgradeStage stage, string? phase) => stage == Core.UpgradeStage.Constructing || Unveils(phase);
+    protected override bool OnJob(int index, string? phase) => index == 0 || Unveils(phase) ||
+        (phase == null ? SewerBlast.Blasts(Upgrade) : index == 1 || phase != "room-breach");
+    protected override bool WantsHammer(int index, bool secondary, string? phase) => index != 0 && phase != null && !Unveils(phase);
+    protected override bool GrabsBetweenSwings(int index) => index != 0 && Phase != null && !Unveils(Phase);
+    protected override bool AnyHour => Unveils(Phase);
+    protected override bool TakesBreaks => Phase != null && !Unveils(Phase);
+
+    private static bool Unveils(string? phase) => phase != null && Unveil.ContainsKey(phase);
+
+    /// <summary>The fuse burns: everyone on site covers his ears until after the bang.</summary>
+    internal void TakeCover(float seconds)
+    {
+        Arms(CrewArms.Pose.Ears, seconds);
+        Say(0, Based.UI.Text.T("Fire in the hole!"), 3f);
+    }
+
+    // Rock and mortar come off where the tool lands.
+    protected override void Struck(int index, Vector3 at, Vector3 back)
+    {
+        float near = MotelRoom.VanceJuice.Closeness(at, 14f);
+        if (near <= 0f) return;
+        MotelRoom.VanceJuice.Burst(MotelRoom.VanceJuice.Dirt.Mortar, at, .55f, 2.5f, back);
+        MotelRoom.VanceJuice.Sound(at, .35f + .35f * near, MotelRoom.VanceSounds.Kind.Crack, UnityEngine.Random.Range(.8f, 1.1f));
+        if (near > .7f) MotelRoom.VanceJuice.Shake(.1f * near);
+        if (UnityEngine.Random.value < .3f) MotelRoom.VanceJuice.Burst(MotelRoom.VanceJuice.Dirt.Sparks, at, .4f, 1f, back);
+    }
 
     protected override NpcAppearance CreateAppearance(int index)
     {
@@ -113,17 +150,22 @@ internal sealed class SewerCrew : ConstructionCrew
             "hall-breach" => "We're breaking through the north wall today.",
             "hall-shell" => "We're walling the hall today.",
             "room-breach" => "We're opening the old door today.",
-            null => "We start digging tonight.",
+            null => SewerBlast.Blasts(Upgrade) ? "The charges are on the wall. Press the detonator on the table, or we do it tonight." : "We start digging tonight.",
+            SewerUnveil.HallPhase or SewerUnveil.RoomPhase => "She's done. Step closer and I'll give you some light.",
+            SewerUnveil.HatchPhase => "She's done. Watch your head.",
             _ => "Talk to Jen about the builds."
         })
-        : Based.UI.Text.T("Mind the rock, it comes down without asking.");
+        : Based.UI.Text.T(phase == null ? "I'd stand back if I were you." : Unveils(phase) ? "Go on, take a look." : "Mind the rock, it comes down without asking.");
 
     protected override Vector3 WorkPoint(int index, bool secondary, string? phase) => StationOf(index, secondary, phase).At;
 
     protected override Vector3 ContactPoint(int index, bool secondary, string? phase) => StationOf(index, secondary, phase).Face;
 
-    private static Station StationOf(int index, bool secondary, string? phase)
+    private Station StationOf(int index, bool secondary, string? phase)
     {
+        if (phase != null && Unveil.TryGetValue(phase, out var places)) return places[index];
+        if (phase == null && index > 0) return (Upgrade == SewerDefinition.RoomId ? WaitForRoom : WaitForHall)[index - 1];
+        if (phase == null && secondary && Upgrade == SewerDefinition.RoomId) return ForemanToWest;
         if (index == 0) return secondary ? (phase != null && phase.StartsWith("room-", StringComparison.Ordinal) ? ForemanToWest : Foreman[1]) : Foreman[0];
         if (phase == null || !Phases.TryGetValue(phase, out var stations))
         {

@@ -377,6 +377,7 @@ internal static class VanceQuest
         if (held != VanceQuestItems.Flyer && held != VanceQuestItems.Hymn) return;
         if (!GameInput.GetButtonDown(GameInput.ButtonCode.PrimaryClick) || GameInput.IsTyping) return;
         if (!PlayerSingleton<PlayerCamera>.InstanceExists || PlayerSingleton<PlayerCamera>.Instance.activeUIElements.Count > 0) return;
+        if (VancePapers.WallAhead) return;
         Read(held == VanceQuestItems.Flyer);
     }
 

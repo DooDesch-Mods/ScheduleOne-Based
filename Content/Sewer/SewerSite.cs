@@ -160,7 +160,7 @@ internal static class SewerSite
 
     // The host saves the King's defeat; a client sees it as the King's body switched off, which the game sends to every
     // peer once the save is loaded.
-    private static string KingStanding()
+    internal static string KingStanding()
     {
         if (!NetworkSingleton<SewerManager>.InstanceExists) return "the sewer is not loaded";
         var sewer = NetworkSingleton<SewerManager>.Instance;

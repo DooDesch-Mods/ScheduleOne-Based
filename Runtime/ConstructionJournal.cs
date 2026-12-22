@@ -192,7 +192,7 @@ internal static class ConstructionJournal
         {
             string phase = Mod.Engine.CurrentPhase(state.BaseId, state.UpgradeId) ?? "";
             if (site.PhaseTitles.TryGetValue(phase, out string? title))
-                Queue(Text.T(title), NightsLeft(upgrade.ConstructionCycles - now.Cycles), true);
+                Queue(Text.T(title), NightsLeft(upgrade.ConstructionCycles - now.Cycles), !Content.Sewer.SewerBlast.JustBlew);
             else Mod.Warn("Morning notice skipped: phase " + phase + " has no title.");
         }
     }

@@ -39,6 +39,25 @@ public sealed class BasedState
     public List<MoveJob> Moves { get; set; } = new();
     // Named story values that belong to no single build, such as how far a quest line has come. Older saves have none.
     public List<StoryFact> Facts { get; set; } = new();
+    // Papers the players hung on a wall. Older saves have none.
+    public List<HungPaper> Papers { get; set; } = new();
+}
+
+// One paper on a wall, in world coordinates. Yaw is the direction the wall faces, Roll the tilt of the sheet. Lying is
+// set once the wall behind it is gone and the paper is on the floor. Arg is the number the item carries (a day).
+public sealed class HungPaper
+{
+    public string Id { get; set; } = "";
+    public string Item { get; set; } = "";
+    public float X { get; set; }
+    public float Y { get; set; }
+    public float Z { get; set; }
+    public float Yaw { get; set; }
+    public float Roll { get; set; }
+    public bool Lying { get; set; }
+    public int Arg { get; set; }
+
+    public HungPaper Copy() => (HungPaper)MemberwiseClone();
 }
 
 // One named story value: a number the host sets and the players who have had it.

@@ -216,6 +216,25 @@ public sealed class UpgradeEngine
         }
     }
 
+    // Host: opens the first night of a running build during the day, because the players did that part of the work
+    // themselves. The night count of the save stays where it is, so the coming sleep moves the build on as usual.
+    public TransitionResult OpenFirstNight(string baseId, string upgradeId)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            var state = FindState(baseId, upgradeId);
+            if (state.Stage != UpgradeStage.Constructing) return new(false, "not-constructing", _state.Revision);
+            if (state.CompletedCycles != 0) return new(false, "already-open", _state.Revision);
+            if (FindDefinition(baseId, upgradeId).ConstructionCycles < 2) return new(false, "single-night", _state.Revision);
+            state.CompletedCycles = 1;
+            state.RainDelayed = false;
+            state.RainDelayedCycle = 0;
+            _state.Revision++;
+            return new(true, "first-night-opened", _state.Revision);
+        }
+    }
+
     // True while the running build stands without a roof: its current phase is open to rain, or no phase has
     // started and the upgrade is open on the order day.
     public bool IsOpenToRain(string baseId, string upgradeId)
@@ -347,6 +366,7 @@ public sealed class UpgradeEngine
     }
 
     private const int MaxTip = 1_000_000, MaxTipIds = 64, MaxSeenBy = 64, MaxOffering = 10_000, MaxFacts = 256, MaxFactKey = 64;
+    public const int MaxPapers = 96;
 
     // True while a hidden upgrade waits in the world to be found: undiscovered, every prerequisite complete, and
     // RevealAfterSleeps nights processed since the last of them completed.
@@ -511,6 +531,63 @@ public sealed class UpgradeEngine
         }
     }
 
+    public IReadOnlyList<HungPaper> Papers()
+    {
+        lock (_gate) return _state.Papers.Select(p => p.Copy()).ToArray();
+    }
+
+    // Host: a paper goes up on a wall.
+    public TransitionResult HangPaper(HungPaper paper)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            if (paper == null || !ValidPaper(paper)) return new(false, "invalid-paper", _state.Revision);
+            if (_state.Papers.Any(p => p.Id == paper.Id)) return new(false, "already-hung", _state.Revision);
+            if (_state.Papers.Count >= MaxPapers) return new(false, "too-many-papers", _state.Revision);
+            _state.Papers.Add(paper.Copy());
+            _state.Revision++;
+            return new(true, "paper-hung", _state.Revision);
+        }
+    }
+
+    // Host: the wall behind a paper is gone, so it lies on the floor below at the given height.
+    public TransitionResult DropPaper(string id, float floor)
+    {
+        lock (_gate)
+        {
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            var paper = _state.Papers.FirstOrDefault(p => p.Id == id);
+            if (paper == null) return new(false, "unknown-paper", _state.Revision);
+            if (paper.Lying) return new(false, "already-lying", _state.Revision);
+            if (!float.IsFinite(floor)) return new(false, "invalid-paper", _state.Revision);
+            paper.Lying = true;
+            paper.Y = floor;
+            _state.Revision++;
+            return new(true, "paper-dropped", _state.Revision);
+        }
+    }
+
+    // Host: takes a paper down. The removed paper comes back through the out value, so its item can go to the player.
+    public TransitionResult TakePaper(string id, out HungPaper? taken)
+    {
+        lock (_gate)
+        {
+            taken = null;
+            if (!_authority.CanMutate) return new(false, "host-required", _state.Revision);
+            var paper = _state.Papers.FirstOrDefault(p => p.Id == id);
+            if (paper == null) return new(false, "unknown-paper", _state.Revision);
+            _state.Papers.Remove(paper);
+            taken = paper;
+            _state.Revision++;
+            return new(true, "paper-taken", _state.Revision);
+        }
+    }
+
+    private static bool ValidPaper(HungPaper paper) =>
+        !string.IsNullOrWhiteSpace(paper.Id) && paper.Id.Length <= MaxFactKey && !string.IsNullOrWhiteSpace(paper.Item) && paper.Item.Length <= MaxFactKey &&
+        float.IsFinite(paper.X) && float.IsFinite(paper.Y) && float.IsFinite(paper.Z) && float.IsFinite(paper.Yaw) && float.IsFinite(paper.Roll);
+
     private StoryFact? FindOrAddFact(string key, out string? refused)
     {
         refused = null;
@@ -654,7 +731,8 @@ public sealed class UpgradeEngine
             Upgrades = state.Upgrades.Select(s => s.Copy()).ToList(), Purchases = state.Purchases.Select(p => p.Copy()).ToList(),
             TipIds = (state.TipIds ?? new List<string>()).ToList(),
             Moves = (state.Moves ?? new List<MoveJob>()).Select(m => m?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
-            Facts = (state.Facts ?? new List<StoryFact>()).Select(f => f?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList()
+            Facts = (state.Facts ?? new List<StoryFact>()).Select(f => f?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
+            Papers = (state.Papers ?? new List<HungPaper>()).Select(p => p?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList()
         };
     }
 
@@ -720,6 +798,15 @@ public sealed class UpgradeEngine
             if (!factKeys.Add(fact.Key)) throw new ArgumentException("Duplicate saved story fact.");
         }
         if (state.Facts.Count > MaxFacts) throw new ArgumentException("Too many saved story facts.");
+        // A paper is decoration: a broken one is dropped with a warning and never blocks the save.
+        var paperIds = new HashSet<string>(StringComparer.Ordinal);
+        int badPapers = state.Papers.RemoveAll(p => !ValidPaper(p) || !paperIds.Add(p.Id));
+        if (badPapers > 0) warnings.Add("Dropped " + badPapers + " saved wall paper(s) with invalid values.");
+        if (state.Papers.Count > MaxPapers)
+        {
+            warnings.Add("Dropped " + (state.Papers.Count - MaxPapers) + " saved wall paper(s) over the limit of " + MaxPapers + ".");
+            state.Papers.RemoveRange(MaxPapers, state.Papers.Count - MaxPapers);
+        }
         foreach (var b in _definitions.Values)
             foreach (var definition in b.Upgrades)
                 if (!keys.Contains((b.Id, definition.Id)))
