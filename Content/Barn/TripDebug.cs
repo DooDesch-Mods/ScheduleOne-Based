@@ -1,6 +1,7 @@
 #if DEBUG
 using System.Globalization;
 using Il2CppScheduleOne.PlayerScripts;
+using UnityEngine;
 using NativeProduct = Il2CppScheduleOne.Product.ProductItemInstance;
 using NativeRegistry = Il2CppScheduleOne.Registry;
 
@@ -43,7 +44,14 @@ internal static class TripDebug
                 Player.Local.ClearProduct();
                 break;
             case "guest":
-                // guest <npcId> bread|beer|off
+                // guest <npcId> bread|beer|off [<ahead> <right>]: the last two put him that far before the player.
+                if (args.Count > 5)
+                {
+                    var who = Il2CppScheduleOne.NPCs.NPCManager.GetNPC(more) ?? throw new ArgumentException("no NPC " + more);
+                    var me = Player.Local.transform;
+                    who.Movement.Stop();
+                    who.Movement.Warp(me.position - Vector3.up * .95f + me.forward * F(args[4]) + me.right * F(args[5]));
+                }
                 if (args.Count < 4) throw new ArgumentException("baseddiag barntrip guest <npcId> bread|beer|off");
                 if (args[3] == "bread") Enlightenment.CustomerStarts(more);
                 else if (args[3] == "beer") AnthonysFire.CustomerStarts(more);
@@ -57,7 +65,7 @@ internal static class TripDebug
                 TripStage.Reduce(more is "on" or "1");
                 break;
             default:
-                throw new ArgumentException("baseddiag barntrip [status|bread [second|off]|beer [second|off]|supper [second [yaw pitch]|off]|take bread|beer|sober|guest <npcId> bread|beer|off|reduced on|off]");
+                throw new ArgumentException("baseddiag barntrip [status|bread [second|off]|beer [second|off]|supper [second [yaw pitch]|off]|take bread|beer|sober|guest <npcId> bread|beer|off [<ahead> <right>]|reduced on|off]");
         }
         return BreadTrip.Describe() + " | " + AnthonysFire.Describe() + " | " + LastSupper.Describe() + " | " + TripStage.Describe() + " | " + TripBodies.Describe();
     }

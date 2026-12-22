@@ -107,10 +107,12 @@ def supper(c):
 
 def guests(c):
     c.run("settime 1500")
-    for who, what in (("jessi_waters", "bread"), ("beth_penn", "beer"), ("peter_file", "beer")):
-        c.run("tpnpc %s" % who, "never", 500)
-        c.trip("guest %s %s" % (who, what))
-    time.sleep(6)
+    c.stand(*STREET)
+    for who, what, ahead, right in (("jessi_waters", "bread", 3.6, -1.6), ("beth_penn", "beer", 4.2, .6), ("peter_file", "beer", 4.2, 1.8)):
+        c.trip("guest %s %s %s %s" % (who, what, ahead, right))
+    time.sleep(3)
+    c.shot("guests-0")
+    time.sleep(3)
     c.shot("guests-1")
     time.sleep(6)
     c.shot("guests-2")

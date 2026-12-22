@@ -33,6 +33,7 @@ internal static class BrewModels
         internal readonly List<float> BubbleAge = new();
         internal Transform? Water, Stream;
         internal Light? Fire;
+        internal Transform? Pile;
         internal AudioSource? Hum;
         internal float Seed, NextPuff, Gas, Spin, NextGlug, GlugAt = -9f;
 
@@ -150,19 +151,25 @@ internal static class BrewModels
         Keep(s, "mash", "mash", new Vector3(0f, Full, KettleZ), Quaternion.identity);
         Keep(s, "wort", "wort", BucketAt, Quaternion.identity);
         s.Water = Round(s.Root, "Water", new Vector3(0f, Full, KettleZ), .7f, .006f, Water);
+        s.Pile = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform;
+        s.Pile.name = "Grist";
+        Object.Destroy(s.Pile.GetComponent<Collider>());
+        s.Pile.SetParent(s.Root, false);
+        s.Pile.GetComponent<MeshRenderer>().sharedMaterial = Grist;
+        Heap(s, 0f);
         s.Stream = Round(s.Root, "Stream", SpoutAt, .022f, .3f, Water);
         for (int i = 0; i < BrewStations.EarsNeeded; i++)
         {
             var ear = BreadModels.Put("sheaf", s.Root, EarPlace(i), Quaternion.Euler(70f, i * 137f, 0f), .55f);
             if (ear != null) s.Ears.Add(ear.transform);
         }
-        var flame = VanceTripKit.Glow("brew-gas", new Color(.30f, .62f, 1f), 3.2f, VanceTripKit.Cached("offering-flame", BarnOfferingTrip.FlamePicture));
+        var flame = VanceTripKit.Glow("brew-gas", new Color(1f, .82f, .58f), 2.6f, VanceTripKit.Cached("offering-flame", BarnOfferingTrip.FlamePicture));
         for (int i = 0; i < 12; i++)
         {
             float a = i / 12f * Mathf.PI * 2f;
             s.Flames.Add(VanceTripKit.Panel(s.Root, "Flame", new Vector3(Mathf.Cos(a) * .13f, .18f, Mathf.Sin(a) * .13f + .02f), Vector3.back, new Vector2(.05f, .11f), flame).transform);
         }
-        s.Fire = VanceTripKit.Lamp(s.Root, "Fire", new Vector3(0f, .2f, .25f), new Color(.45f, .62f, 1f), 1.8f, 0f);
+        s.Fire = VanceTripKit.Lamp(s.Root, "Fire", new Vector3(0f, .2f, .25f), new Color(1f, .58f, .24f), 2.4f, 0f);
         for (int i = 0; i < 16; i++)
         {
             var bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -269,6 +276,16 @@ internal static class BrewModels
         if (part != null && part.gameObject.activeSelf != on) part.gameObject.SetActive(on);
     }
 
+    /// <summary>The ground rye on the kettle's floor below the chute, from nothing to all of it.</summary>
+    internal static void Heap(Station s, float share)
+    {
+        if (s.Pile == null) return;
+        On(s.Pile, share > .01f);
+        float wide = .46f * Mathf.Pow(share, .4f);
+        s.Pile.localPosition = new Vector3(.10f, Bottom - .01f, KettleZ);
+        s.Pile.localScale = new Vector3(wide, .24f * Mathf.Pow(share, .7f), wide);
+    }
+
     /// <summary>The gas flame from 0 to 1, turned to the eye.</summary>
     internal static void Burn(Station s, float gas, float dt)
     {
@@ -279,14 +296,14 @@ internal static class BrewModels
             var flame = s.Flames[i];
             On(flame, s.Gas > .02f);
             if (s.Gas <= .02f) continue;
-            float tall = (.05f + .10f * s.Gas) * (.75f + .5f * Mathf.PerlinNoise(Time.time * 9f, s.Seed + i * 1.7f));
+            float tall = (.07f + .17f * s.Gas) * (.75f + .5f * Mathf.PerlinNoise(Time.time * 9f, s.Seed + i * 1.7f));
             var foot = s.Root.TransformPoint(new Vector3(Mathf.Cos(i / 12f * Mathf.PI * 2f) * .13f, .142f, Mathf.Sin(i / 12f * Mathf.PI * 2f) * .13f + .02f));
-            flame.localScale = new Vector3(.045f, tall, 1f);
+            flame.localScale = new Vector3(.05f + .02f * s.Gas, tall, 1f);
             flame.position = foot + Vector3.up * tall * .45f;
             var away = Vector3.ProjectOnPlane(foot - eye, Vector3.up);
             if (away.sqrMagnitude > .001f) flame.rotation = Quaternion.LookRotation(away, Vector3.up);
         }
-        if (s.Fire != null) s.Fire.intensity = s.Gas * (1.5f + .4f * Mathf.PerlinNoise(Time.time * 7f, s.Seed));
+        if (s.Fire != null) s.Fire.intensity = s.Gas * (2.6f + .7f * Mathf.PerlinNoise(Time.time * 7f, s.Seed));
     }
 
     /// <summary>Bubbles that swell and burst on the liquid; wild from 0 to 1.</summary>

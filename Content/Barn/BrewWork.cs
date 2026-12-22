@@ -33,7 +33,7 @@ internal static class BrewWork
         [Step.Grind] = (new(.34f, 1.62f, 1.05f), new(.58f, 1.13f, -.04f), 52f),
         [Step.Water] = (new(-.05f, 1.72f, 1.12f), new(-.24f, 1.00f, -.14f), 58f),
         [Step.Stir] = (new(0f, 1.78f, .72f), new(0f, .84f, -.06f), 56f),
-        [Step.Boil] = (new(.10f, 1.04f, 1.48f), new(.04f, .60f, 0f), 56f),
+        [Step.Boil] = (new(.10f, .76f, 1.58f), new(.03f, .56f, 0f), 58f),
         [Step.Draw] = (new(-.40f, 1.12f, 1.05f), new(-.56f, .46f, .06f), 50f),
         [Step.Pour] = (new(.42f, 1.74f, .86f), new(.02f, 1.16f, -.10f), 56f),
         [Step.Lock] = (new(.30f, 1.55f, .62f), new(0f, 1.13f, -.09f), 48f),
@@ -133,6 +133,7 @@ internal static class BrewWork
 
     private static void Clean()
     {
+        if (_s != null) BrewModels.Heap(_s, 0f);
         if (_closing) return;
         _closing = true;
         var station = _s;
@@ -289,6 +290,7 @@ internal static class BrewWork
                 Tell(Text.T("Hold the red wheel until the water reaches the rivets"));
                 break;
             case Step.Stir:
+                BrewModels.Heap(s, 0f);
                 Tell(Text.T("Hold and stir in circles, but do not spill"));
                 break;
             case Step.Boil:
@@ -392,6 +394,7 @@ internal static class BrewWork
         s["kettle"]?.SetLocalPositionAndRotation(UnityEngine.Random.insideUnitSphere * Mathf.Min(_speed, 500f) * .000004f, Quaternion.identity);
         float before = _progress;
         _progress = Mathf.Min(1f, _progress + Mathf.Abs(turned) / (360f * Turns));
+        BrewModels.Heap(s, _progress);
         BrewModels.Loop(s, _speed > 40f ? "Sand pour" : null, Mathf.Clamp01(_speed / 500f) * .55f, .7f + Mathf.Clamp01(_speed / 700f) * .5f);
         // Every eighth another ear cracks between the rollers.
         int parts = BrewStations.EarsNeeded;
@@ -408,7 +411,7 @@ internal static class BrewWork
         {
             // The grist runs down the chute into the kettle.
             _nextTick = Time.unscaledTime + .05f;
-            VanceJuice.Spray(s.World(BrewModels.ChuteAt), s.Root.right * -.5f, .16f, 2, .012f, BrewModels.Grist, s.World(new Vector3(0f, .56f, 0f)).y, 1.6f);
+            VanceJuice.Spray(s.World(BrewModels.ChuteAt), s.Root.right * -.5f, .14f, 5, .016f, BrewModels.Grist, s.World(new Vector3(0f, .56f, 0f)).y, 1.6f);
         }
         if (_progress < 1f) return;
         BrewModels.Loop(s, null, 0f);
@@ -739,7 +742,7 @@ internal static class BrewWork
         bool through = _depth >= 1f;
         // Until it sits, the pressure sprays past the thread.
         int drops = through ? 46 : 10 + (int)((1f - power) * 26f);
-        VanceJuice.Splash(s.World(BrewModels.TapAt + Vector3.forward * .04f), s.Root.forward * (through ? 3.4f : 2.1f) + Vector3.up * (through ? 1.9f : 1.0f), through ? 1.3f : .9f, drops, .018f, through ? BrewModels.Foam : BrewModels.Black, s.Root.position.y, 2.5f);
+        VanceJuice.Splash(s.World(BrewModels.TapAt + Vector3.forward * .04f), s.Root.forward * (through ? 1.5f : 1.1f) + Vector3.up * (through ? 2.2f : 1.1f), through ? 1.2f : .8f, drops, .012f, through ? BrewModels.Foam : BrewModels.Black, s.Root.position.y, 2.5f);
         VanceJuice.Sound(at, .5f, "Small_Single_Splash_01");
         Shout(power > .85f ? Text.T("BAM!") : power > .5f ? Text.T("THUD") : Text.T("tok"), power > .85f ? new Color(1f, .82f, .30f) : new Color(.9f, .86f, .76f));
         Mod.Log("Brewing: blow " + (blow + 1) + " with " + power.ToString("0.00") + ", the tap sits at " + _depth.ToString("0.00") + ".");
@@ -1004,6 +1007,8 @@ internal static class BrewWork
         var words = VanceTripKit.Words(eye, "Based_Shout", new Vector3(UnityEngine.Random.Range(-.02f, .02f), .058f, .35f), Vector3.back, text, .9f, colour, 3f);
         words.fontStyle = Il2CppTMPro.FontStyles.Bold | Il2CppTMPro.FontStyles.Italic;
         words.transform.localRotation = Quaternion.identity;
+        // An older word makes room above the new one.
+        foreach (var older in Cries) if (older.T != null) older.T.localPosition += Vector3.up * .030f;
         Cries.Add(new Cry { T = words.transform, Words = words, At = Time.unscaledTime, Lean = UnityEngine.Random.Range(-9f, 9f) });
     }
 

@@ -329,14 +329,15 @@ internal static class BreadTrip
     private static Mesh DomeMesh()
     {
         if (_domeMesh != null) return _domeMesh;
-        const int rings = 14, round = 40;
+        // From the zenith to well under the horizon: from the flying table one looks down past the edge of the land.
+        const int rings = 18, round = 40;
         var verts = new List<Vector3>();
         var uvs = new List<Vector2>();
         var tris = new List<int>();
         for (int r = 0; r <= rings; r++)
             for (int s = 0; s <= round; s++)
             {
-                float down = r / (float)rings * Mathf.PI * .5f, a = s / (float)round * Mathf.PI * 2f, out_ = r / (float)rings * .5f;
+                float down = r / (float)rings * Mathf.PI * .64f, a = s / (float)round * Mathf.PI * 2f, out_ = r / (float)rings * .5f;
                 verts.Add(new Vector3(Mathf.Sin(down) * Mathf.Cos(a), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Sin(a)));
                 uvs.Add(new Vector2(.5f + out_ * Mathf.Cos(a), .5f + out_ * Mathf.Sin(a)));
                 if (r == rings || s == round) continue;
@@ -366,7 +367,7 @@ internal static class BreadTrip
     }
 
     // A rose window: rings of petals and round panes in lead, jewel colours that are never the same twice, a cross in the
-    // middle that stands on its head. Towards the horizon the glass thins out.
+    // middle that stands on its head. Its rim lies under the horizon.
     private static Color32[] PaintWindow()
     {
         float[] ring = { 0f, .10f, .27f, .47f, .69f, .97f };
@@ -411,7 +412,7 @@ internal static class BreadTrip
                 if (MathF.Abs(u) < .011f && MathF.Abs(v) < .075f || MathF.Abs(v + .03f) < .011f && MathF.Abs(u) < .042f) c = (.04f, .01f, .02f);
             }
             float line = TripMath.Clamp01((lead - .0032f) / .0028f);
-            float thin = TripMath.Clamp01((1f - r) / .20f);
+            float thin = TripMath.Clamp01((1f - r) / .05f);
             px[y * WindowSize + x] = new Color32((byte)(255 * TripMath.Clamp01(c.R * grain * line)), (byte)(255 * TripMath.Clamp01(c.G * grain * line)), (byte)(255 * TripMath.Clamp01(c.B * grain * line)), (byte)(255 * thin * TripMath.Lerp(1f, .88f, line)));
         }
         return px;

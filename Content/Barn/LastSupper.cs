@@ -61,7 +61,7 @@ internal static class LastSupper
     private static readonly List<Guest> Guests = new();
     private static readonly List<Petal> Petals = new();
     private static readonly List<MeshRenderer> Hidden = new();
-    private static readonly List<(Transform T, float Wide, float High, float Seed)> Fires = new();
+    private static readonly List<(Transform T, Vector3 Foot, float Wide, float High, float Seed)> Fires = new();
     private static readonly List<Material> Colours = new();
     private static readonly HashSet<string> Fired = new();
     private static readonly Queue<Action> Sowing = new();
@@ -438,24 +438,42 @@ internal static class LastSupper
         }
         var rng = new System.Random(1971);
         float R(float a, float b) => a + (b - a) * (float)rng.NextDouble();
-        for (int n = 0; n < 420; n++)
+        void Sow(Vector3 over, float above, float below, float hue, float wide, float high, bool rye)
         {
-            float angle = n * 2.39996f, far = Mathf.Lerp(17f, 70f, Mathf.Sqrt(n / 420f)) + R(-1f, 1f), size = R(2.0f, 3.4f), turn = R(0f, 360f), wide = R(1.8f, 3.6f), high = R(2.6f, 6.2f), seed = R(0f, 40f);
-            int own = n;
+            float size = R(2.0f, 3.4f), turn = R(0f, 360f), seed = R(0f, 40f);
             Sowing.Enqueue(() =>
             {
-                var over = Nave + Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f) * Vector3.forward * far;
-                // From under the crowns of the trees: the first floor below a man's height or a slope above it.
-                if (Fires.Count >= 190 || !TripStage.Ground(over, 5f, 14f, out var at)) return;
-                if (own % 2 == 0)
+                if (!TripStage.Ground(over, above, below, out var at)) return;
+                if (rye)
                 {
                     var plant = BreadModels.Put("rye-12", field, at, Quaternion.Euler(0f, turn, 0f), size);
                     if (plant != null) BreadTrip.Blacken(plant);
                 }
-                var fire = TripStage.Quad(field, "Fire", Colours[(int)(Mathf.Repeat(angle * 2f + far * .22f, Mathf.PI * 2f) / (Mathf.PI * 2f) * 11.99f)]);
+                var fire = TripStage.Quad(field, "Fire", Colours[(int)(Mathf.Repeat(hue, 1f) * 11.99f)]);
                 fire.position = at;
-                Fires.Add((fire, wide, high, seed));
+                Fires.Add((fire, at, wide, high, seed));
             });
+        }
+        // Along the foot of the walls, where the Barn stood: the frame the table rises out of.
+        const float halfX = 9.6f, halfZ = 7.6f;
+        for (int n = 0; n < 64; n++)
+        {
+            float along = n / 64f * (halfX + halfZ) * 4f;
+            var at = along < halfX * 2f ? new Vector3(along - halfX, 0f, -halfZ) : along < halfX * 2f + halfZ * 2f ? new Vector3(halfX, 0f, along - halfX * 2f - halfZ)
+                : along < halfX * 4f + halfZ * 2f ? new Vector3(halfX * 3f + halfZ * 2f - along, 0f, halfZ) : new Vector3(-halfX, 0f, halfX * 4f + halfZ * 3f - along);
+            Sow(Nave + at, 2f, 5f, n / 16f, R(1.1f, 1.7f), R(1.8f, 3.4f), n % 2 == 0);
+        }
+        // In the wood round it, tall enough to burn over the firs.
+        for (int n = 0; n < 130; n++)
+        {
+            float angle = n * 2.39996f, far = Mathf.Lerp(16f, 72f, Mathf.Sqrt(n / 130f));
+            Sow(Nave + Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f) * Vector3.forward * far, 24f, 40f, angle / Mathf.PI + far * .035f, R(4.5f, 7f), R(11f, 19f), false);
+        }
+        // And in the town below the way of the table.
+        for (int n = 0; n < 230; n++)
+        {
+            var under = Place(Mathf.Lerp(28f, 62f, n / 230f)) + Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward * (46f * Mathf.Sqrt(R(.02f, 1f)));
+            Sow(new Vector3(under.x, 24f, under.z), 0f, 40f, n / 23f, R(2.6f, 5f), R(5f, 10f), n % 6 == 0);
         }
     }
 
@@ -617,14 +635,16 @@ internal static class LastSupper
     private static void Burn()
     {
         var eye = PlayerSingleton<PlayerCamera>.Instance.transform.position;
-        for (int i = 0; i < Colours.Count; i++) Colours[i].color = Color.HSVToRGB(Mathf.Repeat(i / 12f - Time.unscaledTime * .11f, 1f), .78f, 1f) with { a = .92f };
-        foreach (var (fire, wide, high, seed) in Fires)
+        for (int i = 0; i < Colours.Count; i++) Colours[i].color = Color.HSVToRGB(Mathf.Repeat(i / 12f - Time.unscaledTime * .11f, 1f), .62f, 1f) with { a = .95f };
+        foreach (var (fire, foot, wide, high, seed) in Fires)
         {
             if (fire == null) continue;
             float tall = high * (.70f + .6f * Mathf.PerlinNoise(Time.unscaledTime * 2.6f, seed));
-            var away = fire.position - eye;
+            var away = foot - eye;
             fire.rotation = Quaternion.LookRotation(away.sqrMagnitude > .01f ? new Vector3(away.x, Mathf.Clamp(away.y, -away.magnitude * .82f, 0f), away.z) : Vector3.forward);
-            fire.localScale = new Vector3(wide * (.8f + .4f * Mathf.PerlinNoise(Time.unscaledTime * 2.1f, seed + 9f)), tall, 1f);
+            // The picture's middle is the quad's: half of it up, so the flame stands on the ground.
+            fire.position = foot + fire.up * tall * .48f;
+            fire.localScale = new Vector3(1.5f * wide * (.8f + .4f * Mathf.PerlinNoise(Time.unscaledTime * 2.1f, seed + 9f)), tall, 1f);
         }
     }
 

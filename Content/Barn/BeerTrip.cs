@@ -383,6 +383,24 @@ internal static class BeerTrip
     private static Material? _foamMat;
     private static float _level, _floor, _surface, _nextGlug;
 
+    // Arms of foam that wind into a black hole.
+    private static Texture2D WhirlPicture()
+    {
+        const int size = 256;
+        var px = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float u = (x + .5f) / size * 2f - 1f, v = (y + .5f) / size * 2f - 1f, r = Mathf.Sqrt(u * u + v * v);
+            float arm = .5f + .5f * Mathf.Sin(Mathf.Atan2(v, u) * 5f + 9f * Mathf.Log(r + .06f));
+            float hole = Mathf.Clamp01((r - .10f) / .10f), rim = Mathf.Clamp01((1f - r) / .35f);
+            float foam = Mathf.Clamp01((arm - .45f) * 5f) * hole, dark = 1f - hole;
+            byte light = (byte)(255 * foam);
+            px[y * size + x] = new Color32(light, light, light, (byte)(255 * Mathf.Clamp01(rim * Mathf.Max(foam, Mathf.Max(dark, .35f)))));
+        }
+        return VanceTripKit.Tex("trip-whirl", size, size, px);
+    }
+
     private static void Flood(Transform eye, float t, float dt)
     {
         var body = Player.Local!.transform.position;
@@ -391,7 +409,7 @@ internal static class BeerTrip
             _flood = TripStage.Quad(_root!.transform, "Beer", VanceTripKit.Mat("trip-flood", new Color(.050f, .024f, .013f), .93f));
             _foamMat = FoamMaterial();
             _foamTop = TripStage.Quad(_root.transform, "Foam", _foamMat);
-            _whirl = TripStage.Quad(_root.transform, "Whirl", _foamMat);
+            _whirl = TripStage.Quad(_root.transform, "Whirl", TripStage.Air("whirl", VanceTripKit.Cached("trip-whirl", WhirlPicture), BrewModels.Foam.GetColor("_BaseColor")));
             _floor = TripStage.Ground(body, .2f, 5f, out var first) ? first.y : body.y - 1f;
             for (int i = 0; i < 7; i++) Launch(eye, i);
             VanceJuice.Sound(null, .7f, "Water splash");
@@ -529,6 +547,9 @@ internal static class BeerTrip
     private static readonly List<Vector3> Trail = new();
     private static float _nextHood, _nextClap;
 
+    private static float _still, _round;
+    private static Vector3 _stoodAt;
+
     private static void Conga(float t, float dt)
     {
         if (Line.Count < LineCount && t < HiccupAt && Time.time >= _nextHood)
@@ -539,11 +560,24 @@ internal static class BeerTrip
             Line.Add(robed);
             VanceJuice.Sound(robed.position, .6f, VanceSounds.Kind.Squelch);
         }
+        var here = Player.Local!.transform.position;
+        _still = (here - _stoodAt).magnitude > .5f ? 0f : _still + dt;
+        if (_still <= 0f) _stoodAt = here;
+        // Whoever stands still has the row dancing round them.
+        float ring = Mathf.SmoothStep(0f, 1f, (_still - 1.2f) / 1.5f);
+        _round += dt * .62f;
         for (int i = 0; i < Line.Count; i++)
         {
             var dancer = Line[i];
             if (dancer == null) continue;
             var (at, way) = Behind(1.25f + i * .88f);
+            if (ring > 0f)
+            {
+                float turn = _round - i * (Mathf.PI * 2f / LineCount);
+                var circle = here + new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)) * 3.1f;
+                at = Vector3.Lerp(at, circle, ring);
+                way = Vector3.Slerp(way, new Vector3(Mathf.Cos(turn), 0f, -Mathf.Sin(turn)), ring).normalized;
+            }
             if (TripStage.Ground(at, .2f, 5f, out var floor)) at.y = floor.y;
             else at.y -= 1f;
             float gone = t > DrainAt ? (t - DrainAt) / 3f : 0f;
@@ -552,7 +586,7 @@ internal static class BeerTrip
             if (off.magnitude < 1.2f) at += (off.sqrMagnitude > .001f ? off.normalized : -way) * (1.2f - off.magnitude);
             // Step, step, kick; the row leans one way and then the other, and at the end it goes down with the beer.
             at += Vector3.up * (.13f * _hit - 1.9f * gone * gone) + Vector3.Cross(Vector3.up, way) * .16f * _swing;
-            dancer.position = Vector3.Lerp(dancer.position, at, Mathf.Clamp01(dt * 9f));
+            dancer.position = Vector3.Lerp(dancer.position, at, Mathf.Clamp01(dt * Mathf.Lerp(9f, 4f, ring)));
             dancer.rotation = Quaternion.Slerp(dancer.rotation, Quaternion.LookRotation(way) * Quaternion.Euler(6f + 8f * _hit, gone * 720f, (i % 2 == 0 ? 13f : -13f) * _swing), Mathf.Clamp01(dt * 10f));
         }
         if (t < DrainAt && Time.time >= _nextClap && _beat % 3 != 0 && _hit > .3f && Line.Count > 0)
