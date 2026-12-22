@@ -5,6 +5,7 @@ using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Employees;
 using Il2CppScheduleOne.Property;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Based.Runtime;
 
@@ -51,6 +52,8 @@ internal static class StaffRoom
         }
         int vanilla = VanillaLimit(property);
         int wanted = site.StaffLimit(vanilla, StageOf, StoryOf);
+        // Places made earlier follow the builds: a finished room takes employees in from outside.
+        Arrange(site, property);
         // Employee.AssignProperty indexes the idle points without a check, so the places come before the limit.
         if (wanted > vanilla)
         {
@@ -155,52 +158,122 @@ internal static class StaffRoom
         var known = property.EmployeeIdlePoints;
         int have = known == null ? 0 : known.Length;
         if (have >= wanted) return;
-        var spots = site.PlacesInOrder(id => Mod.StageOf(site, id));
-        if (spots.Count == 0) throw new InvalidOperationException(site.Base.Id + " defines no places for employees.");
 
-        // The limit rises with each finished room, so earlier calls may have added places already. They live under the
-        // one holder; the site's spots are counted from the first place after the game's own, so a later room takes
-        // the next free spot instead of starting again at the first.
         var holder = property.transform.Find(HolderName);
         if (holder == null)
         {
             holder = new GameObject(HolderName).transform;
             holder.SetParent(property.transform, false);
         }
-        int ours = 0;
-        for (int i = 0; i < have; i++)
-            if (known![i] != null && known[i].parent == holder) ours++;
-        int first = have - ours;
-        if (wanted - first > spots.Count)
-            Mod.Warn(site.Base.Id + " has " + spots.Count + " places for " + (wanted - first) + " employees; some share one.");
-
-        // A spot one of our places already stands on is taken; the new places take the free spots in order.
-        var taken = new List<Vector3>();
-        for (int i = 0; i < have; i++)
-            if (known![i] != null && known[i].parent == holder) taken.Add(known[i].position);
-        var free = spots.Where(s => !taken.Any(t => (t - s.At).sqrMagnitude < .0025f)).ToList();
-        var center = Vector3.zero;
-        foreach (var spot in spots) center += spot.At / spots.Count;
         var places = new Transform[wanted];
         for (int i = 0; i < have; i++) places[i] = known![i];
         for (int i = have; i < wanted; i++)
         {
-            int next = i - have;
-            var spot = next < free.Count ? free[next] : spots[(i - first) % spots.Count];
             var place = new GameObject("Place " + i).transform;
             place.SetParent(holder, false);
-            place.position = spot.At;
-            // IdleBehaviour turns the employee to the place's forward once there.
-            var faces = spot.Faces ?? center;
-            var look = new Vector3(faces.x - spot.At.x, 0f, faces.z - spot.At.z);
-            if (look.sqrMagnitude > .01f) place.rotation = Quaternion.LookRotation(look);
-            else Mod.Warn(site.Base.Id + " place " + i + " faces its own spot; it keeps the holder's rotation.");
             places[i] = place;
         }
         property.EmployeeIdlePoints = places;
-        Mod.Log(site.Base.PropertyId + " has " + wanted + " places for employees, " + (wanted - have) + " of them added at "
-            + string.Join(" ", places.Skip(have).Select(p => p.position.x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "," + p.position.z.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))) + ".");
+        Mod.Log(site.Base.PropertyId + " has " + wanted + " places for employees, " + (wanted - have) + " of them new.");
+        Arrange(site, property);
     }
+
+    // Puts every place Based made where an employee can wait now. A place on a spot of a finished room stays there, the
+    // others take the free spots in order. Past the last spot, a site whose places are all in its yard shares them; the
+    // others, and a site with no spot yet, wait outside near where employees arrive, clear of the rooms the player builds
+    // in. The employees follow their place: the game walks them there while they wait.
+    private static void Arrange(SiteDefinition site, Property property)
+    {
+        var known = property.EmployeeIdlePoints;
+        var holder = property.transform.Find(HolderName);
+        if (known == null || holder == null) return;
+
+        var spots = site.BuiltPlaces(id => Mod.StageOf(site, id));
+        var center = Vector3.zero;
+        foreach (var spot in site.StaffPlaces) center += spot.At / site.StaffPlaces.Count;
+
+        var ours = new List<Transform>();
+        for (int i = 0; i < known.Length; i++)
+            if (known[i] != null && known[i].parent == holder) ours.Add(known[i]);
+
+        var free = spots.ToList();
+        var waiting = new List<Transform>();
+        foreach (var place in ours)
+        {
+            int at = free.FindIndex(s => (s.At - place.position).sqrMagnitude < .0025f);
+            if (at >= 0) free.RemoveAt(at);
+            else waiting.Add(place);
+        }
+
+        bool yard = spots.Count > 0 && site.StaffPlaces.All(p => p.Requires == null);
+        var outside = new List<Vector3>();
+        int moved = 0, shared = 0;
+        foreach (var place in waiting)
+        {
+            Vector3 target;
+            Vector3 faces;
+            if (free.Count > 0)
+            {
+                target = free[0].At;
+                faces = free[0].Faces ?? center;
+                free.RemoveAt(0);
+            }
+            else if (yard)
+            {
+                var spot = spots[shared++ % spots.Count];
+                target = spot.At;
+                faces = spot.Faces ?? center;
+            }
+            else
+            {
+                target = Outside(property, outside);
+                outside.Add(target);
+                faces = center;
+            }
+            if ((place.position - target).sqrMagnitude < .0025f) continue;
+            place.position = target;
+            // IdleBehaviour turns the employee to the place's forward once there.
+            var look = new Vector3(faces.x - target.x, 0f, faces.z - target.z);
+            if (look.sqrMagnitude > .01f) place.rotation = Quaternion.LookRotation(look);
+            else Mod.Warn(site.Base.Id + " " + place.name + " faces its own spot; it keeps its rotation.");
+            moved++;
+        }
+        if (moved > 0)
+            Mod.Log(site.Base.PropertyId + ": " + moved + " waiting place(s) set; " + ours.Count + " in all on " + spots.Count
+                + " spot(s), " + shared + " sharing one, " + outside.Count + " outside where employees arrive: "
+                + string.Join(" ", ours.Select(p => At(p.position))) + ".");
+    }
+
+    // Metres between two employees who wait outside, and how far from the arrival point the search goes.
+    private const float OutsideGap = 1f;
+    private const int OutsideRings = 8;
+
+    // The next free walkable spot around the employee arrival point, on its level and with a route to it.
+    private static Vector3 Outside(Property property, List<Vector3> taken)
+    {
+        var spawn = property.NPCSpawnPoint.position;
+        int agent = NavMeshUtility.GetNavMeshAgentID("Employee");
+        for (int ring = 1; ring <= OutsideRings; ring++)
+            for (int x = -ring; x <= ring; x++)
+                for (int z = -ring; z <= ring; z++)
+                {
+                    if (Math.Max(Math.Abs(x), Math.Abs(z)) != ring) continue;
+                    var at = spawn + new Vector3(x, 0f, z) * OutsideGap;
+                    // A fresh filter per query: the interop struct wraps a boxed IL2CPP value that does not outlive a call.
+                    var filter = new NavMeshQueryFilter { agentTypeID = agent, areaMask = NavMesh.AllAreas };
+                    if (!NavMesh.SamplePosition(at, out var hit, .5f, filter) || Math.Abs(hit.position.y - spawn.y) > .6f) continue;
+                    if (taken.Any(t => (t - hit.position).sqrMagnitude < OutsideGap * OutsideGap * .25f)) continue;
+                    var path = new NavMeshPath();
+                    var route = new NavMeshQueryFilter { agentTypeID = agent, areaMask = NavMesh.AllAreas };
+                    if (!NavMesh.CalculatePath(spawn, hit.position, route, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                    return hit.position;
+                }
+        Mod.Warn("No free walkable spot around the employee arrival point of " + property.PropertyCode + "; an employee waits on it.");
+        return spawn;
+    }
+
+    private static string At(Vector3 p) => p.x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ","
+        + p.y.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "," + p.z.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 // The game's capacity checks: Manny's location choice, the employee's transfer menu and its choice, and the server's

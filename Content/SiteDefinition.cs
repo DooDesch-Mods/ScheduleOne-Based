@@ -47,8 +47,9 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
 }
 
 // Where one employee waits outside work, in world metres, and the point the employee turns to once there: the fire,
-// a colleague, the wall. Without a point to face, the place faces the middle of the site's places.
-internal readonly record struct StaffPlace(Vector3 At, Vector3? Faces = null)
+// a colleague, the wall. Without a point to face, the place faces the middle of the site's places. Requires names the
+// build whose room the place lies in; a place outdoors needs none.
+internal readonly record struct StaffPlace(Vector3 At, Vector3? Faces = null, string? Requires = null)
 {
     public static implicit operator StaffPlace(Vector3 at) => new(at);
 }
@@ -191,14 +192,15 @@ internal sealed class SiteDefinition
         return limit;
     }
 
-    // The places in the order employees take them: when the builds bring places of their own, the finished builds'
-    // places first, in the folder's order, then the rest; otherwise the site's.
-    public IReadOnlyList<StaffPlace> PlacesInOrder(Func<string, UpgradeStage> stageOf)
+    // The places that exist now, in the order employees take them: when the builds bring places of their own, the
+    // finished builds' places in the folder's order; otherwise the site's, without those in a room not built yet. A
+    // place of an unbuilt room lies in a wall or over open ground, and the game walks the employee to whatever
+    // NavMesh is nearest, a floor below or out of sight.
+    public IReadOnlyList<StaffPlace> BuiltPlaces(Func<string, UpgradeStage> stageOf)
     {
-        if (FollowUps.All(f => f.Places.Count == 0)) return StaffPlaces;
-        var finished = FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete);
-        var open = FollowUps.Where(f => stageOf(f.UpgradeId) != UpgradeStage.Complete);
-        return finished.Concat(open).SelectMany(f => f.Places).ToArray();
+        if (FollowUps.All(f => f.Places.Count == 0))
+            return StaffPlaces.Where(p => p.Requires == null || stageOf(p.Requires) == UpgradeStage.Complete).ToArray();
+        return FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete).SelectMany(f => f.Places).ToArray();
     }
 
     // The most the site can ever hold, for places a joining client needs before the host's state arrives.
