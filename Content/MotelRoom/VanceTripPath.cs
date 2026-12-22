@@ -10,17 +10,17 @@ namespace Based.Content.MotelRoom;
 
 // What the trips leave in the real world.
 //
-// For the tripping player only (built on that peer while the path is wanted): glowing tally marks and the word LANDLORD on
-// the walls round the player, put on the surfaces that lie towards the trip's entrance, and a large LANDLORD with a block of
-// tallies at the entrance itself: trip 1 the cellar wall, trip 2 the breach at the tunnel's end in the west arm, trip 3 the
-// goblin's crawl hatch west of the Sewer Office. Within reach of the entrance the eyes close (VanceTrips).
+// For the tripping player only (built on that peer while the path is wanted): the trail of marks along the way to the trip's
+// entrance (VanceTripTrail), and a large LANDLORD with a block of tallies at the entrance itself: trip 1 the cellar wall,
+// trip 2 the breach at the tunnel's end in the west arm, trip 3 the goblin's crawl hatch west of the Sewer Office. A trip not
+// seen yet is marked in fresh green, one the player knows in dried red. Within reach of the entrance the eyes close
+// (VanceTrips).
 //
 // For everyone: Mr. Vance's live tally on the cellar wall, one stroke for every night he stayed awake (every game night,
 // less the one night he slept after "Let them sleep"); from the morning after the last talk one stroke in red and the barn
 // polaroid of 1971 below it; from the morning after "Wake them" the empty robes in the west arm.
 internal static class VanceTripPath
 {
-    internal const string Landlord = "LANDLORD";
     internal const string BarnCaption = "1971";
 
     internal sealed class Entrance
@@ -44,26 +44,18 @@ internal static class VanceTripPath
         new() { Trip = 3, Mark = new Vector3(38.97f, -8.4f, 75.28f), Normal = Vector3.left, Stand = new Vector3(37.95f, -9.0f, 75.28f), Yaw = 90f },
     };
 
-    private const float Reach = 1.6f, NearEntrance = 5f, DecalEvery = .45f, DecalRange = 7f;
-    private const int MaxDecals = 36;
+    private const float Reach = 1.6f;
 
-    private sealed class Decal
-    {
-        public GameObject Go = null!;
-        public float Born;
-    }
-
-    private static readonly List<Decal> Decals = new();
     private static GameObject? _entranceMark, _liveTally, _barn;
     private static int _markFor, _liveStrokes = -1, _liveRed = -1;
-    private static float _nextDecal, _nextSlow;
-    private static bool _wanted;
+    private static float _nextSlow;
+    private static bool _wanted, _markSeen;
     private static GameObject? _robes;
     private static string _robesState = "none";
-    private static int _decalsPlaced;
 
-    /// <summary>Debug: the path shows without Vigil or night.</summary>
-    internal static bool Force;
+    /// <summary>Debug: the path shows without Vigil or night, to a given entrance (0: the planned one) and as a known trip's.</summary>
+    internal static bool Force, ForceSeen;
+    internal static int ForceTarget;
 
     internal static Entrance Of(int trip) => Entrances[Math.Max(1, Math.Min(3, trip)) - 1];
 
@@ -85,24 +77,21 @@ internal static class VanceTripPath
             _nextSlow = Time.unscaledTime + 1f;
             SlowTick();
         }
-        if (!wanted || !PlayerSingleton<PlayerCamera>.InstanceExists) return;
+        if (!wanted || !PlayerSingleton<PlayerMovement>.InstanceExists) return;
         int target = Target();
         if (target == 0) return;
         var entrance = Of(target);
-        if (_entranceMark == null || _markFor != target) BuildEntranceMark(entrance);
-        if (Time.unscaledTime >= _nextDecal)
-        {
-            _nextDecal = Time.unscaledTime + DecalEvery;
-            PlaceDecal(entrance);
-        }
-        for (int i = Decals.Count - 1; i >= 0; i--)
-        {
-            if (Decals[i].Go != null) continue;
-            Decals.RemoveAt(i);
-        }
+        bool seen = VanceTrips.Planned().Replay || Force && ForceSeen;
+        if (_entranceMark == null || _markFor != target || _markSeen != seen) BuildEntranceMark(entrance, seen);
+        VanceTripTrail.Tick(target, entrance.Stand, seen, PlayerSingleton<PlayerMovement>.Instance.transform.position + Vector3.down);
     }
 
-    private static int Target() => Force && VanceTrips.PlannedEntrance() == 0 ? 1 : VanceTrips.PlannedEntrance();
+    private static int Target()
+    {
+        if (Force && ForceTarget > 0) return ForceTarget;
+        int planned = VanceTrips.PlannedEntrance();
+        return Force && planned == 0 ? 1 : planned;
+    }
 
     /// <summary>True when the local player stands within reach of the entrance the path leads to.</summary>
     internal static bool AtEntrance(out int entrance)
@@ -188,24 +177,22 @@ internal static class VanceTripPath
         if (_markFor == e.Trip) Clear("the entrance moved after probing");
     }
 
-    private static void BuildEntranceMark(Entrance e)
+    private static void BuildEntranceMark(Entrance e, bool seen)
     {
         if (_entranceMark != null) Object.Destroy(_entranceMark);
         _markFor = e.Trip;
+        _markSeen = seen;
         _entranceMark = new GameObject("Based_TripEntrance_" + e.Trip);
         var t = _entranceMark.transform;
         var along = Vector3.Cross(Vector3.up, e.Normal).normalized;
         float slide = Room(e, along, out float lift);
         t.position = e.Mark + along * slide + e.Normal * (.04f + lift);
         t.rotation = Quaternion.LookRotation(e.Normal, Vector3.up);
-        var glow = new Color(.62f, 1f, .55f);
-        var words = VanceTripKit.Words(t, "Landlord", new Vector3(0f, .75f, 0f), Vector3.forward, Text.T(Landlord), 3.2f, glow, 3f);
-        words.fontStyle = Il2CppTMPro.FontStyles.Bold;
-        var tally = VanceTripKit.Cached("entrance-tally", () => VanceTripKit.Tally("entrance-tally", 40, 0, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), 8, 1, 94));
-        VanceTripKit.Panel(t, "Tally", new Vector3(0f, .05f, 0f), Vector3.forward, new Vector2(1.6f, .2f), VanceTripKit.Glow("tally-green", glow, 2.2f, tally));
-        var light = VanceTripKit.Lamp(t, "Glow", new Vector3(0f, .4f, .5f), glow, 3f, .8f);
+        VanceMarks.Put(t, VanceMarks.Word, seen, new Vector3(0f, .72f, 0f), Vector3.forward, Vector3.up, .5f);
+        VanceMarks.Put(t, VanceMarks.Block, seen, new Vector3(0f, .1f, 0f), Vector3.forward, Vector3.up, .42f);
+        var light = VanceTripKit.Lamp(t, "Glow", new Vector3(0f, .4f, .5f), seen ? new Color(.9f, .1f, .06f) : VanceMarks.Fresh, 3f, seen ? .35f : .8f);
         light.renderMode = LightRenderMode.ForcePixel;
-        Mod.Log("Vance trips: the entrance mark of trip " + e.Trip + " glows at " + e.Mark + ", moved " + slide.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m along the wall and " + lift.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m off it.");
+        Mod.Log("Vance trips: the entrance mark of trip " + e.Trip + (seen ? " (dried, a trip they know)" : " (fresh)") + " glows at " + e.Mark + ", moved " + slide.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m along the wall and " + lift.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m off it.");
     }
 
     // The word is about 1.9 m wide and flat, the walls are rough and end in corners: how far it moves along the wall to clear
@@ -230,58 +217,11 @@ internal static class VanceTripPath
         return slide;
     }
 
-    // One mark on a surface round the player, picked from rays that fan out towards the entrance; far from the entrance it
-    // is a pointer, near it the walls fill up.
-    private static void PlaceDecal(Entrance e)
-    {
-        var camera = PlayerSingleton<PlayerCamera>.Instance.transform;
-        var origin = camera.position;
-        var toward = e.Mark - origin;
-        toward.y = 0f;
-        if (toward.magnitude < NearEntrance * .4f) return;
-        toward.Normalize();
-        var rng = new System.Random(_decalsPlaced * 7919 + 11);
-        float yaw = ((float)rng.NextDouble() - .5f) * 110f;
-        float pitch = ((float)rng.NextDouble() - .35f) * 50f;
-        var direction = Quaternion.AngleAxis(yaw, Vector3.up) * toward;
-        direction = Quaternion.AngleAxis(pitch, Vector3.Cross(direction, Vector3.up)) * direction;
-        if (!Physics.Raycast(origin, direction, out RaycastHit hit, DecalRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-        if (hit.distance < 1.2f || hit.collider.GetComponentInParent<Player>() != null) return;
-        if (hit.rigidbody != null && !hit.rigidbody.isKinematic) return;
-        _decalsPlaced++;
-        if (Decals.Count >= MaxDecals)
-        {
-            var oldest = Decals[0];
-            if (oldest.Go != null) Object.Destroy(oldest.Go);
-            Decals.RemoveAt(0);
-        }
-        var go = new GameObject("Based_TripTally");
-        go.transform.position = hit.point + hit.normal * .02f;
-        var up = Mathf.Abs(hit.normal.y) > .8f ? Vector3.ProjectOnPlane(toward, hit.normal).normalized : Vector3.up;
-        go.transform.rotation = Quaternion.LookRotation(hit.normal, up);
-        var glow = new Color(.55f, 1f, .5f);
-        if (rng.Next(5) == 0)
-        {
-            VanceTripKit.Words(go.transform, "Landlord", Vector3.zero, Vector3.forward, Text.T(Landlord), 1.4f, glow, 1.6f);
-        }
-        else
-        {
-            int strokes = 1 + rng.Next(5);
-            var tex = VanceTripKit.Cached("tally-" + strokes, () => VanceTripKit.Tally("tally-" + strokes, strokes, 0, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), 1, 1, strokes * 13));
-            float size = .32f + (float)rng.NextDouble() * .2f;
-            var panel = VanceTripKit.Panel(go.transform, "Strokes", Vector3.zero, Vector3.forward, new Vector2(size, size), VanceTripKit.Glow("tally-green-" + strokes, glow, 2.2f, tex));
-            panel.transform.localRotation *= Quaternion.Euler(0f, 0f, ((float)rng.NextDouble() - .5f) * 14f);
-        }
-        Decals.Add(new Decal { Go = go, Born = Time.time });
-    }
-
     /// <summary>Removes the tripping player's marks (the path ends or the trip began).</summary>
     internal static void Clear(string why)
     {
-        int count = Decals.Count + (_entranceMark != null ? 1 : 0);
-        foreach (var d in Decals)
-            if (d.Go != null) Object.Destroy(d.Go);
-        Decals.Clear();
+        int count = VanceTripTrail.Count + (_entranceMark != null ? 1 : 0);
+        VanceTripTrail.Clear();
         if (_entranceMark != null) Object.Destroy(_entranceMark);
         _entranceMark = null;
         _markFor = 0;
@@ -441,7 +381,7 @@ internal static class VanceTripPath
     }
 
     internal static string Describe() =>
-        "path: " + (_wanted ? "showing" : "off") + (Force ? " (forced)" : "") + ", target " + Target() + ", " + Decals.Count + " marks (" + _decalsPlaced + " placed), entrance mark " + (_entranceMark != null ? "trip " + _markFor : "none")
+        "path: " + (_wanted ? "showing" : "off") + (Force ? " (forced)" : "") + ", target " + Target() + ", " + VanceTripTrail.Describe() + ", entrance mark " + (_entranceMark != null ? "trip " + _markFor : "none")
         + ", live tally " + (_liveTally != null ? _liveStrokes + "+" + _liveRed : "none") + ", robes " + _robesState
         + ", entrances " + string.Join(" ", Entrances.Select(e => e.Trip + (e.Probed ? "@" + e.Stand.ToString("F1") : "?")));
 }

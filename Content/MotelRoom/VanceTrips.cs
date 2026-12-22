@@ -31,7 +31,6 @@ internal static class VanceTrips
     internal const string KeyRobesDay = "vance.robesday";
     internal static string KeyPolaroidDay(string playerId) => "vance.polaroid." + playerId;
 
-    private const float EffectMinutes = 240f;
     // The tooth from "Feed him trash" (VanceFavours); the trips only read it by id.
     internal const string ToothId = "based_vance_tooth";
     private const string TransitionKey = "Based.VanceTrip";
@@ -74,7 +73,7 @@ internal static class VanceTrips
     internal static bool ForceVigil;
 
     /// <summary>True while this peer's player is under Vigil (the right mix), or the debug switch says so.</summary>
-    internal static bool Vigil() => ForceVigil || VanceQuest.UnderVigil();
+    internal static bool Vigil() => ForceVigil || _phase == Phase.Inside || VanceQuest.UnderVigil();
     internal static int Trip => _trip;
     internal static bool Replay => _replay;
 
@@ -196,9 +195,8 @@ internal static class VanceTrips
                         Animations.RemoveAt(i);
                     }
                 }
-                if (!Vigil()) WakeAtOnce("the Vigil wore off");
-                else if (_minutes >= EffectMinutes) WakeAtOnce("240 game minutes passed");
-                else if (!VanceTripWorld.Inside) WakeAtOnce("the player is no longer in the world");
+                // A trip ends at its own exit only: running out of Vigil or of the night does not cut it short.
+                if (!VanceTripWorld.Inside) WakeAtOnce("the player is no longer in the world");
                 break;
             case Phase.Closing when Time.unscaledTime - _phaseAt > 12f:
                 Mod.Warn("Vance trips: the eyes never finished closing; the trip is dropped.");
@@ -611,10 +609,24 @@ internal static class VanceTrips
             case "path":
             {
                 string what = args.Count > 2 ? args[2] : "status";
-                if (what == "on") VanceTripPath.Force = true;
-                else if (what == "off") VanceTripPath.Force = false;
+                // trip path on [entrance] [seen] | off
+                if (what is "on" or "off")
+                {
+                    VanceTripPath.Force = what == "on";
+                    VanceTripPath.ForceTarget = what == "on" && args.Count > 3 && int.TryParse(args[3], out int lead) ? lead : 0;
+                    VanceTripPath.ForceSeen = what == "on" && args.Contains("seen");
+                }
                 return "trip path: " + VanceTripPath.Describe();
             }
+            // trip route <x y z x y z>: the way on foot between two feet positions. trip walk <metres>: onto the laid trail.
+            case "route":
+            {
+                var n = args.Skip(2).Select(a => float.Parse(a, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                if (n.Length != 6) throw new ArgumentException("trip route <x y z x y z>");
+                return VanceTripTrail.DebugRoute(new Vector3(n[0], n[1], n[2]), new Vector3(n[3], n[4], n[5]));
+            }
+            case "walk":
+                return VanceTripTrail.DebugWalk(args.Count > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 0f);
             case "at":
             {
                 int which = args.Count > 2 && int.TryParse(args[2], out int e) ? e : 1;
@@ -646,6 +658,9 @@ internal static class VanceTrips
                 VanceTripChurch.Choose(choice, "console");
                 return "trip choose " + choice + " asked";
             }
+            // trip motel <room|checkout> [in]: before or inside one of the corridor's doors.
+            case "motel":
+                return VanceTripMotel.DebugGo(args.Count > 2 ? args[2] : "", args.Count > 3 && args[3] == "in");
             case "pay":
                 VanceTripMotel.Pay("console");
                 return "trip pay: " + Describe();
@@ -762,7 +777,8 @@ internal static class VanceTrips
             }
             case "reset":
                 if (_phase == Phase.Inside || VanceTripWorld.Inside) Drop("console reset");
-                VanceTripPath.Force = false;
+                VanceTripPath.Force = VanceTripPath.ForceSeen = false;
+                VanceTripPath.ForceTarget = 0;
                 VanceTripGags.Force = false;
                 VanceThroneTrip.Hold = false;
                 VanceTripGags.Hold = false;

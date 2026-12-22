@@ -9,7 +9,7 @@ Needs a Debug build of Based and a fresh test save 5. The run makes the player o
 the tunnel, and sets the story through `baseddiag story`. Vigil is forced with `trip vigil on` because the console cannot
 consume a product.
 
-    python _wt-Based-x/Tests/vance-trips.py [--slot mptest2] [--only path,trip1,trip2,trip3,replay,wear,tally,robes,pocket]
+    python _wt-Based-x/Tests/vance-trips.py [--slot mptest2] [--only path,marks,trip1,trip2,trip3,replay,wear,tally,robes,pocket]
 """
 import argparse
 import importlib.util
@@ -26,7 +26,7 @@ Run, s1 = _hall.Run, _hall.s1
 OUT = os.path.join(_here, "out")
 
 SITE = "site=motelroom"
-ALL = ["path", "trip1", "trip2", "trip3", "replay", "wear", "tally", "robes", "pocket"]
+ALL = ["path", "marks", "trip1", "trip2", "trip3", "replay", "wear", "tally", "robes", "pocket"]
 
 
 def trip(r, text, wait=1.0):
@@ -125,7 +125,7 @@ def main():
         r.check("under Vigil at night story trip 1 is planned through the cellar wall", st is not None, st)
         r.check("entrance 1 is probed against the cellar wall", r.wait_line(start, r"entrance 1 probed: mark|entrances 1@\(", 8) is not None)
         r.check("the tally path shows", r.wait_line(start, r"the tally path shows, leading to entrance 1", 8) is not None)
-        r.check("the entrance mark glows", r.wait_line(start, r"the entrance mark of trip 1 glows", 8) is not None)
+        r.check("the entrance mark glows", r.wait_line(start, r"the entrance mark of trip 1 .fresh. glows", 8) is not None)
         shot(r, a.slot, "path-cellar", (-70.6, -1.2, 84.4), (-73.85, -1.6, 82.55), 80)
         mark = r.mark()
         trip(r, "at 1", wait=.5)
@@ -139,19 +139,53 @@ def main():
             trip(r, "wake entrance", wait=.5)
             r.check("woken at the entrance again", awake(r, mark, "Entrance") is not None)
 
+    if "marks" in only:
+        # From places a player really starts at: the trail must know the way on foot, lie in front and be fresh.
+        story(r, "mark Breach")
+        for name, at, target in (("motel", (-57.3, 1.75, 76.3), 1), ("town", (-20.0, 1.6, 100.0), 1), ("cellar", (-70.0, -1.3, 78.0), 2), ("westarm", (-45.0, -6.4, 90.5), 1), ("sewer", (-24.0, -6.6, 75.5), 3)):
+            trip(r, "path off", wait=.6)
+            s1(a.slot, "tp", *[str(v) for v in at])
+            time.sleep(1.0)
+            mark = r.mark()
+            trip(r, "path on %d" % target, wait=.5)
+            laid = r.wait_line(mark, r"the trail to entrance %d is laid ahead: \d+ m" % target, 8)
+            r.check("from the %s the trail to entrance %d knows the way" % (name, target), laid is not None and "no way known" not in laid, laid)
+            stands = r.wait_line(mark, r"the trail stands with \d+ marks", 12)
+            r.check("its marks stand (%s)" % name, stands is not None, stands)
+            for metres in (0, 12):
+                trip(r, "walk %d" % metres, wait=1.2)
+                player_shot(r, a.slot, "marks-%s-%d" % (name, metres))
+        # The same way once more as the way to a trip the player knows.
+        s1(a.slot, "tp", "-70.0", "-1.3", "78.0")
+        mark = r.mark()
+        trip(r, "path on 2 seen", wait=.5)
+        r.check("the way to a known trip is laid dried", r.wait_line(mark, r"the trail to entrance 2 is laid ahead: \d+ m .*dried", 8) is not None)
+        r.wait_line(mark, r"the trail stands with \d+ marks", 12)
+        trip(r, "walk 0", wait=1.2)
+        player_shot(r, a.slot, "marks-cellar-known")
+        trip(r, "path off", wait=.6)
+
     if "trip1" in only:
         # The polaroid needs a free slot.
         r.cmd("clearinventory", wait=.5)
         mark, entered = enter(r, "1", "motel")
         r.check("trip 1 opens the motel world", entered is not None, entered)
-        built = r.wait_line(mark, r"trip 1 built: 32 doors, rooms Congregation,Polaroids,Teeth,Office", 5)
-        r.check("the corridor has 32 doors and the four rooms in story order", built is not None, built)
+        built = r.wait_line(mark, r"trip 1 built: 58 doors, rooms Congregation,Polaroids,Teeth,Office", 5)
+        r.check("the corridor has 58 doors and the four rooms in story order", built is not None, built)
         shot(r, a.slot, "trip1-corridor", (-882.0, -2998.4, -1500.0), (-860.0, -2998.6, -1500.0), 75)
         shot(r, a.slot, "trip1-door", (-866.0, -2998.5, -1500.6), (-864.0, -2998.8, -1498.6), 70)
         shot(r, a.slot, "trip1-congregation", (-879.6, -2998.2, -1498.0), (-877.5, -2999.4, -1495.0), 90)
         base = (-1500.0 + 600.0, -3000.0, -1500.0)
-        s1(a.slot, "tp", str(base[0] + 50.0), str(base[1] + 1.1), str(base[2]))
-        r.check("past 48 m the corridor wraps", r.wait_line(mark, r"the corridor wraps by -32 m", 8) is not None)
+        shot(r, a.slot, "trip1-corridor-before", (base[0] + 49.5, base[1] + 1.6, base[2]), (base[0] + 40.0, base[1] + 1.5, base[2]), 75)
+        s1(a.slot, "tp", str(base[0] + 51.0), str(base[1] + 1.1), str(base[2]))
+        r.check("past 50 m the corridor wraps", r.wait_line(mark, r"the corridor wraps by -32 m", 8) is not None)
+        shot(r, a.slot, "trip1-corridor-after", (base[0] + 17.5, base[1] + 1.6, base[2]), (base[0] + 8.0, base[1] + 1.5, base[2]), 75)
+        mark = r.mark()
+        trip(r, "motel teeth in", wait=1.0)
+        r.check("a visited room's marks dry", r.wait_line(mark, r"in room Teeth; its marks dry \(3 rooms not seen yet\)", 6) is not None)
+        trip(r, "motel teeth", wait=1.0)
+        shot(r, a.slot, "trip1-doors-new-seen", (base[0] + 34.0, base[1] + 1.6, base[2] - 1.1), (base[0] + 38.5, base[1] + .7, base[2] + 1.4), 85)
+        shot(r, a.slot, "trip1-door-new", (base[0] + 30.0, base[1] + 1.6, base[2] + 1.0), (base[0] + 30.0, base[1] + 1.0, base[2] - 1.5), 75)
         # Inside the office, in front of the mouth (the room lies behind the south door of segment 11).
         s1(a.slot, "tp", str(base[0] + 45.4), str(base[1] + 1.1), str(base[2] - 4.6))
         greet = r.wait_line(mark, r"line queued \(Donna\): \"Rent's due", 8)
@@ -160,6 +194,16 @@ def main():
         mark = r.mark()
         trip(r, "pay", wait=.5)
         r.check("the rent goes into the mouth", r.wait_line(mark, r"the rent is paid into the mouth", 5) is not None)
+        time.sleep(3.0)
+        shot(r, a.slot, "trip1-mouth-chews", (base[0] + 45.2, base[1] + 1.65, base[2] - 6.0), (base[0] + 45.2, base[1] + 1.5, base[2] - 8.0), 70)
+        opened = r.wait_line(mark, r"the checkout is open at door 10S", 10)
+        r.check("the rent opens the checkout beside the till", opened is not None, opened)
+        time.sleep(4.0)
+        trip(r, "status", wait=1.0)
+        r.check("the trip goes on after the rent", r.wait_line(mark, r"trip: phase Inside", 5) is not None and not r.lines(mark, "trip 1 ends"))
+        shot(r, a.slot, "trip1-checkout", (base[0] + 45.5, base[1] + 1.6, base[2] + .9), (base[0] + 42.0, base[1] + 1.2, base[2] - 1.5), 80)
+        trip(r, "motel checkout in", wait=.5)
+        r.check("walking out through the checkout ends the trip", r.wait_line(mark, r"trip 1 ends \(the player went out through the checkout\)", 6) is not None)
         r.check("the host records story trip 1", r.wait_line(mark, r"Vance story: Trip1 done", 15) is not None)
         r.check("the player wakes on the mattress after story trip 1", r.wait_line(mark, r"wakes on Mr\. Vance's mattress \(story", 20) is not None)
         r.check("the polaroid camera flashes", r.wait_line(mark, r"the polaroid camera flashes", 8) is not None)
@@ -221,10 +265,13 @@ def main():
         trip(r, "status", wait=1)
         mark, entered = enter(r, "1 replay", "motel-replay")
         r.check("a replay opens its own motel world", entered is not None, entered)
-        built = r.wait_line(mark, r"trip 1 built: 32 doors, rooms .* \(shuffled\)", 5)
+        built = r.wait_line(mark, r"trip 1 built: 58 doors, rooms .* \(shuffled\)", 5)
         r.check("the replay shuffles the rooms", built is not None, built)
         mark = r.mark()
         trip(r, "pay", wait=.5)
+        r.check("the rent opens the checkout in a replay", r.wait_line(mark, r"the checkout is open", 14) is not None)
+        time.sleep(1.0)
+        trip(r, "motel checkout in", wait=.5)
         woke = awake(r, mark, "(Mattress|Roof|Dumpster|Porch|Grate)", 30)
         r.check("the replay wakes at a picked spot", woke is not None, woke)
         r.check("a replay records no story milestone", not r.lines(mark, "Vance story: Trip1 done"))
@@ -234,8 +281,11 @@ def main():
         r.check("a trip starts for the wear-off check", entered is not None, entered)
         mark = r.mark()
         trip(r, "vigil off", wait=.5)
-        r.check("the trip ends when the Vigil wears off", r.wait_line(mark, r"trip 1 ends \(the Vigil wore off\)", 8) is not None)
-        r.check("the player wakes at once at the entrance", awake(r, mark, "Entrance", 15) is not None)
+        time.sleep(4.0)
+        trip(r, "status", wait=1.0)
+        r.check("the trip goes on when the Vigil wears off", r.wait_line(mark, r"trip: phase Inside", 5) is not None and not r.lines(mark, "trip 1 ends"))
+        trip(r, "wake entrance", wait=.5)
+        r.check("the player is awake again", awake(r, mark, "Entrance", 15) is not None)
         trip(r, "vigil on")
 
     if "tally" in only:

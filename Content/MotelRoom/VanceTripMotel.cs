@@ -10,11 +10,16 @@ namespace Based.Content.MotelRoom;
 
 // Trip 1 (chapter 3): an endless motel corridor of Room One doors, each year since 1994 over its lintel. Four doors open:
 // the congregation asleep in motel beds, a room of polaroids, a room of teeth sorted by year, and the office with the rent
-// till, where a mouth in the wall eats money and Donna's giant head counts it. Only the rent lets the player out.
+// till, where a mouth in the wall eats money and Donna's giant head counts it. The rent opens the checkout, a lit door beside
+// the till; the player leaves through it when they have seen enough.
+// A door that opens carries fresh scratches on its leaf and an arrow on the carpet; once the player was inside, both are
+// dried and scraped out.
 // Doors, rooms and furniture are copies of the game's own motel; plain boxes stand in for a piece the game no longer has.
 //
-// The corridor is 64 m long and repeats every 16 m; walking past 48 m puts the player back by 32 m (and before 16 m forward
-// by 32 m), with the years on the lintels moving on, so it never ends. A replay shuffles what lies behind the four doors.
+// The corridor repeats every 32 m, down to its doors, lamps and marks; walking past WrapHigh puts the player back by 32 m
+// (and before WrapLow forward by 32 m), with the years on the lintels moving on, so it never ends. It is built past the
+// darkness that hangs in it at a fixed distance from the player, so nothing in sight changes at the jump. A replay shuffles
+// what lies behind the doors.
 internal static class VanceTripMotel
 {
     internal const string LineRentDue = "Rent's due. It's always due.";
@@ -22,13 +27,14 @@ internal static class VanceTripMotel
     internal const string LineShort = "That's short. Close enough. Checkout.";
     internal const string PayRent = "Pay the rent";
     internal const string OpenDoor = "Open", CloseDoor = "Close";
-    internal const string RentSign = "RENT";
+    internal const string RentSign = "RENT", CheckoutSign = "CHECKOUT";
 
     internal static readonly VanceTripWorld.Look Look = new() { Ambient = new Color(.2f, .185f, .16f), Fog = new Color(.012f, .009f, .006f) };
 
-    private const float Segment = 4f, Length = 64f, Half = 1.5f, Height = 2.7f, DoorWidth = 1.07f, DoorHeight = 2.12f;
-    private const float WrapLow = 16f, WrapHigh = 48f, WrapBy = 32f;
-    private const int Segments = 16;
+    private const float Segment = 4f, Half = 1.5f, Height = 2.7f, DoorWidth = 1.07f, DoorHeight = 2.12f;
+    private const float WrapLow = 18f, WrapHigh = 50f, WrapBy = 32f;
+    private const int Period = 8, First = -6, Last = 22;
+    private const float LampReach = 27f, DarkAt = 38f, CheckoutAfter = 7.2f, NicheDepth = 1.1f;
 
     private enum Content { Congregation, Polaroids, Teeth, Office }
 
@@ -42,13 +48,26 @@ internal static class VanceTripMotel
         public GameObject? Shut;
         public float Angle, Target;
         public Il2CppTMPro.TextMeshPro? Year;
+        public Door? Of; // the door this one repeats, a corridor's length away
+        public string Room = "";
+        public bool Exit, Seen;
+        public readonly List<(MeshRenderer Face, string Kind)> Marks = new();
     }
+
+    private static readonly List<Light> Lamps = new();
+    private static readonly List<GameObject> CheckoutLook = new();
+    private static readonly HashSet<string> RoomsSeen = new();
+    private static Transform? _dark;
+    private static Transform? _office;
+    private static Door? _checkout;
+    private static VanceRentMouth? _rentMouth;
 
     private static readonly List<Door> Doors = new();
     private static Transform? _root;
     private static int _shift;
     private static bool _paid, _greeted;
     private static float _paidAt;
+    private static GameObject? _till;
     private static GameObject? _mouth;
     private static Transform? _donna;
     private static readonly List<Transform> Bills = new();
@@ -59,6 +78,11 @@ internal static class VanceTripMotel
         VanceTripKit.Play("Factory_Ambience_Low_Pulsating_Tone_02", root, null, .3f, true);
         Doors.Clear();
         Bills.Clear();
+        Lamps.Clear();
+        CheckoutLook.Clear();
+        _checkout = null;
+        _office = null;
+        _rentMouth = null;
         _shift = 0;
         _paid = _greeted = false;
         _mouth = null;
@@ -71,46 +95,58 @@ internal static class VanceTripMotel
 
         var corridor = new GameObject("Corridor").transform;
         corridor.SetParent(root, false);
-        VanceTripKit.Box(corridor, "Floor", new Vector3(Length / 2f, -.1f, 0f), new Vector3(Length + 2f, .2f, Half * 2f + .4f), carpet);
-        VanceTripKit.Box(corridor, "Ceiling", new Vector3(Length / 2f, Height + .1f, 0f), new Vector3(Length + 2f, .2f, Half * 2f + .2f), ceiling);
-        VanceTripKit.Box(corridor, "EndWest", new Vector3(-.1f, Height / 2f, 0f), new Vector3(.2f, Height, Half * 2f), wall);
-        VanceTripKit.Box(corridor, "EndEast", new Vector3(Length + .1f, Height / 2f, 0f), new Vector3(.2f, Height, Half * 2f), wall);
+        const float from = First * Segment, to = (Last + 1) * Segment, length = to - from, midway = (from + to) / 2f;
+        VanceTripKit.Box(corridor, "Floor", new Vector3(midway, -.1f, 0f), new Vector3(length, .2f, Half * 2f + .4f), carpet);
+        VanceTripKit.Box(corridor, "Ceiling", new Vector3(midway, Height + .1f, 0f), new Vector3(length, .2f, Half * 2f + .2f), ceiling);
+        _dark = Darkness(root);
 
-        // Which segments open, and what lies behind: the four doors the player can reach between the wraps.
-        int[] open = { 5, 7, 9, 11 };
+        // Which doors open, and what lies behind them. The rent till is wider than a motel unit and only fits the last door
+        // on the south side or the first on the north side.
+        var spots = new List<(int Segment, int Side)> { (5, 1), (7, -1), (9, 1), (11, -1) };
         var contents = new List<Content> { Content.Congregation, Content.Polaroids, Content.Teeth, Content.Office };
-        if (replay) contents = contents.OrderBy(_ => rng.Next()).ToList();
+        if (replay)
+        {
+            contents = contents.OrderBy(_ => rng.Next()).ToList();
+            int till = contents.IndexOf(Content.Office), fits = rng.Next(2) == 0 ? spots.IndexOf((5, 1)) : spots.IndexOf((11, -1));
+            (contents[till], contents[fits]) = (contents[fits], contents[till]);
+        }
+        var office = spots[contents.IndexOf(Content.Office)];
+        // The checkout is the next door on the till's side.
+        var checkout = (Segment: office.Segment + (office.Side > 0 ? 1 : -1), office.Side);
 
-        for (int s = 0; s < Segments; s++)
+        for (int s = First; s <= Last; s++)
         {
             float x0 = s * Segment, centre = x0 + Segment / 2f;
+            int repeats = ((s % Period) + Period) % Period;
             foreach (int side in new[] { 1, -1 })
             {
-                int index = Array.IndexOf(open, s);
-                bool opens = index >= 0 && (s % 4 == 1 ? side == 1 : side == -1);
                 float z = side * Half;
-                if (opens)
+                int spot = spots.FindIndex(p => p.Segment % Period == repeats && p.Side == side);
+                bool here = spot >= 0 && spots[spot].Segment == s;
+                bool exit = checkout.Segment % Period == repeats && checkout.Side == side;
+                if (here || exit)
                 {
                     float doorLeft = centre - DoorWidth / 2f, doorRight = centre + DoorWidth / 2f;
                     VanceTripKit.Box(corridor, "Wall", new Vector3((x0 + doorLeft) / 2f, Height / 2f, z + side * .1f), new Vector3(doorLeft - x0, Height, .2f), wall);
                     VanceTripKit.Box(corridor, "Wall", new Vector3((doorRight + x0 + Segment) / 2f, Height / 2f, z + side * .1f), new Vector3(x0 + Segment - doorRight, Height, .2f), wall);
                     VanceTripKit.Box(corridor, "Lintel", new Vector3(centre, (DoorHeight + Height) / 2f, z + side * .1f), new Vector3(DoorWidth, Height - DoorHeight, .2f), wall);
-                    BuildRoom(root, contents[index], centre, side, rng, wall, carpet, ceiling);
+                    if (here) BuildRoom(root, contents[spot], centre, side, rng, wall, carpet, ceiling);
+                    else Checkout(corridor, centre, side);
                 }
                 else VanceTripKit.Box(corridor, "Wall", new Vector3(centre, Height / 2f, z + side * .1f), new Vector3(Segment, Height, .2f), wall);
                 VanceTripKit.Box(corridor, "Skirting", new Vector3(centre, .06f, z - side * .01f), new Vector3(Segment, .12f, .03f), trim, false);
-                AddDoor(corridor, s, side, centre, opens);
+                var door = AddDoor(corridor, s, side, centre, here || (exit && s == checkout.Segment), exit);
+                if (spot >= 0) MarkDoor(corridor, door, contents[spot].ToString(), centre, side, replay);
+                if (exit && s == checkout.Segment) _checkout = door;
             }
-            if (s % 2 == 0)
-            {
-                var lamp = VanceTripPieces.Tube(corridor, new Vector3(centre, Height, 0f), 90f, 1.4f, new Color(1f, .93f, .82f), 8f, 2.1f);
-                if (s % 6 == 4)
-                {
-                    float seed = s * 1.7f;
-                    VanceTrips.Animate(() => lamp.intensity = Mathf.PerlinNoise(Time.time * 6f, seed) > .35f ? 1.3f : .15f);
-                }
-            }
+            if (((s % 2) + 2) % 2 != 0) continue;
+            var lamp = VanceTripPieces.Tube(corridor, new Vector3(centre, Height, 0f), 90f, 1.4f, new Color(1f, .93f, .82f), 8f, 2.1f);
+            Lamps.Add(lamp);
+            if (repeats != 4) continue;
+            VanceTrips.Animate(() => lamp.intensity = Mathf.PerlinNoise(Time.time * 6f, 6.8f) > .35f ? 1.3f : .15f);
         }
+        foreach (var d in Doors)
+            d.Of = Doors.Find(o => o != d && o.Side == d.Side && o.Room == d.Room && o.Exit == d.Exit && (d.Room != "" || d.Exit) && o.Shut != null);
         Relabel();
         VanceTrips.Animate(Step);
         Mod.Log("Vance trips: trip 1 built: " + Doors.Count + " doors, rooms " + string.Join(",", contents) + (replay ? " (shuffled)" : "") + ".");
@@ -122,9 +158,87 @@ internal static class VanceTripMotel
     private const string MotelName = "GrandRock_Letters";
     private const string OfficeProps = "Region_Northtown/Motel/Office_Complete/Office Props";
 
-    private static void AddDoor(Transform parent, int segment, int side, float centre, bool opens)
+    // The dark that hangs in the corridor on both sides of the player: grains of black that close to a wall of it.
+    private static Transform Darkness(Transform root)
     {
-        var door = new Door { Segment = segment, Side = side };
+        var dark = new GameObject("Darkness").transform;
+        dark.SetParent(root, false);
+        var black = VanceTripKit.Glow("corridor-dark", Color.black, 0f);
+        for (int layer = 0; layer < 4; layer++)
+        {
+            string name = "corridor-dark-" + layer;
+            int share = 60 + layer * 45;
+            var grains = VanceTripKit.Glow(name, Color.black, 0f, VanceTripKit.Cached(name, () => Grains(share)));
+            foreach (int side in new[] { 1, -1 })
+                VanceTripKit.Panel(dark, "Grains", new Vector3(side * (DarkAt - 9f + layer * 2.6f), Height / 2f, 0f), new Vector3(-side, 0f, 0f), new Vector2(Half * 2f, Height), grains);
+        }
+        foreach (int side in new[] { 1, -1 })
+            VanceTripKit.Panel(dark, "Black", new Vector3(side * DarkAt, Height / 2f, 0f), new Vector3(-side, 0f, 0f), new Vector2(Half * 2f, Height), black);
+        return dark;
+    }
+
+    // Black dots, this many of every 256 covered.
+    private static Texture2D Grains(int share)
+    {
+        const int size = 128;
+        var map = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Based_CorridorGrains", filterMode = FilterMode.Point };
+        var random = new System.Random(share);
+        var pixels = new Color32[size * size];
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(0, 0, 0, (byte)(random.Next(256) < share ? 255 : 0));
+        map.SetPixels32(pixels);
+        map.Apply(false);
+        return map;
+    }
+
+    // The way out: a shallow niche behind the door, filled with morning light. Shut and dark until the rent is paid.
+    private static void Checkout(Transform corridor, float centre, int side)
+    {
+        float z = side * (Half + .2f);
+        var glow = VanceTripKit.Glow("checkout-light", new Color(.93f, .97f, 1f), 3.2f);
+        VanceTripKit.Box(corridor, "CheckoutBack", new Vector3(centre, DoorHeight / 2f, z + side * NicheDepth), new Vector3(DoorWidth + .3f, DoorHeight, .1f), glow);
+        foreach (int edge in new[] { 1, -1 })
+            VanceTripKit.Box(corridor, "CheckoutSide", new Vector3(centre + edge * (DoorWidth / 2f + .05f), DoorHeight / 2f, z + side * NicheDepth / 2f), new Vector3(.1f, DoorHeight, NicheDepth), glow);
+        VanceTripKit.Box(corridor, "CheckoutTop", new Vector3(centre, DoorHeight + .05f, z + side * NicheDepth / 2f), new Vector3(DoorWidth + .3f, .1f, NicheDepth), glow);
+        VanceTripKit.Box(corridor, "CheckoutFloor", new Vector3(centre, -.05f, z + side * NicheDepth / 2f), new Vector3(DoorWidth + .3f, .1f, NicheDepth), glow);
+        var look = new GameObject("CheckoutLook").transform;
+        look.SetParent(corridor, false);
+        VanceTripKit.Lamp(look, "CheckoutLamp", new Vector3(centre, 1.3f, side * (Half - .2f)), new Color(.88f, .95f, 1f), 7f, 3f);
+        var sign = VanceTripKit.Words(look, "CheckoutSign", new Vector3(centre, DoorHeight + .32f, side * (Half - .02f)), new Vector3(0f, 0f, -side), Text.T(CheckoutSign), 1.9f, VanceMarks.Fresh, 2.4f);
+        sign.fontStyle = Il2CppTMPro.FontStyles.Bold;
+        VanceMarks.Put(look, VanceMarks.Arrows[0], false, new Vector3(centre, .012f, side * (Half - .62f)), Vector3.up, new Vector3(0f, 0f, side), .75f);
+        look.gameObject.SetActive(false);
+        CheckoutLook.Add(look.gameObject);
+    }
+
+    // Vance's scratches on a door that opens and an arrow to it on the carpet.
+    private static void MarkDoor(Transform corridor, Door door, string room, float centre, int side, bool replay)
+    {
+        door.Room = room;
+        door.Seen = replay && RoomsSeen.Contains(room);
+        var outward = new Vector3(0f, 0f, -side);
+        string tally = VanceMarks.Tallies[^1], arrow = VanceMarks.Arrows[door.Segment % 2 == 0 ? 0 : 1];
+        var scratch = VanceMarks.Put(corridor, tally, door.Seen, new Vector3(centre + side * .02f, 1.22f, side * Half) + outward * .04f, outward, Vector3.up, .5f, side * 4f);
+        scratch.transform.SetParent(door.Leaf[0], true);
+        door.Marks.Add((scratch, tally));
+        door.Marks.Add((VanceMarks.Put(corridor, arrow, door.Seen, new Vector3(centre, .012f, side * (Half - .62f)), Vector3.up, new Vector3(0f, 0f, side), .75f, side * 5f), arrow));
+    }
+
+    private static void Enter(Door door)
+    {
+        door.Seen = true;
+        RoomsSeen.Add(door.Room);
+        foreach (var d in Doors)
+        {
+            if (d.Room != door.Room || d.Side != door.Side) continue;
+            foreach (var (face, kind) in d.Marks)
+                if (face != null) face.sharedMaterial = VanceMarks.Of(kind, true);
+        }
+        Mod.Log("Vance trips: the player is in room " + door.Room + "; its marks dry (" + Doors.Count(d => d.Shut != null && d.Room != "" && !d.Seen) + " rooms not seen yet).");
+    }
+
+    private static Door AddDoor(Transform parent, int segment, int side, float centre, bool opens, bool exit)
+    {
+        var door = new Door { Segment = segment, Side = side, Exit = exit };
         // The motel's own door and casing; in the game they face +x, here they face into the corridor.
         float yaw = side == 1 ? 90f : 270f;
         var facing = side == 1 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
@@ -149,10 +263,11 @@ internal static class VanceTripMotel
         {
             var d = door;
             door.Shut = VanceTripKit.Blocker(parent, "DoorShut", spot + new Vector3(0f, DoorHeight / 2f, 0f), new Vector3(DoorWidth, DoorHeight, .06f));
-            VanceTripKit.Interact(parent, "DoorKnob", new Vector3(centre, 1.1f, side * (Half - .25f)), new Vector3(DoorWidth, 2f, .5f),
+            if (!exit) VanceTripKit.Interact(parent, "DoorKnob", new Vector3(centre, 1.1f, side * (Half - .25f)), new Vector3(DoorWidth, 2f, .5f),
                 () => Text.T(d.Target > 1f ? CloseDoor : OpenDoor), () => Toggle(d));
         }
         Doors.Add(door);
+        return door;
     }
 
     private static void Toggle(Door d)
@@ -167,9 +282,16 @@ internal static class VanceTripMotel
     {
         if (_root == null || !PlayerSingleton<PlayerMovement>.InstanceExists) return;
         var feet = _root.InverseTransformPoint(PlayerSingleton<PlayerMovement>.Instance.transform.position);
+        bool inCorridor = Mathf.Abs(feet.z) < Half;
+        if (_dark != null) _dark.localPosition = new Vector3(feet.x, 0f, 0f);
+        foreach (var lamp in Lamps)
+            if (lamp != null) lamp.enabled = Mathf.Abs(_root.InverseTransformPoint(lamp.transform.position).x - feet.x) < LampReach;
         foreach (var d in Doors)
         {
-            if (d.Target > 1f && Mathf.Abs(feet.x - (d.Segment * Segment + Segment / 2f)) > 7f) d.Target = 0f;
+            float centre = d.Segment * Segment + Segment / 2f;
+            if (d.Of != null) d.Target = d.Of.Target;
+            else if (!d.Exit && d.Target > 1f && Mathf.Abs(feet.x - centre) > (inCorridor ? 3.4f : 7f)) d.Target = 0f;
+            if (d.Room != "" && d.Shut != null && !d.Seen && feet.z * d.Side > Half + .7f && feet.z * d.Side < 9f && Mathf.Abs(feet.x - centre) < (d.Side == Math.Sign(feet.z) ? 3.9f : 0f)) Enter(d);
             if (Mathf.Approximately(d.Angle, d.Target)) continue;
             float next = Mathf.MoveTowards(d.Angle, d.Target, Time.deltaTime * 160f);
             // Both sides turn the same way: the south doors are the north ones turned round, so each swings into its room.
@@ -177,17 +299,47 @@ internal static class VanceTripMotel
             d.Angle = next;
             if (d.Shut != null) d.Shut.SetActive(next < 40f);
         }
-        if (Mathf.Abs(feet.z) < Half && (feet.x > WrapHigh || feet.x < WrapLow))
+        if (inCorridor && (feet.x > WrapHigh || feet.x < WrapLow))
         {
             float by = feet.x > WrapHigh ? -WrapBy : WrapBy;
             var player = PlayerSingleton<PlayerMovement>.Instance.transform;
             VanceTripWorld.Put(_root.TransformPoint(new Vector3(feet.x + by, feet.y - 1f, feet.z)), player.eulerAngles.y);
-            _shift += by < 0 ? 8 : -8;
+            _shift += by < 0 ? Period : -Period;
             Relabel();
             Mod.Log("Vance trips: the corridor wraps by " + by + " m; the years move on by " + (by < 0 ? "+16" : "-16") + ".");
         }
         TickOffice(feet);
+        if (_checkout is { Target: > 1f } && VanceTrips.Now == VanceTrips.Phase.Inside && feet.z * _checkout.Side > Half + .55f
+            && Mathf.Abs(feet.x - (_checkout.Segment * Segment + Segment / 2f)) < DoorWidth / 2f + .1f)
+            VanceTrips.Finish("the player went out through the checkout");
     }
+
+    // Paid: the door beside the till opens on morning light, and fresh arrows lead there from the mouth.
+    private static void OpenCheckout()
+    {
+        if (_checkout == null || _checkout.Target > 1f) return;
+        _checkout.Target = 88f;
+        foreach (var look in CheckoutLook)
+            if (look != null) look.SetActive(true);
+        VanceTripKit.Play("Door_Wood_Closet_Heavy_Open_01", _checkout.Leaf[0], Vector3.zero, 1f, false);
+        if (_office != null)
+            foreach (var at in new[] { new Vector3(.75f, .012f, 4.7f), new Vector3(.5f, .012f, 3.2f), new Vector3(.2f, .012f, 1.7f), new Vector3(0f, .012f, .5f) })
+                VanceMarks.Put(_office, VanceMarks.Arrows[1], false, at, Vector3.up, new Vector3(-.17f, 0f, -1f), .62f);
+        Mod.Log("Vance trips: the checkout is open at door " + _checkout.Segment + (_checkout.Side > 0 ? "N" : "S") + "; the trip goes on until the player walks through it.");
+    }
+
+#if DEBUG
+    /// <summary>Console: puts the player in front of a room's door (by name), inside it, or at the checkout.</summary>
+    internal static string DebugGo(string where, bool inside)
+    {
+        if (_root == null) return "trip motel: not built";
+        var door = where == "checkout" ? _checkout : Doors.Find(d => d.Shut != null && string.Equals(d.Room, where, StringComparison.OrdinalIgnoreCase));
+        if (door == null) return "trip motel: no door '" + where + "', there are " + string.Join(",", Doors.Where(d => d.Shut != null).Select(d => d.Exit ? "checkout" : d.Room));
+        var at = new Vector3(door.Segment * Segment + Segment / 2f, 0f, door.Side * (inside ? Half + (door.Exit ? .8f : 1.4f) : .2f));
+        VanceTripWorld.Put(_root.TransformPoint(at), door.Side > 0 ? 0f : 180f);
+        return "trip motel: " + (inside ? "in " : "before ") + where + " (" + (door.Seen ? "seen" : "new") + ", " + (door.Target > 1f ? "open" : "shut") + ")";
+    }
+#endif
 
     private static void Relabel()
     {
@@ -375,7 +527,19 @@ internal static class VanceTripMotel
         var panel = VanceTripKit.GameMat("mansion_brownwood_mat", () => VanceTripKit.Mat("office-panel", new Color(.3f, .2f, .12f), .25f));
         VanceTripKit.Box(room, "Floor", new Vector3(middle, -.095f, depth / 2f), new Vector3(width, .2f, depth), floor);
         VanceTripKit.Box(room, "Ceiling", new Vector3(middle, height + .1f, depth / 2f), new Vector3(width, .2f, depth), ceiling);
-        VanceTripKit.Box(room, "Back", new Vector3(middle, height / 2f, depth + .1f), new Vector3(width, height, .2f), wall);
+        _office = room;
+        const float mouthX = .8f, mouthY = 1.5f, hole = VanceRentMouth.HoleHalf;
+        bool model = VanceRentMouth.Available;
+        if (model)
+        {
+            // The back wall in four pieces round the mouth's hole, and something invisible in it to lean against.
+            VanceTripKit.Box(room, "Back", new Vector3((left + mouthX - hole) / 2f, height / 2f, depth + .1f), new Vector3(mouthX - hole - left, height, .2f), wall);
+            VanceTripKit.Box(room, "Back", new Vector3((right + mouthX + hole) / 2f, height / 2f, depth + .1f), new Vector3(right - mouthX - hole, height, .2f), wall);
+            VanceTripKit.Box(room, "Back", new Vector3(mouthX, (mouthY - hole) / 2f, depth + .1f), new Vector3(hole * 2f, mouthY - hole, .2f), wall);
+            VanceTripKit.Box(room, "Back", new Vector3(mouthX, (mouthY + hole + height) / 2f, depth + .1f), new Vector3(hole * 2f, height - mouthY - hole, .2f), wall);
+            VanceTripKit.Blocker(room, "MouthBlock", new Vector3(mouthX, mouthY, depth + .05f), new Vector3(hole * 2f, hole * 2f, .3f));
+        }
+        else VanceTripKit.Box(room, "Back", new Vector3(middle, height / 2f, depth + .1f), new Vector3(width, height, .2f), wall);
         VanceTripKit.Box(room, "Left", new Vector3(left - .1f, height / 2f, depth / 2f), new Vector3(.2f, height, depth), wall);
         VanceTripKit.Box(room, "Right", new Vector3(right + .1f, height / 2f, depth / 2f), new Vector3(.2f, height, depth), wall);
         // The office is higher than the corridor: a strip closes the front above the corridor's wall.
@@ -417,10 +581,33 @@ internal static class VanceTripMotel
                 donna.localRotation = baseRotation * Quaternion.Euler(Mathf.Sin(t * 5.5f) * (_paid ? 1.4f : .35f), Mathf.Sin(t * .7f) * 1.2f, 0f);
             });
         }
-        // The mouth: a flesh panel in the back wall, a dark maw with teeth along its lips that opens and shuts.
         var mouth = new GameObject("Mouth").transform;
         mouth.SetParent(room, false);
-        mouth.localPosition = new Vector3(.8f, 1.35f, depth - .035f);
+        mouth.localPosition = new Vector3(mouthX, mouthY, depth);
+        if (model) _rentMouth = VanceRentMouth.Build(mouth, wall);
+        if (_rentMouth != null)
+        {
+            var maw = new GameObject("Maw");
+            maw.transform.SetParent(mouth, false);
+            maw.transform.position = _rentMouth.Maw;
+            _mouth = maw;
+            VanceTrips.Animate(_rentMouth.Step);
+        }
+        else DrawnMouth(mouth);
+        var sign = VanceTripKit.Words(mouth, "Sign", new Vector3(0f, .86f, -.02f), Vector3.back, Text.T(RentSign), 2.2f, new Color(.95f, .25f, .2f), 1.4f);
+        sign.fontStyle = Il2CppTMPro.FontStyles.Bold;
+        VanceTripKit.Model("25_ledger", room, new Vector3(-1.2f, 1.065f, 4.5f), Quaternion.Euler(0f, 170f, 0f));
+        // The prompt goes with the payment: a mouth that eats has nothing left to ask for.
+        _till = VanceTripKit.Interact(mouth, "RentMouth", new Vector3(0f, 0f, -.4f), new Vector3(1.4f, 1.1f, .8f), () => Text.T(PayRent), () => Pay("interaction"), () => !_paid).gameObject;
+        VanceTripKit.Play("chew", mouth, Vector3.zero, .25f, true);
+    }
+
+    // The stand-in when the model is missing: a flesh panel, a dark maw with teeth along its lips that opens and shuts.
+    private static void DrawnMouth(Transform wall)
+    {
+        var mouth = new GameObject("Drawn mouth").transform;
+        mouth.SetParent(wall, false);
+        mouth.localPosition = new Vector3(0f, 0f, -.035f);
         // Wet, mottled gum around the maw: a drawn speckle in raw-meat tones, glossy so the lamp catches it.
         var gum = VanceTripKit.Mat("mouth-flesh", Color.white, .65f, VanceTripKit.Cached("mouth-flesh", () => VanceTripKit.Speckle("mouth-flesh", new Color(.55f, .2f, .2f), new Color(.32f, .08f, .1f), .09f, 23)), new Vector2(1f, 1f));
         VanceTripKit.Panel(mouth, "Flesh", Vector3.zero, Vector3.back, new Vector2(1.4f, 1.1f), gum);
@@ -442,11 +629,6 @@ internal static class VanceTripMotel
                     VanceTripKit.Box(mouth, "Tooth", at, new Vector3(.06f, .08f, .04f), VanceTripKit.Mat("tooth-standin", new Color(.86f, .82f, .7f), .5f), false);
             }
         }
-        var sign = VanceTripKit.Words(mouth, "Sign", new Vector3(0f, .75f, -.02f), Vector3.back, Text.T(RentSign), 2.2f, new Color(.95f, .25f, .2f), 1.4f);
-        sign.fontStyle = Il2CppTMPro.FontStyles.Bold;
-        VanceTripKit.Model("25_ledger", room, new Vector3(-1.2f, 1.065f, 4.5f), Quaternion.Euler(0f, 170f, 0f));
-        VanceTripKit.Interact(mouth, "RentMouth", new Vector3(0f, 0f, -.4f), new Vector3(1.4f, 1.1f, .8f), () => Text.T(PayRent), () => Pay("interaction"), () => !_paid);
-        VanceTripKit.Play("chew", mouth, Vector3.zero, .25f, true);
         VanceTrips.Animate(() =>
         {
             if (maw == null) return;
@@ -475,14 +657,10 @@ internal static class VanceTripMotel
             bill.localScale = Vector3.one * (1f - t * .6f);
             if (t >= 1f) bill.gameObject.SetActive(false);
         }
-        if (age > 7.5f && VanceTrips.Now == VanceTrips.Phase.Inside)
-        {
-            _mouth = null;
-            VanceTrips.Finish("the rent is paid");
-        }
+        if (age > CheckoutAfter) OpenCheckout();
     }
 
-    /// <summary>The rent goes into the mouth: bills fly in from the player, Donna counts, the trip lets go.</summary>
+    /// <summary>The rent goes into the mouth: bills fly in from the player, Donna counts, the checkout opens.</summary>
     internal static void Pay(string how)
     {
         if (_paid || _mouth == null)
@@ -492,6 +670,8 @@ internal static class VanceTripMotel
         }
         _paid = true;
         _paidAt = Time.time;
+        if (_till != null) _till.SetActive(false);
+        _rentMouth?.Pay();
         // The money is the trip's own: what the mouth eats is a dream of bills, not the player's cash.
         if (PlayerSingleton<PlayerCamera>.InstanceExists)
         {
