@@ -1,3 +1,4 @@
+using Based.Content.Barn;
 using Based.Content.Bungalow;
 using Based.Content.Ming;
 using Based.Content.MotelRoom;
@@ -42,7 +43,15 @@ internal static class FirstLook
         new(BungalowDefinition.DeckId, BungalowDefinition.DeckExpansionId, Box(-194f, -3.7f, 107.85f, -188f, -2.8f, 117.85f)),
         new(MingDefinition.DockUpgradeId, MingDefinition.DockExpansionId, Box(-60f, -4f, 145.5f, -56f, -2.6f, 151.5f)),
         new(MotelDock.UpgradeId, MotelDock.ExpansionId, MotelDock.Bay),
-        new(StorageDefinition.BayId, StorageDefinition.BayExpansionId, Box(-5.7f, .1f, 98.5f, -2.3f, 1.5f, 104.5f))
+        new(StorageDefinition.BayId, StorageDefinition.BayExpansionId, Box(-5.7f, .1f, 98.5f, -2.3f, 1.5f, 104.5f)),
+        new(BarnDefinition.GreenhouseId, BarnDefinition.GreenhouseExpansionId,
+            Box(BarnGreenhouse.West, 0f, BarnGreenhouse.South, BarnGreenhouse.East, 5.2f, BarnGreenhouse.North), BarnGreenhouse.SwitchSpot),
+        // Its top lies under the barn's floor: whoever stands in the barn is not down there yet.
+        new(BarnDefinition.CellarId, BarnDefinition.CellarExpansionId,
+            Box(BarnCellar.West, BarnCellar.Floor - .2f, BarnCellar.South, BarnCellar.East, 0f, BarnCellar.North), BarnCellar.SwitchSpot),
+        new(BarnDefinition.LeanToId, BarnDefinition.LeanToExpansionId,
+            Box(BarnLeanTo.West, -.2f, BarnLeanTo.South, BarnLeanTo.East, 3.4f, BarnLeanTo.North), BarnLeanTo.SwitchSpot),
+        new(BarnDefinition.DockId, BarnDefinition.DockExpansionId, BarnDock.Bay)
     };
 
     private sealed class Lamp

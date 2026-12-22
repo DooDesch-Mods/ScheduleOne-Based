@@ -20,6 +20,7 @@ public static class BarnCellar
     public const string WallsState = "walls";
     public const string CompleteState = "complete";
     public const string SwitchId = "cellar-switch";
+    public static readonly Vector3 SwitchSpot = new(West, Floor + 1.30f, -5.90f);
 
     private const string Property = BarnGreenhouse.Property;
     private static SiteKit Kit => BarnGreenhouse.Kit;
@@ -174,7 +175,7 @@ public static class BarnCellar
 
         // The barn's own switch on the west wall, beside the foot of the stair.
         var plate = Kit.Copy(SwitchId, Property + "/BarnBuilding/Interior/LightZone/LowerLights (1)/ModularSwitch",
-            new Vector3(187.30f, 1.35f, -13.75f), new Vector3(West, Floor + 1.30f, -5.90f), 180f);
+            new Vector3(187.30f, 1.35f, -13.75f), SwitchSpot, 180f);
         plate.VisualOnly = false;
         state.Copies.Add(plate);
         for (int i = 0; i < LampSpots.Length; i++) Lamp(state, i, LampSpots[i], "copy:" + SwitchId);

@@ -20,6 +20,7 @@ public static class BarnGreenhouse
     public const string FrameState = "frame";
     public const string CompleteState = "complete";
     public const string SwitchId = "greenhouse-switch";
+    public static readonly Vector3 SwitchSpot = new(PassageEast + .20f, 1.10f, North);
 
     internal const string Property = "@Properties/Barn";
     // A post of the barn's south wall: it has no children, and its own beam and collider stay behind.
@@ -388,7 +389,7 @@ public static class BarnGreenhouse
 
         // The barn's own lamps under the ridge beam, on a copy of the barn's switch on the base wall beside the door.
         var plate = Kit.Copy(SwitchId, Property + "/BarnBuilding/Interior/LightZone/LowerLights (1)/ModularSwitch",
-            new Vector3(187.30f, 1.35f, -13.75f), new Vector3(PassageEast + .20f, 1.10f, North), -90f);
+            new Vector3(187.30f, 1.35f, -13.75f), SwitchSpot, -90f);
         plate.VisualOnly = false;
         state.Copies.Add(plate);
         for (int i = 0; i < 3; i++)

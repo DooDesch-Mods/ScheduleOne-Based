@@ -76,7 +76,7 @@ def reach_rows(run):
         m = re.search(r"mxreach:   (\S+) at " + VEC, l)
         if m and "on expansion tiles" in l and "vanilla reach" in l:
             rows.append((m.group(1), room_of(*(float(m.group(i)) for i in (2, 3, 4))), "vanilla reach yes" in l, l.strip()[-200:]))
-        if "expansion tiles:" in l:
+        if re.search(r"\d expansion tiles:", l):
             rows.append(("tiles", None, " 0 without a path" in l, l.strip()[-260:]))
     return rows
 

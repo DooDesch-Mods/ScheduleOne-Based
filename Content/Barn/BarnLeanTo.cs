@@ -18,6 +18,7 @@ public static class BarnLeanTo
     public const string FrameState = "frame";
     public const string CompleteState = "complete";
     public const string SwitchId = "lean-to-switch";
+    public static readonly Vector3 SwitchSpot = new(193.72f, Floor + 1.30f, WallOuter);
 
     private const string Property = BarnGreenhouse.Property;
     private static SiteKit Kit => BarnGreenhouse.Kit;
@@ -320,7 +321,7 @@ public static class BarnLeanTo
 
         // The barn's own switch on its wall beside the doorway, and six of its lamps under every other rafter.
         var plate = Kit.Copy(SwitchId, Property + "/BarnBuilding/Interior/LightZone/LowerLights (1)/ModularSwitch",
-            new Vector3(187.30f, 1.35f, -13.75f), new Vector3(193.72f, Floor + 1.30f, WallOuter), 90f);
+            new Vector3(187.30f, 1.35f, -13.75f), SwitchSpot, 90f);
         plate.VisualOnly = false;
         state.Copies.Add(plate);
         for (int i = 0; i < 6; i++)
