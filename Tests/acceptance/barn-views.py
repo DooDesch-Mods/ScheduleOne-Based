@@ -30,6 +30,27 @@ VIEWS = {
     "inside-east": ((183.3, 2.0, -21.1), (197.0, 1.2, -25.0), "frame complete"),
     "inside-west": ((197.1, 2.0, -26.0), (184.0, 1.4, -21.5), "frame complete"),
     "inside-door": ((192.2, 1.9, -25.9), (192.9, 1.4, -20.4), "frame complete"),
+    # Joints from close up: the passage's ends, its floor, the casing's corners, the base walls' corners, the fence's ends.
+    "near-casing-foot": ((192.77, 1.5, -17.7), (192.77, 0.1, -18.7), "frame complete"),
+    "near-casing-foot-west": ((192.7, 0.9, -18.0), (192.15, 0.15, -18.6), "frame complete"),
+    "near-casing-foot-east": ((192.85, 0.9, -18.0), (193.42, 0.15, -18.6), "frame complete"),
+    "near-casing-top-west": ((192.8, 1.8, -17.9), (192.15, 2.38, -18.55), "frame complete"),
+    "near-casing-top-east": ((192.7, 1.8, -17.9), (193.42, 2.38, -18.55), "frame complete"),
+    "near-casing-back-west": ((193.1, 1.7, -19.5), (192.13, 2.4, -18.62), "frame complete"),
+    "near-casing-back-east": ((192.4, 1.7, -19.5), (193.41, 2.4, -18.62), "frame complete"),
+    "near-pillar-west": ((193.0, 1.5, -21.3), (192.1, 0.5, -20.3), "frame complete"),
+    "near-pillar-east": ((192.5, 1.5, -21.3), (193.45, 0.5, -20.3), "frame complete"),
+    "near-pillar-top-west": ((193.0, 1.6, -21.4), (192.1, 2.5, -20.35), "frame complete"),
+    "near-pillar-top-east": ((192.5, 1.6, -21.4), (193.45, 2.5, -20.35), "frame complete"),
+    "near-pillar-back": ((192.9, 1.6, -19.2), (192.1, 0.4, -20.2), "frame complete"),
+    "near-corner-in": ((184.0, 1.8, -25.2), (182.7, 1.1, -26.5), "frame complete"),
+    "near-corner-out": ((181.2, 1.9, -19.2), (182.4, 1.1, -20.2), "frame complete"),
+    "near-passage-out-west": ((190.6, 1.9, -18.9), (192.1, 0.9, -19.6), "frame complete"),
+    "near-passage-out-east": ((195.0, 1.6, -19.3), (193.45, 0.9, -19.5), "frame complete"),
+    "near-fence-west": ((180.2, 1.8, -19.3), (181.8, 0.6, -21.3), ""),
+    "near-fence-west-out": ((180.0, 1.9, -23.6), (181.9, 0.7, -21.0), ""),
+    "near-fence-east": ((199.9, 2.0, -19.4), (198.6, 0.6, -21.3), ""),
+    "near-fence-east-out": ((199.8, 2.4, -23.6), (198.8, 0.7, -21.0), ""),
     "roof": ((190.0, 7.4, -30.5), (190.6, 3.4, -23.5), "frame complete"),
 }
 PHASES = {"order": "greenhouse:ordered", "frame": "greenhouse:greenhouse-frame", "complete": "greenhouse:complete"}
@@ -56,6 +77,8 @@ def main():
                 failed += 1
                 continue
             print("PASS enter %s" % stage, flush=True)
+        # The template save keeps a rack in front of the new doorway.
+        game.run("baseddiag site=barn blockers clear greenhouse", until="baseddiag: blockers=", max_wait_ms=8000)
         # An item in hand would show its placement ghost in every picture.
         game.run("baseddiag site=barn folder drop", max_wait_ms=3000)
         game.run("setweather clear", max_wait_ms=3000)
