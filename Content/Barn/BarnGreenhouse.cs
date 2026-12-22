@@ -21,11 +21,11 @@ public static class BarnGreenhouse
     public const string CompleteState = "complete";
     public const string SwitchId = "greenhouse-switch";
 
-    private const string Property = "@Properties/Barn";
+    internal const string Property = "@Properties/Barn";
     // A post of the barn's south wall: it has no children, and its own beam and collider stay behind.
     private const string Anchor = Property + "/BarnBuilding/Interior/VerticalBeam.017";
     private static readonly Vector3 PropertyPivot = new(191.95f, 0f, -11f);
-    private static readonly SiteKit Kit = new(Property, Anchor, PropertyPivot, 0f);
+    internal static readonly SiteKit Kit = new(Property, Anchor, PropertyPivot, 0f);
 
     private const string Concrete = "concrete_grey2", Glass = "window_glass_material", Metal = "metal light black";
     private const string Casing = "barn windowframe mat", Marking = "metal gasmart orange";
@@ -42,7 +42,8 @@ public static class BarnGreenhouse
     // The floor runs through the doorway in one piece and ends inside the north base wall.
     private const float FloorEnd = NorthOut - .01f;
     private const float Eave = 2.7f, Ridge = 4.5f, RidgeZ = (SouthGlass + NorthGlass) * .5f, HalfSpan = (NorthGlass - SouthGlass) * .5f;
-    private const float Overhang = .2f;
+    // The roof ends on the wall's beam: its lower bar and the beam make one solid eave.
+    private const float Overhang = .05f;
     private const int Bays = 12, GableBays = 6;
     private const float Bay = (EastGlass - WestGlass) / Bays;
 
@@ -50,12 +51,13 @@ public static class BarnGreenhouse
     private const float WallOuter = -18.60f, WallInner = -18.50f;
     private const float GapWest = 192.12f, GapEast = 193.42f, GapTop = 2.40f, CasingWidth = .05f;
     private const float PassageWest = GapWest + CasingWidth, PassageEast = GapEast - CasingWidth, PassageMiddle = (GapWest + GapEast) * .5f;
-    // The plinths stand a little behind the clear width, so they end inside the pillars and the casing.
+    // The plinths stand a little behind the clear width, so they end inside the base walls and the casing.
     private const float Reveal = .012f;
     private const float PlinthWest = 192.07f, PlinthEast = 193.47f, PlinthTop = .45f;
     private const float PassageHead = 2.45f, PassageRoof = 2.54f;
-    // The concrete pillars at both sides of the passage's end carry the switch and the glass next to them.
-    private const float PillarWest = 191.85f, PillarEast = 193.70f;
+    // The base walls end at the doorway. On their ends stand the door's posts, in the line of the glass wall like every
+    // other post, and carry the header under the eave beam. The passage's glass meets them there.
+    private const float PostHalf = .027f, PostWest = PlinthWest + .005f, PostEast = PlinthEast - .005f;
     // The casing covers the wall's cut edges: it reaches from the post on the west to the window's frame on the east.
     private const float CasingWest = 192.09f, CasingEast = 193.45f;
 
@@ -174,27 +176,32 @@ public static class BarnGreenhouse
 
     private static void Base(CopyDefinition geometry)
     {
-        // Two boxes that only touch show the background through their joint, so parts reach into each other. Where their
-        // faces would share a plane the one behind stands 3 mm back.
-        const float back = .003f;
+        // Two boxes that only touch show the background through their joint. Where one can reach into the other it does.
+        // Where both faces share a plane, as at the corners of the base, a block 4 mm under them closes the joint.
+        const float under = .004f, reach = .09f;
         Solid(geometry, "floor", Concrete, West - .1f, BaseBottom + .1f, South - .1f, East + .1f, Floor, FloorEnd);
         // Lies just under the edge where the floor and the ramp meet: a step there would show as a dark line.
         Solid(geometry, "door-sill", Concrete, PassageWest - .055f, BaseBottom + .12f, FloorEnd - .1f, PassageEast + .055f, Floor - .004f, FloorEnd + .025f);
         Solid(geometry, "base-west", Concrete, WestOut, BaseBottom, SouthOut, West, BaseTop, NorthOut);
         Solid(geometry, "base-east", Concrete, East, BaseBottom, SouthOut, EastOut, BaseTop, NorthOut);
-        Solid(geometry, "base-south", Concrete, West - .05f, BaseBottom + .02f, SouthOut + back, East + .05f, BaseTop - back, South);
-        Solid(geometry, "base-north-west", Concrete, West - .05f, BaseBottom + .02f, North + back, PillarWest + .05f, BaseTop - back, NorthOut - back);
-        Solid(geometry, "base-north-east", Concrete, PillarEast - .05f, BaseBottom + .02f, North + back, East + .05f, BaseTop - back, NorthOut - back);
-        Solid(geometry, "pillar-west", Concrete, PillarWest, BaseBottom, North, PassageWest, PassageHead + .02f, NorthOut);
-        Solid(geometry, "pillar-east", Concrete, PassageEast, BaseBottom, North, PillarEast, PassageHead + .02f, NorthOut);
-        Face(geometry, "door-lintel", Metal, PillarWest + .004f, PassageHead, NorthGlass - .05f, PillarEast - .004f, Eave - .05f, NorthGlass + .05f);
-        Block(geometry, "door-lintel-block", PillarWest, PassageHead, NorthGlass - .05f, PillarEast, Eave, NorthGlass + .05f);
+        Solid(geometry, "base-south", Concrete, West, BaseBottom, SouthOut, East, BaseTop, South);
+        Solid(geometry, "base-north-west", Concrete, West, BaseBottom, North, PassageWest, BaseTop, NorthOut);
+        Solid(geometry, "base-north-east", Concrete, PassageEast, BaseBottom, North, East, BaseTop, NorthOut);
+        foreach (var (id, x) in new[] { ("west", West), ("east", East) })
+        {
+            Face(geometry, "base-joint-south-" + id, Concrete, x - reach, BaseBottom + under, SouthOut + under, x + reach, BaseTop - under, South - under);
+            Face(geometry, "base-joint-north-" + id, Concrete, x - reach, BaseBottom + under, North + under, x + reach, BaseTop - under, NorthOut - under);
+        }
+        Face(geometry, "door-post-west", Metal, PostWest, BaseTop - .01f, NorthGlass - PostHalf, PassageWest - Reveal, Eave - .055f, NorthGlass + PostHalf);
+        Face(geometry, "door-post-east", Metal, PassageEast + Reveal, BaseTop - .01f, NorthGlass - PostHalf, PostEast, Eave - .055f, NorthGlass + PostHalf);
+        Face(geometry, "door-header", Metal, PostWest + .01f, PassageHead, NorthGlass - .022f, PostEast - .01f, Eave - .05f, NorthGlass + .022f);
+        Block(geometry, "door-header-block", PostWest, PassageHead, NorthGlass - .05f, PostEast, Eave, NorthGlass + .05f);
     }
 
     private static float BayLine(int k) => WestGlass + k * Bay;
 
     // The upright glass on the base walls: posts at the roof's bars, a sill, a rail and the eave beam. Bars that cross
-    // differ in depth, so no two faces lie in one plane.
+    // differ in depth by at least 5 mm: a smaller step shows as a dark line.
     private static void Walls(CopyDefinition geometry, bool glazed)
     {
         foreach (var (id, z) in new[] { ("south", SouthGlass), ("north", NorthGlass) })
@@ -204,11 +211,11 @@ public static class BarnGreenhouse
             for (int k = 1; k < Bays; k++)
             {
                 float x = BayLine(k);
-                if (north && x > PillarWest - .1f && x < PillarEast + .1f) continue;
+                if (north && x > PostWest && x < PostEast) continue;
                 Face(geometry, id + "-post-" + k, Metal, x - .02f, BaseTop - .01f, z - .027f, x + .02f, Eave - .055f, z + .027f);
             }
             foreach (var (part, from, to) in north
-                         ? new[] { ("-west", WestGlass + .035f, PillarWest + .02f), ("-east", PillarEast - .02f, EastGlass - .035f) }
+                         ? new[] { ("-west", WestGlass + .035f, PostWest + .02f), ("-east", PostEast - .02f, EastGlass - .035f) }
                          : new[] { ("", WestGlass + .035f, EastGlass - .035f) })
             {
                 Face(geometry, id + part + "-sill", Metal, from, BaseTop - .012f, z - .03f, to, BaseTop + .045f, z + .03f);
@@ -251,11 +258,13 @@ public static class BarnGreenhouse
         }
         foreach (var (part, at) in new[] { ("purlin-high", length * .34f), ("purlin-low", length * .68f) })
             Bar(part, Metal, WestGlass, EastGlass, .008f, .052f, at - .015f, at + .015f);
-        Bar("eave", Metal, WestGlass, EastGlass, .004f, .056f, length - .045f, length - .003f);
+        // Takes in the ends of all rafters.
+        Bar("eave", Metal, WestGlass - .045f, EastGlass + .045f, -.008f, .068f, length - .04f, length + .015f);
         if (glazed) Bar("pane", Glass, WestGlass + .01f, EastGlass - .01f, .026f, .034f, .02f, length - .02f);
 
+        // The rails run from the gable's middle post into the beam at its foot.
         float depth = 2f * HalfSpan / GableBays * Mathf.Sin(SlopeAngle);
-        float railFrom = (depth + .015f) * Slope, railTo = ((Ridge - Eave) - (depth + .03f) * cos) / Mathf.Sin(SlopeAngle);
+        float railFrom = (depth + .015f) * Slope, railTo = ((Ridge - Eave) - depth * cos) / Mathf.Sin(SlopeAngle) + .004f;
         foreach (var (gable, x) in new[] { ("west", WestGlass + .013f), ("east", EastGlass - .013f) })
         {
             Bar("gable-rail-" + gable, Metal, x - .011f, x + .011f, -depth - .03f, -depth, railFrom, railTo);
@@ -265,14 +274,14 @@ public static class BarnGreenhouse
         return roof;
     }
 
-    // A gable's uprights reach the roof; the panes between them end level at the roof's lower end.
+    // A gable's uprights end inside the roof's outer rafters; the panes between them end level at the roof's lower end.
     private static void Gable(CopyDefinition geometry, string id, float x, bool glazed)
     {
         float width = 2f * HalfSpan / GableBays;
         for (int k = 0; k <= GableBays; k++)
         {
             float z = SouthGlass + k * width;
-            float top = RoofAt(z) - .02f * Slope - .003f;
+            float top = RoofAt(z) + .02f;
             if (k > 0 && k < GableBays)
             {
                 Face(geometry, "gable-" + id + "-post-" + k, Metal, x - .027f, Eave - .002f, z - .02f, x + .027f, top, z + .02f);
@@ -298,9 +307,10 @@ public static class BarnGreenhouse
         Solid(ramp, "ramp", Concrete, PassageWest - .05f, foot.y - .3f, foot.z - length, PassageEast + .05f, foot.y, foot.z + under);
         state.Copies.Add(ramp);
 
-        // Every part along the passage reaches into the pillars at one end and into the barn's wall at the other.
+        // Every part along the passage reaches into the barn's wall at one end. At the other it ends in the base wall up to
+        // that wall's top, and over it in the door's post, which stands farther in.
         const float into = .03f;
-        float south = NorthOut, north = WallOuter - .008f;
+        float south = NorthOut, north = WallOuter - .008f, post = NorthGlass + .02f;
         foreach (var (id, x0, x1) in new[] { ("west", PlinthWest, PassageWest - Reveal), ("east", PassageEast + Reveal, PlinthEast) })
         {
             float x = (x0 + x1) * .5f;
@@ -311,18 +321,25 @@ public static class BarnGreenhouse
                 Face(geometry, "passage-post-" + id + "-" + k, Metal, x - .02f, PlinthTop - .01f, z - .025f, x + .02f, PassageHead + .002f, z + .025f);
             }
             Face(geometry, "passage-sill-" + id, Metal, x - .016f, PlinthTop - .012f, south - into + .005f, x + .016f, PlinthTop + .04f, north + into - .005f);
-            Face(geometry, "passage-rail-" + id, Metal, x - .013f, 1.45f, south - into, x + .013f, 1.48f, north + into);
-            Face(geometry, "passage-head-" + id, Metal, x - .030f, PassageHead, south - .1f, x + .030f, PassageRoof - .004f, north + into + .01f);
-            if (glazed) Face(geometry, "passage-pane-" + id, Glass, x - .007f, PlinthTop + .01f, south - into + .01f, x + .007f, PassageHead + .01f, north + into - .01f);
-            Block(geometry, "passage-block-" + id, x0, PlinthTop, south, x1, PassageRoof, north);
+            // Over the base wall's top steel closes the hand's breadth between the door's post and the passage's first.
+            Face(geometry, "passage-jamb-" + id, Metal, x - .014f, BaseTop - .013f, post, x + .014f, PassageHead + .004f, south + .01f);
+            Face(geometry, "passage-rail-" + id, Metal, x - .013f, 1.45f, post, x + .013f, 1.48f, north + into);
+            Face(geometry, "passage-head-" + id, Metal, x - .030f, PassageHead, post, x + .030f, PassageRoof - .004f, north + into + .01f);
+            if (glazed)
+            {
+                // The pane ends inside the first post.
+                Face(geometry, "passage-pane-" + id, Glass, x - .007f, PlinthTop + .01f, south + .018f, x + .007f, PassageHead + .01f, north + into - .01f);
+            }
+            Block(geometry, "passage-block-" + id, x0, PlinthTop, NorthGlass, x1, PassageRoof, north);
         }
         for (int k = 0; k < 3; k++)
         {
             float z = Mathf.Lerp(south + .015f, north - .015f, k * .5f);
-            Face(geometry, "passage-roof-bar-" + k, Metal, PassageWest - .05f, PassageHead + .012f, z - .022f, PassageEast + .05f, PassageRoof - .01f, z + .022f);
+            // The first one closes the roof up to the door's header.
+            Face(geometry, "passage-roof-bar-" + k, Metal, PassageWest - .05f, PassageHead + .012f, k == 0 ? NorthGlass + .01f : z - .022f, PassageEast + .05f, PassageRoof - .01f, z + .022f);
         }
-        if (glazed) Face(geometry, "passage-roof-pane", Glass, PassageWest - .04f, PassageRoof - .04f, south - .09f, PassageEast + .04f, PassageRoof - .03f, north + into);
-        Block(geometry, "passage-roof-block", PlinthWest, PassageHead, south - .1f, PlinthEast, PassageRoof, north);
+        if (glazed) Face(geometry, "passage-roof-pane", Glass, PassageWest - .04f, PassageRoof - .04f, post, PassageEast + .04f, PassageRoof - .03f, north + into);
+        Block(geometry, "passage-roof-block", PlinthWest, PassageHead, NorthGlass, PlinthEast, PassageRoof, north);
     }
 
     // The opening in the barn's south wall. While the frame stands its edges are raw timber, then the casing of the barn's
@@ -337,10 +354,14 @@ public static class BarnGreenhouse
         });
         string wood = done ? Casing : Timber;
         float outer = WallOuter - .008f, inner = WallInner + (done ? .02f : .035f);
-        // The head lies over both jambs and stands 4 mm in front of them.
-        Solid(geometry, "opening-jamb-west", wood, CasingWest, BarnFloor - .05f, outer, PassageWest, GapTop - .02f, inner);
-        Solid(geometry, "opening-jamb-east", wood, PassageEast, BarnFloor - .05f, outer, CasingEast, GapTop - .02f, inner);
-        Solid(geometry, "opening-head", wood, CasingWest - .004f, GapTop - CasingWidth, outer - .004f, CasingEast + .004f, GapTop + .035f, inner + .004f);
+        // The head sits on both jambs in one plane with them; a block 4 mm under their faces closes each joint.
+        const float under = .004f;
+        float joint = GapTop - CasingWidth;
+        Solid(geometry, "opening-jamb-west", wood, CasingWest, BarnFloor - .05f, outer, PassageWest, joint, inner);
+        Solid(geometry, "opening-jamb-east", wood, PassageEast, BarnFloor - .05f, outer, CasingEast, joint, inner);
+        Solid(geometry, "opening-head", wood, CasingWest, joint, outer, CasingEast, GapTop + .035f, inner);
+        Face(geometry, "opening-joint-west", wood, CasingWest + under, joint - .08f, outer + under, PassageWest - under, joint + .08f, inner - under);
+        Face(geometry, "opening-joint-east", wood, PassageEast + under, joint - .08f, outer + under, CasingEast - under, joint + .08f, inner - under);
 
         var extension = new PropertyExtensionDefinition { Id = WallExtensionId, PropertyCode = "barn", GridIndex = 0 };
         const float low = .15f, high = 3.25f, sill = 1.65f;
@@ -365,9 +386,9 @@ public static class BarnGreenhouse
         extension.Bounds.Add(BoundsOf(West, Floor - .3f, South, East, Ridge, WallInner));
         state.PropertyExtensions.Add(extension);
 
-        // The barn's own lamps under the ridge beam, on a copy of the barn's switch at the pillar beside the passage.
+        // The barn's own lamps under the ridge beam, on a copy of the barn's switch on the base wall beside the door.
         var plate = Kit.Copy(SwitchId, Property + "/BarnBuilding/Interior/LightZone/LowerLights (1)/ModularSwitch",
-            new Vector3(187.30f, 1.35f, -13.75f), new Vector3((PassageEast + PillarEast) * .5f, 1.60f, North), -90f);
+            new Vector3(187.30f, 1.35f, -13.75f), new Vector3(PassageEast + .20f, 1.10f, North), -90f);
         plate.VisualOnly = false;
         state.Copies.Add(plate);
         for (int i = 0; i < 3; i++)
@@ -399,7 +420,7 @@ public static class BarnGreenhouse
     }
 
     // A low stump: three square blocks turned against each other make its outline round.
-    private static void Stump(WorldStateDefinition state, string id, Vector3 ground)
+    internal static void Stump(WorldStateDefinition state, string id, Vector3 ground)
     {
         for (int turn = 0; turn < 3; turn++)
         {
@@ -443,7 +464,7 @@ public static class BarnGreenhouse
     // MapExpansions fits an obstacle around a copy's visible parts when it has no collider, so two specks in opposite
     // corners give it its size without a block anyone could walk into. The specks lie inside the concrete or in the glass
     // line's corners.
-    private static void Carve(WorldStateDefinition state, string id, float x0, float y0, float z0, float x1, float y1, float z1)
+    internal static void Carve(WorldStateDefinition state, string id, float x0, float y0, float z0, float x1, float y1, float z1)
     {
         var carve = Kit.Boxes(id);
         carve.Obstacle = true;
@@ -453,7 +474,7 @@ public static class BarnGreenhouse
     }
 
     // A copy of the anchor whose boxes are given level in world coordinates and turned about pivot.
-    private static CopyDefinition TurnedAbout(string id, Vector3 pivot, Quaternion turn) => new()
+    internal static CopyDefinition TurnedAbout(string id, Vector3 pivot, Quaternion turn) => new()
     {
         Id = id, Template = Anchor, Frame = Property, OwnMesh = false, Obstacle = false,
         At = new LocalPoint(pivot - turn * (pivot - PropertyPivot), 0f), Tilt = turn.eulerAngles
