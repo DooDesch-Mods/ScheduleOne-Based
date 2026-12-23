@@ -1,3 +1,4 @@
+using Based.Runtime;
 using Based.UI;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Employees;
@@ -201,7 +202,7 @@ internal static class SewerPallet
         var box = go.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = new Vector3(SiteKit.StandHalf * 2f + .1f, SiteKit.CratesTop + .25f, SiteKit.StandHalf * 2f + .1f);
-        var use = go.AddComponent<InteractableObject>();
+        var use = go.AddInteraction();
         use.MaxInteractionRange = 2.5f;
         use.onHovered.AddListener((UnityAction)Hover);
         use.onInteractStart.AddListener((UnityAction)(() =>
