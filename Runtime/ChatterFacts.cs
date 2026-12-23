@@ -222,13 +222,13 @@ internal static partial class ChatterFacts
                 if (state != null) cycles += state.CompletedCycles;
             }
             string code = site.Base.PropertyId;
-            if (_cycles.TryGetValue(code, out int had) && cycles > had)
+            if (_cycles.TryGetValue(site.Base.Id, out int had) && cycles > had)
             {
                 _builtAt[code] = minutes;
                 Mod.Log("Chatter: construction moved on at " + code + ".");
                 ChatterDirector.Raise(code, "build");
             }
-            _cycles[code] = cycles;
+            _cycles[site.Base.Id] = cycles;
         }
         PollWorld(now);
     }

@@ -378,7 +378,7 @@ internal static class BuildPlan
         bool ordering = state.Stage is UpgradeStage.RightsMissing or UpgradeStage.RightsOwned;
         string reason = LockReason(site, upgradeId);
         // The vendor sells the first upgrade; the folder orders everything after it.
-        bool locked = readOnly && followUp == null;
+        bool locked = readOnly && followUp == null && !site.Found;
         bool rightsSold = upgrade.RightsPrice > 0;
         bool buyRights = rightsSold && state.Stage == UpgradeStage.RightsMissing;
         string done = followUp?.Done ?? "Ready to move in";

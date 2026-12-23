@@ -12,8 +12,9 @@ namespace Based;
 /// </summary>
 public static class BasedApi
 {
-    /// <summary>Rises with every change of this API. 1: chatter packs, facts, placeholders, idle activities, events.</summary>
-    public const int Version = 1;
+    /// <summary>Rises with every change of this API. 1: chatter packs, facts, placeholders, idle activities, events.
+    /// 2: builds and project folders.</summary>
+    public const int Version = 2;
 
     public static class Chatter
     {
@@ -73,6 +74,55 @@ public static class BasedApi
         {
             add => StaffIdleLife.ActivityStarted += value;
             remove => StaffIdleLife.ActivityStarted -= value;
+        }
+    }
+
+    /// <summary>Reads the builds Based runs, for a mod whose world shows their progress. Valid on host and clients once a
+    /// save is loaded.</summary>
+    public static class Builds
+    {
+        /// <summary>True once the build is ordered and paid; it stays true when it is finished.</summary>
+        public static bool IsOrdered(string upgradeId) => StageOf(upgradeId) >= Core.UpgradeStage.Constructing;
+
+        /// <summary>True once the build is finished.</summary>
+        public static bool IsComplete(string upgradeId) => StageOf(upgradeId) == Core.UpgradeStage.Complete;
+
+        /// <summary>Nights of work done and nights the build takes, or (0, 0) for an unknown id.</summary>
+        public static (int Done, int Total) Nights(string upgradeId)
+        {
+            var site = SiteOf(upgradeId);
+            if (site == null) return (0, 0);
+            int total = site.UpgradeOf(upgradeId).ConstructionCycles;
+            if (IsComplete(upgradeId)) return (total, total);
+            return (Math.Min(total, Mod.Engine.GetUpgrade(site.Base.Id, upgradeId).CompletedCycles), total);
+        }
+
+        /// <summary>True while this player carries the build's project folder or one hangs on a wall.</summary>
+        public static bool HasFolder(string upgradeId) => SiteOf(upgradeId) is { } site && ProjectFolder.Present(site);
+
+        /// <summary>Hands this player the project folder of a build whose folder is found in the world. Returns an empty
+        /// string, or the translated reason why not.</summary>
+        public static string GiveFolder(string upgradeId)
+        {
+            var site = SiteOf(upgradeId);
+            if (site == null || !site.Found)
+            {
+                Mod.Warn("API: " + Caller() + " asked for the folder of " + upgradeId + ", which no found site has.");
+                return "unknown-build";
+            }
+            return ProjectFolder.Give(site);
+        }
+
+        private static Core.UpgradeStage StageOf(string upgradeId) =>
+            SiteOf(upgradeId) is { } site ? Mod.StageOf(site, upgradeId) : Core.UpgradeStage.RightsMissing;
+
+        private static Content.SiteDefinition? SiteOf(string upgradeId)
+        {
+            if (!Mod.Initialized) return null;
+            foreach (var site in Mod.Sites)
+                foreach (string id in site.BuildIds)
+                    if (id == upgradeId) return site;
+            return null;
         }
     }
 

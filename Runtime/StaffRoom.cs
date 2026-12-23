@@ -40,18 +40,16 @@ internal static class StaffRoom
 
     internal static void Apply(SiteDefinition site)
     {
-        UpgradeStage StageOf(string id) => Mod.StageOf(site, id);
-        int StoryOf(string id) => Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep;
         var property = Singleton<PropertyManager>.Instance?.GetProperty(site.Base.PropertyId);
         if (property == null)
         {
             // Any limit above the game's 1 means a finished room is waiting for its employees.
-            if (site.StaffLimit(1, StageOf, StoryOf) > 1) throw new InvalidOperationException("Property " + site.Base.PropertyId + " is not loaded.");
+            if (Limit(site, 1) > 1) throw new InvalidOperationException("Property " + site.Base.PropertyId + " is not loaded.");
             Mod.Log("Employee limit of " + site.Base.PropertyId + " not set: the property is not loaded yet.");
             return;
         }
         int vanilla = VanillaLimit(property);
-        int wanted = site.StaffLimit(vanilla, StageOf, StoryOf);
+        int wanted = Limit(site, vanilla);
         // Places made earlier follow the builds: a finished room takes employees in from outside.
         Arrange(site, property);
         // Employee.AssignProperty indexes the idle points without a check, so the places come before the limit.
@@ -80,14 +78,14 @@ internal static class StaffRoom
     // employee keeps no idle point and stands wherever its last task ended.
     internal static void EnsurePlaces(Property property)
     {
-        var site = Mod.Sites.FirstOrDefault(s => s.Base.PropertyId == property.PropertyCode);
+        var site = Mod.Sites.FirstOrDefault(s => !s.Found && s.Base.PropertyId == property.PropertyCode);
         if (site == null)
         {
             if (NotOurs.Add(property.PropertyCode)) Mod.Log("Employees of " + property.PropertyCode + " keep the game's places: Based does not expand it.");
             return;
         }
         int vanilla = VanillaLimit(property);
-        int needed = Math.Max(Math.Max(site.MaxStaffLimit(vanilla), property.EmployeeCapacity), property.Employees.Count + 1);
+        int needed = Math.Max(Math.Max(MaxLimit(site, property), property.EmployeeCapacity), property.Employees.Count + 1);
         if (needed > (property.EmployeeIdlePoints?.Length ?? 0)) AddPlaces(site, property, needed);
     }
 
@@ -111,7 +109,7 @@ internal static class StaffRoom
             }
             int now = property.EmployeeCapacity;
             if (now >= entry.Value) continue;
-            var site = Mod.Sites.FirstOrDefault(s => s.Base.PropertyId == entry.Key);
+            var site = Mod.Sites.FirstOrDefault(s => !s.Found && s.Base.PropertyId == entry.Key);
             if (site != null) AddPlaces(site, property, entry.Value);
             property.EmployeeCapacity = entry.Value;
             Report(entry.Key, now, entry.Value);
@@ -140,11 +138,20 @@ internal static class StaffRoom
     }
 
     // Based's limit for the site's current stages, without what another mod adds on top.
-    internal static int BuiltLimit(SiteDefinition site, Property property) =>
-        site.StaffLimit(VanillaLimit(property), id => Mod.StageOf(site, id), id => Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep);
+    internal static int BuiltLimit(SiteDefinition site, Property property) => Limit(site, VanillaLimit(property));
+
+    // The site that sells the property carries its limit; what found sites of the same property add comes on top.
+    private static int Limit(SiteDefinition site, int vanilla) => StagedLimit(site, vanilla) + FoundWith(site).Sum(f => StagedLimit(f, 0));
+
+    private static int StagedLimit(SiteDefinition site, int vanilla) =>
+        site.StaffLimit(vanilla, id => Mod.StageOf(site, id), id => Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep);
+
+    private static IEnumerable<SiteDefinition> FoundWith(SiteDefinition site) =>
+        Mod.Sites.Where(s => s.Found && s != site && s.Base.PropertyId == site.Base.PropertyId);
 
     // Based's limit with every room of the site finished.
-    internal static int MaxLimit(SiteDefinition site, Property property) => site.MaxStaffLimit(VanillaLimit(property));
+    internal static int MaxLimit(SiteDefinition site, Property property) =>
+        site.MaxStaffLimit(VanillaLimit(property)) + FoundWith(site).Sum(f => f.MaxStaffLimit(0));
 
     private static int VanillaLimit(Property property)
     {
@@ -188,7 +195,7 @@ internal static class StaffRoom
         var holder = property.transform.Find(HolderName);
         if (known == null || holder == null) return;
 
-        var spots = site.BuiltPlaces(id => Mod.StageOf(site, id));
+        var spots = site.BuiltPlaces(id => Mod.StageOf(site, id)).Concat(FoundWith(site).SelectMany(f => f.BuiltPlaces(id => Mod.StageOf(f, id)))).ToArray();
         var center = Vector3.zero;
         foreach (var spot in site.StaffPlaces) center += spot.At / site.StaffPlaces.Count;
 
@@ -205,7 +212,7 @@ internal static class StaffRoom
             else waiting.Add(place);
         }
 
-        bool yard = spots.Count > 0 && site.StaffPlaces.All(p => p.Requires == null);
+        bool yard = spots.Length > 0 && site.StaffPlaces.All(p => p.Requires == null);
         var outside = new List<Vector3>();
         int moved = 0, shared = 0;
         foreach (var place in waiting)
@@ -220,7 +227,7 @@ internal static class StaffRoom
             }
             else if (yard)
             {
-                var spot = spots[shared++ % spots.Count];
+                var spot = spots[shared++ % spots.Length];
                 target = spot.At;
                 faces = spot.Faces ?? center;
             }
@@ -239,7 +246,7 @@ internal static class StaffRoom
             moved++;
         }
         if (moved > 0)
-            Mod.Log(site.Base.PropertyId + ": " + moved + " waiting place(s) set; " + ours.Count + " in all on " + spots.Count
+            Mod.Log(site.Base.PropertyId + ": " + moved + " waiting place(s) set; " + ours.Count + " in all on " + spots.Length
                 + " spot(s), " + shared + " sharing one, " + outside.Count + " outside where employees arrive: "
                 + string.Join(" ", ours.Select(p => At(p.position))) + ".");
     }
