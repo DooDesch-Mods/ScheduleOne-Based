@@ -147,7 +147,7 @@ def drink(c):
     line = c.brew("drink go")
     c.check("a bottle is in the hand", "rror" not in line and "no bottle" not in line, line[-300:])
     states = []
-    for i in range(9):
+    for i in range(6):
         c.shot("drink-%d" % i)
         states.append(c.brew("drink"))
         if "open True" in states[-1] and re.search(r"second [1-9]", states[-1]):

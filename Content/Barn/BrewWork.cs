@@ -611,7 +611,8 @@ internal static class BrewWork
         // finished mash comes up through it, first at the wall.
         BrewModels.Heap(s, 1f - Mathf.Clamp01(_progress / .22f));
         float up = Mathf.SmoothStep(0f, 1f, (_progress - .72f) / .26f);
-        BrewModels.Level(s.Water, _level, up < 1f ? 1f : 0f);
+        // Under a film that lies black everywhere the water is no longer seen; left there it would stand above the sinking film.
+        BrewModels.Level(s.Water, _level, up <= 0f ? 1f : 0f);
         s.Water?.Rotate(0f, -_speed * dt * .5f, 0f, Space.Self);
         BrewModels.Level(mash, _level - .0075f * (1f - up), up > 0f ? 1f : 0f);
         BrewModels.Ripen(mash, 1f);

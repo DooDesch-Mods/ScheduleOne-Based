@@ -680,13 +680,24 @@ internal static class LastSupper
             Rattle(.4f);
             VanceJuice.Punch(8f * move);
         }
-        if (At(SupperRide.DiveAt + 2.6f, "pull out"))
+        if (At(SupperRide.DiveAt + 3.3f, "pull out"))
         {
             // At the foot of the dive everything is heavy at once.
             SupperFx.Play("land", null, .7f, 1.2f);
             VanceJuice.Shake(.7f);
             VanceJuice.Kick(4f * move);
             Rattle(.6f);
+        }
+        if (At(SupperRide.BridgeAt - .5f, "bridge"))
+        {
+            Scream(.6f, .3f);
+            VanceJuice.After(.45f, "the bridge rushes over the heads", () =>
+            {
+                if (!_on) return;
+                SupperFx.Play("whoosh", null, 1f, .7f);
+                VanceJuice.Shake(.35f);
+                VanceJuice.Kick(3f * TripStage.Motion);
+            });
         }
         if (At(SupperRide.LoopFrom - .2f, "loop")) Scream(.7f, 1.4f);
         if (At(SupperRide.LoopTo, "loop done"))
@@ -1001,7 +1012,7 @@ internal static class LastSupper
         (_lookYaw, _lookPitch) = (yaw, pitch);
         _began = Time.unscaledTime - second;
         if (_table == null) return;
-        foreach (var (at, key) in new[] { (2.6f, "eyes"), (4.2f, "blink"), (4.6f, "awake"), (6.8f, "look"), (8f, "seat"), (OpenAt, "open"), (SupperRide.Start - 2.45f, "tension"), (RiseAt, "rise"), (SupperRide.DiveAt - .15f, "dive"), (SupperRide.DiveAt + 2.6f, "pull out"), (SupperRide.LoopFrom - .2f, "loop"),
+        foreach (var (at, key) in new[] { (2.6f, "eyes"), (4.2f, "blink"), (4.6f, "awake"), (6.8f, "look"), (8f, "seat"), (OpenAt, "open"), (SupperRide.Start - 2.45f, "tension"), (RiseAt, "rise"), (SupperRide.DiveAt - .15f, "dive"), (SupperRide.DiveAt + 3.3f, "pull out"), (SupperRide.BridgeAt - .5f, "bridge"), (SupperRide.LoopFrom - .2f, "loop"),
             (SupperRide.LoopTo, "loop done"), (SupperRide.GloryAt, "over the clouds"), (SupperRide.StopAt, "stop"), (ToastAt, "toast"), (ToastAt + 2.6f, "all") }) if (second > at) Fired.Add(key);
         if (second > 5f) (_lids, _lidsTo) = (1f, 1f);
         SupperRide.Settle(second);

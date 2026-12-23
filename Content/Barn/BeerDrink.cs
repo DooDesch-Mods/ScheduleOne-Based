@@ -15,14 +15,19 @@ internal static class BeerDrink
     private const float Prepare = 1.35f, Drink = 3.5f, PopAt = .62f;
     // The gulps, in seconds after the bottle is at the mouth's height.
     private static readonly float[] Gulps = { .62f, 1.08f, 1.52f, 1.94f, 2.34f };
-    // From the bottle's middle, where the game holds it, to its mouth.
-    private const float ToMouth = .115f;
+    // Half the height of a bottle as it stands in the world. In the hand the game draws things smaller and nearer to the eye, so
+    // every place before the eye is given for a bottle of this height and shrinks with the one that is held.
+    private const float Half = .125f;
 
     private static Product_Equippable? _held;
     private static Transform? _closed, _open;
     private static Quaternion _rest;
     private static bool _popped, _was;
     private static float _drinking, _raised;
+    // The bottle in the hand's own space: its middle and how it is turned; and its height against one in the world.
+    private static Vector3 _middle;
+    private static Quaternion _lies = Quaternion.identity;
+    private static float _small = 1f;
     private static readonly HashSet<string> Fired = new();
 
     /// <summary>
@@ -74,6 +79,7 @@ internal static class BeerDrink
             _popped = _was = false;
             _drinking = _raised = 0f;
             Fired.Clear();
+            Measure(now.ModelContainer);
         }
 #if DEBUG
         Hold(now);
@@ -105,11 +111,11 @@ internal static class BeerDrink
         float tip = Mathf.Lerp(52f, 104f, Mathf.Max(0f, swallowed));
         var up = Quaternion.Euler(-tip, 0f, 0f) * Vector3.up;
         var mouth = new Vector3(0f, -.052f + .004f * Mathf.Sin(_drinking * 14f), .105f);
-        var place = Vector3.Lerp(show, mouth - up * ToMouth, at * (1f - down));
+        var place = Vector3.Lerp(show, mouth - up * Half, at * (1f - down)) * _small;
         var way = Vector3.Slerp(lean, up, at * (1f - down));
-        var turn = eye.rotation * Quaternion.FromToRotation(Vector3.up, way) * Quaternion.Euler(0f, 180f, 0f);
+        var turn = eye.rotation * Quaternion.FromToRotation(Vector3.up, way) * Quaternion.Euler(0f, 180f, 0f) * Quaternion.Inverse(_lies);
         float share = Mathf.SmoothStep(0f, 1f, _raised);
-        hand.SetPositionAndRotation(Vector3.Lerp(hand.position, eye.TransformPoint(place), share), Quaternion.Slerp(hand.parent.rotation * _rest, turn, share));
+        hand.SetPositionAndRotation(Vector3.Lerp(hand.position, eye.position + eye.rotation * place - turn * _middle, share), Quaternion.Slerp(hand.parent.rotation * _rest, turn, share));
         if (!now.consumingInProgress) return;
         for (int i = 0; i < Gulps.Length; i++)
         {
@@ -128,12 +134,27 @@ internal static class BeerDrink
         }
     }
 
+    private static void Measure(Transform hand)
+    {
+        (_middle, _lies, _small) = (Vector3.zero, Quaternion.identity, 1f);
+        foreach (var filter in hand.GetComponentsInChildren<MeshFilter>(false))
+        {
+            if (!filter.name.StartsWith("Based_beer", StringComparison.Ordinal) || filter.sharedMesh == null) continue;
+            _closed = filter.transform;
+            var size = filter.sharedMesh.bounds;
+            var back = Quaternion.Inverse(hand.rotation);
+            _middle = back * (_closed.TransformPoint(size.center) - hand.position);
+            _lies = back * _closed.rotation;
+            _small = Mathf.Clamp(size.extents.y * Mathf.Abs(_closed.lossyScale.y) / Half, .02f, 4f);
+            return;
+        }
+        VanceTripKit.WarnOnce("beer-measure", "Last Rites: the bottle was not found in the hand; it is held as if it had its true height.");
+    }
+
     // The porcelain top flies up on its wire, foam jumps out after it.
     private static void Pop(Transform hand)
     {
         _popped = true;
-        foreach (var t in hand.GetComponentsInChildren<Transform>(false))
-            if (t.name.StartsWith("Based_beer", StringComparison.Ordinal)) { _closed = t; break; }
         if (_closed == null) VanceTripKit.WarnOnce("beer-closed", "Last Rites: the closed bottle was not found in the hand; it stays closed to the eye.");
         else
         {
@@ -145,7 +166,8 @@ internal static class BeerDrink
             }
         }
         var eye = PlayerSingleton<PlayerCamera>.Instance.transform;
-        var lip = hand.TransformPoint(Vector3.up * ToMouth);
+        // The foam is of the world: it starts where a bottle of its true height would have its mouth.
+        var lip = eye.position + (hand.position + hand.rotation * (_middle + _lies * Vector3.up * (Half * _small)) - eye.position) / _small;
         VanceJuice.Sound(null, .95f, "Cork pop");
         VanceJuice.Sound(null, .30f, "Metal light ding");
         VanceJuice.After(.09f, "the top swings on its wire", () => VanceJuice.Sound(null, .22f, "Glass_Bottle_Impact_Hit_And_Bounce_03"));
@@ -193,5 +215,5 @@ internal static class BeerDrink
     }
 #endif
 
-    internal static string Describe() => "drink: in hand " + (_held != null) + ", open " + _popped + ", second " + _drinking.ToString("0.0");
+    internal static string Describe() => "drink: in hand " + (_held != null) + ", open " + _popped + ", second " + _drinking.ToString("0.0") + ", size " + _small.ToString("0.000") + ", middle " + _middle.ToString("F3");
 }
