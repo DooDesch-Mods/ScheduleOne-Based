@@ -65,7 +65,7 @@ internal static class VanceRobe
         copy.name = "Based_CongregationRobe";
         var avatarObject = copy.GetComponent<AvatarObject>() ?? throw new InvalidOperationException("the copied belt has no avatar object");
         avatarObject._id = AvatarId;
-        avatarObject._name = ItemName;
+        DooDesch.Compat.GameCompat.SetText(avatarObject, ItemName, "_name", "_localizedName");
 
         var renderers = copy.GetComponentsInChildren<SkinnedMeshRenderer>(true);
         if (renderers.Length == 0) throw new InvalidOperationException("the copied belt has no skinned mesh to put the gown on");
