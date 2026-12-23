@@ -170,7 +170,8 @@ internal static class VanceTrips
     {
         VanceJuice.Tick();
         VanceTripUi.Tick();
-        VanceTripPath.Tick(_phase == Phase.Idle && PathWanted());
+        VanceFeeding.Tick();
+        VanceTripPath.Tick(_phase == Phase.Idle && PathWanted(), VanceFeeding.Calling);
         VanceTripSleepwalkers.Tick();
         VanceTripGags.Tick();
         VanceBadTrip.Tick();
@@ -227,6 +228,8 @@ internal static class VanceTrips
     internal static bool PathWanted()
     {
         if (!Vigil() || !VanceStory.Night()) return false;
+        // The way opens when the mix takes hold, not while it still goes down.
+        if (VanceQuest.Swallowing || VanceScene.Active) return false;
         return VanceStory.StoryTrip() > 0 || VanceStory.TripsRepeatable;
     }
 
@@ -810,6 +813,7 @@ internal static class VanceTrips
                 VanceTripGags.Hold = false;
                 ForceVigil = false;
                 VanceBadTrip.Force = false;
+                VanceFeeding.Reset();
                 VanceScene.Reset();
                 if (Player.Local != null) Player.Local.ClearProduct();
                 VanceTripPath.Refresh("console reset");

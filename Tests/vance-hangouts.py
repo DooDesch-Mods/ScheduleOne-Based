@@ -244,7 +244,7 @@ def main():
     hang(r, "mark Talk2")
     mark = r.mark()
     hang(r, "mixline right")
-    r.check("the right mix now gets 'Tonight.'", say(r, mark, r"hangout mixline right: 'Not yet\. Tonight\. When the clock says three-three-three\. Where I dig\.'", 6) is not None)
+    r.check("at night the right mix now makes him ask for it", say(r, mark, r"hangout mixline right: 'Give it here, landlord\.'", 6) is not None)
     r.cmd("baseddiag %s quest mix right" % SITE, wait=2.0)
     mark = r.mark()
     hang(r, "tonight")

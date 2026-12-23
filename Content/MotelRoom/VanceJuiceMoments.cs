@@ -171,6 +171,53 @@ internal static class VanceJuiceMoments
         VanceJuice.After(1.5f, "the silence", () => VanceJuice.Hush(SwallowSeconds - 1.5f));
     }
 
+    // ---- he feeds the player --------------------------------------------------------------------------------------
+
+    /// <summary>His hand closes round the player's jaw and pulls the face up to his.</summary>
+    internal static void Grab()
+    {
+        VanceJuice.Sound(null, 1f, Punches);
+        VanceJuice.Sound(null, .8f, VanceSounds.Kind.Squelch, .8f);
+        VanceJuice.Kick(-6f, 3f, -7f);
+        VanceJuice.Punch(-16f);
+        VanceJuice.Shake(.5f);
+        VanceJuice.Edge(new Color(.1f, .02f, 0f), .6f, 1.2f);
+        VanceJuice.Push("grip", GripSeconds, t => (new Vector3(-5f, 0f, -4f + 1.2f * Mathf.Sin(t * 46f)) * Mathf.Clamp01(Mathf.Min(t * 12f, (1f - t) * 8f)), -8f * Mathf.SmoothStep(0f, 1f, t)));
+    }
+
+    private const float GripSeconds = 3.2f;
+
+    internal static void Wider()
+    {
+        VanceJuice.Sound(null, .8f, VanceSounds.Kind.Crack);
+        VanceJuice.Kick(-7f, 0f, 3f);
+        VanceJuice.Shake(.3f);
+    }
+
+    /// <summary>The mix goes in with half his hand.</summary>
+    internal static void PushedIn()
+    {
+        VanceJuice.EndPush("grip");
+        VanceJuice.Sound(null, 1f, VanceSounds.Kind.Squelch, .7f);
+        VanceJuice.Sound(null, .7f, VanceSounds.Kind.Thud);
+        VanceJuice.Kick(-10f);
+        VanceJuice.Punch(14f);
+        VanceJuice.Shake(.7f);
+        VanceJuice.Splat(Sludge, 5, 1.1f);
+    }
+
+    /// <summary>One mark of the way catches; share runs from 0 at the player's feet to 1 at the end of what they hear.</summary>
+    internal static void MarkLit(Vector3 at, float share) => VanceJuice.Sound(at, .55f, VanceSounds.Kind.Scrape, 1f + .5f * share);
+
+    /// <summary>The way stands and its end lights up.</summary>
+    internal static void EntranceLit(Vector3 at)
+    {
+        float near = VanceJuice.Closeness(at, 14f);
+        VanceJuice.Sound(at, 1f, VanceSounds.Kind.Boom);
+        VanceJuice.Shake(.45f * near);
+        VanceJuice.Punch(8f * near);
+    }
+
     /// <summary>The mix hits: the ground goes, the view bursts open and tips away.</summary>
     internal static void Hit()
     {
