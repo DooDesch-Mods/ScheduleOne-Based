@@ -19,6 +19,7 @@ project adheres to Semantic Versioning.
 - The crew's hammer and Based's other sounds follow the game's volume sliders.
 - Mr. Vance's spoken lines stay on screen long enough to read.
 - New setting `ReducedTripEffects` calms the camera during trips.
+- New setting `SkipBuildNights`: pay for all builds of a site in one order and get them right away. Off by default.
 
 ## [1.10.2] - 2026-12-23
 
