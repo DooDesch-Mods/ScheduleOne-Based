@@ -1,13 +1,13 @@
 """
-In-game check of the SkipBuildNights preference.
+In-game check of the SkipBuildNights preference, in two parts. The preference is read when the game starts, so set it in
+the slot's UserData/MelonPreferences.cfg before the start of each part.
 
-With the preference off, a construction order costs its own price and starts a build. With it on, one order at the
-Storage Unit pays for all four builds and finishes them at once. The preference is switched by writing the slot's
-MelonPreferences.cfg while the game runs, and is set back to false at the end.
+off (preference false): a construction order costs its own price and starts a build.
+on  (preference true):  one order at the Storage Unit pays for all four builds and finishes them at once.
 
 Needs a Debug build of Based in a running test slot with a save that owns neither build yet.
 
-    python tests/skip-build-nights.py --slot mptest5 --cfg <slot>/UserData/MelonPreferences.cfg
+    python tests/skip-build-nights.py --slot mptest --part off|on
 """
 import argparse
 import re
@@ -42,61 +42,50 @@ def cash(slot):
     return float(found[-1])
 
 
-def set_pref(path, on):
-    text = open(path, encoding="utf-8-sig").read()
-    line = "SkipBuildNights = " + ("true" if on else "false")
-    if re.search(r"(?m)^SkipBuildNights\s*=", text):
-        text = re.sub(r"(?m)^SkipBuildNights\s*=.*$", line, text)
-    elif "[Based]" in text:
-        text = text.replace("[Based]", "[Based]\n" + line, 1)
-    else:
-        text = text.rstrip() + "\n\n[Based]\n" + line + "\n"
-    open(path, "w", encoding="utf-8").write(text)
-    time.sleep(3)
-
-
 def sites(slot, site):
     out = run(slot, r"baseddiag sites: \d+ " + re.escape(site), "baseddiag sites")
     return next((l for l in out.splitlines() if "baseddiag sites:" in l and " " + site + " " in l), out[-500:])
 
 
+def part_off(slot):
+    run(slot, "bungalow|owned", "setowned bungalow", 8000)
+    run(slot, "changecash|rror", "changecash 100000", 8000)
+    time.sleep(3)
+    run(slot, "Purchase|buy rights", "baseddiag site=bungalow buy rights")
+    time.sleep(3)
+    before = cash(slot)
+    run(slot, "Purchase|buy construction", "baseddiag site=bungalow buy construction ray.bungalow-carport")
+    time.sleep(3)
+    paid = before - cash(slot)
+    line = sites(slot, "ray.bungalow")
+    check("off: the order costs its own price", paid == 1500, "paid %s" % paid)
+    check("off: the build takes its nights", "ray.bungalow-carport=Constructing (0/2)" in line, line.strip()[-300:])
+
+
+def part_on(slot):
+    run(slot, "storageunit|owned", "setowned storageunit", 8000)
+    run(slot, "changecash|rror", "changecash 100000", 8000)
+    time.sleep(3)
+    run(slot, "Purchase|buy rights", "baseddiag site=storageunit buy rights")
+    time.sleep(3)
+    before = cash(slot)
+    out = run(slot, "Builds finished by their order|buy construction for .*: (?!accepted)", "baseddiag site=storageunit buy construction ray.storageunit-loft", 30000)
+    time.sleep(5)
+    paid = before - cash(slot)
+    line = sites(slot, "ray.storageunit")
+    check("on: the order pays for all four builds", paid == 11500, "paid %s" % paid)
+    check("on: the order logs what it finished", "Builds finished by their order" in out, out.strip()[-300:])
+    for upgrade, nights in (("loft", 3), ("east", 2), ("south", 2), ("bay", 1)):
+        want = "ray.storageunit-%s=Complete (%d/%d)" % (upgrade, nights, nights)
+        check("on: " + upgrade + " is finished", want in line, "want %s, got %s" % (want, line.strip()[-400:]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", required=True)
-    ap.add_argument("--cfg", required=True)
+    ap.add_argument("--part", required=True, choices=("off", "on"))
     a = ap.parse_args()
-    set_pref(a.cfg, False)
-    try:
-        run(a.slot, "bungalow|owned", "setowned bungalow", 8000)
-        run(a.slot, "storageunit|owned", "setowned storageunit", 8000)
-        run(a.slot, "changecash|rror", "changecash 100000", 8000)
-        time.sleep(3)
-
-        run(a.slot, "Purchase|buy rights", "baseddiag site=bungalow buy rights")
-        time.sleep(3)
-        before = cash(a.slot)
-        run(a.slot, "Purchase|buy construction", "baseddiag site=bungalow buy construction ray.bungalow-carport")
-        time.sleep(3)
-        paid = before - cash(a.slot)
-        line = sites(a.slot, "ray.bungalow")
-        check("off: the order costs its own price", paid == 1500, "paid %s" % paid)
-        check("off: the build takes its nights", "ray.bungalow-carport=Constructing (0/2)" in line, line.strip()[-300:])
-
-        set_pref(a.cfg, True)
-        run(a.slot, "Purchase|buy rights", "baseddiag site=storageunit buy rights")
-        time.sleep(3)
-        before = cash(a.slot)
-        out = run(a.slot, "Builds finished by their order|buy construction for .*: (?!accepted)", "baseddiag site=storageunit buy construction ray.storageunit-loft", 30000)
-        time.sleep(5)
-        paid = before - cash(a.slot)
-        line = sites(a.slot, "ray.storageunit")
-        check("on: the order pays for all four builds", paid == 11500, "paid %s" % paid)
-        check("on: the order logs what it finished", "Builds finished by their order" in out, out.strip()[-300:])
-        for upgrade, nights in (("loft", 3), ("east", 2), ("south", 2), ("bay", 1)):
-            want = "ray.storageunit-%s=Complete (%d/%d)" % (upgrade, nights, nights)
-            check("on: " + upgrade + " is finished", want in line, want)
-    finally:
-        set_pref(a.cfg, False)
+    (part_off if a.part == "off" else part_on)(a.slot)
     print("%d check(s) failed." % failed)
     sys.exit(1 if failed else 0)
 

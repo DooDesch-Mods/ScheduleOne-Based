@@ -144,7 +144,7 @@ public sealed class Mod : MelonMod
         Engine = new UpgradeEngine(Sites.Select(s => s.Base), new HostAuthority());
         Engine.SkipSetting = () => _skipBuildNights?.Value ?? false;
         Engine.FinishedAtOnce += FinishedAtOnce;
-        Log("Build nights are " + (Engine.SkipSetting() ? "skipped" : "on") + " (MelonPreferences Based.SkipBuildNights).");
+        Log(Engine.SkipSetting() ? "Build nights are skipped (MelonPreferences Based.SkipBuildNights)." : "Builds take their nights (MelonPreferences Based.SkipBuildNights is off).");
         foreach (var site in Sites) site.RegisterWorld();
 #if DEBUG
         DockProbe.Register();
