@@ -80,7 +80,7 @@ internal static class VanceTripTrail
     internal static float KindledAt => _kindles ? _laidAt + CatchDelay(LaidLength) + .3f : 0f;
 
     // The near marks catch at a running pace, the far ones nobody watches much faster.
-    private static float CatchDelay(float s) => .2f + Mathf.Min(s, 25f) / 5f + Mathf.Max(0f, s - 25f) / 90f;
+    private static float CatchDelay(float s) => .4f + Mathf.Min(s, 25f) / 4f + Mathf.Max(0f, s - 25f) / 90f;
 
     // The tunnel's middle line from the cellar to the west arm (Art/SecretD/tunnel/BRIEF.md: the route's points from the
     // cellar's hole), its floor falling evenly along the stair.

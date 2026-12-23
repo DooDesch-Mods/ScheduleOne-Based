@@ -22,12 +22,13 @@ internal static class VanceFeeding
         LineFollow = "Now follow the marks, landlord.", LineCall = "Swallow me.";
 
     private const float TalkSeconds = 1.7f, WaitSeconds = 8f, FeedAt = 7.15f, Length = FeedAt + VanceJuiceMoments.SwallowSeconds;
-    private const float Distance = 1.2f, EyeHeight = 1.6f, BeatSeconds = 1.15f, CallEvery = 45f, HeartSeconds = 9f;
+    private const float Distance = 1.2f, GripDistance = .82f, EyeHeight = 1.6f, BeatSeconds = 1.15f, CallEvery = 45f, HeartSeconds = 9f;
 
     private static float _dueAt = -1f, _start = -1f, _lean, _nextCall, _heartUntil;
     private static bool _fed, _calling;
     private static int _lastBeat;
     private static GameObject? _root, _mix;
+    private static Light? _light;
     private static VancePuppet? _vance;
     private static Vector3 _eye, _to;
 
@@ -113,7 +114,7 @@ internal static class VanceFeeding
             new(.8f, () => VanceScene.Subtitle(Text.T(LineSmell), 2.3f)),
             new(1.5f, () => VanceSounds.Play(VanceSounds.Kind.Breath, .7f)),
             new(2.8f, () => { VanceSounds.Play(VanceSounds.Kind.Lick, .9f); VanceJuiceMoments.Lick(); }),
-            new(3.9f, VanceJuiceMoments.Grab),
+            new(3.9f, () => { PullIn(face); VanceJuiceMoments.Grab(); }),
             new(4.2f, () => VanceScene.Subtitle(Text.T(LineOpen), 2f)),
             new(6.2f, () => { VanceScene.Subtitle(Text.T(LineWider), 1f); VanceJuiceMoments.Wider(); }),
             new(FeedAt, () => Feed("he pushed it in"))
@@ -125,7 +126,26 @@ internal static class VanceFeeding
             return;
         }
         _start = Time.unscaledTime;
+        VanceJuice.After(Length + .75f, "the turned head", TurnHead);
         VanceJuice.After(Length + 1.2f, "his last word", () => VanceScene.Subtitle(Text.T(LineFollow), 3f));
+    }
+
+    // He drags the player's face up to his own.
+    private static void PullIn(Vector3 face)
+    {
+        _eye = MotelVance.Spot + Vector3.up * EyeHeight + _to * GripDistance;
+        VanceScene.Aim(_eye, face - Vector3.up * .06f, .3f);
+        if (_light != null) _light.transform.position = _eye + Vector3.up * .12f;
+    }
+
+    // Let go, the player looks where the way ends when that is in this room, so they see the marks catch.
+    private static void TurnHead()
+    {
+        int entrance = VanceTrips.PlannedEntrance();
+        if (entrance == 0 || !PlayerSingleton<PlayerCamera>.InstanceExists) return;
+        var camera = PlayerSingleton<PlayerCamera>.Instance;
+        var mark = VanceTripPath.Of(entrance).Mark + Vector3.up * .2f;
+        if (Vector3.Distance(camera.transform.position, mark) < 9f) camera.LookAt(mark, .45f);
     }
 
     private static void Build(Vector3 spot)
@@ -143,6 +163,8 @@ internal static class VanceFeeding
         }
         _lean = 2f;
         VanceTripKit.Lamp(_root.transform, "Fill", Vector3.up * 1.15f + _to * .75f, new Color(1f, .72f, .4f), 2.6f, .9f);
+        // From the player's side, so his face and the hands in front of it are not black against the lamp.
+        _light = VanceTripKit.Lamp(_root.transform, "FaceLight", Vector3.up * (EyeHeight + .12f) + _to * Distance, new Color(1f, .8f, .52f), 2.4f, .8f);
         var item = Il2CppScheduleOne.Registry.GetItem("shroom")?.TryCast<StorableItemDefinition>();
         if (item != null && item.StoredItem != null) _mix = VanceTripKit.CopyVisual(item.StoredItem.gameObject, _root.transform, "Vigil", false);
         if (_mix == null) Mod.Warn("Vance feeding: there is no model of a shroom; his hand stays empty.");
@@ -160,7 +182,8 @@ internal static class VanceFeeding
         // The mouth of the player lies under the camera, a little towards him.
         var mouth = _eye - Vector3.up * .16f - _to * .16f;
         float lean = 3f + 1.2f * Mathf.Sin(Time.time * 1.7f), speed = 45f;
-        var nose = (Head() ?? _eye) + _to * .2f - Vector3.up * .07f;
+        // Under his nose and off to the side, so the player sees the mix and his face.
+        var nose = (Head() ?? _eye) + _to * .24f - side * .13f - Vector3.up * .17f;
         Vector3 right = nose, look = _eye;
         Vector3? left = null;
         if (t < 2.6f) look = t < .7f ? _eye : nose;
@@ -185,7 +208,7 @@ internal static class VanceFeeding
         _vance.Draw();
         if (_mix == null) return;
         _mix.SetActive(!_fed);
-        if (_vance.RightHand != null) _mix.transform.position = _vance.RightHand.position + _vance.RightFingers * .1f;
+        if (_vance.RightHand != null) _mix.transform.position = _vance.RightHand.position + _vance.RightFingers * .1f + _to * .05f;
         _mix.transform.rotation = Quaternion.LookRotation(_to, Vector3.up) * Quaternion.Euler(0f, 0f, 12f * Mathf.Sin(t * 5f));
     }
 
@@ -220,6 +243,7 @@ internal static class VanceFeeding
         if (_root != null) Object.Destroy(_root);
         _vance = null;
         _root = _mix = null;
+        _light = null;
     }
 
     private static bool Mix(out ItemSlot? slot, out ProductDefinition? definition)

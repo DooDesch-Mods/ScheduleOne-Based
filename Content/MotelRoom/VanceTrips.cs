@@ -229,7 +229,7 @@ internal static class VanceTrips
     {
         if (!Vigil() || !VanceStory.Night()) return false;
         // The way opens when the mix takes hold, not while it still goes down.
-        if (VanceQuest.Swallowing || VanceFeeding.Active) return false;
+        if (VanceQuest.Swallowing || VanceScene.Active) return false;
         return VanceStory.StoryTrip() > 0 || VanceStory.TripsRepeatable;
     }
 

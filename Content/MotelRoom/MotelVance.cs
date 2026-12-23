@@ -176,6 +176,7 @@ internal static class MotelVance
     internal static void EndTalk()
     {
         if (_npc != null && _npc.Dialogue.IsDialogueInProgress) _npc.Dialogue.End();
+        if (_native != null && _native.DialogueHandler != null) _native.DialogueHandler.HideWorldspaceDialogue();
     }
 
     private static void Scan()

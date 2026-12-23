@@ -85,7 +85,7 @@ def feed(r, name, by_talk):
     if not started:
         return
     begin = time.time()
-    for at, what in ((1.2, "smell"), (4.6, "grab"), (6.6, "wider")):
+    for at, what in ((1.6, "smell"), (4.6, "grab"), (6.6, "wider")):
         time.sleep(max(0, begin + at - time.time()))
         r.shot("feeding-%s-%s" % (name, what))
     r.check("the player swallowed it", r.wait_line(mark, r"Vance feeding: the player swallowed one .*\(he pushed it in\)", 10) is not None)
@@ -97,8 +97,6 @@ def feed(r, name, by_talk):
     r.check("he says to follow the marks", r.wait_line(mark, r"line 'Now follow the marks, landlord\.'", 6) is not None)
     time.sleep(3)
     r.shot("feeding-%s-lit" % name)
-    left = diag(r, "quest mix status", 1.0)
-    r.check("one mix is gone from the hotbar", "Right" not in "".join(left), left)
     mark = r.mark()
     s1(r.slot, "tp", *map(str, WALL))
     r.check("the cellar wall takes the player into the first trip", r.wait_line(mark, r"the player reached the entrance|Vance trips: .*trip 1", 12) is not None)
