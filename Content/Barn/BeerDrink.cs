@@ -17,7 +17,7 @@ internal static class BeerDrink
     private static readonly float[] Gulps = { .62f, 1.08f, 1.52f, 1.94f, 2.34f };
     // Half the height of a bottle as it stands in the world. In the hand the game draws things smaller and nearer to the eye, so
     // every place before the eye is given for a bottle of this height and shrinks with the one that is held.
-    private const float Half = .125f;
+    private const float Half = .105f;
 
     private static Product_Equippable? _held;
     private static Transform? _closed, _open;
@@ -75,11 +75,11 @@ internal static class BeerDrink
         {
             _held = now;
             _closed = _open = null;
+            (_middle, _lies, _small) = (Vector3.zero, Quaternion.identity, 1f);
             _rest = now.ModelContainer.localRotation;
             _popped = _was = false;
             _drinking = _raised = 0f;
             Fired.Clear();
-            Measure(now.ModelContainer);
         }
 #if DEBUG
         Hold(now);
@@ -87,6 +87,8 @@ internal static class BeerDrink
         var hand = now.ModelContainer;
         float dt = Time.deltaTime, ready = now.consumingInProgress ? 1f : Mathf.Clamp01(now.consumeTime / Prepare);
         bool busy = ready > 0f;
+        // The game may fill the hand a moment after it has it.
+        if (busy && !_was && _closed == null) Measure(hand);
         if (busy && !_was) VanceJuice.Sound(null, .22f, "Glass_Bottle_Impact_Hit_And_Bounce_04");
         _was = busy;
         _raised = Mathf.MoveTowards(_raised, busy ? 1f : 0f, dt / .32f);
@@ -137,15 +139,19 @@ internal static class BeerDrink
     private static void Measure(Transform hand)
     {
         (_middle, _lies, _small) = (Vector3.zero, Quaternion.identity, 1f);
-        foreach (var filter in hand.GetComponentsInChildren<MeshFilter>(false))
+        foreach (var bottle in hand.GetComponentsInChildren<Transform>(false))
         {
-            if (!filter.name.StartsWith("Based_beer", StringComparison.Ordinal) || filter.sharedMesh == null) continue;
-            _closed = filter.transform;
-            var size = filter.sharedMesh.bounds;
+            if (!bottle.name.StartsWith("Based_beer", StringComparison.Ordinal)) continue;
+            // The glass is the highest of its parts.
+            MeshFilter? glass = null;
+            foreach (var part in bottle.GetComponentsInChildren<MeshFilter>(true))
+                if (part.sharedMesh != null && (glass == null || part.sharedMesh.bounds.size.y > glass.sharedMesh.bounds.size.y)) glass = part;
+            if (glass == null) continue;
+            _closed = bottle;
             var back = Quaternion.Inverse(hand.rotation);
-            _middle = back * (_closed.TransformPoint(size.center) - hand.position);
-            _lies = back * _closed.rotation;
-            _small = Mathf.Clamp(size.extents.y * Mathf.Abs(_closed.lossyScale.y) / Half, .02f, 4f);
+            _middle = back * (glass.transform.TransformPoint(glass.sharedMesh.bounds.center) - hand.position);
+            _lies = back * bottle.rotation;
+            _small = Mathf.Clamp(glass.sharedMesh.bounds.extents.y * Mathf.Abs(glass.transform.lossyScale.y) / Half, .02f, 4f);
             return;
         }
         VanceTripKit.WarnOnce("beer-measure", "Last Rites: the bottle was not found in the hand; it is held as if it had its true height.");

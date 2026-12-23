@@ -594,7 +594,8 @@ internal static class BrewWork
         var middle = new Vector3(0f, _level, BrewModels.KettleZ);
         float turned = Circle(middle, dt, 420f);
         // The mash is heavy: it takes the hand's speed slowly and turns on when the hand rests.
-        _speed = Mathf.Lerp(_speed, turned / Mathf.Max(dt, .001f), dt * (_held ? 4.5f : 1.1f));
+        // After a stutter the hand has gone on for the whole time of it, longer than the step's own clock counts.
+        _speed = Mathf.Lerp(_speed, turned / Mathf.Max(dt, Mathf.Max(Time.unscaledDeltaTime, .001f)), dt * (_held ? 4.5f : 1.1f));
         float pace = Mathf.Abs(_speed);
         _groove = Mathf.Clamp01(_groove + dt * (pace > 260f && pace < 700f ? .5f : -.9f));
         // The blade follows the hand on the liquid.
