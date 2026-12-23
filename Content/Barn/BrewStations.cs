@@ -222,7 +222,7 @@ internal static class BrewStations
     internal static string Words(Cauldron station, string id)
     {
         if (station.RemainingCookTime > 0)
-            return WaitsForTap(station) ? "" : Working(station, id) + "\n<size=65%><color=#C9BFA8>" + (id == KettleId ? Text.T("Then drain it into the bucket") : Text.T("Then hammer in the tap")) + "</color></size>";
+            return WaitsForTap(station) ? "" : Working(station, id);
         return WaitsForTap(station) ? "<color=#9CF07A>" + Ready_(id) + "</color>" : "";
     }
 

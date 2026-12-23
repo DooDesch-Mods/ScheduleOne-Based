@@ -16,6 +16,7 @@ internal static class RyeSack
     private const string DayFact = "barn.ryeday";
     private const string Request = "barn-rye";
     private static bool _listening, _asked;
+    private static Transform? _root;
 
     internal static void Listen()
     {
@@ -46,21 +47,35 @@ internal static class RyeSack
         // The parent stands on the niche's sill. Beside the candles; the sack's front (-x) looks out of the niche.
         root.localPosition = new Vector3(-.255f, 0f, -.12f);
         root.localRotation = Quaternion.Euler(0f, 99f, 0f);
-        if (BreadModels.Put("sack", root, Vector3.zero, Quaternion.identity, 1f) == null)
+        _root = root;
+        if (BreadModels.Put("ryesack", root, Vector3.zero, Quaternion.identity, 1f) == null)
             Mod.Error("Rye sack: no model; only its prompt marks the place in the niche.");
-        VanceTripKit.Interact(root, "TakeRye", new Vector3(0f, .17f, 0f), new Vector3(.36f, .40f, .40f),
-            () => Empty ? Text.T("Enough for today") : Text.T("Take rye seed"), Take, () => !Empty && !_asked);
+        VanceTripKit.Interact(root, "TakeRye", new Vector3(0f, .15f, 0f), new Vector3(.36f, .34f, .40f),
+            () => Empty ? Text.T("Enough for today") : Text.T("Take rye seed"), Reach, () => !Empty && !_asked && !RyeDig.Active);
         BrewGear.BuildSheet(parent);
+    }
+
+    private static bool Room()
+    {
+        if (VanceFavours.HasRoom(BlackRye.SeedId, PerDay)) return true;
+        Mod.Log("Rye sack: no room for " + PerDay + " seeds.");
+        Notices.Send(Text.T("Black Rye Seed"), Text.T("No room in your pockets."), null, 5f, false);
+        return false;
+    }
+
+    // The player digs the seed out by hand (RyeDig); what the hand brought up is asked of the host at the end.
+    internal static void Reach()
+    {
+        if (Empty) { Mod.Log("Rye sack: empty for today."); return; }
+        if (!Room()) return;
+        if (_root != null && RyeDig.Begin(_root, Take)) return;
+        Mod.Warn("Rye sack: the seed is taken without the hand work.");
+        Take();
     }
 
     internal static void Take()
     {
-        if (!VanceFavours.HasRoom(BlackRye.SeedId, PerDay))
-        {
-            Mod.Log("Rye sack: no room for " + PerDay + " seeds.");
-            Notices.Send(Text.T("Black Rye Seed"), Text.T("No room in your pockets."), null, 5f, false);
-            return;
-        }
+        if (!Room()) return;
         _asked = true;
         VanceStory.Request(Request, PerDay, (ok, reason) =>
         {
@@ -73,5 +88,10 @@ internal static class RyeSack
     // Debug: the sack as on a new morning.
     internal static void Refill() => VanceStory.HostSet(DayFact, 0, "debug refill");
 
-    internal static void Reset() => _asked = false;
+    internal static void Reset()
+    {
+        _asked = false;
+        _root = null;
+        RyeDig.Reset();
+    }
 }

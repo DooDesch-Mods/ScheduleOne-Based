@@ -697,10 +697,8 @@
   "BOILED OVER": "TRANSBORDOU",
   "Too fast! Let the funnel swallow": "Rápido demais! Deixe o funil engolir",
   "One day and it is beer": "Um dia e vira cerveja",
-  "Hold to swing back, let go at the top": "Segure para armar o golpe, solte no topo",
   "BAM!": "BAM!",
   "THUD": "TUM",
-  "tok": "toc",
   "Hold to pour, let go at the neck ({0}/{1})": "Segure para servir, solte no gargalo ({0}/{1})",
   "FOAM!": "ESPUMA!",
   "HEAVENLY BREW": "BREJA CELESTIAL",
@@ -737,12 +735,9 @@
   "The last drops": "As últimas gotas",
   "Simmering, {0} left": "Cozinhando, faltam {0}",
   "Ready to drain": "Pronto para escoar",
-  "Then drain it into the bucket": "Depois escoe no balde",
-  "Then hammer in the tap": "Depois pregue a torneira",
   "Hold to open the tap, let go at the upper hoop": "Segure para abrir a torneira, solte no aro de cima",
   "Hold the bucket over the funnel and tip it with A and D": "Segure o balde sobre o funil e vire-o com A e D",
   "Hold the bung and pull it down into the hole": "Segure a rolha e puxe-a para baixo até o furo",
-  "It simmers for {0} hours, then you drain it": "Cozinha por {0} horas, depois você escoa",
   "Carry the bucket to a beer barrel": "Leve o balde a um barril de cerveja",
   "Keep it over the funnel": "Mantenha sobre o funil",
   "Hold, raise the mallet and strike down fast": "Segure, levante o malho e bata rápido",
@@ -761,5 +756,8 @@
   "Sorting what can be moved": "Separar o que se pode mover",
   "Hauling it out": "Levar tudo para fora",
   "Scrubbing the carpet": "Esfregar a alcatifa",
-  "The crew asks no questions. That is what you pay for.": "A equipa não faz perguntas. É para isso que pagas."
+  "The crew asks no questions. That is what you pay for.": "A equipa não faz perguntas. É para isso que pagas.",
+  "Hold, draw the mallet back and strike fast": "Segure, puxe o malho para trás e bata rápido",
+  "Hold, dig in deep and pull out a fistful ({0}/{1})": "Segure, enfie a mão até o fundo e tire um punhado ({0}/{1})",
+  "It simmers for {0} hours": "Cozinha em fogo baixo por {0} horas"
 }

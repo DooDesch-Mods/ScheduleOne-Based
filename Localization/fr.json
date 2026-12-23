@@ -697,10 +697,8 @@
   "BOILED OVER": "ÇA A DÉBORDÉ",
   "Too fast! Let the funnel swallow": "Trop vite ! Laisse l'entonnoir avaler",
   "One day and it is beer": "Un jour, et c'est de la bière",
-  "Hold to swing back, let go at the top": "Maintiens pour armer, relâche en haut",
   "BAM!": "BAM !",
   "THUD": "BOUM",
-  "tok": "toc",
   "Hold to pour, let go at the neck ({0}/{1})": "Maintiens pour verser, relâche au goulot ({0}/{1})",
   "FOAM!": "MOUSSE !",
   "HEAVENLY BREW": "BREUVAGE CÉLESTE",
@@ -737,12 +735,9 @@
   "The last drops": "Les dernières gouttes",
   "Simmering, {0} left": "Mijote, encore {0}",
   "Ready to drain": "Prêt à vider",
-  "Then drain it into the bucket": "Ensuite, vide-la dans le seau",
-  "Then hammer in the tap": "Ensuite, enfonce le robinet",
   "Hold to open the tap, let go at the upper hoop": "Maintiens pour ouvrir le robinet, lâche au cerceau du haut",
   "Hold the bucket over the funnel and tip it with A and D": "Tiens le seau au-dessus de l'entonnoir et incline-le avec A et D",
   "Hold the bung and pull it down into the hole": "Tiens la bonde et descends-la dans le trou",
-  "It simmers for {0} hours, then you drain it": "Ça mijote {0} heures, puis tu la vides",
   "Carry the bucket to a beer barrel": "Porte le seau à un tonneau à bière",
   "Keep it over the funnel": "Reste au-dessus de l'entonnoir",
   "Hold, raise the mallet and strike down fast": "Maintiens, lève le maillet et frappe vite",
@@ -761,5 +756,8 @@
   "Sorting what can be moved": "Trier ce qui peut être déplacé",
   "Hauling it out": "Tout évacuer",
   "Scrubbing the carpet": "Récurer la moquette",
-  "The crew asks no questions. That is what you pay for.": "L'équipe ne pose pas de questions. C'est pour ça que tu paies."
+  "The crew asks no questions. That is what you pay for.": "L'équipe ne pose pas de questions. C'est pour ça que tu paies.",
+  "Hold, draw the mallet back and strike fast": "Maintiens, arme le maillet et frappe vite",
+  "Hold, dig in deep and pull out a fistful ({0}/{1})": "Maintiens, plonge la main au fond et sors une poignée ({0}/{1})",
+  "It simmers for {0} hours": "Ça mijote {0} heures"
 }

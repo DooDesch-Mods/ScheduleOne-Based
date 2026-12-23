@@ -33,6 +33,7 @@ class Model:
         self.name = name
         self.r = random.Random(seed)
         self.pieces = []
+        self.start = None    # where the next pieces' grain starts; None = anywhere
 
     # ---- the common end of every piece ------------------------------------------------------------------------------
 
@@ -42,6 +43,8 @@ class Model:
         co = [v.co.copy() for v in bm.verts]
         order = {"x": (0, 1, 2), "y": (1, 2, 0), "z": (2, 0, 1)}[grain]
         start = Vector((r.uniform(0, 9), r.uniform(0, 9), r.uniform(0, 9)))
+        if self.start is not None:
+            start = Vector(self.start)
         move = Matrix.Translation(Vector(at)) @ (spin.to_4x4() if spin is not None else Matrix.Identity(4))
         bmesh.ops.transform(bm, matrix=SWAP @ move, verts=bm.verts)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -273,6 +276,7 @@ def linear(rgb):
 # Per kind: four tones from dark to light, the colour of its worn edges, the colour of its dirt.
 PAINT = {
     "oak": ([(58, 33, 18), (100, 60, 32), (143, 91, 50), (181, 127, 77)], (221, 176, 122), (26, 14, 8)),
+    "endgrain": ([(74, 44, 25), (122, 78, 45), (164, 112, 68), (198, 148, 98)], (228, 186, 134), (30, 17, 10)),
     "darkoak": ([(33, 20, 13), (56, 34, 21), (80, 51, 32), (108, 73, 47)], (156, 113, 74), (14, 9, 6)),
     "copper": ([(92, 44, 28), (143, 74, 46), (186, 106, 69), (222, 150, 108)], (250, 200, 158), (48, 25, 18)),
     "brass": ([(112, 76, 26), (165, 118, 44), (207, 158, 68), (237, 200, 112)], (255, 232, 160), (56, 38, 16)),
@@ -285,6 +289,8 @@ PAINT = {
     "cork": ([(104, 70, 42), (138, 98, 62), (166, 124, 82), (194, 154, 110)], (214, 178, 136), (52, 33, 20)),
     "rope": ([(104, 84, 54), (140, 116, 78), (172, 146, 102), (202, 178, 132)], (220, 200, 160), (46, 34, 20)),
     "cloth": ([(110, 88, 60), (142, 116, 82), (170, 143, 105), (196, 170, 130)], (210, 188, 150), (52, 39, 26)),
+    "burlap": ([(66, 47, 29), (112, 85, 54), (156, 124, 84), (196, 166, 122)], (214, 190, 150), (34, 24, 15)),
+    "ergot": ([(16, 11, 17), (32, 23, 32), (54, 41, 51), (92, 74, 82)], (120, 100, 106), (7, 5, 7)),
     "grain": ([(43, 32, 30), (70, 52, 42), (104, 78, 56), (150, 116, 78)], (178, 142, 98), (18, 12, 10)),
     "grist": ([(74, 56, 44), (110, 86, 64), (150, 122, 92), (188, 160, 124)], (206, 180, 146), (36, 26, 20)),
     "bottle": ([(24, 12, 7), (44, 22, 10), (70, 36, 15), (104, 58, 24)], (150, 92, 46), (10, 6, 4)),
@@ -301,7 +307,7 @@ PAINT = {
     "soot": ([(12, 10, 10), (18, 15, 14), (26, 22, 20), (36, 31, 28)], (44, 38, 34), (6, 5, 5)),
 }
 # How each kind shines in the game: metallic, roughness. Kinds that share a look share a material there.
-SHINE = {"copper": (.55, .30), "brass": (.55, .30), "iron": (.45, .50), "steel": (.55, .34), "bottle": (0, .12), "beer": (0, .14), "mash": (0, .52), "water": (0, .46), "china": (0, .28), "glass": (0, .12), "red": (.20, .42), "wax": (0, .40)}
+SHINE = {"copper": (.55, .30), "brass": (.55, .30), "iron": (.45, .50), "steel": (.55, .34), "bottle": (0, .12), "beer": (0, .14), "mash": (0, .52), "water": (0, .46), "china": (0, .28), "glass": (0, .12), "red": (.20, .42), "wax": (0, .40), "ergot": (0, .46)}
 MATTE = (0, .84)
 
 
@@ -413,6 +419,26 @@ def painted(kind, image):
         value = n.math("ADD", n.math("MULTIPLY", tone, .72), n.math("SUBTRACT", body, .30))
         relief = n.math("SUBTRACT", n.math("ADD", n.math("MULTIPLY", fibres, .55), n.math("MULTIPLY", rings, .30)), n.math("MULTIPLY", cracks, 1.3))
         depth, extra = .0016, ("dark", n.math("MULTIPLY", cracks, .82))
+    elif kind == "endgrain":
+        # Sawn across: the year rings around the tree's heart, short pores, a few cracks that run outwards.
+        parts = n.new("ShaderNodeSeparateXYZ")
+        n.link(grain, parts.inputs[0])
+        flat = n.new("ShaderNodeCombineXYZ")
+        n.link(parts.outputs[1], flat.inputs[0])
+        n.link(parts.outputs[2], flat.inputs[1])
+        flat = flat.outputs[0]
+        away = n.math("ADD", n.vec("LENGTH", flat), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(flat, 16, 3), .5), .010))
+        rings = n.math("POWER", n.math("PINGPONG", n.math("MULTIPLY", away, 165), 1.0), 1.6)
+        around = n.math("ARCTAN2", parts.outputs[1], parts.outputs[2])
+        rays = n.new("ShaderNodeCombineXYZ")
+        n.link(n.math("MULTIPLY", around, 9), rays.inputs[0])
+        n.link(n.math("MULTIPLY", away, 9), rays.inputs[1])
+        cracks = n.math("MULTIPLY", n.step(n.noise(rays.outputs[0], 1.0, 2, .4), .35, .29), n.step(away, .010, .022))
+        pores = n.noise(flat, 420, 2)
+        bruise = n.noise(flat, 34, 4, .6)
+        value = n.math("ADD", n.math("MULTIPLY", tone, .75), n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", rings, .45), .42), n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", pores, .5), .35), n.math("MULTIPLY", n.math("SUBTRACT", bruise, .5), .35))))
+        relief = n.math("SUBTRACT", n.math("ADD", n.math("MULTIPLY", rings, .35), n.math("MULTIPLY", bruise, .7)), n.math("MULTIPLY", cracks, 1.4))
+        depth, extra = .0014, ("dark", n.math("MULTIPLY", cracks, .85))
     elif kind in ("copper", "brass", "steel"):
         if kind == "copper":
             hit = n.cells(place, 30, "SMOOTH_F1").outputs["Distance"]
@@ -455,6 +481,38 @@ def painted(kind, image):
         woven = n.math("MULTIPLY", n.math("SINE", n.math("MULTIPLY", around, 95)), n.math("SINE", n.math("MULTIPLY", parts.outputs[2], 900)))
         value = n.math("ADD", tone, n.math("ADD", n.math("MULTIPLY", woven, .16), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(place, 12, 4), .5), .6)))
         relief, depth = woven, .0016
+    elif kind == "burlap":
+        # Coarse threads over and under each other, some thicker and some paler, dark holes between them.
+        pitch = .0027
+        wander = n.new("ShaderNodeSeparateXYZ")
+        n.link(n.vec("SUBTRACT", n.new("ShaderNodeTexNoise").outputs["Color"], (.5, .5, .5)), wander.inputs[0])
+        parts = n.new("ShaderNodeSeparateXYZ")
+        n.link(grain, parts.inputs[0])
+        across = n.math("ADD", n.math("DIVIDE", parts.outputs[0], pitch), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(stretch(28, 60, 0), 1.0, 2), .5), 1.1))
+        along = n.math("ADD", n.math("DIVIDE", parts.outputs[1], pitch), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(stretch(60, 28, 5), 1.0, 2), .5), 1.1))
+        def thread(own, other, sign):
+            number = n.math("FLOOR", own)
+            body = n.math("POWER", n.math("ABSOLUTE", n.math("SINE", n.math("MULTIPLY", own, math.pi))), .6)
+            over = n.math("SINE", n.math("MULTIPLY", n.math("ADD", other, number), math.pi))
+            return n.math("MULTIPLY", body, n.math("ADD", .56, n.math("MULTIPLY", over, .44 * sign))), n.new("ShaderNodeTexWhiteNoise", noise_dimensions="1D"), number
+        warp, pick_a, number_a = thread(across, along, 1)
+        weft, pick_b, number_b = thread(along, across, -1)
+        n.link(number_a, pick_a.inputs["W"])
+        n.link(n.math("ADD", number_b, 500.5), pick_b.inputs["W"])
+        top = n.math("MAXIMUM", warp, weft)
+        which = n.math("GREATER_THAN", warp, weft)
+        own_tone = n.math("ADD", n.math("MULTIPLY", which, pick_a.outputs["Value"]), n.math("MULTIPLY", n.math("SUBTRACT", 1.0, which), pick_b.outputs["Value"]))
+        fuzz = n.noise(place, 900, 2)
+        stain = n.math("SUBTRACT", n.noise(place, 11, 5, .6), .5)
+        value = n.math("ADD", n.math("ADD", n.math("MULTIPLY", tone, .8), n.math("MULTIPLY", n.math("SUBTRACT", own_tone, .5), .30)), n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", top, .62), .55), n.math("ADD", n.math("MULTIPLY", stain, .75), n.math("MULTIPLY", n.math("SUBTRACT", fuzz, .5), .25))))
+        relief, depth = n.math("ADD", top, n.math("MULTIPLY", fuzz, .18)), .0011
+        extra = ("dark", n.math("MULTIPLY", n.step(top, .46, .20), .80))
+    elif kind == "ergot":
+        # Between the loose grains lies more of the same: long cells, dark gaps.
+        cell = n.cells(n.vec("MULTIPLY", place, (150, 260, 200)), 1.0)
+        value = n.math("ADD", n.math("MULTIPLY", tone, .7), n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", .55, cell.outputs["Distance"]), .55), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(place, 60, 3), .5), .4)))
+        relief, depth = n.math("MULTIPLY", cell.outputs["Distance"], -1.0), .0022
+        extra = ("dark", n.math("MULTIPLY", n.step(cell.outputs["Distance"], .62, .92), .7))
     elif kind in ("grain", "grist"):
         streak = n.noise(stretch(60, 420, 420), 1.0, 3)
         value = n.math("ADD", tone, n.math("MULTIPLY", n.math("SUBTRACT", streak, .5), .8))
@@ -548,12 +606,24 @@ def painted(kind, image):
         smoke = n.math("ADD", parts.outputs[2], n.math("MULTIPLY", n.math("SUBTRACT", n.noise(place, 6, 5), .5), .36))
         smoke = n.math("MULTIPLY", n.step(smoke, .50, 1.0), n.step(parts.outputs[1], .09, -.08))
         colour = n.mix(n.math("MULTIPLY", smoke, .86), colour, linear((17, 14, 12)))
+    if STENCIL is not None and kind == "burlap":
+        # Old ink on the threads' backs: worn where the cloth is worn, none in the holes.
+        image_, (cx, cy, wide, tall) = STENCIL
+        parts = n.new("ShaderNodeSeparateXYZ")
+        n.link(grain, parts.inputs[0])
+        where = n.new("ShaderNodeCombineXYZ")
+        n.link(n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", parts.outputs[0], cx), 1 / wide), .5), where.inputs[0])
+        n.link(n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", parts.outputs[1], cy), 1 / tall), .5), where.inputs[1])
+        mark = n.new("ShaderNodeTexImage", image=image_, extension="CLIP")
+        n.link(where.outputs[0], mark.inputs["Vector"])
+        ink = n.math("MULTIPLY", mark.outputs["Alpha"], n.math("ADD", .52, n.math("MULTIPLY", n.step(n.noise(place, 38, 5, .7), .34, .54), .40)))
+        colour = n.mix(ink, colour, linear((34, 24, 26)))
     # Dirt gathers in the joints, light rubs the edges bright.
     outside = n.step(near, .42, .80)
-    wear = {"mash": 0, "water": 0, "bottle": .25, "china": .3, "glass": .3, "beer": 0, "foam": .1, "grain": .35, "grist": .3, "mortar": 0, "cloth": .25, "copper": .85, "brass": .9, "iron": .8, "steel": .8, "red": .8, "soot": .1, "wax": .15, "char": .7}.get(kind, .62)
+    wear = {"mash": 0, "water": 0, "bottle": .25, "china": .3, "glass": .3, "beer": 0, "foam": .1, "grain": .35, "grist": .3, "mortar": 0, "cloth": .25, "burlap": .12, "ergot": .2, "copper": .85, "brass": .9, "iron": .8, "steel": .8, "red": .8, "soot": .1, "wax": .15, "char": .7}.get(kind, .62)
     rubbed = n.math("MULTIPLY", n.math("MULTIPLY", edge, outside), n.math("MULTIPLY", n.step(patchy, .30, .62), wear), clamp=True)
     colour = n.mix(rubbed, colour, linear(worn))
-    grime = {"mash": 0, "water": 0, "beer": .2, "foam": .35, "bottle": .3, "glass": .3, "china": .45, "wax": .28}.get(kind, .92)
+    grime = {"mash": 0, "water": 0, "beer": .2, "foam": .35, "bottle": .3, "glass": .3, "china": .45, "wax": .28, "burlap": .62}.get(kind, .92)
     colour = n.mix(n.math("MULTIPLY", n.step(near, .74, .16), grime), colour, linear(dirt))
     # A soft shadow of the larger shapes, so the model reads in flat light too.
     colour = n.mix(1.0, colour, n.ramp(far, [(142, 132, 128), (204, 199, 196), (255, 255, 255)]), "MULTIPLY")
@@ -568,7 +638,7 @@ def painted(kind, image):
         colour = n.mix(n.math("MULTIPLY", soot, HEARTH), colour, linear((20, 15, 13)))
 
     # The game's picture is graded towards strong colours; what looks right there is paler here.
-    pale = {"oak": .60, "darkoak": .62, "brick": .74, "copper": .80, "brass": .76, "cork": .7, "rope": .7, "cloth": .72, "grist": .75, "foam": .8, "mash": .8, "wax": .62, "slab": .8}.get(kind)
+    pale = {"oak": .60, "endgrain": .60, "darkoak": .62, "brick": .74, "copper": .80, "brass": .76, "cork": .7, "rope": .7, "cloth": .72, "burlap": .74, "grist": .75, "foam": .8, "mash": .8, "wax": .62, "slab": .8}.get(kind)
     if pale:
         weaker = n.new("ShaderNodeHueSaturation")
         weaker.inputs["Saturation"].default_value = pale
@@ -598,3 +668,5 @@ HEARTH = 1.0
 BRAND = None
 # The picture cut into the shrine's slab and where the slab is (middle x, y, width, height); only for the shrine.
 CARVE = None
+# The print on the sack and where it is in the cloth's woven coordinates (middle around, along, width, height).
+STENCIL = None

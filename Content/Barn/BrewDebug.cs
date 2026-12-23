@@ -59,6 +59,9 @@ internal static class BrewDebug
                 if (BrewWork.Active) BrewWork.Leave("closed by a command");
                 Il2CppScheduleOne.SceneState.Current.InGame.PopUntilDefault();
                 break;
+            case "drink":
+                if (args.Count > 2 && args[2] == "go") BeerDrink.Press();
+                return BeerDrink.Describe();
             case "escape":
                 BrewWork.Leave("stopped");
                 break;

@@ -137,8 +137,25 @@ def carving():
     return image
 
 
+def stencil():
+    """The print on the sack, cut from tin: letters with bridges, a line above and below."""
+    w, h = 900, 600
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    black = (0, 0, 0, 255)
+    draw.text((w / 2, 120), "BLACK RYE", font=mm.font(132), fill=black, anchor="mm")
+    draw.text((w / 2, 372), "1971", font=mm.font(300), fill=black, anchor="mm")
+    draw.rectangle((70, 210, w - 70, 222), fill=black)
+    draw.rectangle((70, 540, w - 70, 552), fill=black)
+    for x in range(118, w, 74):
+        draw.rectangle((x, 30, x + 7, 560), fill=(0, 0, 0, 0))
+    return image
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--carving":
         carving().save(sys.argv[2])
+    elif sys.argv[1] == "--stencil":
+        stencil().save(sys.argv[2])
     else:
         picture().save(sys.argv[1])

@@ -10,6 +10,21 @@ namespace Based.Content.Barn;
 // "baseddiag barntrip ...": the trips of bread and beer at any second, without the four minutes before it.
 internal static class TripDebug
 {
+    private static string Heights(float x0, float z0, float x1, float z1, float step)
+    {
+        var lines = new List<string>();
+        for (float z = z0; z <= z1; z += step)
+        {
+            var row = new List<string>();
+            for (float x = x0; x <= x1; x += step)
+                row.Add(Physics.Raycast(new Vector3(x, 120f, z), Vector3.down, out RaycastHit hit, 200f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.point.y.ToString("0.0", CultureInfo.InvariantCulture) : "-99");
+            lines.Add(string.Join(",", row));
+        }
+        string file = System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "based-heights.csv");
+        System.IO.File.WriteAllLines(file, lines);
+        return "heights: " + lines.Count + " rows in " + file;
+    }
+
     internal static string Run(List<string> args)
     {
         string what = args.Count > 1 ? args[1] : "status";
@@ -62,6 +77,9 @@ internal static class TripDebug
                     AnthonysFire.CustomerEnds(more);
                 }
                 break;
+            case "heights":
+                // heights <x0> <z0> <x1> <z1> <step>: what stands highest at each place, for planning the way of the table.
+                return Heights(F(args[2]), F(args[3]), F(args[4]), F(args[5]), F(args[6]));
             case "reduced":
                 TripStage.Reduce(more is "on" or "1");
                 break;

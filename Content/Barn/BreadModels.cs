@@ -163,6 +163,12 @@ internal static class BreadModels
             if (filter != null) Object.DestroyImmediate(filter);
             gone++;
         }
+        // The body of a filled baggie is a skinned mesh.
+        foreach (var skinned in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            Object.DestroyImmediate(skinned);
+            gone++;
+        }
         return gone;
     }
 

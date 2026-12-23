@@ -393,6 +393,7 @@ public sealed class Mod : MelonMod
         Timed("Based.CrewArms", "the crew's arms", Content.Sewer.SewerCrew.Instance.LateTick);
         Timed("Based.Praying", "the praying customers", Content.Barn.Enlightenment.LateTick);
         Timed("Based.BreadTrip", "the heads of the bread trip", Content.Barn.BreadTrip.LateTick);
+        Timed("Based.BeerDrink", "the bottle at the mouth", Content.Barn.BeerDrink.LateTick);
         Timed("Based.Drinking", "the drinking customers", Content.Barn.AnthonysFire.LateTick);
         Timed("Based.TripBodies", "other players on bread and beer", Content.Barn.TripBodies.LateTick);
         Timed("Based.LastSupper", "the camera of the Last Supper", Content.Barn.LastSupper.LateTick);
@@ -496,6 +497,7 @@ public sealed class Mod : MelonMod
             Timed("Based.Beer", "Last Rites", Content.Barn.Beer.Tick);
             Timed("Based.BrewModels", "the kettles and barrels", Content.Barn.BrewModels.Tick);
             Timed("Based.BrewWork", "the brewing by hand", Content.Barn.BrewWork.Tick);
+            Timed("Based.RyeDig", "the digging in the sack of rye", Content.Barn.RyeDig.Tick);
             Timed("Based.BrewWords", "the words over the brewing", Content.Barn.BrewWork.TickWords);
             Timed("Based.TripBodies", "other players on bread and beer", Content.Barn.TripBodies.Tick);
             Timed("Based.Enlightenment", "the effect of Daily Bread", Content.Barn.Enlightenment.Tick);

@@ -697,10 +697,8 @@
   "BOILED OVER": "吹きこぼれた",
   "Too fast! Let the funnel swallow": "速すぎる! 漏斗が飲み込むのを待って",
   "One day and it is beer": "あと一日でビールになる",
-  "Hold to swing back, let go at the top": "長押しで振りかぶり、一番上で離す",
   "BAM!": "ドカン!",
   "THUD": "ドスッ",
-  "tok": "コツ",
   "Hold to pour, let go at the neck ({0}/{1})": "長押しで注ぎ、瓶の首で離す ({0}/{1})",
   "FOAM!": "泡だ!",
   "HEAVENLY BREW": "天上の一杯",
@@ -737,12 +735,9 @@
   "The last drops": "最後の数滴",
   "Simmering, {0} left": "煮込み中、残り{0}",
   "Ready to drain": "排出できる",
-  "Then drain it into the bucket": "その後バケツに移す",
-  "Then hammer in the tap": "その後、蛇口を打ち込む",
   "Hold to open the tap, let go at the upper hoop": "長押しで蛇口を開き、上のたがで離す",
   "Hold the bucket over the funnel and tip it with A and D": "バケツを漏斗の上で持ち、AとDで傾ける",
   "Hold the bung and pull it down into the hole": "栓をつかんで穴まで引き下ろす",
-  "It simmers for {0} hours, then you drain it": "{0}時間煮込んだら、バケツに移す",
   "Carry the bucket to a beer barrel": "バケツをビール樽へ運ぶ",
   "Keep it over the funnel": "漏斗の上から外さないで",
   "Hold, raise the mallet and strike down fast": "長押しで木槌を上げ、素早く振り下ろす",
@@ -761,5 +756,8 @@
   "Sorting what can be moved": "動かせる物を選り分ける",
   "Hauling it out": "運び出す",
   "Scrubbing the carpet": "カーペットを磨く",
-  "The crew asks no questions. That is what you pay for.": "清掃班は何も聞かない。その分の代金だ。"
+  "The crew asks no questions. That is what you pay for.": "清掃班は何も聞かない。その分の代金だ。",
+  "Hold, draw the mallet back and strike fast": "長押しで木槌を振りかぶり、素早く打ちつける",
+  "Hold, dig in deep and pull out a fistful ({0}/{1})": "長押しで奥まで手を入れ、ひとつかみ引き出す ({0}/{1})",
+  "It simmers for {0} hours": "{0}時間煮込む"
 }

@@ -942,9 +942,9 @@ internal static class VanceTripKit
 
     /// <summary>
     /// How a statue holds its body: as the NPC stands right now, straight with the arms at the sides, the same with the eyes
-    /// shut, or seated.
+    /// shut, seated, curled up, or straight with the eyes open to the game's default and the pupils wide.
     /// </summary>
-    internal enum Pose { Live, Straight, Asleep, Seated, Curled }
+    internal enum Pose { Live, Straight, Asleep, Seated, Curled, Drunk }
 
     // Bends the live skeleton into a pose for the moment of the bake and tells what each bone was. The bones are aimed from
     // joint to joint, parents first, so it works from any animation frame.
@@ -959,7 +959,8 @@ internal static class VanceTripKit
             bool top = t.name == "LidTop";
             if (!top && t.name != "LidBottom") continue;
             bool shut = Quaternion.Angle(t.localRotation, Quaternion.identity) < 1f;
-            if (shut == asleep) continue;
+            // Half a blink would be baked into eyes whose lids are moved later.
+            if (shut == asleep && pose != Pose.Drunk) continue;
             was.Add((t, t.localRotation));
             // Open as far as the game's default eye: half for the top lid, .4 for the bottom one, of 90 degrees.
             t.localRotation = asleep ? Quaternion.identity : Quaternion.Euler(top ? -45f : 36f, 0f, 0f);
@@ -1051,10 +1052,19 @@ internal static class VanceTripKit
         if (avatar == null) return null;
         VanceTripGags.OwnHeadForNow(avatar);
         var bent = Bend(avatar, pose);
+        var wide = new List<(SkinnedMeshRenderer Pupil, float Was)>();
+        if (pose == Pose.Drunk)
+            foreach (var pupil in avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (pupil.name != "Pupil" || pupil.sharedMesh == null || pupil.sharedMesh.blendShapeCount == 0) continue;
+                wide.Add((pupil, pupil.GetBlendShapeWeight(0)));
+                pupil.SetBlendShapeWeight(0, 100f);
+            }
         try { return Bake(avatar, parent, name, faceOnly, pose is Pose.Asleep or Pose.Curled); }
         finally
         {
             for (int i = bent.Count - 1; i >= 0; i--) bent[i].Bone.localRotation = bent[i].Was;
+            foreach (var (pupil, was) in wide) pupil.SetBlendShapeWeight(0, was);
         }
     }
 
@@ -1115,7 +1125,9 @@ internal static class VanceTripKit
                 if (mesh == null) continue;
             }
             else continue;
-            var part = new GameObject(renderer.name);
+            // A lid keeps the name of its pivot, so it can be told from the eyeball and turned.
+            string pivot = renderer.transform.parent != null ? renderer.transform.parent.name : "";
+            var part = new GameObject(pivot is "LidTop" or "LidBottom" ? pivot : renderer.name);
             part.transform.SetParent(root.transform, false);
             var m = inverse * renderer.transform.localToWorldMatrix;
             part.transform.localPosition = m.GetColumn(3);

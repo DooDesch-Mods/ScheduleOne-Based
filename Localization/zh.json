@@ -697,10 +697,8 @@
   "BOILED OVER": "溢锅了",
   "Too fast! Let the funnel swallow": "太快了！让漏斗咽下去",
   "One day and it is beer": "再过一天就是啤酒",
-  "Hold to swing back, let go at the top": "按住向后挥，到顶点松开",
   "BAM!": "砰！",
   "THUD": "咚",
-  "tok": "嗒",
   "Hold to pour, let go at the neck ({0}/{1})": "按住倒酒，到瓶颈处松开（{0}/{1}）",
   "FOAM!": "泡沫！",
   "HEAVENLY BREW": "天国佳酿",
@@ -737,12 +735,9 @@
   "The last drops": "最后几滴",
   "Simmering, {0} left": "慢煮中，还剩 {0}",
   "Ready to drain": "可以放出",
-  "Then drain it into the bucket": "然后放进水桶",
-  "Then hammer in the tap": "然后把龙头敲进去",
   "Hold to open the tap, let go at the upper hoop": "按住打开龙头，到上面的桶箍时松开",
   "Hold the bucket over the funnel and tip it with A and D": "把水桶拿到漏斗上方，用 A 和 D 倾倒",
   "Hold the bung and pull it down into the hole": "按住塞子，往下拉进孔里",
-  "It simmers for {0} hours, then you drain it": "慢煮 {0} 小时，然后放出来",
   "Carry the bucket to a beer barrel": "把水桶提到啤酒桶那里",
   "Keep it over the funnel": "保持在漏斗上方",
   "Hold, raise the mallet and strike down fast": "按住，举起木槌，快速砸下",
@@ -761,5 +756,8 @@
   "Sorting what can be moved": "挑出能搬动的东西",
   "Hauling it out": "搬运出去",
   "Scrubbing the carpet": "擦洗地毯",
-  "The crew asks no questions. That is what you pay for.": "清理队什么都不问。你付的就是这个钱。"
+  "The crew asks no questions. That is what you pay for.": "清理队什么都不问。你付的就是这个钱。",
+  "Hold, draw the mallet back and strike fast": "按住，把木槌向后拉，再快速敲下",
+  "Hold, dig in deep and pull out a fistful ({0}/{1})": "按住，把手伸到深处，抓出一把 ({0}/{1})",
+  "It simmers for {0} hours": "要慢炖 {0} 小时"
 }

@@ -25,7 +25,7 @@ internal static class TripSounds
     private static (float[] Data, int Rate) Wave(string name) => name switch
     {
         "endless" => Endless(), "bell" => Bell(), "heart" => Heart(), "song" => Song(), "hiccup" => Hiccup(), "ringing" => Ringing(), "drain" => Drain(), "chime" => Chime(),
-        _ => throw new ArgumentException("no sound is called " + name)
+        _ => SupperSounds.Wave(name) ?? throw new ArgumentException("no sound is called " + name)
     };
 
     internal static AudioClip? Clip(string name)

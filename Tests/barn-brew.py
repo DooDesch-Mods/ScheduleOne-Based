@@ -7,6 +7,7 @@ Needs a Debug build of Based and MapExpansions, a loaded save and the Barn owned
   batch    a batch from eight ears to eight bottles, through the panel's button and the game's own cook time
   pour     the bucket held over the funnel, tipped with care, and the bung driven in with fast blows
   window   the lab oven's window, left open, does not stand over the brewing
+  drink    a bottle in the hand has no bag, pops open, is drunk, and one bottle is gone
   save     the kettle cooking, a barrel fermenting, one waiting for its tap, bottles in a station and in the pockets:
            all as before after a reload
   chemist  a chemist starts the kettle and the barrel, taps it, and the bottles lie in the barrel
@@ -139,6 +140,27 @@ def pour(c):
     c.check("a good hand pours and locks well", len(marks) == 2 and min(marks) >= .8, marks)
 
 
+def drink(c):
+    c.run("clearinventory")
+    c.ask("sober", topic="barntrip")
+    c.brew("have bottle 2")
+    line = c.brew("drink go")
+    c.check("a bottle is in the hand", "rror" not in line and "no bottle" not in line, line[-300:])
+    states = []
+    for i in range(9):
+        c.shot("drink-%d" % i)
+        states.append(c.brew("drink"))
+        if "open True" in states[-1] and re.search(r"second [1-9]", states[-1]):
+            c.shot("drink-gulp-%d" % i)
+    c.check("the bottle pops open", any("open True" in s for s in states), states)
+    c.check("it is at the mouth for seconds", any(re.search(r"second [1-9]", s) for s in states), states)
+    time.sleep(4)
+    line = c.ask("status", topic="barntrip")
+    c.check("the effect begins", re.search(r"Anthony|fire|last rites", line, re.I), line[-500:])
+    c.shot("drink-after")
+    c.ask("sober", topic="barntrip")
+
+
 def window(c):
     empty(c)
     c.place(KETTLE, 194.5, -8.0)
@@ -231,7 +253,7 @@ def chemist(c):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--slot", required=True)
-    parser.add_argument("--only", default="batch,pour,window,save,chemist")
+    parser.add_argument("--only", default="batch,pour,drink,window,save,chemist")
     parser.add_argument("--out", default="")
     parser.add_argument("--save", type=int, default=5)
     args = parser.parse_args()
@@ -240,7 +262,7 @@ def main():
         os.makedirs(args.out, exist_ok=True)
         c.out = args.out
     for name in args.only.split(","):
-        save(c, args.save) if name == "save" else {"batch": batch, "pour": pour, "window": window, "chemist": chemist}[name](c)
+        save(c, args.save) if name == "save" else {"batch": batch, "pour": pour, "drink": drink, "window": window, "chemist": chemist}[name](c)
     print("%s barn brew: %d of %d failed" % ("FAIL" if c.failed else "PASS", c.failed, c.count))
     sys.exit(1 if c.failed else 0)
 

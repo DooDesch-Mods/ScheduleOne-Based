@@ -70,8 +70,17 @@ def sack(c):
     c.run("clearinventory")
     if "sack empty True" in c.ask("status"):
         c.run("baseddiag bread refill", "bread:", 4000)
-    c.ask("take")
-    time.sleep(1)
+    # By hand: a script's hand digs until the day's seed is together.
+    bc.s1(c.slot, "tp", 184.0, FLOOR + 1, -11.2, "--yaw", 270)
+    time.sleep(1.5)
+    line = c.ask("dig")
+    c.check("the digging begins", "digging True" in line, line[-300:])
+    for i in range(6):
+        c.shot("dig-%d" % i)
+    for _ in range(20):
+        if c.pocket(SEED) == 10:
+            break
+        time.sleep(1)
     c.check("the sack gives 10 seeds", c.pocket(SEED) == 10, c.pocket(SEED))
     c.ask("take")
     time.sleep(1)

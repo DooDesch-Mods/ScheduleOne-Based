@@ -24,6 +24,11 @@ internal static class BreadDebug
             case "take":
                 RyeSack.Take();
                 return "asked the sack for seed";
+            case "dig":
+                // The seed taken by hand; a script's hand digs, "me" leaves it to the player.
+                RyeDig.Hand = !(args.Count > 2 && args[2] == "me");
+                RyeSack.Reach();
+                return "digging " + RyeDig.Active;
             case "refill":
                 RyeSack.Refill();
                 return "sack empty " + RyeSack.Empty;

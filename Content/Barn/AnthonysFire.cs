@@ -168,6 +168,7 @@ internal static class AnthonysFire
         Customers.Clear();
         _on = _forced = false;
         BeerTrip.Reset();
+        BeerDrink.Reset();
     }
 
     internal static string Describe() => "anthony's fire: player " + _on + ", customers " + (Customers.Count == 0 ? "none" : string.Join(", ", Customers.Select(c => c.Key + (c.Value.With != null ? " arm in arm" : " alone"))))

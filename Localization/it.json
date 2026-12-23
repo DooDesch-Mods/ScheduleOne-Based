@@ -697,10 +697,8 @@
   "BOILED OVER": "TRABOCCATO",
   "Too fast! Let the funnel swallow": "Troppo veloce! Lascia bere l'imbuto",
   "One day and it is beer": "Un giorno ed è birra",
-  "Hold to swing back, let go at the top": "Tieni premuto per caricare, rilascia in alto",
   "BAM!": "BAM!",
   "THUD": "TONF",
-  "tok": "toc",
   "Hold to pour, let go at the neck ({0}/{1})": "Tieni premuto per versare, rilascia al collo ({0}/{1})",
   "FOAM!": "SCHIUMA!",
   "HEAVENLY BREW": "BIRRA CELESTIALE",
@@ -737,12 +735,9 @@
   "The last drops": "Le ultime gocce",
   "Simmering, {0} left": "Sobbolle, ancora {0}",
   "Ready to drain": "Pronto da svuotare",
-  "Then drain it into the bucket": "Poi svuotalo nel secchio",
-  "Then hammer in the tap": "Poi pianta il rubinetto",
   "Hold to open the tap, let go at the upper hoop": "Tieni premuto per aprire il rubinetto, lascia al cerchio superiore",
   "Hold the bucket over the funnel and tip it with A and D": "Tieni il secchio sopra l'imbuto e inclinalo con A e D",
   "Hold the bung and pull it down into the hole": "Tieni il tappo e tiralo giù nel foro",
-  "It simmers for {0} hours, then you drain it": "Sobbolle per {0} ore, poi lo svuoti",
   "Carry the bucket to a beer barrel": "Porta il secchio a una botte da birra",
   "Keep it over the funnel": "Resta sopra l'imbuto",
   "Hold, raise the mallet and strike down fast": "Tieni premuto, alza il mazzuolo e colpisci veloce",
@@ -761,5 +756,8 @@
   "Sorting what can be moved": "Separare ciò che si può spostare",
   "Hauling it out": "Portarlo fuori",
   "Scrubbing the carpet": "Strofinare la moquette",
-  "The crew asks no questions. That is what you pay for.": "La squadra non fa domande. È per questo che paghi."
+  "The crew asks no questions. That is what you pay for.": "La squadra non fa domande. È per questo che paghi.",
+  "Hold, draw the mallet back and strike fast": "Tieni premuto, porta indietro il mazzuolo e colpisci in fretta",
+  "Hold, dig in deep and pull out a fistful ({0}/{1})": "Tieni premuto, affonda la mano e tira fuori una manciata ({0}/{1})",
+  "It simmers for {0} hours": "Sobbolle per {0} ore"
 }

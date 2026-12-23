@@ -23,18 +23,12 @@ internal static class LastSupper
     internal const string LineSeat = "Bread and cup in one night. Sit up straight, Landlord.", LineToast = "To the landlord.", LineAll = "To the landlord!";
     internal const string LineYeast = "You drank with us. In your cellar stands my yeast of 1971. Feed it rye. It gives twelve where yours gave eight.";
     private const string Request = "barn-supper", Name = "last supper", Building = "@Properties/Barn/BarnBuilding";
-    private const float OpenAt = 11.5f, RiseAt = 14f, ToastAt = 65f, DrinkAt = 69.5f, FallAt = 75f, ThudAt = 78.6f, Whole = 79.2f;
+    private const float OpenAt = 11.5f, RiseAt = 14f, ToastAt = 65f, DrinkAt = 69.5f, FallAt = 75f, ThudAt = FallAt + 3.6f, Whole = 79.2f;
     private const float TableHigh = .80f, TableLong = 5.2f, TableWide = 1.10f;
 
     // The middle of the nave, where the table stands and over which it comes back.
-    private static readonly Vector3 Nave = new(191.95f, .1f, -11f);
-
-    // Where the table is at a second. Between two of them it goes in a smooth bow.
-    private static readonly (float At, Vector3 Place)[] Way =
-    {
-        (0f, Nave), (RiseAt, Nave), (18f, new(191.95f, 7f, -11f)), (22f, new(191.95f, 21f, -11f)), (27f, new(172f, 30f, 6f)), (32f, new(128f, 38f, 34f)), (37f, new(74f, 40f, 58f)),
-        (42f, new(14f, 40f, 48f)), (46f, new(-26f, 42f, 8f)), (50f, new(6f, 42f, -40f)), (54f, new(62f, 40f, -56f)), (59f, new(128f, 36f, -40f)), (64f, new(182f, 31f, -14f)), (68f, new(191.95f, 30f, -11f)), (200f, new(191.95f, 30f, -11f))
-    };
+    private static Vector3 Nave => SupperRide.Nave;
+    private static Vector3 Rest => SupperRide.Rest;
 
     private sealed class Guest
     {
@@ -42,6 +36,18 @@ internal static class LastSupper
         internal Transform? Face, Hood, Cup;
         internal Vector3 Seat, CupAt;
         internal float Yaw, Seed;
+        // Where the head points now; it comes after the player late, each guest in its own time.
+        internal float HeadYaw, HeadPitch = 14f;
+        internal readonly List<Lens> Lenses = new();
+    }
+
+    // A part of an eye: it turns about the middle of its eyeball.
+    private sealed class Lens
+    {
+        internal Transform T = null!;
+        internal Vector3 At, Middle;
+        internal Quaternion Turn;
+        internal bool Pupil, Top, Left;
     }
 
     private sealed class Petal
@@ -53,16 +59,19 @@ internal static class LastSupper
     }
 
     private static bool _on, _asked;
-    private static float _began, _lids = 1f, _lidsTo = 1f, _lidSpeed = 1f, _yaw, _bank, _lookYaw, _lookPitch;
+    private static float _began, _lids = 1f, _lidsTo = 1f, _lidSpeed = 1f, _yaw, _lookYaw, _lookPitch;
     private static Transform? _root, _table, _vance, _vanceCup, _ownCup, _glass;
     private static Light? _moon;
     private static Material? _sign;
-    private static AudioSource? _song, _choir;
+    private static AudioSource? _song, _choir, _ride, _heart;
+    // Loaves, bottles and slices: they leave the table when nothing weighs anything.
+    private static readonly List<(Transform T, Vector3 At, Quaternion Turn, float Seed)> Loose = new();
     private static readonly List<Guest> Guests = new();
     private static readonly List<Petal> Petals = new();
     private static readonly List<MeshRenderer> Hidden = new();
     private static readonly List<(Transform T, Vector3 Foot, float Wide, float High, float Seed)> Fires = new();
-    private static readonly List<Material> Colours = new();
+    private static readonly List<Material> Colours = new(), Own = new();
+    private static float _vanceYaw = 180f, _vancePitch;
     private static readonly HashSet<string> Fired = new();
     private static readonly Queue<Action> Sowing = new();
 
@@ -118,7 +127,7 @@ internal static class LastSupper
         _lidsTo = 0f;
         _lidSpeed = 1f / 1.1f;
         Fired.Clear();
-        TripSounds.Warm("song", "ringing", "bell");
+        TripSounds.Warm("ride", "airflow", "snap", "blow", "tension", "whoosh", "clank", "whistle", "song", "heart", "ringing", "bell", "hiccup", "chime");
         BreadTrip.WarmWindow();
         VanceSounds.Play(VanceSounds.Kind.Gasp, .8f);
         Mod.Log("Last supper: the eyes close (" + why + ").");
@@ -185,7 +194,9 @@ internal static class LastSupper
         _sign = new Material(VanceTripKit.Glow("offering-sign", new Color(1f, .30f, .08f), 2.2f, VanceTripKit.Cached("offering-sign", () => BarnOfferingTrip.Pentagram("offering-sign", 512, burnt: false))));
         VanceTripKit.Panel(_root, "Sign", Nave + Vector3.up * .03f, Vector3.up, new Vector2(11f, 11f), _sign);
         _song = TripSounds.Play("song", _root, null, 0f, true);
+        if (_song != null) _song.Stop();
         _choir = VanceTripKit.Play("choir", _root, null, .25f, true);
+        SupperRide.Build(_root, _yaw);
         Mod.Log("Last supper: " + Guests.Count + " guests, " + Petals.Count + " petals, " + Sowing.Count + " steps of rye to sow, Mr. Vance " + (_vance != null) + ".");
     }
 
@@ -207,8 +218,12 @@ internal static class LastSupper
             VanceTripKit.Model("23_candles", table, at, Quaternion.Euler(0f, i * 100f, 0f), 1f);
             VanceTripKit.Lamp(table, "Candlelight", at + Vector3.up * .62f, new Color(1f, .66f, .34f), 4.6f, 1.5f);
         }
-        for (int i = 0; i < 5; i++) BreadModels.Put("loaf", table, new Vector3(i % 2 == 0 ? -.16f : .18f, TableHigh, -2.05f + i * 1.02f), Quaternion.Euler(0f, i * 57f, 0f), 1f);
-        for (int i = 0; i < 6; i++) BreadModels.Put(i % 2 == 0 ? "beer" : "beer-open", table, new Vector3(i % 2 == 0 ? .22f : -.24f, TableHigh, -1.86f + i * .80f), Quaternion.Euler(0f, i * 80f, 0f), 1f);
+        void Free(GameObject? thing)
+        {
+            if (thing != null) Loose.Add((thing.transform, thing.transform.localPosition, thing.transform.localRotation, Loose.Count * 1.31f));
+        }
+        for (int i = 0; i < 5; i++) Free(BreadModels.Put("loaf", table, new Vector3(i % 2 == 0 ? -.16f : .18f, TableHigh, -2.05f + i * 1.02f), Quaternion.Euler(0f, i * 57f, 0f), 1f));
+        for (int i = 0; i < 6; i++) Free(BreadModels.Put(i % 2 == 0 ? "beer" : "beer-open", table, new Vector3(i % 2 == 0 ? .22f : -.24f, TableHigh, -1.86f + i * .80f), Quaternion.Euler(0f, i * 80f, 0f), 1f));
         // A dark red runner with a dull gold hem down the middle, and a plate before every guest.
         VanceTripKit.Box(table, "Runner hem", new Vector3(0f, TableHigh + .002f, 0f), new Vector3(.44f, .006f, TableLong - .10f), VanceTripKit.Mat("supper-gold", new Color(.42f, .29f, .10f), .5f), false);
         VanceTripKit.Box(table, "Runner", new Vector3(0f, TableHigh + .004f, 0f), new Vector3(.40f, .008f, TableLong - .06f), VanceTripKit.Mat("supper-runner", new Color(.20f, .022f, .03f), .08f), false);
@@ -218,6 +233,7 @@ internal static class LastSupper
             plate.gameObject.SetActive(true);
             var slice = BreadModels.Put("chunk", table, plate.localPosition + Vector3.up * .012f, Quaternion.Euler(0f, i * 71f, 0f), 1f);
             if (slice == null) break;
+            Free(slice);
         }
         // The flood of the feast lies between them.
         var foam = VanceTripKit.Mat("beer-head", new Color(.93f, .84f, .66f), .3f);
@@ -316,6 +332,7 @@ internal static class LastSupper
             t.localRotation = Quaternion.Euler(0f, guest.Yaw, 0f);
             guest.Face = t.Find("Face");
             guest.Hood = t.Find("Hood");
+            Eyes(guest);
             guest.Cup = Cup(table, guest.CupAt);
             Guests.Add(guest);
         }
@@ -326,10 +343,40 @@ internal static class LastSupper
         _ownCup = Cup(table, new Vector3(.20f, TableHigh, -TableLong / 2f + .24f));
     }
 
+    // Finds the lids and pupils of a baked face and makes its eyeballs wet and red.
+    private static void Eyes(Guest guest)
+    {
+        if (guest.Face == null) return;
+        var balls = new List<Transform>();
+        for (int i = 0; i < guest.Face.childCount; i++) if (guest.Face.GetChild(i).name == "Eye") balls.Add(guest.Face.GetChild(i));
+        if (balls.Count == 0)
+        {
+            VanceTripKit.WarnOnce("supper-eyes", "Last supper: a guest's face has no eyeballs; its eyes stay as they were baked.");
+            return;
+        }
+        for (int i = 0; i < guest.Face.childCount; i++)
+        {
+            var part = guest.Face.GetChild(i);
+            if (part.name is not ("Pupil" or "LidTop" or "LidBottom")) continue;
+            var ball = balls.OrderBy(b => (b.localPosition - part.localPosition).sqrMagnitude).First();
+            guest.Lenses.Add(new Lens { T = part, At = part.localPosition, Turn = part.localRotation, Middle = ball.localPosition, Pupil = part.name == "Pupil", Top = part.name == "LidTop", Left = ball.localPosition.x < 0f });
+        }
+        foreach (var ball in balls)
+        {
+            var renderer = ball.GetComponent<MeshRenderer>();
+            if (renderer == null || renderer.sharedMaterial == null) continue;
+            var wet = new Material(renderer.sharedMaterial) { name = "Based_WetEye" };
+            wet.color *= new Color(1f, .78f, .74f);
+            wet.SetFloat("_Smoothness", .96f);
+            renderer.sharedMaterial = wet;
+            Own.Add(wet);
+        }
+    }
+
     private static Transform Hooded(Transform table, Il2CppScheduleOne.AvatarFramework.Avatar avatar, string name)
     {
         var robed = VanceTripFigures.Robed(null, table, Vector3.zero, 0f, name, true).transform;
-        var face = VanceTripKit.Statue(avatar, robed, "Face", VanceTripKit.Pose.Straight, faceOnly: true);
+        var face = VanceTripKit.Statue(avatar, robed, "Face", VanceTripKit.Pose.Drunk, faceOnly: true);
         if (face == null)
         {
             VanceTripKit.WarnOnce("supper-face", "Last supper: the player's face could not be copied; the hoods are empty.");
@@ -472,7 +519,7 @@ internal static class LastSupper
         // And in the town below the way of the table.
         for (int n = 0; n < 230; n++)
         {
-            var under = Place(Mathf.Lerp(28f, 62f, n / 230f)) + Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward * (46f * Mathf.Sqrt(R(.02f, 1f)));
+            var under = SupperRide.Place(Mathf.Lerp(24f, 56f, n / 230f)) + Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward * (46f * Mathf.Sqrt(R(.02f, 1f)));
             Sow(new Vector3(under.x, 24f, under.z), 0f, 40f, n / 23f, R(2.6f, 5f), R(5f, 10f), n % 6 == 0);
         }
     }
@@ -506,14 +553,16 @@ internal static class LastSupper
         if (At(4.2f, "blink")) (_lidsTo, _lidSpeed) = (0f, 5f);
         if (At(4.6f, "awake")) (_lidsTo, _lidSpeed) = (1f, .9f);
         if (age >= Whole) { VanceScene.End("the fall"); return; }
-        Moments();
-        Fly(age);
+        Moments(age);
+        float falling = Mathf.Clamp01((age - FallAt) / (ThudAt - FallAt));
+        SupperRide.Move(_table, age, Time.deltaTime);
+        SupperRide.Tick(age, Time.deltaTime, falling);
+        SupperRide.Sparks(_table, TableHigh);
+        Music(age);
+        Float(age);
         Bloom(age);
         Company(age);
         Burn();
-        float song = Mathf.Clamp01((age - RiseAt) / 6f) * Mathf.Clamp01((ThudAt - age) / 3f);
-        if (_song != null) Runtime.GameSound.Drive(_song, .42f * song);
-        if (_choir != null) Runtime.GameSound.Drive(_choir, Mathf.Lerp(.22f, .60f, Mathf.Clamp01((age - OpenAt) / 8f)));
         if (_moon != null) (_moon.intensity, _moon.color) = (Mathf.Lerp(.2f, .75f, Mathf.Clamp01((age - OpenAt) / 5f)), Color.HSVToRGB(Mathf.Repeat(age * .03f, 1f), .35f, 1f));
         BreadTrip.TurnDome(PlayerSingleton<PlayerCamera>.Instance.transform.position, age, Mathf.Clamp01((age - OpenAt) / 5f) * .85f);
         if (_sign != null) _sign.SetColor("_EmissionColor", new Color(1f, .30f, .08f) * Mathf.Lerp(0f, 3.2f, Mathf.Clamp01((age - RiseAt) / 4f)) * (.8f + .3f * Mathf.Sin(age * 2.2f)));
@@ -522,25 +571,67 @@ internal static class LastSupper
         {
             Tint = Color.Lerp(new Color(1.05f, .90f, .70f), Color.HSVToRGB(Mathf.Repeat(age * .02f + .1f, 1f), .22f, 1f) * 1.22f, up),
             Saturation = Mathf.Lerp(0f, 45f, up),
-            Split = .2f + .3f * up + .4f * drunk,
+            Split = .2f + .25f * up + .35f * SupperRide.Speed * beat + .4f * drunk,
             Swim = .35f + .5f * up + 1.6f * drunk,
             Ripple = 1f + .4f * drunk,
-            Fov = 4f * Mathf.Sin(age * .7f) * up - 5f * beat * up + 22f * falls,
+            Fov = 3f * Mathf.Sin(age * .7f) * up - 5f * beat * up + 17f * SupperRide.Speed + 22f * falls,
             Stretch = 1f + .03f * beat * up,
             Roll = 1.5f * Mathf.Sin(age * .5f) * up + 60f * falls * falls
         });
     }
 
-    private static float Beat()
+    // Beats of the music since it began: of the ride, and after it of the drinking song.
+    private static float Beats()
     {
-        if (_song == null || !_song.isPlaying) return 0f;
-        float beats = _song.time / TripSounds.Beat;
-        return Mathf.Exp(-(beats - Mathf.Floor(beats)) * 4f) * ((int)beats % 3 == 0 ? 1f : .35f);
+        if (_ride != null && _ride.isPlaying) return _ride.time / TripSounds.Beat;
+        return _song != null && _song.isPlaying ? _song.time / TripSounds.Beat : 0f;
     }
 
-    private static void Moments()
+    private static float Beat()
+    {
+        float beats = Beats();
+        if (beats <= 0f) return 0f;
+        bool rides = _ride != null && _ride.isPlaying;
+        return Mathf.Exp(-(beats - Mathf.Floor(beats)) * 4f) * ((int)beats % (rides ? 2 : 3) == 0 ? 1f : rides ? .7f : .35f);
+    }
+
+    // A voice at the table comes from the one it belongs to.
+    private static void Voice(int guest, string clip, float volume, float pitch)
+    {
+        if (guest >= Guests.Count || Guests[guest].T == null) return;
+        var source = VanceTripKit.Play(clip, Guests[guest].T, Vector3.up * 1.2f, volume, false);
+        if (source == null) return;
+        source.pitch = pitch;
+        source.dopplerLevel = 0f;
+    }
+
+    private static readonly string[] Screams =
+    {
+        "Crackhead Scared 1", "Crackhead Surprised 2", "Crackhead Scared 3", "Crackhead VeryHurt 1", "Crackhead Scared 2", "Crackhead Surprised 1",
+        "Crackhead Scared 4", "Crackhead VeryHurt 3", "Crackhead Surprised 4", "Crackhead VeryHurt 2", "Crackhead Surprised 3", "Crackhead Alert 2"
+    };
+
+    // Everybody shouts, each a moment later than the one before and each in another pitch.
+    private static void Scream(float volume, float over)
+    {
+        for (int i = 0; i < Guests.Count; i++)
+        {
+            int who = i;
+            VanceJuice.After(over * Mathf.Repeat(i * .37f, 1f), "a scream at the table", () => { if (_on) Voice(who, Screams[who % Screams.Length], volume, .82f + .035f * (who * 5 % 12)); });
+        }
+    }
+
+    // What stands on the table jumps and rings.
+    private static void Rattle(float volume)
+    {
+        for (int i = 0; i < 4; i++)
+            VanceJuice.After(i * .06f, "the cups rattle", () => VanceJuice.Sound(null, volume, "Glass_Bottle_Impact_Hit_And_Bounce_02", "Glass_Bottle_Impact_Hit_And_Bounce_03", "Glass_Bottle_Impact_Hit_And_Bounce_04"));
+    }
+
+    private static void Moments(float age)
     {
         string vance = Text.T(VanceTrips.SpeakerVance);
+        float move = TripStage.Motion;
         if (At(6.8f, "look"))
         {
             VanceJuice.Sound(null, .8f, "horror tremolo");
@@ -549,74 +640,188 @@ internal static class LastSupper
         if (At(8f, "seat")) VanceTripUi.Say(vance, Text.T(LineSeat), 4f);
         if (At(OpenAt, "open"))
         {
-            VanceJuice.Sound(null, 1f, VanceSounds.Kind.Boom, .5f);
-            VanceJuice.Shake(.8f);
+            // The Barn bursts: the blow, then beam after beam, each from where it breaks.
+            VanceJuice.Hit(null, .9f, 1.1f, TripSounds.Clip("blow"));
+            VanceJuice.Shake(.9f);
+            VanceJuice.Punch(9f * move);
+            for (int i = 0; i < Petals.Count; i += 2)
+            {
+                var petal = Petals[i];
+                float when = petal.Late * .9f + .1f;
+                int n = i;
+                VanceJuice.After(when, "a beam breaks", () =>
+                {
+                    if (!_on) return;
+                    var from = petal.Falls ? Nave + Vector3.up * 5f : petal.Hinge + Vector3.up * 2.5f;
+                    VanceJuice.Hit(from, .85f, .72f + .06f * (n % 7), TripSounds.Clip("snap"), 40f);
+                    VanceJuice.Burst(VanceJuice.Dirt.Dust, from, 2.2f, 3f);
+                    VanceJuice.Kick(.8f * move, 0f, (n % 4 == 0 ? 1f : -1f) * move);
+                });
+            }
+            // The wave of the blow carries dust and splinters past the player.
+            VanceJuice.After(.25f, "splinters fly past", () => VanceJuice.Spray(_table!.TransformPoint(new Vector3(0f, 1.5f, 2.5f)), -_table.forward * 9f, 4.5f, 46, .05f, VanceTripKit.Mat("supper-wood", new Color(.17f, .09f, .05f), .25f), Nave.y, 2.5f));
         }
-        if (At(RiseAt, "rise")) VanceJuice.Sound(null, .8f, VanceSounds.Kind.Rise, .5f);
-        for (int i = 0; i < 6; i++) if (At(24f + i * 6.5f, "bell " + i)) TripSounds.Play("bell", _root!, null, .22f, false, i % 2 == 0 ? .5f : .75f);
+        if (At(SupperRide.Start - 2.45f, "tension")) VanceJuice.Hit(null, .8f, 1f, TripSounds.Clip("tension"));
+        if (At(RiseAt, "rise"))
+        {
+            VanceJuice.Hit(null, 1f, .9f, TripSounds.Clip("blow"));
+            VanceJuice.Shake(1f);
+            VanceJuice.Punch(14f * move);
+            VanceJuice.Kick(-5f * move);
+            VanceJuice.Edge(new Color(1f, .74f, .26f), .5f, .8f);
+            VanceJuice.Burst(VanceJuice.Dirt.Dust, Nave + Vector3.up * .4f, 5f, 4f);
+            Rattle(.55f);
+            Scream(.55f, .5f);
+        }
+        if (At(SupperRide.DiveAt - .15f, "dive"))
+        {
+            Scream(.8f, .9f);
+            Rattle(.4f);
+            VanceJuice.Punch(8f * move);
+        }
+        if (At(SupperRide.DiveAt + 2.6f, "pull out"))
+        {
+            // At the foot of the dive everything is heavy at once.
+            VanceJuice.Hit(null, .7f, 1.2f, TripSounds.Clip("blow"));
+            VanceJuice.Shake(.7f);
+            VanceJuice.Kick(4f * move);
+            Rattle(.6f);
+        }
+        if (At(SupperRide.LoopFrom - .2f, "loop")) Scream(.7f, 1.4f);
+        if (At(SupperRide.LoopTo, "loop done"))
+        {
+            VanceJuice.Hit(null, .8f, 1f, TripSounds.Clip("blow"));
+            VanceJuice.Shake(.6f);
+            VanceJuice.Punch(-7f * move);
+            VanceJuice.Edge(new Color(1f, .4f, .8f), .45f, .7f);
+            Rattle(.6f);
+        }
+        if (At(SupperRide.GloryAt, "over the clouds"))
+        {
+            VanceJuice.Punch(12f * move);
+            VanceJuice.Edge(new Color(1f, .92f, .7f), .8f, 1.6f);
+            TripSounds.Play("bell", _root!, null, .5f, false, .5f);
+        }
+        // Everything stops. Only the player's own heart is left.
+        if (At(SupperRide.StopAt, "stop"))
+        {
+            VanceJuice.Shake(.5f);
+            VanceJuice.Kick(5f * move);
+            VanceJuice.Punch(-9f * move);
+            VanceJuice.Hit(null, .8f, .6f, TripSounds.Clip("blow"));
+            Rattle(.35f);
+            _heart = TripSounds.Play("heart", _root, null, .95f, true, .62f);
+        }
         if (At(ToastAt, "toast")) VanceTripUi.Say(vance, Text.T(LineToast), 3.4f);
         if (At(ToastAt + 2.6f, "all"))
         {
+            if (_heart != null) Object.Destroy(_heart.gameObject);
             VanceTripUi.Say("", Text.T(LineAll), 2.2f);
-            for (int i = 0; i < 5; i++) VanceTripKit.Play("mumble", Guests.Count > 0 ? Guests[i * 2].T : _table!, Vector3.up * 1.2f, .8f, false);
+            for (int i = 0; i < Guests.Count; i++) Voice(i, i % 2 == 0 ? "mumble" : "Crackhead Greeting " + (1 + i / 2 % 4), .85f, .8f + .04f * (i * 5 % 12));
+            VanceJuice.Hit(null, 1f, 1f, TripSounds.Clip("clank"));
+            VanceJuice.Shake(.45f);
+            VanceJuice.Punch(-8f * move);
+            VanceJuice.Edge(new Color(1f, .74f, .26f), .7f, 1f);
+            for (int i = 0; i < Guests.Count; i++)
+                if (Guests[i].Cup != null) VanceJuice.Splash(Guests[i].Cup!.position + Vector3.up * .16f, Vector3.up * 2.2f, .7f, 5, .022f, BrewModels.Foam, Rest.y - 1f, 1.6f);
+            // The old song comes back, already slurred.
+            if (_song != null) { _song.time = 0f; _song.Play(); }
         }
-        for (int i = 0; i < 4; i++) if (At(DrinkAt + .9f + i * .8f, "gulp " + i)) VanceSounds.Play(VanceSounds.Kind.Gulp, .9f);
+        for (int i = 0; i < 5; i++)
+            if (At(DrinkAt + .9f + i * .75f, "gulp " + i))
+            {
+                VanceJuice.Sound(null, .95f, VanceSounds.Kind.Gulp, 1f - i * .08f);
+                VanceJuice.Punch(-3f * move);
+                VanceJuice.Edge(Color.HSVToRGB(Mathf.Repeat(i * .23f, 1f), .8f, 1f), .4f, .9f);
+            }
+        if (At(DrinkAt + 4.6f, "hiccup")) for (int i = 0; i < 4; i++) { int who = i * 3; VanceJuice.After(i * .17f, "a hiccup goes round", () => { if (_on && who < Guests.Count) TripSounds.Play("hiccup", Guests[who].T, Vector3.up * 1.2f, .8f, false, .8f + who * .05f); }); }
         if (At(FallAt - .7f, "gone")) VanceJuice.Sound(null, .9f, VanceSounds.Kind.Gasp, .8f);
-        if (At(FallAt, "fall")) VanceJuice.Sound(null, 1f, VanceSounds.Kind.Rise, 1.4f);
+        if (At(FallAt, "fall"))
+        {
+            VanceJuice.Hit(null, .85f, 1f, TripSounds.Clip("whistle"));
+            Scream(.9f, .5f);
+            VanceJuice.Punch(16f * move);
+        }
         if (!At(ThudAt, "thud")) return;
         _lids = 0f;
         _lidsTo = 0f;
-        VanceJuice.Sound(null, 1f, VanceSounds.Kind.Thud, .6f);
+        VanceJuice.Hit(null, 1f, .8f, TripSounds.Clip("blow"));
         TripSounds.Play("ringing", null, null, .16f, false);
     }
 
-    private static Vector3 Place(float age)
+    // The ride runs from the start to the stop on its own clock, which is the flight's; the choir swells where it is quiet; the
+    // drinking song at the end drags more with every gulp.
+    private static void Music(float age)
     {
-        int i = 0;
-        while (i < Way.Length - 2 && age >= Way[i + 1].At) i++;
-        var (p0, p1, p2, p3) = (Way[Math.Max(0, i - 1)], Way[i], Way[i + 1], Way[Math.Min(Way.Length - 1, i + 2)]);
-        float span = p2.At - p1.At, t = Mathf.Clamp01((age - p1.At) / span);
-        // The pace at a point is that between its neighbours; the ends stand still.
-        var m1 = i == 0 || p1.Place == p0.Place ? Vector3.zero : (p2.Place - p0.Place) / (p2.At - p0.At) * span;
-        var m2 = p3.Place == p2.Place ? Vector3.zero : (p3.Place - p1.Place) / (p3.At - p1.At) * span;
-        float t2 = t * t, t3 = t2 * t;
-        return (2f * t3 - 3f * t2 + 1f) * p1.Place + (t3 - 2f * t2 + t) * m1 + (-2f * t3 + 3f * t2) * p2.Place + (t3 - t2) * m2;
+        if (_ride == null && age >= RiseAt && age < SupperRide.StopAt - .1f)
+        {
+            _ride = TripSounds.Play("ride", _root, null, .62f, false);
+            if (_ride != null) _ride.time = Mathf.Min(age - RiseAt, _ride.clip.length - .2f);
+        }
+        // A long frame or a jump would pull the picture off the beat.
+        if (_ride != null && _ride.isPlaying && Mathf.Abs(_ride.time - (age - RiseAt)) > .12f && age - RiseAt < _ride.clip.length - .2f) _ride.time = age - RiseAt;
+        float hushed = Mathf.Clamp01((age - SupperRide.StopAt) / .05f) * (1f - Mathf.Clamp01((age - ToastAt - 2.6f) / 1f));
+        if (_choir != null)
+        {
+            float loud = age < RiseAt ? Mathf.Lerp(.22f, .5f, Mathf.Clamp01((age - OpenAt) / 2f)) : age < SupperRide.StopAt ? age > SupperRide.GloryAt ? .55f : .12f : .45f;
+            Runtime.GameSound.Drive(_choir, loud * (1f - hushed));
+        }
+        if (_song == null) return;
+        float drunk = Mathf.Clamp01((age - DrinkAt) / 5f);
+        Runtime.GameSound.Drive(_song, .5f * Mathf.Clamp01((age - ToastAt - 2.6f) / .4f) * Mathf.Clamp01((ThudAt - 1.2f - age) / 2.4f));
+        _song.pitch = Mathf.Lerp(.97f, .60f, drunk) + .07f * drunk * Mathf.Sin(age * 2.3f);
     }
 
-    private static void Fly(float age)
+    private static void Float(float age)
     {
-        var at = Place(age);
-        var way = Vector3.ProjectOnPlane(Place(age + .4f) - at, Vector3.up);
-        float bob = Mathf.Clamp01((age - RiseAt) / 3f);
-        float want = way.magnitude > .6f ? Mathf.DeltaAngle(0f, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg) : _yaw;
-        float step = Mathf.Clamp(Mathf.DeltaAngle(_yaw, want), -1f, 1f) * 30f * Mathf.Clamp01(Mathf.Abs(Mathf.DeltaAngle(_yaw, want)) / 30f) * Time.deltaTime;
-        _yaw += step;
-        _bank = Mathf.Lerp(_bank, Time.deltaTime > 0f ? -step / Time.deltaTime * .55f : 0f, Time.deltaTime * 2f);
-        _table!.position = at + Vector3.up * .18f * Mathf.Sin(age * 1.1f) * bob;
-        _table.rotation = Quaternion.Euler(1.5f * Mathf.Sin(age * .8f) * bob, _yaw, _bank + 1.2f * Mathf.Sin(age * .63f) * bob);
+        float light = SupperRide.Light;
+        foreach (var (t, at, turn, seed) in Loose)
+        {
+            if (t == null) continue;
+            var drift = new Vector3(.10f * Mathf.Sin(age * .9f + seed * 3f), .28f + .16f * Mathf.Sin(age * 1.3f + seed * 2f), .12f * Mathf.Cos(age * .8f + seed));
+            t.localPosition = at + drift * light;
+            t.localRotation = Quaternion.Slerp(turn, turn * Quaternion.Euler(age * 40f + seed * 90f, age * 55f, seed * 70f), light);
+        }
     }
 
     private static void Company(float age)
     {
         float beat = Beat(), turned = Mathf.SmoothStep(0f, 1f, (age - 6.4f) / .45f), sway = Mathf.Clamp01((age - RiseAt - 4f) / 6f);
         float lift = Mathf.SmoothStep(0f, 1f, (age - ToastAt - 2.2f) / 1.4f), sip = Mathf.SmoothStep(0f, 1f, (age - DrinkAt) / .9f) * (1f - Mathf.SmoothStep(0f, 1f, (age - FallAt + .6f) / .5f));
-        float swing = _song != null ? Mathf.Sin(_song.time / TripSounds.Beat / 6f * Mathf.PI * 2f) : 0f;
+        // They rock from side to side over eight beats of the ride, over six of the waltz.
+        float swing = Mathf.Sin(Beats() / (_ride != null && _ride.isPlaying ? 8f : 6f) * Mathf.PI * 2f), jump = Beat() * SupperRide.Speed;
+        // In the turns and dives their bodies want to go straight on.
+        float thrown = Mathf.Clamp(SupperRide.Bank * .45f, -20f, 20f), pressed = Mathf.Clamp(-SupperRide.Pitch * .4f, -16f, 14f);
+        // Where the player's eyes are, seen from the table: the chair rises in the flight.
+        var eye = _table!.InverseTransformPoint(PlayerSingleton<PlayerCamera>.Instance.transform.position);
         foreach (var guest in Guests)
         {
             if (guest.T == null) continue;
-            guest.T.localRotation = Quaternion.Euler(Mathf.Lerp(13f, 1.5f * Mathf.Sin(age * .8f + guest.Seed), turned) - 9f * sip, guest.Yaw, 7f * swing * sway * (guest.Yaw > 0f ? 1f : -1f));
-            // They look at the player; from the toast on at their cups.
-            float yaw = Mathf.DeltaAngle(guest.Yaw, Mathf.Atan2(-guest.Seat.x, EyeAt.z - guest.Seat.z) * Mathf.Rad2Deg);
-            var look = Quaternion.Euler(0f, Mathf.Clamp(yaw, -105f, 105f) * turned * (1f - sip), 0f);
+            // Nobody sits still: each body goes round slowly on its own, and all of them sway to the song.
+            float round = age * (.55f + .13f * Mathf.Sin(guest.Seed * 3f)) + guest.Seed;
+            guest.T.localRotation = Quaternion.Euler(Mathf.Lerp(13f, 4.5f * Mathf.Sin(round), turned) - 9f * sip, guest.Yaw, 4f * Mathf.Cos(round) * turned + 7f * swing * sway * (guest.Yaw > 0f ? 1f : -1f))
+                * Quaternion.Inverse(Quaternion.Euler(0f, guest.Yaw, 0f)) * Quaternion.Euler(pressed, 0f, thrown) * Quaternion.Euler(0f, guest.Yaw, 0f);
+            guest.T.localPosition = guest.Seat + Vector3.up * (.05f * jump + .16f * SupperRide.Light * (.6f + .4f * Mathf.Sin(age * 1.7f + guest.Seed)));
+            var look = Gaze(guest, eye, age, turned, sip);
             if (guest.Face != null) guest.Face.localRotation = look;
             if (guest.Hood != null) guest.Hood.localRotation = look;
             if (guest.Cup == null) continue;
             var mouth = guest.Seat + Quaternion.Euler(0f, guest.Yaw, 0f) * new Vector3(0f, 1.06f, .27f);
             var high = guest.CupAt + new Vector3(0f, .42f + .02f * Mathf.Sin(age * 3f + guest.Seed), 0f);
-            guest.Cup.localPosition = Vector3.Lerp(Vector3.Lerp(guest.CupAt, high, lift), mouth, sip);
-            guest.Cup.localRotation = Quaternion.Euler(0f, guest.Yaw, 0f) * Quaternion.Euler(-62f * sip, 0f, 0f);
+            float light = SupperRide.Light * (1f - lift);
+            guest.Cup.localPosition = Vector3.Lerp(Vector3.Lerp(guest.CupAt, high, lift), mouth, sip) + Vector3.up * light * (.32f + .12f * Mathf.Sin(age * 1.4f + guest.Seed));
+            guest.Cup.localRotation = Quaternion.Euler(0f, guest.Yaw, 0f) * Quaternion.Euler(-62f * sip + 24f * light * Mathf.Sin(age * 1.1f + guest.Seed), 0f, 22f * light * Mathf.Cos(age * .9f + guest.Seed));
         }
-        if (_vance != null) _vance.localRotation = Quaternion.Euler(3f * lift - 8f * sip, 180f, 1.4f * Mathf.Sin(age * .9f) + 1.5f * beat * sway);
+        if (_vance != null)
+        {
+            // He is one piece, so his whole body leans until his eyes meet the player's.
+            var to = eye - (_vance.localPosition + Vector3.up * 1.95f);
+            float late = Mathf.Clamp01(Time.deltaTime * 1.8f);
+            _vance.localPosition = new Vector3(0f, .20f * SupperRide.Light + .05f * jump, TableLong / 2f + .62f);
+            _vanceYaw = Mathf.LerpAngle(_vanceYaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, late);
+            _vancePitch = Mathf.Lerp(_vancePitch, Mathf.Clamp(-Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg, -10f, 12f), late);
+            _vance.localRotation = Quaternion.Euler(_vancePitch + 1.6f * Mathf.Sin(age * .57f) - 8f * sip, _vanceYaw, 3.4f * Mathf.Sin(age * .74f) + 1.5f * beat * sway);
+        }
         if (_vanceCup != null)
         {
             var on = new Vector3(.16f, TableHigh, TableLong / 2f - .26f);
@@ -630,6 +835,40 @@ internal static class LastSupper
             _ownCup.localPosition = Vector3.Lerp(Vector3.Lerp(on, new Vector3(.13f, 1.02f, EyeAt.z + .52f), lift), new Vector3(0f, 1.10f, EyeAt.z + .20f), sip);
             _ownCup.localRotation = Quaternion.Euler(-58f * sip, 0f, 0f);
         }
+    }
+
+    // The head turns to the player's eyes, up and down as well. It comes late and lolls; the pupils make up for both, so the
+    // eyes hold the player all the time. The lids hang, each pair at its own height, and fall shut slowly.
+    private static Quaternion Gaze(Guest guest, Vector3 eye, float age, float turned, float sip)
+    {
+        const float headHigh = 1.24f;
+        var body = guest.T.localRotation;
+        var to = Quaternion.Inverse(body) * (eye - (guest.Seat + body * new Vector3(0f, headHigh, 0f)));
+        float own = Mathf.Repeat(guest.Seed * .37f, 1f), awake = turned * (1f - sip);
+        float yaw = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -105f, 105f) * awake;
+        float pitch = Mathf.Lerp(Mathf.Lerp(14f, -8f, sip), Mathf.Clamp(-Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg, -52f, 40f), awake);
+        // At first all heads turn at once; from then on everyone is slow.
+        float late = Mathf.Clamp01(Time.deltaTime * (age < 7.2f || sip > 0f ? 22f : Mathf.Lerp(1.1f, 3.2f, own)));
+        guest.HeadYaw = Mathf.Lerp(guest.HeadYaw, yaw, late);
+        guest.HeadPitch = Mathf.Lerp(guest.HeadPitch, pitch, late);
+        float t = age * (.42f + .2f * own) + guest.Seed * 5f;
+        var look = Quaternion.Euler(guest.HeadPitch + 5f * Mathf.Sin(t * 1.3f) * awake, guest.HeadYaw + 5f * Mathf.Sin(t * .8f) * awake, (9f * Mathf.Sin(t) + 5f * (own - .5f)) * awake);
+        var straight = Quaternion.Inverse(look) * to;
+        float side = Mathf.Clamp(Mathf.Atan2(straight.x, straight.z) * Mathf.Rad2Deg, -28f, 28f) * awake;
+        float high = Mathf.Clamp(-Mathf.Atan2(straight.y, new Vector2(straight.x, straight.z).magnitude) * Mathf.Rad2Deg, -20f, 20f) * awake;
+        // A blink of the drugged: down in a third of a second, a rest, and up again.
+        float every = 3.4f + 3f * own, blink = Mathf.Repeat(age + guest.Seed * 2.3f, every);
+        float shut = Mathf.SmoothStep(0f, 1f, blink / .32f) * (1f - Mathf.SmoothStep(0f, 1f, (blink - .50f) / .45f));
+        foreach (var lens in guest.Lenses)
+        {
+            if (lens.T == null) continue;
+            float hangs = Mathf.Clamp01(.34f + .20f * own + (lens.Left ? .10f : -.04f) * Mathf.Sin(guest.Seed * 4f) + .06f * Mathf.Sin(t * 1.7f));
+            var by = lens.Pupil ? Quaternion.Euler(high, side, 0f)
+                : lens.Top ? Quaternion.Euler(45f * Mathf.Lerp(hangs, 1f, shut), 0f, 0f) : Quaternion.Euler(-36f * Mathf.Lerp(.22f, 1f, shut), 0f, 0f);
+            lens.T.localPosition = lens.Middle + by * (lens.At - lens.Middle);
+            lens.T.localRotation = by * lens.Turn;
+        }
+        return look;
     }
 
     private static void Burn()
@@ -666,7 +905,7 @@ internal static class LastSupper
             var end = Nave + Vector3.up * 1.2f;
             var over = Vector3.Lerp(seat, new Vector3(end.x, seat.y, end.z), dive);
             seat = new Vector3(over.x, Mathf.Lerp(seat.y, end.y, fall * fall), over.z);
-            turn = Quaternion.Slerp(turn, Quaternion.Euler(84f, _yaw, 0f), dive);
+            turn = Quaternion.Slerp(turn, Quaternion.Euler(84f, _table.eulerAngles.y, 0f), dive);
         }
         camera.SetPositionAndRotation(seat, turn);
     }
@@ -723,14 +962,18 @@ internal static class LastSupper
         Petals.Clear();
         Fires.Clear();
         Colours.Clear();
+        foreach (var own in Own) if (own != null) Object.Destroy(own);
+        Own.Clear();
+        (_vanceYaw, _vancePitch) = (180f, 0f);
         Sowing.Clear();
         Stood.Clear();
         if (_root != null) Object.Destroy(_root.gameObject);
         _root = _table = _vance = _vanceCup = _ownCup = null;
         _moon = null;
         _sign = null;
-        _song = _choir = null;
-        _bank = 0f;
+        _song = _choir = _ride = _heart = null;
+        Loose.Clear();
+        SupperRide.Clear();
         TripStage.Scene = false;
         BreadTrip.CloseDome();
     }
@@ -757,10 +1000,10 @@ internal static class LastSupper
         (_lookYaw, _lookPitch) = (yaw, pitch);
         _began = Time.unscaledTime - second;
         if (_table == null) return;
-        foreach (var (at, key) in new[] { (2.6f, "eyes"), (4.2f, "blink"), (4.6f, "awake"), (6.8f, "look"), (8f, "seat"), (OpenAt, "open"), (RiseAt, "rise"), (ToastAt, "toast"), (ToastAt + 2.6f, "all") }) if (second > at) Fired.Add(key);
+        foreach (var (at, key) in new[] { (2.6f, "eyes"), (4.2f, "blink"), (4.6f, "awake"), (6.8f, "look"), (8f, "seat"), (OpenAt, "open"), (SupperRide.Start - 2.45f, "tension"), (RiseAt, "rise"), (SupperRide.DiveAt - .15f, "dive"), (SupperRide.DiveAt + 2.6f, "pull out"), (SupperRide.LoopFrom - .2f, "loop"),
+            (SupperRide.LoopTo, "loop done"), (SupperRide.GloryAt, "over the clouds"), (SupperRide.StopAt, "stop"), (ToastAt, "toast"), (ToastAt + 2.6f, "all") }) if (second > at) Fired.Add(key);
         if (second > 5f) (_lids, _lidsTo) = (1f, 1f);
-        var way = Place(second + .4f) - Place(second);
-        if (new Vector2(way.x, way.z).magnitude > .6f) _yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+        SupperRide.Settle(second);
         Mod.Log("Last supper: at second " + second.ToString("0") + ".");
     }
 

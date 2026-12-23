@@ -2,9 +2,10 @@
 
     python Art/Brewery/pictures.py <work>/picture.png
     python Art/Brewery/pictures.py --carving <work>/carving.png
+    python Art/Brewery/pictures.py --stencil <work>/stencil.png
     blender -b --factory-startup --python-exit-code 1 --python Art/Brewery/build_brewery.py -- --work <work> [options]
 
-  --only a,b      just these atlases (kettle, small, barrel, shrine), for looking at them; nothing is written to Assets
+  --only a,b      just these atlases (kettle, small, barrel, shrine, sack), for looking at them; nothing is written to Assets
   --size N        the atlases' width (2048)
   --shots         renders the views of the hand steps into <work>
   --write         writes the glb and the icons to Assets/barn
@@ -29,6 +30,7 @@ sys.dont_write_bytecode = True
 import kit
 import station_barrel as sb
 import station_kettle as sk
+import station_sack as sy
 import station_shrine as ss
 
 ASSETS = os.path.join(HERE, "..", "..", "Assets", "barn")
@@ -37,6 +39,7 @@ ATLASES = {
     "small": [sk.crank, sk.pinion, sk.valve, sk.knob, sk.needle, sk.paddle, sk.grain, sk.grist, sk.mash, sk.pool, sb.cork, sb.tap, sb.taphandle, sb.mallet, sb.airlock, sb.airlockglass, sb.wort, sb.bucket, sb.wortskin, sb.beer, sb.beeropen, sb.funnel, sb.recipe],
     "barrel": [sb.barrel, sb.crate],
     "shrine": [ss.shrine, ss.pew],
+    "sack": [sy.ryesack],
 }
 
 
@@ -147,6 +150,8 @@ def bake(name, objects, size, work):
     kit.HEARTH = 1.0 if name == "kettle" else 0.0
     kit.BRAND = next(i for i in bpy.data.images if i.name.startswith("picture")) if name == "barrel" else None
     kit.CARVE = (bpy.data.images.load(os.path.join(work, "carving.png")), ss.SLAB) if name == "shrine" else None
+    turns, up, wide, tall = sy.PRINT
+    kit.STENCIL = (bpy.data.images.load(os.path.join(work, "stencil.png")), (turns * 2 * math.pi * sy.ROUND, up, wide, tall)) if name == "sack" else None
     paints = {}
     for ob in objects:
         for slot in ob.material_slots:
@@ -249,7 +254,7 @@ PLACES = {
                ("paddle", (.16, .56, -.10), (-10, 14)), ("mash", (0, .82, sk.KZ), .76), ("wort", BUCKET, None), ("grain", (sk.MX, 1.405, sk.MZ), None)],
     "barrel": [("tap", TAP, None), ("taphandle", (TAP[0], TAP[1] + .050, TAP[2] + .079), None), ("airlock", (0, sb.AXIS_Y + .366, -.09), None), ("airlockglass", (0, sb.AXIS_Y + .366, -.09), None),
                ("mallet", (-.52, 0, .30), (0, -9)), ("crate", (0, 0, 0), None), ("beer-open", (0, .197, TAP[2] + .108), None)],
-    "shrine": [], "pew": [],
+    "shrine": [], "pew": [], "ryesack": [], "mallet": [],
 }
 # The eyes of the hand steps, as in BrewWork.cs: station, eye, look, field of view; then parts to leave out.
 SHOTS = {
@@ -266,6 +271,11 @@ SHOTS = {
     "slab": ("shrine", (-.10, .55, .50), (.10, .40, -.25), 56, ()),
     "pew": ("pew", (.75, .75, -1.5), (.08, -.02, 0), 48, ()),
     "splinter": ("pew", (1.15, .45, -.75), (.42, .15, 0), 46, ()),
+    "mallet": ("mallet", (.26, .52, -.36), (0, .27, 0), 34, ()),
+    "malletface": ("mallet", (-.10, .42, -.34), (0, .33, 0), 34, ()),
+    "sack": ("ryesack", (-.62, .42, .10), (0, .15, 0), 36, ()),
+    "sackside": ("ryesack", (-.40, .30, -.52), (0, .15, 0), 34, ()),
+    "sacktop": ("ryesack", (-.30, .60, .06), (0, .22, 0), 36, ()),
     "barrel": ("barrel", (1.35, 1.45, 1.7), (.10, .55, 0), 46, ()),
 }
 

@@ -198,6 +198,8 @@ internal static class Beer
             .WithHeldVisual(() => loose, new ProductPresentationTransform(new Vector3(0f, -.11f, 0f), new Vector3(0f, 20f, 0f), Vector3.one))
             .WithFunctionalProductConvexMeshColliders();
         if (_icon != null) look.WithIcon(() => _icon);
+        var drink = BeerDrink.Prefab();
+        if (drink != null) look.WithConsumptionPrefab(() => drink);
         ProductPresentationProfileRegistry.RegisterForProduct(Owner, ProductId, look.Build());
         ProductPackagingContentProfileRegistry.Register(Owner, ProductId, BottleId,
             new ProductPackagingContentProfileBuilder().WithContent(() => filled)

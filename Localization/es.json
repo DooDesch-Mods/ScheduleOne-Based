@@ -697,10 +697,8 @@
   "BOILED OVER": "SE SALIÓ",
   "Too fast! Let the funnel swallow": "¡Muy rápido! Deja que el embudo trague",
   "One day and it is beer": "Un día y será cerveza",
-  "Hold to swing back, let go at the top": "Mantén para coger impulso y suelta arriba",
   "BAM!": "¡BAM!",
   "THUD": "PUM",
-  "tok": "toc",
   "Hold to pour, let go at the neck ({0}/{1})": "Mantén para servir y suelta en el cuello ({0}/{1})",
   "FOAM!": "¡ESPUMA!",
   "HEAVENLY BREW": "BREBAJE CELESTIAL",
@@ -737,12 +735,9 @@
   "The last drops": "Las últimas gotas",
   "Simmering, {0} left": "Hierve a fuego lento, quedan {0}",
   "Ready to drain": "Listo para vaciar",
-  "Then drain it into the bucket": "Luego vacíala en el cubo",
-  "Then hammer in the tap": "Luego clava el grifo",
   "Hold to open the tap, let go at the upper hoop": "Mantén para abrir el grifo, suelta en el aro superior",
   "Hold the bucket over the funnel and tip it with A and D": "Sostén el cubo sobre el embudo e inclínalo con A y D",
   "Hold the bung and pull it down into the hole": "Sujeta el tapón y bájalo hasta el agujero",
-  "It simmers for {0} hours, then you drain it": "Hierve a fuego lento {0} horas, luego la vacías",
   "Carry the bucket to a beer barrel": "Lleva el cubo a un barril de cerveza",
   "Keep it over the funnel": "Mantenlo sobre el embudo",
   "Hold, raise the mallet and strike down fast": "Mantén, levanta el mazo y golpea rápido",
@@ -761,5 +756,8 @@
   "Sorting what can be moved": "Separar lo que se puede mover",
   "Hauling it out": "Sacarlo todo",
   "Scrubbing the carpet": "Fregar la moqueta",
-  "The crew asks no questions. That is what you pay for.": "El equipo no hace preguntas. Por eso pagas."
+  "The crew asks no questions. That is what you pay for.": "El equipo no hace preguntas. Por eso pagas.",
+  "Hold, draw the mallet back and strike fast": "Mantén, echa el mazo atrás y golpea rápido",
+  "Hold, dig in deep and pull out a fistful ({0}/{1})": "Mantén, mete la mano hasta el fondo y saca un puñado ({0}/{1})",
+  "It simmers for {0} hours": "Hierve a fuego lento {0} horas"
 }
