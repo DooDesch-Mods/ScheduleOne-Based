@@ -125,7 +125,8 @@ internal static class BreadDebug
         // Through the pots: a plant in a building the game has switched off is not found by its own type.
         foreach (var plant in Object.FindObjectsOfType<Pot>().Where(p => !p.isGhost && IsRye(p)).Select(p => p.Plant).ToList())
         {
-            if (!plant.IsFullyGrown) continue;
+            // The game finds the plant from its ear only while the building around it is switched on.
+            if (!plant.IsFullyGrown || !plant.gameObject.activeInHierarchy) continue;
             plants++;
             foreach (var ear in plant.FinalGrowthStage.GetComponentsInChildren<Il2CppScheduleOne.Growing.PlantHarvestable>(false).ToArray())
             {

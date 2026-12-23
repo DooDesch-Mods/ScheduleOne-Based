@@ -112,6 +112,9 @@ def plant(c):
     c.check("a grown plant carries 8 ears", re.search(r"plants (\d+) ears (\d+)", line) and all(int(n) == 8 for n in re.search(r"each \[([\d,]*)\]", line).group(1).split(",")), line[-300:])
     c.shot("plant-near", (x - .45, y + 1.15, z - .42), (x, y + .85, z), 40)
     c.run("clearinventory")
+    # The game switches a building without a player near it off, its plants with it.
+    bc.s1(c.slot, "tp", x - .9, y + 1.1, z)
+    time.sleep(4)
     line = c.ask("harvest")
     m = re.search(r"(\d+) ear\(s\) harvested from (\d+) plant", line)
     c.check("the harvest gives the ears", m and int(m.group(1)) == 8 * int(m.group(2)) > 0 and c.pocket(EAR) >= 8, line[-200:])

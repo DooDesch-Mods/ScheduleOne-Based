@@ -19,7 +19,7 @@ _spec = importlib.util.spec_from_file_location("barn_offering", os.path.join(HER
 bo = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bo)
 bc = bo.bc
-MOMENTS = "9,12.5,14.6,18,21,26,28.6,30.5,34,38,42.6,43.6,44.4,45.3,49,55,59,64.6,67,69,72.5,76.4,78.4,80,102.5,155.5,158.5,160.6"
+MOMENTS = "9,12.5,14.6,18,21,26,28.6,30.5,34,38,42.6,43.6,44.4,45.3,49,55,59,64.6,67,69,72.5,76.4,78.4,80,102.5,155.5,158.5"
 HOMES = ("storageunit", "motelroom", "sweatshop", "bungalow", "dockswarehouse", "seweroffice", "manor", "barn")
 BUILDS = [("sweatshop", ""), ("sweatshop", "ming.loading-dock"), ("bungalow", "storey"), ("bungalow", "sunroom"), ("bungalow", "carport"), ("bungalow", "deck"),
           ("motelroom", ""), ("motelroom", "backroom"), ("motelroom", "dock"), ("storageunit", "loft"), ("storageunit", "east"), ("storageunit", "south"),

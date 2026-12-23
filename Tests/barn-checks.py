@@ -256,7 +256,7 @@ def cellar_grid(c):
 def zfight(c, stage):
     if stage in ("order", "cellar-order", "lean-order", "dock"):
         return
-    lines = c.run("baseddiag site=barn zfight " + ("based_barn_cellar 197 -1 -11 24 194.45 -3.05 -15.35 200.95 3 -7.35" if stage == "cellar-dig" else "based_barn_cellar 192 -1 -11 24 182.95 -3.05 -18.35 200.95 3 -3.85" if stage.startswith("cellar") else "based_barn_lean_to 192 1.5 -2 22 182.6 -.3 -3.39 201.2 5 1" if stage.startswith("lean") else "based_ 190 1.5 -22 22"), "zfight done|usage", 60000)
+    lines = c.run("baseddiag site=barn zfight " + ("based_barn_cellar 197 -1 -11 24 194.45 -3.05 -15.35 200.95 3 -7.35" if stage == "cellar-dig" else "based_barn_cellar 192 -1 -11 24 182.95 -3.05 -18.35 200.95 3 -3.85" if stage.startswith("cellar") else "based_barn_lean_to 192 1.5 -2 22 182.6 -.3 -3.39 201.2 5 1" if stage.startswith("lean") else "based_ 190 1.5 -22 22 165 -3 -45 215 14 -3.5"), "zfight done|usage", 60000)
     c.check("%s: z-fight check ran" % stage, any("zfight done" in l for l in lines), "" if any("zfight done" in l for l in lines) else lines[-3:])
     # A pair with a [box] compares bounds of parts whose mesh cannot be read, which is no drawn face.
     pairs = [l.strip() for l in lines if "baseddiag zfight: FAIL" in l and l.count("[mesh]") == 2]
