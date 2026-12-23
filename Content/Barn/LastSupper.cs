@@ -608,7 +608,7 @@ internal static class LastSupper
 
     private static readonly string[] Screams =
     {
-        "Crackhead Scared 1", "Crackhead Surprised 2", "Crackhead Scared 3", "Crackhead VeryHurt 1", "Crackhead Scared 2", "Crackhead Surprised 1",
+        "Crackhead Scared 2", "Crackhead Surprised 2", "Crackhead Scared 3", "Crackhead VeryHurt 1", "Crackhead Scared 2", "Crackhead Surprised 1",
         "Crackhead Scared 4", "Crackhead VeryHurt 3", "Crackhead Surprised 4", "Crackhead VeryHurt 2", "Crackhead Surprised 3", "Crackhead Alert 2"
     };
 
@@ -767,7 +767,7 @@ internal static class LastSupper
     {
         if (_ride == null && age >= RiseAt && age < SupperRide.StopAt - .1f)
         {
-            _ride = TripSounds.Play("ride", _root, null, .62f, false);
+            _ride = TripSounds.Play("ride", _root, null, .95f, false);
             if (_ride != null) _ride.time = Mathf.Min(age - RiseAt, _ride.clip.length - .2f);
         }
         // A long frame or a jump would pull the picture off the beat.

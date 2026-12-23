@@ -110,9 +110,10 @@ internal static class BeerDrink
         float at = Mathf.SmoothStep(0f, 1f, _drinking / .45f), down = Mathf.SmoothStep(0f, 1f, (_drinking - Gulps[^1] - .35f) / .4f);
         int gone = Gulps.Count(g => _drinking >= g);
         float swallowed = Mathf.Clamp01((gone + Mathf.Clamp01((_drinking - (gone > 0 ? Gulps[gone - 1] : 0f)) / .45f) - 1f) / Gulps.Length);
-        float tip = Mathf.Lerp(52f, 104f, Mathf.Max(0f, swallowed));
+        float tip = Mathf.Lerp(74f, 128f, Mathf.Max(0f, swallowed));
         var up = Quaternion.Euler(-tip, 0f, 0f) * Vector3.up;
-        var mouth = new Vector3(0f, -.052f + .004f * Mathf.Sin(_drinking * 14f), .105f);
+        // The mouth of the bottle is below what the eyes see; its belly rises before them.
+        var mouth = new Vector3(0f, -.082f + .004f * Mathf.Sin(_drinking * 14f), .085f);
         var place = Vector3.Lerp(show, mouth - up * Half, at * (1f - down)) * _small;
         var way = Vector3.Slerp(lean, up, at * (1f - down));
         var turn = eye.rotation * Quaternion.FromToRotation(Vector3.up, way) * Quaternion.Euler(0f, 180f, 0f) * Quaternion.Inverse(_lies);
@@ -175,7 +176,8 @@ internal static class BeerDrink
         // The foam is of the world: it starts where a bottle of its true height would have its mouth.
         var lip = eye.position + (hand.position + hand.rotation * (_middle + _lies * Vector3.up * (Half * _small)) - eye.position) / _small;
         VanceJuice.Sound(null, .95f, "Cork pop");
-        VanceJuice.Sound(null, .30f, "Metal light ding");
+        VanceJuice.Sound(null, .60f, "Pop_Off_Plastic_Lid_02");
+        VanceJuice.After(.05f, "the beer hisses", () => VanceJuice.Sound(null, .45f, "Can open"));
         VanceJuice.After(.09f, "the top swings on its wire", () => VanceJuice.Sound(null, .22f, "Glass_Bottle_Impact_Hit_And_Bounce_03"));
         VanceJuice.Kick(-1.8f, 0f, 1.1f);
         VanceJuice.Punch(-3.5f);
@@ -200,7 +202,8 @@ internal static class BeerDrink
         for (int i = 0; i < slots.Count; i++)
         {
             if (slots[i].ItemInstance?.ID != Beer.ProductId) continue;
-            PlayerSingleton<PlayerInventory>.Instance.Equip(slots[i]);
+            // A second time would leave the first bottle standing in the picture.
+            if (InHand() == null) PlayerSingleton<PlayerInventory>.Instance.Equip(slots[i]);
             _press = .001f;
             return;
         }

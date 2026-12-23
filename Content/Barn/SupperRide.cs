@@ -52,7 +52,8 @@ internal static class SupperRide
     private static readonly List<Ring> Rings = new();
     private static readonly List<(Transform T, Vector3 Seat, float Pace)> Streaks = new();
     private static readonly List<(Transform T, float Turn)> Clouds = new();
-    private static AudioSource? _left, _right;
+    // The wind in each ear: the game's recording, which is faint, and under it a computed rush that carries it.
+    private static readonly List<(AudioSource Source, float Side, float Loud)> Winds = new();
     private static Material? _streak, _cloud, _white;
     private static float _yaw, _pitch, _bank, _nextSpark;
     private static int _passed;
@@ -74,7 +75,8 @@ internal static class SupperRide
         while (i < Way.Length - 2 && age >= Way[i + 1].At) i++;
         var (p0, p1, p2, p3) = (Way[Math.Max(0, i - 1)], Way[i], Way[i + 1], Way[Math.Min(Way.Length - 1, i + 2)]);
         float span = p2.At - p1.At, t = Mathf.Clamp01((age - p1.At) / span);
-        // The pace at a point is that between its neighbours; the ends stand still.
+        // The pace at a point is that between its neighbours; where the table rests before or after, it is none.
+        if (p1.Place == p2.Place) return p1.Place;
         var m1 = i == 0 || p1.Place == p0.Place ? Vector3.zero : (p2.Place - p0.Place) / (p2.At - p0.At) * span;
         var m2 = p3.Place == p2.Place ? Vector3.zero : (p3.Place - p1.Place) / (p3.At - p1.At) * span;
         float t2 = t * t, t3 = t2 * t;
@@ -190,19 +192,21 @@ internal static class SupperRide
         _white = new Material(TripStage.Air("supper-veil", null, Color.white)) { name = "Based_Veil", renderQueue = 3990 };
         _veil = TripStage.Quad(_air, "Veil", _white);
         _veil.gameObject.SetActive(false);
-        _left = Wind(-.75f);
-        _right = Wind(.75f);
+        foreach (float ear in new[] { -.75f, .75f })
+        {
+            Wind(VanceTripKit.Play("Monotone_Wind_01", _air, null, 0f, true), ear, 1f);
+            Wind(TripSounds.Play("airflow", _air, null, 0f, true), ear, .34f);
+        }
     }
 
-    private static AudioSource? Wind(float side)
+    private static void Wind(AudioSource? source, float ear, float loud)
     {
-        // The game's own recording of wind; the computed rush only when it is not loaded.
-        var source = VanceTripKit.Play("Monotone_Wind_01", _air!, null, 0f, true) ?? TripSounds.Play("airflow", _air, null, 0f, true);
-        if (source == null) return null;
+        if (source == null) return;
         source.dopplerLevel = 0f;
-        source.panStereo = side;
-        if (side > 0f) source.time = source.clip.length * .43f;
-        return source;
+        source.panStereo = ear;
+        // The two ears hear different places of the recording.
+        if (ear > 0f) source.time = source.clip.length * .43f;
+        Winds.Add((source, ear, loud));
     }
 
     internal static void Tick(float age, float dt, float fall)
@@ -214,10 +218,11 @@ internal static class SupperRide
         // The ear that is turned to the wind hears more of it.
         var way = Place(age + .06f) - Place(age - .06f);
         float side = way.sqrMagnitude > .001f ? Vector3.Dot(way.normalized, camera.right) : 0f;
-        foreach (var (source, sign) in new[] { (_left, -1f), (_right, 1f) })
+        foreach (var (source, ear, loud) in Winds)
         {
             if (source == null) continue;
-            Runtime.GameSound.Drive(source, .95f * blow * blow * (1f + .5f * side * sign));
+            float sign = Mathf.Sign(ear);
+            Runtime.GameSound.Drive(source, loud * blow * blow * (1f + .5f * side * sign));
             source.pitch = .75f + .75f * blow + .03f * sign;
         }
         Pass(age);
@@ -302,7 +307,7 @@ internal static class SupperRide
         Clouds.Clear();
         _air = _veil = null;
         _streak = _cloud = _white = null;
-        _left = _right = null;
+        Winds.Clear();
         _pitch = _bank = Speed = Light = 0f;
         _passed = 0;
     }
