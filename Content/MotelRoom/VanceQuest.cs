@@ -525,7 +525,7 @@ internal static class VanceQuest
     internal static string[] ExtraGeneral() => NightTalk() ? NightLines : Array.Empty<string>();
 
     /// <summary>Changes whenever the quest changes what he says or offers, so his talk is rebuilt before the player presses the key.</summary>
-    internal static int TalkKey() => (int)MixOffer() + (NightTalk() ? 3 : 0) + (FlyerLine() != null ? 6 : 0);
+    internal static int TalkKey() => (int)MixOffer() + (NightTalk() ? 3 : 0) + (FlyerLine() != null ? 6 : 0) + (VanceTrips.Vigil() ? 12 : 0) + (VanceHangouts.TonightReady() ? 24 : 0);
 
     /// <summary>Whether the player carries the right mix, a wrong-order mix of the same wares, or neither. Cached for half a second.</summary>
     internal static Mix MixOffer(bool refresh = false)
@@ -540,13 +540,15 @@ internal static class VanceQuest
         return _mix;
     }
 
-    /// <summary>The player chose "Show him the mix": he holds it up and gives it back, nothing leaves the inventory.</summary>
+    /// <summary>The player chose "Show him the mix": by day he gives it back, at night he feeds it to the player (VanceFeeding).</summary>
     internal static void MixShown()
     {
         var kind = MixOffer(refresh: true);
-        Mod.Log("Vance quest: the player showed Mr. Vance a mix; it was " + (kind == Mix.Right ? "the right order: \"" + LineNotYet + "\" until the talk, the letters and the harvest are done, then tonight" : kind == Mix.Wrong ? "the wrong order: he hints at the jars" : "no longer in the inventory") + "; the item stays with the player.");
+        Mod.Log("Vance quest: the player showed Mr. Vance a mix; it was " + (kind == Mix.Right ? "the right order: \"" + LineNotYet + "\" until the talk, the letters and the harvest are done, then tonight" : kind == Mix.Wrong ? "the wrong order: he hints at the jars" : "no longer in the inventory") + ".");
         // The right mix with everything done asks the host for "Tonight."; before that his answer is "Not yet." and a hint.
-        if (kind == Mix.Right) VanceHangouts.MixShownRight();
+        if (kind != Mix.Right) return;
+        VanceHangouts.MixShownRight();
+        VanceFeeding.Shown();
     }
 
     private static Mix ScanInventory(out string name)
@@ -647,6 +649,9 @@ internal static class VanceQuest
         VanceJuiceMoments.Swallow();
         Mod.Log("Vance quest: the right mix (" + definition.ID + ") was taken; the whisper and the eyes follow in " + TripDelay.ToString("0.0") + " s.");
     }
+
+    /// <summary>True while the mix goes down and has not taken hold yet.</summary>
+    internal static bool Swallowing => _tripAt > 0f;
 
     /// <summary>True while the local player's active product is the right mix.</summary>
     internal static bool UnderVigil()

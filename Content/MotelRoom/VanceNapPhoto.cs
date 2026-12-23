@@ -16,6 +16,8 @@ internal static class VanceNapPhoto
     private static readonly Vector3 Stage = new(-900f, -3300f, -1500f);
     private static Texture2D? _photo;
     private static Sprite? _sprite;
+    private static bool _hangs;
+    private static readonly Color Blank = new(.1f, .1f, .11f);
     private static float _tryAt;
     private static int _failed;
     private static string _state = "not taken";
@@ -37,13 +39,31 @@ internal static class VanceNapPhoto
         return _sprite;
     }
 
-    /// <summary>After a load: takes the picture again for a player who has the polaroid.</summary>
+    /// <summary>
+    /// What a polaroid on a wall is drawn with: one material for all of them, dark until the picture is taken. It outlives
+    /// a load and the sheets keep it, so every change of the picture is put onto it.
+    /// </summary>
+    internal static Material Material()
+    {
+        _hangs = true;
+        var material = VanceTripKit.Mat("polaroid-picture", Blank, .3f);
+        Show(material);
+        return material;
+    }
+
+    private static void Show(Material material)
+    {
+        material.SetTexture("_BaseMap", _photo);
+        material.SetColor("_BaseColor", _photo != null ? Color.white : Blank);
+    }
+
+    /// <summary>After a load: takes the picture again for a player who has the polaroid or sees one on a wall.</summary>
     internal static void Tick(bool owns)
     {
-        if (!owns || _photo != null || _failed >= 3 || Time.unscaledTime < _tryAt) return;
+        if (!owns && !_hangs || _photo != null || _failed >= 3 || Time.unscaledTime < _tryAt) return;
         _tryAt = Time.unscaledTime + 5f;
         if (VanceTripWorld.Inside || Player.Local == null || Player.Local.Avatar == null || Time.timeSinceLevelLoad < 8f) return;
-        Take("the polaroid is owned");
+        Take(owns ? "the polaroid is owned" : "a polaroid hangs");
     }
 
     internal static void Take(string why)
@@ -119,8 +139,10 @@ internal static class VanceNapPhoto
                 throw new InvalidOperationException("the picture is black (mean " + mean.ToString("0.0") + ")");
             }
             picture.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            Reset();
+            Drop();
+            _failed = 0;
             _photo = picture;
+            if (_hangs) Material();
             _state = "taken, mean " + mean.ToString("0");
             Icon(picture);
             Mod.Log("Vance photo: the player asleep on his mattress is on the polaroid (" + why + ", brightness " + mean.ToString("0") + ").");
@@ -273,15 +295,27 @@ internal static class VanceNapPhoto
 
     internal static void Reset()
     {
-        if (_sprite != null) Object.Destroy(_sprite);
-        if (_photo != null) Object.Destroy(_photo);
-        _sprite = null;
-        _photo = null;
+        Drop();
         _failed = 0;
+        _hangs = false;
         _state = "not taken";
     }
 
+    // The wall material lets go of the picture first: a destroyed texture leaves it drawing whatever takes its place in
+    // the video memory.
+    private static void Drop()
+    {
+        var old = _photo;
+        _photo = null;
+        if (_hangs) Show(VanceTripKit.Mat("polaroid-picture", Blank, .3f));
+        if (_sprite != null) Object.Destroy(_sprite);
+        if (old != null) Object.Destroy(old);
+        _sprite = null;
+    }
+
 #if DEBUG
+    internal static bool Is(Texture map) => _photo != null && map.Pointer == _photo.Pointer;
+
     /// <summary>Takes the picture again and writes it beside the log, for a look at it.</summary>
     internal static string DebugTake()
     {
