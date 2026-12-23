@@ -71,9 +71,12 @@ public static class SewerHall
     private const string Clock = Property + "/Contents/WallClock";
     private static readonly Vector3 ClockShift = new(-2.2f, 0f, 0f);
 
-    // The site's hanging work lamp, the bodyshop's: the point where its cable leaves the shade.
-    private const string WorkLamp = "Map/Hyland Point/Region_Downtown/Gas Station/gas station/Bodyshop/Interior/Industrial Hanging Light";
-    private static readonly Vector3 WorkLampTop = new(6.12f, 4.08f, -14.47f);
+    // The site's hanging work lamp, the Northtown bodyshop's: its path is the same on game 0.4.7 and 0.4.8, while 0.4.8
+    // renames the Gas Station's bodyshop. The point is where the cable leaves the shade; the scale brings this lamp to
+    // the Gas Station lamp's size and the yaw to its heading.
+    private const string WorkLamp = "Map/Hyland Point/Region_Northtown/Small warehouse/Bodyshop (1)/Interior/Industrial Hanging Light";
+    private static readonly Vector3 WorkLampTop = new(-24f, -1.234f, 172.156f);
+    private const float WorkLampScale = .646f / .612f, WorkLampYaw = 60f;
     // The office's own fluorescent bar and its switch beside the door.
     internal const string Bar = Property + "/Contents/Lights/FluroBar";
     internal static readonly Vector3 BarPivot = new(53f, -6.43f, 72f);
@@ -305,7 +308,7 @@ public static class SewerHall
     // office's walls cast no shadow, so a long reach would paint the office through its north wall.
     internal static void WorkLight(WorldStateDefinition state, string id, float x, float z, float roof, float range = 3.2f)
     {
-        var lamp = Kit.Copy(id, WorkLamp, WorkLampTop, new Vector3(x, roof - .02f, z), 0f);
+        var lamp = Kit.Copy(id, WorkLamp, WorkLampTop, new Vector3(x, roof - .02f, z), WorkLampYaw, WorkLampScale);
         lamp.Exclude.Add("Cable");
         lamp.LightsOn = true;
         lamp.LightRange = range;
