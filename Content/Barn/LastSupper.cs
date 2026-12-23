@@ -127,7 +127,8 @@ internal static class LastSupper
         _lidsTo = 0f;
         _lidSpeed = 1f / 1.1f;
         Fired.Clear();
-        TripSounds.Warm("ride", "airflow", "snap", "blow", "tension", "whoosh", "clank", "whistle", "song", "heart", "ringing", "bell", "hiccup", "chime");
+        TripSounds.Warm("ride", "song", "heart", "ringing", "bell", "hiccup", "chime");
+        SupperFx.Warm();
         BreadTrip.WarmWindow();
         VanceSounds.Play(VanceSounds.Kind.Gasp, .8f);
         Mod.Log("Last supper: the eyes close (" + why + ").");
@@ -641,7 +642,7 @@ internal static class LastSupper
         if (At(OpenAt, "open"))
         {
             // The Barn bursts: the blow, then beam after beam, each from where it breaks.
-            VanceJuice.Hit(null, .9f, 1.1f, TripSounds.Clip("blow"));
+            SupperFx.Play("blow", null, .9f, 1.1f);
             VanceJuice.Shake(.9f);
             VanceJuice.Punch(9f * move);
             for (int i = 0; i < Petals.Count; i += 2)
@@ -653,7 +654,7 @@ internal static class LastSupper
                 {
                     if (!_on) return;
                     var from = petal.Falls ? Nave + Vector3.up * 5f : petal.Hinge + Vector3.up * 2.5f;
-                    VanceJuice.Hit(from, .85f, .72f + .06f * (n % 7), TripSounds.Clip("snap"), 40f);
+                    SupperFx.Play("snap", from, .85f, .72f + .06f * (n % 7), 40f);
                     VanceJuice.Burst(VanceJuice.Dirt.Dust, from, 2.2f, 3f);
                     VanceJuice.Kick(.8f * move, 0f, (n % 4 == 0 ? 1f : -1f) * move);
                 });
@@ -661,10 +662,10 @@ internal static class LastSupper
             // The wave of the blow carries dust and splinters past the player.
             VanceJuice.After(.25f, "splinters fly past", () => VanceJuice.Spray(_table!.TransformPoint(new Vector3(0f, 1.5f, 2.5f)), -_table.forward * 9f, 4.5f, 46, .05f, VanceTripKit.Mat("supper-wood", new Color(.17f, .09f, .05f), .25f), Nave.y, 2.5f));
         }
-        if (At(SupperRide.Start - 2.45f, "tension")) VanceJuice.Hit(null, .8f, 1f, TripSounds.Clip("tension"));
+        if (At(SupperRide.Start - 2.45f, "tension")) SupperFx.Play("tension", null, .8f, 1f);
         if (At(RiseAt, "rise"))
         {
-            VanceJuice.Hit(null, 1f, .9f, TripSounds.Clip("blow"));
+            SupperFx.Play("blow", null, 1f, .9f);
             VanceJuice.Shake(1f);
             VanceJuice.Punch(14f * move);
             VanceJuice.Kick(-5f * move);
@@ -682,7 +683,7 @@ internal static class LastSupper
         if (At(SupperRide.DiveAt + 2.6f, "pull out"))
         {
             // At the foot of the dive everything is heavy at once.
-            VanceJuice.Hit(null, .7f, 1.2f, TripSounds.Clip("blow"));
+            SupperFx.Play("land", null, .7f, 1.2f);
             VanceJuice.Shake(.7f);
             VanceJuice.Kick(4f * move);
             Rattle(.6f);
@@ -690,7 +691,7 @@ internal static class LastSupper
         if (At(SupperRide.LoopFrom - .2f, "loop")) Scream(.7f, 1.4f);
         if (At(SupperRide.LoopTo, "loop done"))
         {
-            VanceJuice.Hit(null, .8f, 1f, TripSounds.Clip("blow"));
+            SupperFx.Play("land", null, .8f, 1f);
             VanceJuice.Shake(.6f);
             VanceJuice.Punch(-7f * move);
             VanceJuice.Edge(new Color(1f, .4f, .8f), .45f, .7f);
@@ -708,7 +709,7 @@ internal static class LastSupper
             VanceJuice.Shake(.5f);
             VanceJuice.Kick(5f * move);
             VanceJuice.Punch(-9f * move);
-            VanceJuice.Hit(null, .8f, .6f, TripSounds.Clip("blow"));
+            SupperFx.Play("land", null, .8f, .6f);
             Rattle(.35f);
             _heart = TripSounds.Play("heart", _root, null, .95f, true, .62f);
         }
@@ -718,7 +719,7 @@ internal static class LastSupper
             if (_heart != null) Object.Destroy(_heart.gameObject);
             VanceTripUi.Say("", Text.T(LineAll), 2.2f);
             for (int i = 0; i < Guests.Count; i++) Voice(i, i % 2 == 0 ? "mumble" : "Crackhead Greeting " + (1 + i / 2 % 4), .85f, .8f + .04f * (i * 5 % 12));
-            VanceJuice.Hit(null, 1f, 1f, TripSounds.Clip("clank"));
+            SupperFx.Play("clank", null, 1f, 1f);
             VanceJuice.Shake(.45f);
             VanceJuice.Punch(-8f * move);
             VanceJuice.Edge(new Color(1f, .74f, .26f), .7f, 1f);
@@ -738,14 +739,14 @@ internal static class LastSupper
         if (At(FallAt - .7f, "gone")) VanceJuice.Sound(null, .9f, VanceSounds.Kind.Gasp, .8f);
         if (At(FallAt, "fall"))
         {
-            VanceJuice.Hit(null, .85f, 1f, TripSounds.Clip("whistle"));
+            SupperFx.Play("fall", null, .85f, 1f);
             Scream(.9f, .5f);
             VanceJuice.Punch(16f * move);
         }
         if (!At(ThudAt, "thud")) return;
         _lids = 0f;
         _lidsTo = 0f;
-        VanceJuice.Hit(null, 1f, .8f, TripSounds.Clip("blow"));
+        SupperFx.Play("blow", null, 1f, .8f);
         TripSounds.Play("ringing", null, null, .16f, false);
     }
 

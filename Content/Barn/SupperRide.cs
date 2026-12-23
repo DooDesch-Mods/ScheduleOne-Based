@@ -182,8 +182,10 @@ internal static class SupperRide
 
     private static AudioSource? Wind(float side)
     {
-        var source = TripSounds.Play("airflow", _air, null, 0f, true);
+        // The game's own recording of wind; the computed rush only when it is not loaded.
+        var source = VanceTripKit.Play("Monotone_Wind_01", _air!, null, 0f, true) ?? TripSounds.Play("airflow", _air, null, 0f, true);
         if (source == null) return null;
+        source.dopplerLevel = 0f;
         source.panStereo = side;
         if (side > 0f) source.time = source.clip.length * .43f;
         return source;
@@ -201,8 +203,8 @@ internal static class SupperRide
         foreach (var (source, sign) in new[] { (_left, -1f), (_right, 1f) })
         {
             if (source == null) continue;
-            Runtime.GameSound.Drive(source, .75f * blow * blow * (1f + .5f * side * sign));
-            source.pitch = .55f + .85f * blow + .03f * sign;
+            Runtime.GameSound.Drive(source, .95f * blow * blow * (1f + .5f * side * sign));
+            source.pitch = .75f + .75f * blow + .03f * sign;
         }
         Pass(age);
         Streak(eye, age, way, Mathf.Max(Speed, fall), fall);
@@ -238,7 +240,7 @@ internal static class SupperRide
             if (left > 0f || ring.Passed) continue;
             ring.Passed = true;
             _passed++;
-            VanceJuice.Hit(null, .62f, .92f + .02f * (_passed % 8), TripSounds.Clip("whoosh"));
+            SupperFx.Play("whoosh", null, .75f, .92f + .02f * (_passed % 8));
             BrewWork.Note(_passed % 14, .20f);
             VanceJuice.Punch(4.5f * TripStage.Motion);
             VanceJuice.Edge(colour, .34f, .5f);
