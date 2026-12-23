@@ -410,7 +410,7 @@ internal static class VanceFavours
         var box = root.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = size;
-        var talk = root.AddComponent<InteractableObject>();
+        var talk = root.AddInteraction();
         talk.MaxInteractionRange = range;
         talk.SetMessage(hover().Text);
         talk.onHovered.AddListener((UnityAction)(() =>

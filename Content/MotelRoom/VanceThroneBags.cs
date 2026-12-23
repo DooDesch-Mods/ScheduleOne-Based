@@ -99,7 +99,7 @@ internal static class VanceThroneBags
         var box = trigger.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = new Vector3(.8f, .9f, .8f);
-        var interact = trigger.AddComponent<InteractableObject>();
+        var interact = trigger.AddInteraction();
         interact.MaxInteractionRange = 2.6f;
         interact.SetMessage(Text.T(mine ? OpenBag : OtherBag));
         interact.SetInteractableState(mine ? InteractableObject.EInteractableState.Default : InteractableObject.EInteractableState.Invalid);

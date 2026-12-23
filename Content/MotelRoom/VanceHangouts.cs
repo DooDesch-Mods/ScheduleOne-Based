@@ -298,7 +298,7 @@ internal static class VanceHangouts
             var box = _seat.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(.9f, .6f, 1.85f);
-            _seatTalk = _seat.AddComponent<InteractableObject>();
+            _seatTalk = _seat.AddInteraction();
             _seatTalk.MaxInteractionRange = 2.6f;
             _seatTalk.SetMessage(Text.T(PromptSit));
             var talk = _seatTalk;

@@ -207,7 +207,7 @@ internal static class MotelSecret
         var box = look.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = new Vector3(.1f, GrateTop - GrateBottom + .1f, GrateNorth - GrateSouth + .1f);
-        var interaction = look.AddComponent<InteractableObject>();
+        var interaction = look.AddInteraction();
         interaction.SetMessage(Based.UI.Text.T("Look through the vent"));
         interaction.SetInteractableState(InteractableObject.EInteractableState.Default);
         interaction.MaxInteractionRange = 2.2f;

@@ -248,7 +248,7 @@ internal sealed class CopiedDoor
         box.center = leaf.InverseTransformPoint(bounds.center);
         var size = leaf.InverseTransformVector(bounds.size);
         box.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
-        var interaction = blocker.AddComponent<InteractableObject>();
+        var interaction = blocker.AddInteraction();
         interaction.MaxInteractionRange = InteractionRange;
         interaction.RequiresUniqueClick = true;
         interaction.onInteractStart.AddListener((UnityAction)(() => Request(_side == 0)));

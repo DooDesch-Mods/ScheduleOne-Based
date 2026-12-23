@@ -434,7 +434,7 @@ internal static class MotelTunnel
         var box = go.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = new Vector3(.42f, .46f, .42f);
-        var talk = go.AddComponent<InteractableObject>();
+        var talk = go.AddInteraction();
         talk.MaxInteractionRange = 2f;
         talk.onHovered.AddListener((UnityAction)BucketHover);
         talk.onInteractStart.AddListener((UnityAction)(() =>

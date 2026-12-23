@@ -1,3 +1,4 @@
+using Based.Runtime;
 using Based.Core;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Interaction;
@@ -110,7 +111,7 @@ internal static class VanceQuestWorld
         var box = trigger.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = size;
-        var talk = trigger.AddComponent<InteractableObject>();
+        var talk = trigger.AddInteraction();
         talk.MaxInteractionRange = 2.2f;
         talk.SetMessage(Text.T("Pick up {0}", Text.T(item.Name)));
         talk.onHovered.AddListener((UnityAction)(() =>
