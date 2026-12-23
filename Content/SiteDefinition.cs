@@ -120,7 +120,8 @@ internal sealed class SiteDefinition
     public string BuyFirst { get; init; } = "";
     public Vector3 QuestMarker { get; init; }
     // Nobody sells this site: its folder is found in the world, and the first build is ordered from it like the others.
-    // Such a site may share its property with a sold one, whose employee limit then stands.
+    // Such a site may share its property with a sold one, and what its builds add to the
+    // employee limit comes on top of that one's.
     public bool Found { get; init; }
     // Height of the first upgrade's floor, where the crew's trash lands; NaN takes the first staff place.
     public float Floor { get; init; } = float.NaN;
@@ -264,8 +265,8 @@ internal sealed class SiteDefinition
         if (FirstStaff != null && Upgrade.IsPermit) throw new InvalidOperationException(Base.Id + ": a permit adds no room, so FirstStaff needs a built first upgrade.");
         if (Found && (Menu || VendorNpcId.Length > 0 || Upgrade.RightsPrice > 0))
             throw new InvalidOperationException(Base.Id + ": a found site has no vendor, no menu and no rights to sell.");
-        if (Found && (FirstStaff != null || FollowUps.Any(f => f.Staff > 0)))
-            throw new InvalidOperationException(Base.Id + ": the employees of a found site's property belong to the site that sells it.");
+        if (Found && FirstStaff == null)
+            throw new InvalidOperationException(Base.Id + ": the game's employee limit belongs to the site that sells the property, so a found site names FirstStaff.");
         if (Menu && !Upgrade.IsPermit) throw new InvalidOperationException(Base.Id + ": a menu site starts with a permit.");
         if (FollowUps.Select(f => f.UpgradeId).Distinct().Count() != FollowUps.Count) throw new InvalidOperationException(Base.Id + " lists a follow-up twice.");
         foreach (var followUp in FollowUps)

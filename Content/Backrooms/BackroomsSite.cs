@@ -40,6 +40,21 @@ internal static class BackroomsSite
     private const float RoomWest = -76.8f, RoomEast = -68.8f, RoomSouth = 91f, RoomNorth = 99f;
     private const float Middle = (RoomWest + RoomEast) / 2f;
 
+    // Employees each build adds, and where they wait: along the west wall of what that build cleared.
+    private static readonly int[] Staff = { 2, 3, 5 };
+
+    private static StaffPlace[] Places()
+    {
+        var places = new List<StaffPlace>();
+        for (int build = 0; build < Staff.Length; build++)
+            for (int i = 0; i < Staff[build]; i++)
+            {
+                var at = new Vector3(Middle - 10f - build * 5f + 1.2f, Floor, RoomNorth + 2.5f + i * 1.6f);
+                places.Add(new StaffPlace(at, at + Vector3.right, BackroomsDefinition.Ids[build]));
+            }
+        return places.ToArray();
+    }
+
     private static PlanRoom[] PlanOf(int build)
     {
         float side = 20f + build * 10f;
@@ -57,6 +72,7 @@ internal static class BackroomsSite
             QuestType = quest,
             OrderEntry = "Call the clean-up crew",
             Floor = Floor,
+            Staff = Staff[build],
             Plan = PlanOf(build),
             PurchaseLine = build == 1 ? "Same people, more of them. Same rule: nobody was ever here." : "Two weeks. Some of it moved since last time. They charge for that."
         };
@@ -74,6 +90,8 @@ internal static class BackroomsSite
         OrderEntry = "Call the clean-up crew",
         BuyFirst = "Buy the Motel Room first.",
         Floor = Floor,
+        FirstStaff = Staff[0],
+        StaffPlaces = Places(),
         QuestMarker = new Vector3(-69.6f, 1.8f, 86.4f),
         PhaseTitles = BackroomsDefinition.Ids.SelectMany(id => new[]
         {
