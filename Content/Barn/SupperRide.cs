@@ -242,7 +242,12 @@ internal static class SupperRide
         if (_veil.gameObject.activeSelf != inside > .01f) _veil.gameObject.SetActive(inside > .01f);
         _white.color = new Color(.86f, .84f, .96f, inside * .82f);
         _veil.localScale = Vector3.one * 6f;
-        _veil.SetPositionAndRotation(eye + camera.forward * .6f, camera.rotation);
+    }
+
+    /// <summary>Once the camera is in its place of this frame: the white of the clouds stands right before it.</summary>
+    internal static void Follow(Transform camera)
+    {
+        if (_veil != null) _veil.SetPositionAndRotation(camera.position + camera.forward * .6f, camera.rotation);
     }
 
     // The rings show up some bars before they are reached; the one flown through bursts.

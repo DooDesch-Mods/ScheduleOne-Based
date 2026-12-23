@@ -920,6 +920,7 @@ internal static class LastSupper
             turn = Quaternion.Slerp(turn, Quaternion.Euler(84f, _table.eulerAngles.y, 0f), dive);
         }
         camera.SetPositionAndRotation(seat, turn);
+        SupperRide.Follow(camera);
     }
 
     // -------------------------------------------------------------------------------------------------------------------
