@@ -272,7 +272,7 @@ internal static class SupperHomes
                 if (look.HasProperty("_EmissionMap") && look.HasProperty("_BaseMap")) look.SetTexture("_EmissionMap", look.GetTexture("_BaseMap"));
                 looks[(from.Pointer, ours)] = look;
                 Own.Add(look);
-                home.Glows.Add((look, ours ? 1f : .4f));
+                home.Glows.Add((look, ours ? 1f : home.Act == Act.Hop ? .8f : .4f));
             }
             materials[i] = look;
         }
@@ -491,7 +491,7 @@ internal static class SupperHomes
             switch (home.Act)
             {
                 case Act.Hop: Hop(home, beats, power, 1f, struck, now); break;
-                case Act.Tower: Tower(home, beats, power, struck, now); break;
+                case Act.Tower: Tower(home, beats, power, table.position, struck, now); break;
                 case Act.Slam: Slam(home, age, beats, power); break;
                 case Act.Fly: Fly(home, age, since, table, now); break;
                 case Act.Sing: Sing(home, beats, power, struck, now); break;
@@ -582,7 +582,7 @@ internal static class SupperHomes
     }
 
     // The house is a stack of slices that pull apart, turn against each other and clap together on the beat.
-    private static void Tower(Home home, float beats, float power, bool struck, int now)
+    private static void Tower(Home home, float beats, float power, Vector3 table, bool struck, int now)
     {
         const float slice = 2.4f;
         float open = (.25f + .75f * Mathf.Pow(Mathf.Abs(Mathf.Sin(beats * Mathf.PI / 4f)), .7f)) * power;
@@ -593,7 +593,11 @@ internal static class SupperHomes
         foreach (var piece in home.Pieces)
         {
             var (up, turn) = layers[Mathf.Clamp((int)(piece.Middle.y / slice), 0, layers.Length - 1)];
-            Put(piece, up + turn * piece.Middle, turn);
+            var middle = up + turn * piece.Middle;
+            // A slab that swings through the table would cut across the eye.
+            bool clear = (home.Pivot + middle - table).magnitude > piece.Size.magnitude * .5f + 3.5f;
+            if (piece.T.gameObject.activeSelf != clear) piece.T.gameObject.SetActive(clear);
+            Put(piece, middle, turn);
         }
         for (int i = 0; i < home.Crew.Count; i++)
         {
