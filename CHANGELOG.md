@@ -4,6 +4,16 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.10.0] - 2026-12-23
+
+### Added
+- Show Mr. Vance the Vigil at night and he feeds it to you himself.
+- From 8 PM a Vigil in your hotbar beats and whispers until you swallow it.
+
+### Changed
+- The green marks light up one after another and lead you to the entrance.
+- The journal tells you to swallow the Vigil at night and follow the marks.
+
 ## [1.9.1] - 2026-12-23
 
 ### Fixed
