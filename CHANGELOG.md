@@ -4,6 +4,15 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.9.1] - 2026-12-23
+
+### Fixed
+- Vance's polaroid keeps your photo on the wall after you save and reload. It showed a random picture until you restarted the game.
+- The game no longer freezes as long when a Vigil trip starts.
+- A project folder could show up as a plain black board until you slept.
+- Employees and townspeople could end up standing on the motel roof.
+- Extra employees added by other mods no longer wait in rooms that are not built yet, below the motel or out of reach.
+
 ## [1.9.0] - 2026-12-22
 
 ### Added
