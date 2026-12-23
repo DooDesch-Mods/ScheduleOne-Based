@@ -44,29 +44,29 @@ internal static class SupperRide
         (StopAt, Rest),
         // The way home.
         (HomeAt, Rest),
-        (78.72f, new(190.4f, 87.5f, -9.8f)), (79.44f, new(187.7f, 86.6f, -7.9f)), (80.16f, new(182.9f, 85.0f, -4.3f)), (80.88f, new(175.5f, 82.5f, 1.2f)), (81.60f, new(166.5f, 79.5f, 7.8f)),
-        (82.32f, new(155.7f, 75.6f, 15.8f)), (83.04f, new(143.9f, 68.7f, 24.8f)), (83.76f, new(131.7f, 59.1f, 34.2f)), (84.48f, new(118.6f, 48.4f, 44.4f)), (85.20f, new(104.3f, 37.1f, 55.3f)),
-        (85.92f, new(87.3f, 27.9f, 66.1f)), (86.64f, new(69.3f, 22.3f, 75.3f)), (87.36f, new(53.0f, 17.6f, 83.5f)), (88.07f, new(37.5f, 14.3f, 87.7f)), (88.79f, new(24.8f, 12.6f, 87.9f)),
-        (89.51f, new(14.8f, 11.8f, 86.8f)), (90.23f, new(6.2f, 11.5f, 85.1f)), (90.95f, new(-1.6f, 11.3f, 83.5f)), (91.67f, new(-9.3f, 11.2f, 83.1f)), (92.39f, new(-17.0f, 11.3f, 84.0f)),
-        (93.11f, new(-25.4f, 11.6f, 85.7f)), (93.83f, new(-34.8f, 11.6f, 85.5f)), (94.55f, new(-43.2f, 11.0f, 81.3f)), (95.27f, new(-49.8f, 10.1f, 75.5f)), (95.99f, new(-56.3f, 9.5f, 71.0f)),
-        (96.71f, new(-63.3f, 9.3f, 68.3f)), (97.43f, new(-70.6f, 9.4f, 67.2f)), (98.15f, new(-78.4f, 9.6f, 66.7f)), (98.87f, new(-86.3f, 10.1f, 68.0f)), (99.59f, new(-93.0f, 11.0f, 73.4f)),
-        (100.31f, new(-97.4f, 12.1f, 81.8f)), (101.03f, new(-100.6f, 13.2f, 91.7f)), (101.75f, new(-99.6f, 13.6f, 102.5f)), (102.47f, new(-94.9f, 13.4f, 111.9f)), (103.19f, new(-89.6f, 13.1f, 120.0f)),
-        (103.91f, new(-81.9f, 12.3f, 123.8f)), (104.63f, new(-74.4f, 11.5f, 124.0f)), (105.35f, new(-67.6f, 11.3f, 124.5f)), (106.07f, new(-60.9f, 11.8f, 125.5f)), (106.79f, new(-54.0f, 12.4f, 127.1f)),
-        (107.51f, new(-48.1f, 13.8f, 131.7f)), (108.22f, new(-46.0f, 15.9f, 139.7f)), (108.94f, new(-46.8f, 18.4f, 149.4f)), (109.66f, new(-55.0f, 20.8f, 156.6f)), (110.38f, new(-68.2f, 22.0f, 158.0f)),
-        (111.10f, new(-83.2f, 23.0f, 158.6f)), (111.82f, new(-98.6f, 21.6f, 155.3f)), (112.54f, new(-112.0f, 18.5f, 149.0f)), (113.26f, new(-124.0f, 15.4f, 142.4f)), (113.98f, new(-133.3f, 12.8f, 134.5f)),
-        (114.70f, new(-139.8f, 10.6f, 126.3f)), (115.42f, new(-144.8f, 8.8f, 119.2f)), (116.14f, new(-149.0f, 7.6f, 113.1f)), (116.86f, new(-152.6f, 6.8f, 107.2f)), (117.58f, new(-155.8f, 6.4f, 101.3f)),
-        (118.30f, new(-157.2f, 6.8f, 94.4f)), (119.02f, new(-153.9f, 8.4f, 86.8f)), (119.74f, new(-147.2f, 11.1f, 78.5f)), (120.46f, new(-139.6f, 13.7f, 67.2f)), (121.18f, new(-132.3f, 15.4f, 52.4f)),
-        (121.90f, new(-124.7f, 16.8f, 35.2f)), (122.62f, new(-117.3f, 17.3f, 16.2f)), (123.34f, new(-111.5f, 16.2f, -2.1f)), (124.06f, new(-106.9f, 14.9f, -17.6f)), (124.78f, new(-98.6f, 13.4f, -27.5f)),
-        (125.50f, new(-88.5f, 12.2f, -30.4f)), (126.22f, new(-80.1f, 11.4f, -31.8f)), (126.94f, new(-72.6f, 11.2f, -33.4f)), (127.66f, new(-64.8f, 11.4f, -35.3f)), (128.37f, new(-56.3f, 11.7f, -37.5f)),
-        (129.09f, new(-47.4f, 12.1f, -41.6f)), (129.81f, new(-39.4f, 12.8f, -49.6f)), (130.53f, new(-31.9f, 13.6f, -60.6f)), (131.25f, new(-22.0f, 14.5f, -72.7f)), (131.97f, new(-5.2f, 14.3f, -76.7f)),
-        (132.69f, new(12.8f, 13.5f, -74.8f)), (133.41f, new(25.3f, 12.8f, -63.2f)), (134.13f, new(28.0f, 12.3f, -44.8f)), (134.85f, new(29.8f, 11.7f, -25.9f)), (135.57f, new(30.2f, 10.9f, -7.2f)),
-        (136.29f, new(30.3f, 10.0f, 10.8f)), (137.01f, new(30.5f, 9.2f, 27.9f)), (137.73f, new(30.5f, 9.0f, 42.7f)), (138.45f, new(30.5f, 9.0f, 54.2f)), (139.17f, new(30.6f, 9.2f, 63.1f)),
-        (139.89f, new(30.9f, 9.6f, 70.9f)), (140.61f, new(31.3f, 10.1f, 78.6f)), (141.33f, new(32.8f, 10.8f, 86.2f)), (142.05f, new(38.4f, 11.9f, 91.9f)), (142.77f, new(47.4f, 13.3f, 93.8f)),
-        (143.49f, new(58.1f, 14.8f, 94.5f)), (144.21f, new(70.2f, 16.3f, 91.4f)), (144.93f, new(82.0f, 17.5f, 82.9f)), (145.65f, new(95.0f, 18.6f, 72.3f)), (146.37f, new(108.4f, 20.1f, 58.8f)),
-        (147.09f, new(117.5f, 21.9f, 41.2f)), (147.81f, new(124.7f, 23.7f, 23.2f)), (148.52f, new(131.1f, 25.6f, 5.9f)), (149.24f, new(134.3f, 28.1f, -10.5f)), (149.96f, new(135.2f, 30.8f, -24.2f)),
-        (150.68f, new(136.3f, 33.0f, -35.3f)), (151.40f, new(138.9f, 34.5f, -44.5f)), (152.12f, new(142.9f, 35.7f, -52.6f)), (152.84f, new(147.2f, 36.8f, -60.4f)), (153.56f, new(151.4f, 37.9f, -68.3f)),
-        (154.28f, new(156.2f, 39.0f, -75.9f)), (155.00f, new(163.7f, 40.5f, -80.6f)), (155.72f, new(173.1f, 42.2f, -80.3f)), (156.44f, new(182.9f, 43.8f, -77.6f)), (157.16f, new(192.6f, 44.8f, -72.5f)),
-        (157.88f, new(199.2f, 44.0f, -62.7f)), (158.60f, new(202.9f, 41.9f, -50.6f)), (159.32f, new(204.0f, 37.7f, -37.6f)), (160.04f, new(198.3f, 29.4f, -25.9f)), (160.76f, new(192.9f, 17.6f, -15.2f)),
+        (78.72f, new(190.3f, 87.5f, -9.8f)), (79.44f, new(187.5f, 86.5f, -7.7f)), (80.16f, new(182.3f, 84.8f, -3.9f)), (80.88f, new(174.6f, 82.2f, 1.8f)), (81.60f, new(165.2f, 79.1f, 8.7f)),
+        (82.32f, new(154.0f, 74.8f, 17.1f)), (83.04f, new(141.9f, 67.3f, 26.3f)), (83.76f, new(129.3f, 57.2f, 36.1f)), (84.48f, new(115.8f, 46.1f, 46.6f)), (85.20f, new(100.6f, 34.7f, 57.9f)),
+        (85.92f, new(82.7f, 26.3f, 68.6f)), (86.64f, new(64.7f, 21.0f, 77.6f)), (87.36f, new(48.3f, 16.4f, 85.1f)), (88.07f, new(33.0f, 13.6f, 86.1f)), (88.79f, new(21.3f, 12.3f, 83.9f)),
+        (89.51f, new(12.2f, 11.7f, 80.6f)), (90.23f, new(4.1f, 11.4f, 77.2f)), (90.95f, new(-3.5f, 11.2f, 74.7f)), (91.67f, new(-11.3f, 11.2f, 74.3f)), (92.39f, new(-19.3f, 11.4f, 76.0f)),
+        (93.11f, new(-27.9f, 11.7f, 78.9f)), (93.83f, new(-37.6f, 11.4f, 79.1f)), (94.55f, new(-46.2f, 10.6f, 75.5f)), (95.27f, new(-53.6f, 9.8f, 71.4f)), (95.99f, new(-60.9f, 9.4f, 68.7f)),
+        (96.71f, new(-68.4f, 9.3f, 67.4f)), (97.43f, new(-76.2f, 9.6f, 66.9f)), (98.15f, new(-84.3f, 9.9f, 67.3f)), (98.87f, new(-91.7f, 10.7f, 71.7f)), (99.59f, new(-96.5f, 11.9f, 79.9f)),
+        (100.31f, new(-100.2f, 12.9f, 89.7f)), (101.03f, new(-99.8f, 12.7f, 100.7f)), (101.75f, new(-95.2f, 11.3f, 110.3f)), (102.47f, new(-89.5f, 9.6f, 118.2f)), (103.19f, new(-81.5f, 8.3f, 121.5f)),
+        (103.91f, new(-73.9f, 7.5f, 121.2f)), (104.63f, new(-67.0f, 7.2f, 121.4f)), (105.35f, new(-60.1f, 7.4f, 122.1f)), (106.07f, new(-53.0f, 7.6f, 122.9f)), (106.79f, new(-46.1f, 8.2f, 125.7f)),
+        (107.51f, new(-42.2f, 9.6f, 132.9f)), (108.22f, new(-42.0f, 11.2f, 142.2f)), (108.94f, new(-43.3f, 13.3f, 152.4f)), (109.66f, new(-52.8f, 16.2f, 158.4f)), (110.38f, new(-66.2f, 19.0f, 159.0f)),
+        (111.10f, new(-81.2f, 21.8f, 159.2f)), (111.82f, new(-97.0f, 21.8f, 156.0f)), (112.54f, new(-110.9f, 18.8f, 149.5f)), (113.26f, new(-123.3f, 15.6f, 142.9f)), (113.98f, new(-132.9f, 12.9f, 134.9f)),
+        (114.70f, new(-139.6f, 10.6f, 126.5f)), (115.42f, new(-144.8f, 8.8f, 119.3f)), (116.14f, new(-149.1f, 7.6f, 113.0f)), (116.86f, new(-152.7f, 6.8f, 107.0f)), (117.58f, new(-156.0f, 6.4f, 101.0f)),
+        (118.30f, new(-157.1f, 6.8f, 93.8f)), (119.02f, new(-153.3f, 8.7f, 86.0f)), (119.74f, new(-146.3f, 11.4f, 77.3f)), (120.46f, new(-138.5f, 14.0f, 65.3f)), (121.18f, new(-131.1f, 15.6f, 49.7f)),
+        (121.90f, new(-123.2f, 17.0f, 31.8f)), (122.62f, new(-115.9f, 17.1f, 12.3f)), (123.34f, new(-110.4f, 15.8f, -5.9f)), (124.06f, new(-105.4f, 14.5f, -20.8f)), (124.78f, new(-95.8f, 13.1f, -28.8f)),
+        (125.50f, new(-85.9f, 11.9f, -30.8f)), (126.22f, new(-77.8f, 11.3f, -32.2f)), (126.94f, new(-70.1f, 11.2f, -34.0f)), (127.66f, new(-61.9f, 11.5f, -36.0f)), (128.37f, new(-52.9f, 11.8f, -38.7f)),
+        (129.09f, new(-44.1f, 12.3f, -44.3f)), (129.81f, new(-36.5f, 13.1f, -53.9f)), (130.53f, new(-28.2f, 14.1f, -66.0f)), (131.25f, new(-14.9f, 14.6f, -76.1f)), (131.97f, new(3.4f, 13.9f, -75.9f)),
+        (132.69f, new(20.8f, 13.1f, -71.0f)), (133.41f, new(26.8f, 12.5f, -53.7f)), (134.13f, new(29.2f, 12.1f, -34.6f)), (134.85f, new(30.1f, 11.3f, -15.3f)), (135.57f, new(30.3f, 10.3f, 3.4f)),
+        (136.29f, new(30.4f, 9.5f, 21.2f)), (137.01f, new(30.5f, 9.0f, 37.5f)), (137.73f, new(30.5f, 9.0f, 50.5f)), (138.45f, new(30.6f, 9.1f, 60.3f)), (139.17f, new(30.8f, 9.4f, 68.5f)),
+        (139.89f, new(31.2f, 10.0f, 76.4f)), (140.61f, new(32.1f, 10.5f, 84.2f)), (141.33f, new(36.5f, 11.6f, 90.8f)), (142.05f, new(45.2f, 12.9f, 93.5f)), (142.77f, new(55.7f, 14.5f, 94.6f)),
+        (143.49f, new(67.9f, 16.0f, 92.5f)), (144.21f, new(80.0f, 17.3f, 84.5f)), (144.93f, new(93.0f, 18.5f, 73.9f)), (145.65f, new(106.8f, 19.7f, 60.8f)), (146.37f, new(116.3f, 20.6f, 42.8f)),
+        (147.09f, new(123.1f, 21.2f, 24.2f)), (147.81f, new(129.2f, 21.7f, 6.1f)), (148.52f, new(131.8f, 22.0f, -10.8f)), (149.24f, new(132.0f, 22.0f, -24.9f)), (149.96f, new(132.2f, 22.1f, -36.0f)),
+        (150.68f, new(133.7f, 22.9f, -44.9f)), (151.40f, new(136.6f, 24.3f, -52.6f)), (152.12f, new(140.3f, 26.1f, -59.8f)), (152.84f, new(144.1f, 28.1f, -67.1f)), (153.56f, new(148.1f, 30.0f, -74.6f)),
+        (154.28f, new(153.9f, 32.5f, -80.9f)), (155.00f, new(162.5f, 35.6f, -83.0f)), (155.72f, new(171.8f, 38.5f, -80.9f)), (156.44f, new(181.6f, 41.5f, -78.1f)), (157.16f, new(191.5f, 44.1f, -73.5f)),
+        (157.88f, new(198.7f, 44.1f, -63.9f)), (158.60f, new(202.6f, 42.1f, -51.6f)), (159.32f, new(204.2f, 38.2f, -38.4f)), (160.04f, new(198.6f, 29.8f, -26.4f)), (160.76f, new(193.0f, 18.0f, -15.3f)),
         (LandAt, Nave), (400f, Nave)
     };
 
@@ -128,6 +128,17 @@ internal static class SupperRide
         return way.magnitude > .5f ? way.normalized : Vector3.zero;
     }
 
+    /// <summary>True when the way home comes within so many metres of a place, seen from above.</summary>
+    internal static bool Beside(Vector3 at, float reach)
+    {
+        for (float age = HomeAt + 4f; age < LandAt; age += .4f)
+        {
+            var way = Along(age);
+            if (new Vector2(way.x - at.x, way.z - at.z).sqrMagnitude < reach * reach) return true;
+        }
+        return false;
+    }
+
     internal static Vector3 Place(float age)
     {
         var at = Along(age);
@@ -144,13 +155,16 @@ internal static class SupperRide
         var ahead = Heading(age);
         float still = age > (StopAt + HomeAt) * .5f ? Mathf.Clamp01((age - HomeAt) / .8f) : 1f - Mathf.Clamp01((age - StopAt + .1f) / .3f), up = Mathf.Clamp01((age - Start) / 1f);
         float want = ahead != Vector3.zero && age > Start + .8f ? Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg : _yaw;
+        // Past a property the drunken table drifts: it flies on, its nose on what happens there.
+        var (gaze, side, down) = SupperHomes.Gaze(age, at);
+        want = Mathf.LerpAngle(want, side, gaze);
         float before = _yaw;
         _yaw = Mathf.LerpAngle(_yaw, want, Mathf.Clamp01(dt * 4.5f));
         float turned = dt > 0f ? Mathf.DeltaAngle(before, _yaw) / dt : 0f, tame = TripStage.Motion < 1f ? .3f : 1f;
         _bank = Mathf.Lerp(_bank, Mathf.Clamp(-turned * .55f, -48f, 48f) * still * tame, Mathf.Clamp01(dt * 4f));
         float slope = -Mathf.Atan2(way.y, Mathf.Max(new Vector2(way.x, way.z).magnitude, .30f * 14f)) * Mathf.Rad2Deg;
         // The nose goes a little less steep than the way, or the player would see nothing but sky.
-        _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(slope * .72f, -34f, 46f) * still * up * tame, Mathf.Clamp01(dt * 4f));
+        _pitch = Mathf.Lerp(_pitch, Mathf.Lerp(Mathf.Clamp(slope * .72f, -34f, 46f) * still * up, down, gaze) * tame, Mathf.Clamp01(dt * 4f));
         float calm = Mathf.Clamp01((age - 17f) / 3f) * (1f - Speed * .8f);
         float rolls = tame >= 1f ? Mathf.SmoothStep(0f, 1f, (age - RollFrom) / (RollTo - RollFrom)) * 360f : 0f;
         // Drunk, it sways on its whole way home.

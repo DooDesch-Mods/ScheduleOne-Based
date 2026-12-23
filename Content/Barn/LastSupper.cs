@@ -188,6 +188,7 @@ internal static class LastSupper
         Lay(_table);
         Seats(_table);
         Blossom(_root);
+        SupperHomes.Prepare(_root, Sowing);
         Field(_root);
         var moon = new GameObject("Moon");
         moon.transform.SetParent(_root, false);
@@ -200,7 +201,6 @@ internal static class LastSupper
         _sign = new Material(VanceTripKit.Glow("offering-sign", new Color(1f, .30f, .08f), 2.2f, VanceTripKit.Cached("offering-sign", () => BarnOfferingTrip.Pentagram("offering-sign", 512, burnt: false))));
         VanceTripKit.Panel(_root, "Sign", Nave + Vector3.up * .03f, Vector3.up, new Vector2(11f, 11f), _sign);
         _choir = VanceTripKit.Play("choir", _root, null, .25f, true);
-        SupperHomes.Prepare(_root, Sowing);
         SupperRide.Build(_root, _yaw);
         Mod.Log("Last supper: " + Guests.Count + " guests, " + Petals.Count + " petals, " + Sowing.Count + " steps of rye to sow, Mr. Vance " + (_vance != null) + ".");
     }
@@ -527,6 +527,8 @@ internal static class LastSupper
         for (int n = 0; n < 420; n++)
         {
             var under = SupperRide.Place(n < 200 ? Mathf.Lerp(24f, 56f, n / 200f) : Mathf.Lerp(HomeAt + 4f, SupperRide.LandAt - 6f, (n - 200) / 220f)) + Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward * (46f * Mathf.Sqrt(R(.02f, 1f)));
+            // Close to the way home a flame would only be a blur before a property.
+            if (SupperRide.Beside(under, 13f) || SupperHomes.Near(under, 22f)) continue;
             Sow(new Vector3(under.x, 24f, under.z), 0f, 40f, n / 23f, R(2.6f, 5f), R(5f, 10f), n % 6 == 0);
         }
     }
@@ -978,7 +980,7 @@ internal static class LastSupper
             // Over the table and down onto the circle.
             var end = Nave + Vector3.up * .7f;
             var over = Vector3.Lerp(seat, new Vector3(end.x, seat.y, end.z), dive);
-            seat = new Vector3(over.x, Mathf.Lerp(seat.y, end.y, fall * fall) + 1.1f * Mathf.Sin(fall * Mathf.PI), over.z);
+            seat = new Vector3(over.x, Mathf.Lerp(seat.y, end.y, fall * fall) + 2.2f * Mathf.Sin(fall * Mathf.PI), over.z);
             turn = Quaternion.Slerp(turn, Quaternion.Euler(84f, _table.eulerAngles.y, 0f), dive);
         }
         camera.SetPositionAndRotation(seat, turn);

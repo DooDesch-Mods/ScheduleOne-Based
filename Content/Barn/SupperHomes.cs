@@ -46,9 +46,13 @@ internal static class SupperHomes
         // The second the table passes, and the point the act turns about: the middle of the home on its ground.
         internal float At;
         internal Vector3 Pivot;
+        // How high over the pivot the eye goes.
+        internal float Middle = 3f;
         internal bool Playing;
         internal Transform? Frame, Lid, Halo, Sign;
         internal Material? HaloLook;
+        // The copies' own looks, which glow in the colour of the beat, and how strongly.
+        internal readonly List<(Material Look, float Strong)> Glows = new();
         internal readonly List<Piece> Pieces = new();
         internal readonly List<Worker> Crew = new();
         internal readonly List<Transform> Pupils = new();
@@ -63,6 +67,7 @@ internal static class SupperHomes
     }
 
     private const float Before = 7f;
+    private static readonly int Emission = Shader.PropertyToID("_EmissionColor");
     private const int MostPieces = 260;
     private static readonly List<Home> Homes = new();
     private static readonly List<Material> Own = new();
@@ -87,6 +92,25 @@ internal static class SupperHomes
 
     /// <summary>True when one of the player's properties that has an act lies within so many metres of a place.</summary>
     internal static bool Near(Vector3 at, float reach) => Homes.Any(h => new Vector2(h.Pivot.x - at.x, h.Pivot.z - at.z).magnitude < reach);
+
+    /// <summary>How much the table turns to the property beside it, and where that is: its bearing, and how far the nose goes down.</summary>
+    internal static (float Weight, float Yaw, float Pitch) Gaze(float age, Vector3 at)
+    {
+        (float Weight, float Yaw, float Pitch) best = (0f, 0f, 0f);
+        foreach (var home in Homes)
+        {
+            if (home.Frame == null) continue;
+            bool barn = home.Code == "barn";
+            float since = age - home.At;
+            float from = barn ? SupperRide.LandAt - 4.2f - home.At : home.Act == Act.Fly ? -4f : -4.6f, to = barn ? SupperRide.LandAt - 1.1f - home.At : home.Act == Act.Fly ? -.6f : 1.6f;
+            float weight = Mathf.SmoothStep(0f, 1f, (since - from) / 1.3f) * (1f - Mathf.SmoothStep(0f, 1f, (since - to) / 1.1f));
+            if (weight <= best.Weight) continue;
+            var way = home.Pivot + Vector3.up * home.Middle - at;
+            float far = new Vector2(way.x, way.z).magnitude;
+            best = (weight, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, Mathf.Clamp(Mathf.Atan2(-way.y, Mathf.Max(far, 3f)) * Mathf.Rad2Deg + 3f, 0f, barn ? 56f : 30f));
+        }
+        return best;
+    }
 
     internal static string Describe() => "homes " + string.Join(" ", Homes.Select(h => h.Code + ":" + h.Act + "@" + h.At.ToString("0.0") + " " + h.Pieces.Count + "/" + h.Ours + " crew " + h.Crew.Count + (h.Playing ? " plays" : "")));
 
@@ -141,8 +165,11 @@ internal static class SupperHomes
     {
         _drawn = new List<(MeshRenderer, Bounds)>();
         var supper = _root != null ? _root.parent : null;
+        // What the player's camera leaves out, like the pictures of the map, would show up in a copy.
+        int seen = PlayerSingleton<PlayerCamera>.InstanceExists ? PlayerSingleton<PlayerCamera>.Instance.Camera.cullingMask : ~0;
         foreach (var renderer in Object.FindObjectsOfType<MeshRenderer>())
         {
+            if ((seen & (1 << renderer.gameObject.layer)) == 0 || renderer.sharedMaterial == null || renderer.sharedMaterial.shader.name == "Hidden/InternalErrorShader") continue;
             if (!renderer.enabled || (supper != null && renderer.transform.IsChildOf(supper))) continue;
             var bounds = renderer.bounds;
             var c = bounds.center;
@@ -210,12 +237,14 @@ internal static class SupperHomes
         home.Frame = new GameObject(home.Code).transform;
         home.Frame.SetParent(_root, false);
         home.Frame.position = home.Pivot;
+        var looks = new Dictionary<(IntPtr, bool), Material>();
         // What Based built comes first, then the larger parts.
         foreach (var (renderer, bounds, ours) in parts.OrderByDescending(p => p.Ours).ThenByDescending(p => p.Bounds.size.sqrMagnitude).Take(MostPieces))
         {
             var copy = VanceTripKit.CopyOne(renderer, home.Frame);
             if (copy == null) continue;
             home.Real.Add(renderer);
+            Glow(home, copy.GetComponent<MeshRenderer>(), looks, ours);
             home.Pieces.Add(new Piece
             {
                 T = copy, At = copy.localPosition, Turn = copy.localRotation, Scale = copy.localScale, Middle = bounds.center - home.Pivot, Size = bounds.size, Ours = ours, Seed = home.Pieces.Count * 1.618f % 7f
@@ -224,6 +253,30 @@ internal static class SupperHomes
         home.Real.AddRange(coarse);
         home.Frame.gameObject.SetActive(false);
         Mod.Log("Last supper: " + home.Code + " is copied for its act " + home.Act + ": " + home.Pieces.Count + " parts, " + home.Ours + " of them built by Based, of " + parts.Count + " drawn.");
+    }
+
+    // Gives a copy its own look that can glow: what Based built much, the rest a little.
+    private static void Glow(Home home, MeshRenderer copy, Dictionary<(IntPtr, bool), Material> looks, bool ours)
+    {
+        var materials = copy.sharedMaterials;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            var from = materials[i];
+            if (from == null || !from.HasProperty("_EmissionColor")) continue;
+            if (!looks.TryGetValue((from.Pointer, ours), out var look))
+            {
+                look = new Material(from) { name = "Based_Party" };
+                look.EnableKeyword("_EMISSION");
+                look.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                // The surface keeps its own drawing while it glows.
+                if (look.HasProperty("_EmissionMap") && look.HasProperty("_BaseMap")) look.SetTexture("_EmissionMap", look.GetTexture("_BaseMap"));
+                looks[(from.Pointer, ours)] = look;
+                Own.Add(look);
+                home.Glows.Add((look, ours ? 1f : .4f));
+            }
+            materials[i] = look;
+        }
+        copy.sharedMaterials = materials;
     }
 
     private static bool Under(Transform t, string name)
@@ -310,6 +363,7 @@ internal static class SupperHomes
         var front = home.Towards;
         var side = Vector3.Cross(Vector3.up, front);
         float reach = Mathf.Abs(front.x) * half.x + Mathf.Abs(front.z) * half.y, wide = Mathf.Abs(side.x) * half.x + Mathf.Abs(side.z) * half.y;
+        home.Middle = home.Act == Act.Fountain ? 7f : top * .5f;
         // Behind it a wheel of light, over it its name.
         home.HaloLook = new Material(TripStage.Air("supper-halo", VanceTripKit.Cached("supper-halo", HaloPicture), Color.white)) { name = "Based_Halo", renderQueue = 2990 };
         Own.Add(home.HaloLook);
@@ -317,13 +371,13 @@ internal static class SupperHomes
         home.Halo.position = home.Pivot + Vector3.up * (top * .55f) - front * (reach + 3f);
         home.Halo.localScale = Vector3.one * (Mathf.Max(wide, top) * 4.2f);
         home.Halo.gameObject.SetActive(false);
-        home.Sign = VanceTripKit.Words(_root, "Name", home.Pivot + Vector3.up * (top + 5f), front, home.Name.ToUpperInvariant(), 26f, Color.white, 60f).transform;
+        home.Sign = VanceTripKit.Words(_root, "Name", home.Pivot + Vector3.up * (top + (home.Act == Act.Sing ? 11f : 5f)), front, home.Name.ToUpperInvariant(), 24f * Mathf.Min(1f, 11f / Mathf.Max(1, home.Name.Length)), Color.white, 60f).transform;
         home.Sign.gameObject.SetActive(false);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 3; i++)
         {
-            var lamp = VanceTripKit.Lamp(_root, "Party", home.Pivot + front * (reach * .6f + 3f) + side * (i == 0 ? -wide : wide) * .7f + Vector3.up * 5f, Color.white, 26f, 0f);
+            var lamp = VanceTripKit.Lamp(_root, "Party", home.Pivot + front * (reach + 5f) + side * ((i - 1) * wide * .9f) + Vector3.up * (i == 1 ? top + 3f : 4f), Color.white, 42f, 0f);
             lamp.gameObject.SetActive(false);
-            home.Lamps.Add((lamp, i * .5f));
+            home.Lamps.Add((lamp, i * .33f));
         }
         void Add(Worker? worker) { if (worker != null) home.Crew.Add(worker); }
         float YawTo(Vector3 way) => Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
@@ -452,7 +506,8 @@ internal static class SupperHomes
         home.Playing = on;
         home.Frame!.gameObject.SetActive(on);
         if (home.Halo != null) home.Halo.gameObject.SetActive(on);
-        if (home.Sign != null) home.Sign.gameObject.SetActive(on);
+        // In the Barn it would hang before the circle the table falls onto.
+        if (home.Sign != null) home.Sign.gameObject.SetActive(on && home.Code != "barn");
         foreach (var worker in home.Crew) worker.T.gameObject.SetActive(on);
         foreach (var (lamp, _) in home.Lamps) if (lamp != null) lamp.gameObject.SetActive(on);
         if (!on) { Show(home); return; }
@@ -496,8 +551,10 @@ internal static class SupperHomes
         {
             if (lamp == null) continue;
             lamp.color = Color.HSVToRGB(Mathf.Repeat(age * .31f + seed, 1f), .8f, 1f);
-            lamp.intensity = (2.5f + 6f * beat) * power;
+            lamp.intensity = (9f + 16f * beat) * power;
         }
+        foreach (var (look, strong) in home.Glows)
+            if (look != null) look.SetColor(Emission, colour * ((.35f + 1.1f * beat) * strong * power));
         if (!struck || power < .5f) return;
         // Sparks in a new colour on every beat.
         var from = home.Pivot + Vector3.up * 3f + Quaternion.Euler(0f, now * 137f, 0f) * Vector3.forward * 6f;
