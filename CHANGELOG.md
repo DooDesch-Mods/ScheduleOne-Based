@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.10.2] - 2026-12-23
+
+### Fixed
+
+- Something just inside the sunroom's sliding door no longer stops the build or blocks saving. Needs MapExpansions 1.9.2.
+
 ## [1.10.1] - 2026-12-23
 
 ### Fixed
