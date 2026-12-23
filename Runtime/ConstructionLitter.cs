@@ -25,6 +25,9 @@ internal static class ConstructionLitter
     private const float RayHeight = 1.6f, FloorTolerance = .3f;
     private const float NavReach = .35f, DropHeight = .15f;
     private const int TriesPerItem = 8;
+    // A found site belongs to another mod, which lays its walking map a moment after the build is complete.
+    private const int MapWaits = 5;
+    private const float MapWaitSeconds = 2f;
 
     // Weights of the loose pieces, a cigarette butt the most common.
     private static readonly (string Id, int Weight)[] Pieces =
@@ -33,7 +36,9 @@ internal static class ConstructionLitter
     };
     private const string Bag = "trashbag";
 
-    internal static void Drop(SiteDefinition site, string upgradeId)
+    internal static void Drop(SiteDefinition site, string upgradeId) => Drop(site, upgradeId, 0);
+
+    private static void Drop(SiteDefinition site, string upgradeId, int waited)
     {
         string label = site.Base.Id + "/" + upgradeId;
         if (!NativeBus.IsHost) { Mod.Log("Construction litter for " + label + " left to the host."); return; }
@@ -43,6 +48,13 @@ internal static class ConstructionLitter
         if (rooms.Count == 0) { Mod.Log("Construction litter for " + label + " skipped: the plan has no new room of at least " + MinRoomSide + " m."); return; }
         float floor = FloorOf(site, upgradeId);
         if (float.IsNaN(floor)) { Mod.Warn("Construction litter for " + label + " not dropped: no floor height (follow-up Floor or a staff place)."); return; }
+
+        if (waited < MapWaits && !HasMap(rooms, floor))
+        {
+            Mod.Log("Construction litter for " + label + " waits " + MapWaitSeconds + " s: the new floor has no walking map yet.");
+            MelonLoader.MelonCoroutines.Start(Later(site, upgradeId, waited + 1));
+            return;
+        }
 
         int full = CountFor(rooms);
         int count = Tips.LitterCount(site, upgradeId, full, out int tips, out int cap);
@@ -119,6 +131,24 @@ internal static class ConstructionLitter
             if (Mathf.Abs(p.y - floor) <= 1f && rooms.Any(r => p.x >= r.MinX && p.x <= r.MaxX && p.z >= r.MinZ && p.z <= r.MaxZ)) count++;
         }
         return count;
+    }
+
+    private static System.Collections.IEnumerator Later(SiteDefinition site, string upgradeId, int waited)
+    {
+        yield return new WaitForSeconds(MapWaitSeconds);
+        try { Drop(site, upgradeId, waited); }
+        catch (Exception error) { Mod.Warn("Construction litter for " + site.Base.Id + "/" + upgradeId + " failed: " + error); }
+    }
+
+    // Whether any of a few points spread over the rooms can be walked on.
+    private static bool HasMap(IReadOnlyList<PlanRoom> rooms, float floor)
+    {
+        foreach (var r in rooms)
+            for (int i = 1; i <= 3; i++)
+                for (int k = 1; k <= 3; k++)
+                    if (NavMesh.SamplePosition(new Vector3(Mathf.Lerp(r.MinX, r.MaxX, i / 4f), floor, Mathf.Lerp(r.MinZ, r.MaxZ, k / 4f)), out _, NavReach, NavMesh.AllAreas))
+                        return true;
+        return false;
     }
 
     private static string Pick(System.Random random)
