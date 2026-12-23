@@ -895,6 +895,58 @@ internal static class VanceTripKit
     }
 
     /// <summary>
+    /// A copy of one drawn mesh that can be moved on its own, at the same place in the world, under a parent that is not turned
+    /// or scaled yet. Null when the mesh cannot be read.
+    /// </summary>
+    internal static Transform? CopyOne(MeshRenderer renderer, Transform parent)
+    {
+        var filter = renderer.GetComponent<MeshFilter>();
+        if (filter == null || filter.sharedMesh == null) return null;
+        var root = new GameObject(renderer.name).transform;
+        root.SetParent(parent, false);
+        void Stand(Matrix4x4 m)
+        {
+            root.position = m.GetColumn(3);
+            root.rotation = m.rotation;
+            root.localScale = m.lossyScale;
+        }
+        var part = root.gameObject;
+        if (!renderer.isPartOfStaticBatch)
+        {
+            Stand(renderer.transform.localToWorldMatrix);
+            part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            var plain = part.AddComponent<MeshRenderer>();
+            plain.sharedMaterials = renderer.sharedMaterials;
+            plain.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return root;
+        }
+        // The vertices of a static batch lie in its root's space; the copy is its own batch root, so it carries them along.
+        var setBatch = SetStaticBatch();
+        if (setBatch == null) { Object.Destroy(part); return null; }
+        var batchRoot = renderer.staticBatchRootTransform;
+        Stand(batchRoot != null ? batchRoot.localToWorldMatrix : Matrix4x4.identity);
+        part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+        var copy = part.AddComponent<MeshRenderer>();
+        var own = new Dictionary<IntPtr, Material>();
+        copy.sharedMaterials = OwnMaterials(renderer.sharedMaterials, own);
+        if (own.Count > 0) CopyMaterials.Add((part, own.Values.ToList()));
+        copy.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        try
+        {
+            setBatch.Invoke(copy, new object[] { renderer.subMeshStartIndex, renderer.sharedMaterials.Length });
+            copy.staticBatchRootTransform = root;
+            copy.localBounds = TransformBounds(root.worldToLocalMatrix, renderer.bounds);
+        }
+        catch (Exception error)
+        {
+            Object.Destroy(part);
+            WarnOnce("static-batch-one", "Vance trips: a statically batched mesh could not be copied: " + error.Message);
+            return null;
+        }
+        return root;
+    }
+
+    /// <summary>
     /// True when the avatar stands upright: eyes well above the feet and not far ahead of them. A statue keeps its pose, so
     /// a seated or bent avatar would sit up out of a bed.
     /// </summary>
@@ -944,7 +996,8 @@ internal static class VanceTripKit
     /// How a statue holds its body: as the NPC stands right now, straight with the arms at the sides, the same with the eyes
     /// shut, seated, curled up, or straight with the eyes open to the game's default and the pupils wide.
     /// </summary>
-    internal enum Pose { Live, Straight, Asleep, Seated, Curled, Drunk }
+    /// Raise, Strike and Cheer are a worker's: the hammer over the shoulder, at the end of the blow, and both arms up.
+    internal enum Pose { Live, Straight, Asleep, Seated, Curled, Drunk, Raise, Strike, Cheer }
 
     // Bends the live skeleton into a pose for the moment of the bake and tells what each bone was. The bones are aimed from
     // joint to joint, parents first, so it works from any animation frame.
@@ -999,10 +1052,12 @@ internal static class VanceTripKit
             if (across.sqrMagnitude > 1e-8f) Turn(turned, Quaternion.AngleAxis(Vector3.SignedAngle(across, right, up), up));
         }
         Square("Hips", "LeftUpLeg", "RightUpLeg");
+        // The back bends into the blow and away from it.
+        var back = pose == Pose.Strike ? up + ahead * .55f : pose == Pose.Raise ? up - ahead * .15f : up;
         Aim("Hips", "Spine", up);
-        Aim("Spine", "Spine1", up);
-        Aim("Spine1", "Spine2", up);
-        Aim("Spine2", "Neck", up);
+        Aim("Spine", "Spine1", back);
+        Aim("Spine1", "Spine2", back);
+        Aim("Spine2", "Neck", back);
         Square("Spine2", "LeftArm", "RightArm");
         Aim("Neck", "Head", up);
         foreach (int side in new[] { -1, 1 })
@@ -1023,6 +1078,27 @@ internal static class VanceTripKit
                 Aim(s + "Leg", s + "Foot", -ahead * .75f - up * .65f);
                 Aim(s + "Arm", s + "ForeArm", ahead * .8f - up * .55f);
                 Aim(s + "ForeArm", s + "Hand", up + ahead * (side < 0 ? .1f : .35f) - outward * .25f);
+            }
+            else if (pose is Pose.Raise or Pose.Strike or Pose.Cheer)
+            {
+                Aim(s + "UpLeg", s + "Leg", -up + outward * .22f + ahead * .12f * side);
+                Aim(s + "Leg", s + "Foot", -up + outward * .05f);
+                bool hits = side > 0 && pose != Pose.Cheer;
+                if (pose == Pose.Cheer)
+                {
+                    Aim(s + "Arm", s + "ForeArm", up + outward * .7f);
+                    Aim(s + "ForeArm", s + "Hand", up + outward * .15f);
+                }
+                else if (pose == Pose.Raise)
+                {
+                    Aim(s + "Arm", s + "ForeArm", hits ? up * .9f + outward * .45f : ahead * .7f - up * .5f + outward * .3f);
+                    Aim(s + "ForeArm", s + "Hand", hits ? up * .75f - ahead * .6f : ahead * .8f + up * .3f);
+                }
+                else
+                {
+                    Aim(s + "Arm", s + "ForeArm", hits ? ahead - up * .25f : outward * .6f - up * .7f - ahead * .3f);
+                    Aim(s + "ForeArm", s + "Hand", hits ? ahead - up * .45f : -up + outward * .2f);
+                }
             }
             else
             {
@@ -1068,6 +1144,9 @@ internal static class VanceTripKit
         }
     }
 
+    /// <summary>Where the right hand of the last statue is, seen from its root.</summary>
+    internal static (Vector3 At, bool Known)? LastHand { get; private set; }
+
     private static GameObject? Bake(Il2CppScheduleOne.AvatarFramework.Avatar avatar, Transform parent, string name, bool faceOnly, bool asleep)
     {
         var neck = faceOnly ? Bone(avatar, "Neck") : null;
@@ -1082,6 +1161,8 @@ internal static class VanceTripKit
         // The statue's +z is made the side the face is on.
         bool faceBack = FaceLooksBack(avatar, basis, name);
         var inverse = Matrix4x4.TRS(neck != null ? neck.position : basis.position, basis.rotation * Quaternion.Euler(0f, faceBack ? 180f : 0f, 0f), Vector3.one).inverse;
+        var fist = Bone(avatar, "RightHand");
+        LastHand = fist != null ? (inverse.MultiplyPoint3x4(fist.position), true) : null;
         var lower = LowerDetail(avatar.gameObject);
         // A far NPC shows only its impostor, a coarse stand-in mesh; baked, it is a blob. It never goes into a statue.
         foreach (var impostor in avatar.GetComponentsInChildren<Il2CppScheduleOne.Avatar.Impostors.AvatarImpostor>(true))

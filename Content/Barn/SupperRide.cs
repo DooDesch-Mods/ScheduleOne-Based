@@ -14,6 +14,10 @@ internal static class SupperRide
     internal const float Start = 14f;
     internal const float DiveAt = Start + 8f * SupperSounds.Bar, LoopFrom = Start + 16.6f * SupperSounds.Bar, LoopTo = Start + 18.2f * SupperSounds.Bar;
     internal const float CloudAt = Start + 23.6f * SupperSounds.Bar, GloryAt = Start + 25f * SupperSounds.Bar, StopAt = Start + SupperSounds.Bars * SupperSounds.Bar;
+    /// <summary>Over the edge of the clouds, and in the Barn again; between them the second ride's bars.</summary>
+    internal const float HomeAt = 78f, LandAt = HomeAt + SupperSounds.HomeBars * SupperSounds.Bar;
+    /// <summary>Once round its own length over the bay behind the Bungalow, and the last dive into the Barn.</summary>
+    internal const float RollFrom = HomeAt + 24.6f * SupperSounds.Bar, RollTo = HomeAt + 26.2f * SupperSounds.Bar, LastDiveAt = HomeAt + 44f * SupperSounds.Bar;
     private const float LoopHigh = 13f, CloudLow = 60f, CloudTop = 72f;
     /// <summary>The table shoots through under the bridge between the towers.</summary>
     internal const float BridgeAt = 40f;
@@ -37,7 +41,33 @@ internal static class SupperRide
         (50.69f, new(125.7f, 11.1f, -22.6f)), (51.41f, new(128.0f, 13.6f, -5.2f)), (52.14f, new(128.0f, 17.7f, 12.2f)), (52.86f, new(123.3f, 23.8f, 27.9f)), (53.58f, new(111.9f, 31.5f, 36.6f)),
         (54.31f, new(98.3f, 40.0f, 38.0f)), (55.03f, new(86.7f, 48.5f, 28.3f)), (55.75f, new(81.6f, 55.3f, 12.8f)), (56.48f, new(86.2f, 62.7f, -2.3f)), (57.20f, new(98.0f, 69.0f, -14.0f)),
         (60.00f, new(138.0f, 84.0f, -14.0f)), (62.40f, new(172.0f, 90.0f, -11.0f)),
-        (StopAt, Rest), (200f, Rest)
+        (StopAt, Rest),
+        // The way home.
+        (HomeAt, Rest),
+        (78.72f, new(190.4f, 87.5f, -9.8f)), (79.44f, new(187.7f, 86.6f, -7.9f)), (80.16f, new(182.9f, 85.0f, -4.3f)), (80.88f, new(175.5f, 82.5f, 1.2f)), (81.60f, new(166.5f, 79.5f, 7.8f)),
+        (82.32f, new(155.7f, 75.6f, 15.8f)), (83.04f, new(143.9f, 68.7f, 24.8f)), (83.76f, new(131.7f, 59.1f, 34.2f)), (84.48f, new(118.6f, 48.4f, 44.4f)), (85.20f, new(104.3f, 37.1f, 55.3f)),
+        (85.92f, new(87.3f, 27.9f, 66.1f)), (86.64f, new(69.3f, 22.3f, 75.3f)), (87.36f, new(53.0f, 17.6f, 83.5f)), (88.07f, new(37.5f, 14.3f, 87.7f)), (88.79f, new(24.8f, 12.6f, 87.9f)),
+        (89.51f, new(14.8f, 11.8f, 86.8f)), (90.23f, new(6.2f, 11.5f, 85.1f)), (90.95f, new(-1.6f, 11.3f, 83.5f)), (91.67f, new(-9.3f, 11.2f, 83.1f)), (92.39f, new(-17.0f, 11.3f, 84.0f)),
+        (93.11f, new(-25.4f, 11.6f, 85.7f)), (93.83f, new(-34.8f, 11.6f, 85.5f)), (94.55f, new(-43.2f, 11.0f, 81.3f)), (95.27f, new(-49.8f, 10.1f, 75.5f)), (95.99f, new(-56.3f, 9.5f, 71.0f)),
+        (96.71f, new(-63.3f, 9.3f, 68.3f)), (97.43f, new(-70.6f, 9.4f, 67.2f)), (98.15f, new(-78.4f, 9.6f, 66.7f)), (98.87f, new(-86.3f, 10.1f, 68.0f)), (99.59f, new(-93.0f, 11.0f, 73.4f)),
+        (100.31f, new(-97.4f, 12.1f, 81.8f)), (101.03f, new(-100.6f, 13.2f, 91.7f)), (101.75f, new(-99.6f, 13.6f, 102.5f)), (102.47f, new(-94.9f, 13.4f, 111.9f)), (103.19f, new(-89.6f, 13.1f, 120.0f)),
+        (103.91f, new(-81.9f, 12.3f, 123.8f)), (104.63f, new(-74.4f, 11.5f, 124.0f)), (105.35f, new(-67.6f, 11.3f, 124.5f)), (106.07f, new(-60.9f, 11.8f, 125.5f)), (106.79f, new(-54.0f, 12.4f, 127.1f)),
+        (107.51f, new(-48.1f, 13.8f, 131.7f)), (108.22f, new(-46.0f, 15.9f, 139.7f)), (108.94f, new(-46.8f, 18.4f, 149.4f)), (109.66f, new(-55.0f, 20.8f, 156.6f)), (110.38f, new(-68.2f, 22.0f, 158.0f)),
+        (111.10f, new(-83.2f, 23.0f, 158.6f)), (111.82f, new(-98.6f, 21.6f, 155.3f)), (112.54f, new(-112.0f, 18.5f, 149.0f)), (113.26f, new(-124.0f, 15.4f, 142.4f)), (113.98f, new(-133.3f, 12.8f, 134.5f)),
+        (114.70f, new(-139.8f, 10.6f, 126.3f)), (115.42f, new(-144.8f, 8.8f, 119.2f)), (116.14f, new(-149.0f, 7.6f, 113.1f)), (116.86f, new(-152.6f, 6.8f, 107.2f)), (117.58f, new(-155.8f, 6.4f, 101.3f)),
+        (118.30f, new(-157.2f, 6.8f, 94.4f)), (119.02f, new(-153.9f, 8.4f, 86.8f)), (119.74f, new(-147.2f, 11.1f, 78.5f)), (120.46f, new(-139.6f, 13.7f, 67.2f)), (121.18f, new(-132.3f, 15.4f, 52.4f)),
+        (121.90f, new(-124.7f, 16.8f, 35.2f)), (122.62f, new(-117.3f, 17.3f, 16.2f)), (123.34f, new(-111.5f, 16.2f, -2.1f)), (124.06f, new(-106.9f, 14.9f, -17.6f)), (124.78f, new(-98.6f, 13.4f, -27.5f)),
+        (125.50f, new(-88.5f, 12.2f, -30.4f)), (126.22f, new(-80.1f, 11.4f, -31.8f)), (126.94f, new(-72.6f, 11.2f, -33.4f)), (127.66f, new(-64.8f, 11.4f, -35.3f)), (128.37f, new(-56.3f, 11.7f, -37.5f)),
+        (129.09f, new(-47.4f, 12.1f, -41.6f)), (129.81f, new(-39.4f, 12.8f, -49.6f)), (130.53f, new(-31.9f, 13.6f, -60.6f)), (131.25f, new(-22.0f, 14.5f, -72.7f)), (131.97f, new(-5.2f, 14.3f, -76.7f)),
+        (132.69f, new(12.8f, 13.5f, -74.8f)), (133.41f, new(25.3f, 12.8f, -63.2f)), (134.13f, new(28.0f, 12.3f, -44.8f)), (134.85f, new(29.8f, 11.7f, -25.9f)), (135.57f, new(30.2f, 10.9f, -7.2f)),
+        (136.29f, new(30.3f, 10.0f, 10.8f)), (137.01f, new(30.5f, 9.2f, 27.9f)), (137.73f, new(30.5f, 9.0f, 42.7f)), (138.45f, new(30.5f, 9.0f, 54.2f)), (139.17f, new(30.6f, 9.2f, 63.1f)),
+        (139.89f, new(30.9f, 9.6f, 70.9f)), (140.61f, new(31.3f, 10.1f, 78.6f)), (141.33f, new(32.8f, 10.8f, 86.2f)), (142.05f, new(38.4f, 11.9f, 91.9f)), (142.77f, new(47.4f, 13.3f, 93.8f)),
+        (143.49f, new(58.1f, 14.8f, 94.5f)), (144.21f, new(70.2f, 16.3f, 91.4f)), (144.93f, new(82.0f, 17.5f, 82.9f)), (145.65f, new(95.0f, 18.6f, 72.3f)), (146.37f, new(108.4f, 20.1f, 58.8f)),
+        (147.09f, new(117.5f, 21.9f, 41.2f)), (147.81f, new(124.7f, 23.7f, 23.2f)), (148.52f, new(131.1f, 25.6f, 5.9f)), (149.24f, new(134.3f, 28.1f, -10.5f)), (149.96f, new(135.2f, 30.8f, -24.2f)),
+        (150.68f, new(136.3f, 33.0f, -35.3f)), (151.40f, new(138.9f, 34.5f, -44.5f)), (152.12f, new(142.9f, 35.7f, -52.6f)), (152.84f, new(147.2f, 36.8f, -60.4f)), (153.56f, new(151.4f, 37.9f, -68.3f)),
+        (154.28f, new(156.2f, 39.0f, -75.9f)), (155.00f, new(163.7f, 40.5f, -80.6f)), (155.72f, new(173.1f, 42.2f, -80.3f)), (156.44f, new(182.9f, 43.8f, -77.6f)), (157.16f, new(192.6f, 44.8f, -72.5f)),
+        (157.88f, new(199.2f, 44.0f, -62.7f)), (158.60f, new(202.9f, 41.9f, -50.6f)), (159.32f, new(204.0f, 37.7f, -37.6f)), (160.04f, new(198.3f, 29.4f, -25.9f)), (160.76f, new(192.9f, 17.6f, -15.2f)),
+        (LandAt, Nave), (400f, Nave)
     };
 
     private sealed class Ring
@@ -64,6 +94,8 @@ internal static class SupperRide
     internal static float Light { get; private set; }
     internal static float Bank => _bank;
     internal static float Pitch => _pitch;
+    /// <summary>How far the table hangs over the edge of the clouds, in degrees.</summary>
+    internal static float Tilt;
 
     // -------------------------------------------------------------------------------------------------------------------
     // The way
@@ -110,7 +142,7 @@ internal static class SupperRide
         var at = Along(age);
         var way = Along(age + .25f) - Along(age - .05f);
         var ahead = Heading(age);
-        float still = 1f - Mathf.Clamp01((age - StopAt + .1f) / .3f), up = Mathf.Clamp01((age - Start) / 1f);
+        float still = age > (StopAt + HomeAt) * .5f ? Mathf.Clamp01((age - HomeAt) / .8f) : 1f - Mathf.Clamp01((age - StopAt + .1f) / .3f), up = Mathf.Clamp01((age - Start) / 1f);
         float want = ahead != Vector3.zero && age > Start + .8f ? Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg : _yaw;
         float before = _yaw;
         _yaw = Mathf.LerpAngle(_yaw, want, Mathf.Clamp01(dt * 4.5f));
@@ -120,7 +152,10 @@ internal static class SupperRide
         // The nose goes a little less steep than the way, or the player would see nothing but sky.
         _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(slope * .72f, -34f, 46f) * still * up * tame, Mathf.Clamp01(dt * 4f));
         float calm = Mathf.Clamp01((age - 17f) / 3f) * (1f - Speed * .8f);
-        var turn = Quaternion.Euler(_pitch + 1.8f * Mathf.Sin(age * .8f) * calm, _yaw, _bank + 2f * Mathf.Sin(age * .63f) * calm);
+        float rolls = tame >= 1f ? Mathf.SmoothStep(0f, 1f, (age - RollFrom) / (RollTo - RollFrom)) * 360f : 0f;
+        // Drunk, it sways on its whole way home.
+        float drunk = Mathf.Clamp01((age - HomeAt - 2f) / 3f) * tame;
+        var turn = Quaternion.Euler(_pitch + Tilt + (1.8f * Mathf.Sin(age * .8f)) * calm, _yaw + 3f * drunk * Mathf.Sin(age * 1.3f), _bank + 2f * Mathf.Sin(age * .63f) * calm + 7f * drunk * Mathf.Sin(age * 1.81f) + rolls);
         // Without strong camera movement the table keeps its level in the loop.
         if (age > LoopFrom && age < LoopTo && tame >= 1f) turn = Quaternion.AngleAxis(-Round(age), Vector3.Cross(Vector3.up, Heading((LoopFrom + LoopTo) * .5f))) * turn;
         table.SetPositionAndRotation(Place(age) + Vector3.up * .22f * Mathf.Sin(age * 1.1f) * calm, turn);
@@ -128,6 +163,7 @@ internal static class SupperRide
         Speed = Mathf.Lerp(Speed, Mathf.InverseLerp(4f, 34f, pace), Mathf.Clamp01(dt * 5f));
         float Window(float from, float to, float soft) => Mathf.SmoothStep(0f, 1f, (age - from) / soft) * (1f - Mathf.SmoothStep(0f, 1f, (age - to) / soft));
         Light = Mathf.Max(Window(Start + 2.3f * SupperSounds.Bar, Start + 5f * SupperSounds.Bar, .7f), Window(DiveAt, DiveAt + 1.9f, .4f), Window(LoopFrom + .8f, LoopTo - .7f, .4f), Window(CloudAt, GloryAt, .5f) * .6f);
+        Light = Mathf.Max(Light, Window(HomeAt, HomeAt + 2.6f, .4f), Mathf.Max(Window(RollFrom, RollTo, .3f), Window(LastDiveAt - 3f * SupperSounds.Bar, LandAt - 1.2f, .6f)) * .8f);
     }
 
     /// <summary>Debug: the lean of a second without the way to it.</summary>
@@ -154,9 +190,11 @@ internal static class SupperRide
         _air = new GameObject("Ride").transform;
         _air.SetParent(root, false);
         var ring = VanceTripKit.Cached("supper-ring", RingPicture);
-        foreach (int bar in new[] { 1, 6, 7, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 26, 27, 28 })
+        // On the way home no ring hangs before one of the player's properties.
+        var bars = new[] { 1, 6, 7, 9, 10, 11, 12, 13, 14, 19, 20, 21, 22, 26, 27, 28 }.Select(b => (Bar: b, At: Start + b * SupperSounds.Bar))
+            .Concat(Enumerable.Range(3, SupperSounds.HomeBars - 5).Select(b => (Bar: b, At: HomeAt + b * SupperSounds.Bar)).Where(b => !SupperHomes.Near(Place(b.At), 34f)));
+        foreach (var (bar, at) in bars)
         {
-            float at = Start + bar * SupperSounds.Bar;
             var ahead = Place(at + .1f) - Place(at - .1f);
             if (ahead.sqrMagnitude < .001f) continue;
             float hue = bar * .13f;
@@ -269,7 +307,6 @@ internal static class SupperRide
             ring.Passed = true;
             _passed++;
             SupperFx.Play("whoosh", null, .75f, .92f + .02f * (_passed % 8));
-            BrewWork.Note(_passed % 14, .20f);
             VanceJuice.Punch(4.5f * TripStage.Motion);
             VanceJuice.Edge(colour, .34f, .5f);
             VanceJuice.Kick(-1.2f * TripStage.Motion, 0f, (_passed % 2 == 0 ? 1.6f : -1.6f) * TripStage.Motion);
@@ -317,7 +354,7 @@ internal static class SupperRide
         _air = _veil = null;
         _streak = _cloud = _white = null;
         Winds.Clear();
-        _pitch = _bank = Speed = Light = 0f;
+        _pitch = _bank = Speed = Light = Tilt = 0f;
         _passed = 0;
     }
 

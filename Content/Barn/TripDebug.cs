@@ -25,6 +25,27 @@ internal static class TripDebug
         return "heights: " + lines.Count + " rows in " + file;
     }
 
+    private static string Parts(Vector3 low, Vector3 high)
+    {
+        var found = new Dictionary<string, (int All, int Off, int Batched, Bounds Whole)>();
+        foreach (var renderer in UnityEngine.Object.FindObjectsOfType<MeshRenderer>(true))
+        {
+            var bounds = renderer.bounds;
+            var c = bounds.center;
+            if (c.x < low.x || c.y < low.y || c.z < low.z || c.x > high.x || c.y > high.y || c.z > high.z) continue;
+            var path = new List<string>();
+            for (var t = renderer.transform; t != null; t = t.parent) path.Insert(0, t.name);
+            string key = string.Join("/", path.Take(Math.Min(4, Math.Max(1, path.Count - 1))));
+            bool known = found.TryGetValue(key, out var was);
+            if (known) was.Whole.Encapsulate(bounds);
+            else was.Whole = bounds;
+            found[key] = (was.All + 1, was.Off + (renderer.enabled && renderer.gameObject.activeInHierarchy ? 0 : 1), was.Batched + (renderer.isPartOfStaticBatch ? 1 : 0), was.Whole);
+        }
+        foreach (var (key, one) in found.OrderByDescending(f => f.Value.All).Take(40))
+            Mod.Log("parts: " + one.All + " (" + one.Off + " off, " + one.Batched + " batched) " + key + " from " + one.Whole.min.ToString("F1") + " to " + one.Whole.max.ToString("F1"));
+        return "parts: " + found.Values.Sum(f => f.All) + " in " + found.Count + " groups";
+    }
+
     internal static string Run(List<string> args)
     {
         string what = args.Count > 1 ? args[1] : "status";
@@ -80,6 +101,9 @@ internal static class TripDebug
             case "heights":
                 // heights <x0> <z0> <x1> <z1> <step>: what stands highest at each place, for planning the way of the table.
                 return Heights(F(args[2]), F(args[3]), F(args[4]), F(args[5]), F(args[6]));
+            case "parts":
+                // parts <x0> <y0> <z0> <x1> <y1> <z1>: what is drawn in a box, counted by where it hangs in the scene.
+                return Parts(new Vector3(F(args[2]), F(args[3]), F(args[4])), new Vector3(F(args[5]), F(args[6]), F(args[7])));
             case "reduced":
                 TripStage.Reduce(more is "on" or "1");
                 break;

@@ -10,10 +10,12 @@ internal static class SupperSounds
     internal const float Bar = TripSounds.Beat * 4f;
     /// <summary>After so many bars the music breaks off.</summary>
     internal const int Bars = 29;
+    /// <summary>The bars of the second ride, past the player's properties; its last one breaks off in the Barn.</summary>
+    internal const int HomeBars = 48;
 
     internal static (float[] Data, int Rate)? Wave(string name) => name switch
     {
-        "ride" => Ride(), "airflow" => Airflow(), "snap" => Snap(), "clank" => Clank(), "whoosh" => Whoosh(), "tension" => Tension(), "whistle" => Whistle(), "blow" => Blow(),
+        "ride" => Ride(), "homeride" => HomeRide(), "airflow" => Airflow(), "snap" => Snap(), "clank" => Clank(), "whoosh" => Whoosh(), "tension" => Tension(), "whistle" => Whistle(), "blow" => Blow(),
         _ => null
     };
 
@@ -34,14 +36,52 @@ internal static class SupperSounds
     // Which part of the flight a bar belongs to.
     private enum Part { Launch, Float, Build, Full, Loop, Back, Cloud, Glory }
 
-    private static Part Of(int bar) => bar switch
+    // What a piece is made of: its parts and the half tones each bar lies higher.
+    private sealed class Score
     {
-        < 2 => Part.Launch, < 5 => Part.Float, < 8 => Part.Build, < 16 => Part.Full, 16 => Part.Loop, 17 => Part.Back, < 23 => Part.Full, < 25 => Part.Cloud, _ => Part.Glory
-    };
+        internal int Bars, Loop = -1, Pillow = -1;
+        internal Func<int, Part> Of = null!;
+        internal Func<int, int> Key = _ => 0;
+        // Bars over which noise opens towards the next part: first bar, how many, how loud.
+        internal (int First, int Count, float Loud)[] Rises = Array.Empty<(int, int, float)>();
+    }
 
-    private static (float[] Data, int Rate) Ride()
+    private static (float[] Data, int Rate) Ride() => (Loud(Compose(new Score
     {
-        int bar = (int)(Rate * Bar), total = bar * Bars;
+        Bars = Bars, Loop = 16, Pillow = 23,
+        Of = bar => bar switch { < 2 => Part.Launch, < 5 => Part.Float, < 8 => Part.Build, < 16 => Part.Full, 16 => Part.Loop, 17 => Part.Back, < 23 => Part.Full, < 25 => Part.Cloud, _ => Part.Glory },
+        Rises = new[] { (5, 3, .42f), (16, 1, .40f), (24, 1, .45f) }
+    })), Rate);
+
+    // The same song for the drunken half: it starts like a record under a finger, climbs a step with every stretch of the way,
+    // holds its breath before the last dive and sways all the time.
+    private static (float[] Data, int Rate) HomeRide()
+    {
+        var straight = Compose(new Score
+        {
+            Bars = HomeBars,
+            Of = bar => bar switch { < 2 => Part.Launch, < 15 => Part.Full, 15 => Part.Build, < 28 => Part.Glory, < 30 => Part.Float, < 32 => Part.Build, < 40 => Part.Full, < 42 => Part.Float, < 44 => Part.Build, _ => Part.Glory },
+            Key = bar => bar < 16 ? 0 : bar < 32 ? 2 : bar < 44 ? 3 : 5,
+            Rises = new[] { (15, 1, .35f), (30, 2, .40f), (42, 2, .46f) }
+        });
+        int bar = (int)(Rate * Bar);
+        var data = new float[straight.Length];
+        // Over the first two bars the record comes up to speed; it reaches the third bar exactly on its beat.
+        float spin = 2f * bar;
+        for (int i = 0; i < data.Length; i++)
+        {
+            double at = i < spin ? spin * Math.Pow(i / spin, 1.9) : i + Rate * .011f * MathF.Sin((i - spin) / (2f * bar) * 6.2831853f) * MathF.Min(1f, (i - spin) / bar);
+            int place = (int)at;
+            if (place < 0 || place + 1 >= straight.Length) continue;
+            float part = (float)(at - place);
+            data[i] = straight[place] * (1f - part) + straight[place + 1] * part;
+        }
+        return (Loud(data), Rate);
+    }
+
+    private static float[] Compose(Score score)
+    {
+        int bar = (int)(Rate * Bar), total = bar * score.Bars;
         // What the kick pushes aside is kept apart from the drums.
         float[] tones = new float[total], drums = new float[total], duck = new float[total];
         Array.Fill(duck, 1f);
@@ -127,12 +167,13 @@ internal static class SupperSounds
         }
 
         const float beat = TripSounds.Beat;
-        for (int b = 0; b < Bars; b++)
+        for (int b = 0; b < score.Bars; b++)
         {
-            var part = Of(b);
+            var part = score.Of(b);
             if (part == Part.Back) continue;
             float at = b * Bar;
-            int k = b % 16, root = roots[k], third = minor[k] ? 3 : 4;
+            int k = b % 16, key = score.Key(b), root = roots[k] + key, third = minor[k] ? 3 : 4;
+            float build = part == Part.Build && b > 0 && score.Of(b - 1) != Part.Build ? 0f : part == Part.Build && score.Of(b + 1) == Part.Build ? 1f : 2f;
             bool drives = part is Part.Launch or Part.Full or Part.Glory;
             for (int q = 0; q < 4; q++)
             {
@@ -145,8 +186,8 @@ internal static class SupperSounds
                 if (part == Part.Build)
                 {
                     // Twice, four times, eight times as fast until the dive.
-                    int hits = b == 5 ? 1 : b == 6 ? 2 : 4;
-                    for (int h = 0; h < hits; h++) Clap(at + (q + h / (float)hits) * beat, .20f + .10f * (b - 5) + .05f * q);
+                    int hits = build < 1f ? 1 : build < 2f ? 2 : 4;
+                    for (int h = 0; h < hits; h++) Clap(at + (q + h / (float)hits) * beat, .20f + .10f * build + .05f * q);
                     Kick(at + q * beat, .55f);
                 }
             }
@@ -155,13 +196,14 @@ internal static class SupperSounds
             {
                 float note = root + up + (root < -6 ? 12 : 0);
                 if (part is Part.Float or Part.Cloud) for (int d = -1; d <= 1; d += 2) Saw(at, Bar, note, .045f, part == Part.Cloud ? .02f : .10f, .25f, d * .09f);
-                else if (part == Part.Build) for (int e = 0; e < 8; e++) Saw(at + e * beat * .5f, beat * .30f, note, .05f, .10f + .12f * (b - 5));
+                else if (part == Part.Build) for (int e = 0; e < 8; e++) Saw(at + e * beat * .5f, beat * .30f, note, .05f, .10f + .12f * build);
                 else for (int q = 0; q < 4; q++) Saw(at + (q + .5f) * beat, beat * .34f, note, .075f, .40f);
             }
             if (part == Part.Loop) continue;
             bool quiet = part is Part.Float or Part.Cloud;
-            foreach (var (when, note, beats) in tune[k])
+            foreach (var (when, plain, beats) in tune[k])
             {
+                int note = plain + key;
                 float start = at + when * beat, length = beats * beat * .95f;
                 if (part is Part.Full or Part.Launch or Part.Glory)
                 {
@@ -183,9 +225,9 @@ internal static class SupperSounds
         var data = new float[total];
         for (int i = 0; i < total; i++) data[i] = MathF.Tanh((tones[i] * .62f + drums[i] * .62f) * 1.25f);
         // On the head of the loop the music runs backwards: the last bar before it, turned round, faster and faster.
-        int back = 17 * bar;
-        double from = 16 * bar - 1;
-        for (int i = 0; i < bar; i++)
+        int back = (score.Loop + 1) * bar;
+        double from = score.Loop * bar - 1;
+        for (int i = 0; score.Loop >= 0 && i < bar; i++)
         {
             float share = i / (float)bar;
             from -= .55 + .95 * share;
@@ -205,14 +247,12 @@ internal static class SupperSounds
                 data[start + i] += (low - lower) * loud * share * share;
             }
         }
-        Rise(5, 3, .42f);
-        Rise(16, 1, .40f);
-        Rise(24, 1, .45f);
+        foreach (var (first, count, loud) in score.Rises) Rise(first, count, loud);
         // In the clouds everything is heard as through a pillow, which is taken away at their end.
         float soft = 0f, softer = 0f;
-        for (int i = 23 * bar; i < 25 * bar; i++)
+        for (int i = score.Pillow * bar; score.Pillow >= 0 && i < (score.Pillow + 2) * bar; i++)
         {
-            float share = (i - 23 * bar) / (2f * bar), open = share < .82f ? .035f : .035f + .9f * MathF.Pow((share - .82f) / .18f, 2f);
+            float share = (i - score.Pillow * bar) / (2f * bar), open = share < .82f ? .035f : .035f + .9f * MathF.Pow((share - .82f) / .18f, 2f);
             soft += (data[i] - soft) * open;
             softer += (soft - softer) * MathF.Min(1f, open * 1.4f);
             data[i] = softer * 1.5f;
@@ -228,7 +268,7 @@ internal static class SupperSounds
         }
         Array.Copy(tail, 0, data, total - cut, cut);
         for (int i = 0; i < 300; i++) data[total - 1 - i] *= i / 300f;
-        return (Loud(data), Rate);
+        return data;
     }
 
     // -------------------------------------------------------------------------------------------------------------------

@@ -19,6 +19,9 @@ internal static class SupperFx
             ("Glass_Bottle_Impact_Hit_And_Bounce_04", .8f, .95f, .08f), ("Wood impact 2", .6f, .8f, 0f), ("own:clank", .16f, .8f, 0f)
         },
         ["whoosh"] = new[] { ("punch_whoosh_11", .9f, .55f, 0f), ("punch_whoosh_05|punch_whoosh_07|punch_whoosh_13", .6f, .7f, .06f), ("own:whoosh", .30f, .9f, 0f) },
+        ["creak"] = new[] { ("Door_Wood_Closet_Heavy_Open_01", .9f, .5f, 0f), ("Wood impact 1|Wood impact 2|Wood impact 3", .4f, .5f, .1f) },
+        ["slam"] = new[] { ("Wood impact 1|Wood impact 2|Wood impact 3", 1f, .7f, 0f), ("Generic smooth hammer impact 1|Generic smooth hammer impact 2|Generic smooth hammer impact 3", .9f, .8f, 0f), ("own:blow", .22f, 1.5f, 0f) },
+        ["burst"] = new[] { ("Explosion_Small_Blast_07", .8f, 1.1f, 0f), ("Medium_Metal_And_Glass_Crash_01", .4f, .9f, .05f), ("own:blow", .35f, 1f, 0f) },
         ["tension"] = new[] { ("own:tension", .55f, 1f, 0f), ("Low rumble", .8f, 1.2f, 0f) },
         ["fall"] = new[] { ("own:whistle", .22f, .62f, 0f), ("Low rumble", 1f, 1.5f, 0f) }
     };
