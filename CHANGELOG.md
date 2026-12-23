@@ -4,6 +4,22 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.0] - 2026-12-23
+
+### Added
+
+- Expand the Barn: Ray sells a permit, then a greenhouse, a cellar, a third loading bay and a lean-to. Room for 10 more employees.
+- Black rye: a sack in the Barn's cellar gives seeds every day. Grow them in pots and bake Daily Bread in the lab oven.
+- Brew Last Rites beer: grind, stir and heat the mash yourself, hammer in the tap and fill the bottles.
+- Bread and beer each bring their own trip. Take both in one night for a flight across the map, past your own properties.
+- New story with Mr. Vance in the Barn. Finish his story in the sewer first, then harvest black rye.
+
+### Changed
+
+- The crew's hammer and Based's other sounds follow the game's volume sliders.
+- Mr. Vance's spoken lines stay on screen long enough to read.
+- New setting `ReducedTripEffects` calms the camera during trips.
+
 ## [1.10.2] - 2026-12-23
 
 ### Fixed

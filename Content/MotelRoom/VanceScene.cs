@@ -134,6 +134,7 @@ internal static class VanceScene
     internal static void Subtitle(string text, float seconds)
     {
         if (!EnsureCanvas()) return;
+        seconds = Mathf.Max(seconds, ReadTime(text));
         _text!.text = text;
         _subFrom = Time.unscaledTime;
         _subUntil = _subFrom + seconds;
@@ -142,7 +143,13 @@ internal static class VanceScene
     }
 
     /// <summary>How long a line stays up: a floor plus the time to read it.</summary>
-    internal static float ReadTime(string line) => Mathf.Max(2.6f, line.Length * .055f + 1.2f);
+    internal static float ReadTime(string line)
+    {
+        // A Japanese or Chinese sign carries about as much as two and a half letters.
+        float letters = 0f;
+        foreach (char c in line) letters += c >= 0x2E80 ? 2.5f : 1f;
+        return Mathf.Max(2.8f, letters * .068f + 1.5f);
+    }
 
     private static void TickSubtitle()
     {

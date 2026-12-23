@@ -61,6 +61,18 @@ internal static class GameSound
     }
 #endif
 
+    /// <summary>Gives an adopted source a new share of the slider; for a sound whose loudness follows what happens.</summary>
+    internal static void Drive(AudioSource source, float volume)
+    {
+        source.volume = volume * Slider();
+        for (int i = 0; i < Sources.Count; i++)
+        {
+            if (Sources[i].Source != source) continue;
+            Sources[i] = (source, volume);
+            return;
+        }
+    }
+
     private static float Slider() => Singleton<AudioManager>.InstanceExists ? Singleton<AudioManager>.Instance.GetVolume(EAudioType.FX) : 1f;
 
     internal static void Tick()

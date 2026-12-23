@@ -18,19 +18,24 @@ internal static class MotelCellarTrash
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + CheckInterval;
         if (Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId).Stage != UpgradeStage.Complete) return;
+        Wake(MotelCellar.InAir, "Motel cellar");
+    }
+
+    internal static void Wake(Func<Vector3, bool> inAir, string label)
+    {
         if (!NetworkSingleton<TrashManager>.InstanceExists) return;
         var items = NetworkSingleton<TrashManager>.Instance._trashItems;
         if (items == null) return;
         int woken = 0;
         foreach (var item in items)
         {
-            if (item == null || !MotelCellar.InAir(item.transform.position)) continue;
+            if (item == null || !inAir(item.transform.position)) continue;
             var body = item.GetComponent<Rigidbody>();
             if (body == null || body.isKinematic || !body.IsSleeping()) continue;
             body.WakeUp();
             woken++;
         }
-        if (woken > 0) Mod.Log("Motel cellar: woke " + woken + " trash item(s) hanging in the cellar's air; they fall to its floor.");
+        if (woken > 0) Mod.Log(label + ": woke " + woken + " trash item(s) hanging in the cellar's air; they fall to its floor.");
     }
 
     internal static void Reset() => _next = 0;

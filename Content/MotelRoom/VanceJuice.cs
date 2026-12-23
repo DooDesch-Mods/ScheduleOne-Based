@@ -212,7 +212,7 @@ internal static class VanceJuice
     // Particles of the game
     // ---------------------------------------------------------------------------------------------------------------
 
-    internal enum Dirt { Blood, Sludge, Dust, Smoke, Sparks, Flies, Mortar }
+    internal enum Dirt { Blood, Sludge, Dust, Smoke, Sparks, Flies, Mortar, Steam }
 
     // The system in the game's scene that is copied, and the colour it is given (none: its own).
     private static readonly Dictionary<Dirt, (string Name, Color? Colour)> Sources = new()
@@ -223,6 +223,7 @@ internal static class VanceJuice
         // Between bricks the game's hard-edged puffs read as smooth lumps of clay, so this one is drawn as soft haze.
         [Dirt.Mortar] = ("HeadPoof", new Color(.3f, .27f, .23f, .3f)),
         [Dirt.Smoke] = ("HeadPoof", new Color(.12f, .11f, .1f, .7f)),
+        [Dirt.Steam] = ("HeadPoof", new Color(.90f, .88f, .85f, .50f)),
         [Dirt.Sparks] = ("FX_Sparks_01", null),
         [Dirt.Flies] = ("Flies", null)
     };
@@ -253,7 +254,7 @@ internal static class VanceJuice
                 // A system scales by its own transform only (the game build has no scalingMode), so the nested ones get it too.
                 if (system.gameObject != go) system.transform.localScale *= scale;
                 if (colour.HasValue) main.startColor = new ParticleSystem.MinMaxGradient(colour.Value);
-                if (dirt == Dirt.Mortar && Haze() is { } haze) system.GetComponent<ParticleSystemRenderer>().sharedMaterial = haze;
+                if (dirt is Dirt.Mortar or Dirt.Steam && Haze() is { } haze) system.GetComponent<ParticleSystemRenderer>().sharedMaterial = haze;
                 system.Clear();
                 system.Play();
             }
@@ -385,17 +386,24 @@ internal static class VanceJuice
     }
 
     /// <summary>Several boxes of a material thrown from a place, in a cone round a direction.</summary>
-    internal static void Spray(Vector3 at, Vector3 speed, float spread, int count, float size, Material material, float floor, float seconds = 5f, float landVolume = 0f, params string[] lands)
+    internal static void Spray(Vector3 at, Vector3 speed, float spread, int count, float size, Material material, float floor, float seconds = 5f, float landVolume = 0f, params string[] lands) =>
+        Scatter(PrimitiveType.Cube, at, speed, spread, count, size, material, floor, seconds, landVolume, lands);
+
+    /// <summary>The same with round drops, for what is liquid.</summary>
+    internal static void Splash(Vector3 at, Vector3 speed, float spread, int count, float size, Material material, float floor, float seconds = 5f) =>
+        Scatter(PrimitiveType.Sphere, at, speed, spread, count, size, material, floor, seconds, 0f, Array.Empty<string>());
+
+    private static void Scatter(PrimitiveType shape, Vector3 at, Vector3 speed, float spread, int count, float size, Material material, float floor, float seconds, float landVolume, string[] lands)
     {
         for (int i = 0; i < count; i++)
         {
-            var piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var piece = GameObject.CreatePrimitive(shape);
             piece.name = "Based_VanceChip";
             Object.Destroy(piece.GetComponent<Collider>());
             float s = size * UnityEngine.Random.Range(.55f, 1.4f);
             piece.transform.position = at + UnityEngine.Random.insideUnitSphere * size * 1.5f;
             piece.transform.rotation = UnityEngine.Random.rotation;
-            piece.transform.localScale = new Vector3(s, s * UnityEngine.Random.Range(.3f, .8f), s * UnityEngine.Random.Range(.5f, 1f));
+            piece.transform.localScale = shape == PrimitiveType.Sphere ? new Vector3(s, s * UnityEngine.Random.Range(.9f, 1.5f), s) : new Vector3(s, s * UnityEngine.Random.Range(.3f, .8f), s * UnityEngine.Random.Range(.5f, 1f));
             var renderer = piece.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

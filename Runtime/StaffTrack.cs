@@ -18,6 +18,8 @@ internal static class StaffTrack
     // Above this height an employee counts as upstairs, below the lower one as downstairs; between the two they are on
     // the stairs and keep the floor they came from.
     private const float UpperFloor = 2.6f, LowerFloor = 1.0f, FloorSplit = 2.0f;
+    // How far the site's lower floor lies from the street: the Barn's second floor is its cellar.
+    private static float _lower;
     private const float SampleSeconds = .25f, WarpMetres = 2.5f, StallSeconds = 4f, StallMetres = .3f, FallMetres = .6f;
 
     private static bool _running, _stop;
@@ -32,11 +34,14 @@ internal static class StaffTrack
         internal Vector3 LongestStallAt;
     }
 
-    internal static Il2CppScheduleOne.Property.Property Property(SiteDefinition site) =>
-        Il2CppScheduleOne.DevUtilities.Singleton<Il2CppScheduleOne.Property.PropertyManager>.Instance.GetProperty(site.Base.PropertyId)
-        ?? throw new InvalidOperationException("The property is not loaded.");
+    internal static Il2CppScheduleOne.Property.Property Property(SiteDefinition site)
+    {
+        _lower = site.Base.Id == Content.Barn.BarnDefinition.BaseId ? -3f : 0f;
+        return Il2CppScheduleOne.DevUtilities.Singleton<Il2CppScheduleOne.Property.PropertyManager>.Instance.GetProperty(site.Base.PropertyId)
+            ?? throw new InvalidOperationException("The property is not loaded.");
+    }
 
-    private static string Floor(Vector3 p) => p.y > FloorSplit ? "up" : "down";
+    private static string Floor(Vector3 p) => p.y - _lower > FloorSplit ? "up" : "down";
 
     /// <summary>
     /// Where a save load stands: the load status, the queued load requests (path and loader type) and whether the
@@ -126,7 +131,7 @@ internal static class StaffTrack
                     t.Known = true;
                     t.Last = t.Anchor = p;
                     t.AnchorTime = now;
-                    t.Up = p.y > FloorSplit;
+                    t.Up = p.y - _lower > FloorSplit;
                     Mod.Log($"baseddiag track: {t.Name} starts {Floor(p)} at {At(p)}");
                 }
                 t.Samples++;
@@ -147,8 +152,8 @@ internal static class StaffTrack
                     t.Warps++;
                     Mod.Warn($"baseddiag track: {t.Name} jumped {step:0.0} m in {SampleSeconds} s from {At(t.Last)} to {At(p)}");
                 }
-                if (!t.Up && p.y > UpperFloor) { t.Up = true; t.Changes++; Mod.Log($"baseddiag track: {t.Name} went up, now at {At(p)}"); }
-                else if (t.Up && p.y < LowerFloor) { t.Up = false; t.Changes++; Mod.Log($"baseddiag track: {t.Name} went down, now at {At(p)}"); }
+                if (!t.Up && p.y - _lower > UpperFloor) { t.Up = true; t.Changes++; Mod.Log($"baseddiag track: {t.Name} went up, now at {At(p)}"); }
+                else if (t.Up && p.y - _lower < LowerFloor) { t.Up = false; t.Changes++; Mod.Log($"baseddiag track: {t.Name} went down, now at {At(p)}"); }
                 if (t.Up) t.UpSamples++;
                 // The Sweatshop's wing floor is a thin slab over lower ground; an employee inside its outline but well
                 // below the slab has dropped through it.

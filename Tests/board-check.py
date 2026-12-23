@@ -23,9 +23,10 @@ SITES = {
     "motelroom": (4, "donna.motel-annex", ["donna.motel-annex", "donna.motel-backroom", "donna.motel-dock", "donna.motel-cellar"]),
     "bungalow": (4, "ray.bungalow-sunroom", ["ray.bungalow-sunroom", "ray.bungalow-deck", "ray.bungalow-carport", "ray.bungalow-storey"]),
     "storageunit": (4, "ray.storageunit-loft", ["ray.storageunit-loft", "ray.storageunit-east", "ray.storageunit-south", "ray.storageunit-bay"]),
+    "barn": (4, "ray.barn-greenhouse", ["ray.barn-greenhouse", "ray.barn-cellar", "ray.barn-dock", "ray.barn-lean-to"]),
     "seweroffice": (3, "jen.seweroffice-hall", ["jen.seweroffice-hall", "jen.seweroffice-room", "jen.seweroffice-dock"]),
 }
-PERMITS = ("bungalow", "storageunit", "seweroffice")
+PERMITS = ("bungalow", "storageunit", "barn", "seweroffice")
 FAILS = []
 
 

@@ -8,7 +8,8 @@ namespace Based.Content.MotelRoom;
 // What a sober player sees of a tripping friend: the friend's body in the pocket band is far under the map, so on this peer a
 // sleepwalker stands where the friend left the surface, swaying and mumbling. It is a statue baked from the friend's own
 // avatar, so it wears their clothes. Each peer works it out alone from the positions the game already syncs: a remote player
-// whose position drops into the pocket band gets a sleepwalker at their last surface position until they come back up.
+// whose position drops into the pocket band gets a sleepwalker at their last surface position until they come back up. Who is
+// at the offering lies on the floor on the back with the eyes shut and murmurs.
 internal static class VanceTripSleepwalkers
 {
     private sealed class Walker
@@ -16,6 +17,7 @@ internal static class VanceTripSleepwalkers
         public GameObject Root = null!;
         public Vector3 At;
         public float Phase;
+        public bool Lying;
     }
 
     private static readonly Dictionary<IntPtr, Vector3> LastSurface = new();
@@ -24,7 +26,7 @@ internal static class VanceTripSleepwalkers
     private static GameObject? _preview;
 
     /// <summary>Debug: shows a sleepwalker of the local player two metres ahead, to check the look alone.</summary>
-    internal static bool Preview;
+    internal static bool Preview, PreviewLying;
 
     internal static void Tick()
     {
@@ -54,20 +56,20 @@ internal static class VanceTripSleepwalkers
                 VanceTripKit.WarnOnce("walker " + p.PlayerName, "Vance trips: " + p.PlayerName + " is in the Vance world but was never seen on the surface; no sleepwalker.");
                 continue;
             }
-            var walker = Build(p, surface);
+            var walker = Build(p, surface, VanceTripWorld.SlotOf(at) == Barn.BarnOfferingTrip.Slot);
             if (walker != null) Walkers[p.Pointer] = walker;
         }
-        foreach (var key in Walkers.Keys.Where(k => !seen.Contains(k)).ToList()) Remove(key, Walkers[key], "the player left the game");
+        foreach (var key in Walkers.Keys.Where(k => k != IntPtr.Zero && !seen.Contains(k)).ToList()) Remove(key, Walkers[key], "the player left the game");
     }
 
-    private static Walker? Build(Player p, Vector3 surface)
+    private static Walker? Build(Player p, Vector3 surface, bool lying)
     {
         var root = new GameObject("Based_VanceSleepwalker_" + p.PlayerName);
         var feet = surface + Vector3.down * 1f;
         if (Physics.Raycast(surface + Vector3.up * .5f, Vector3.down, out RaycastHit ground, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) feet = ground.point;
         root.transform.position = feet;
         root.transform.rotation = Quaternion.Euler(0f, p.transform.eulerAngles.y, 0f);
-        var statue = VanceTripKit.Statue(p.Avatar, root.transform, "Body");
+        var statue = VanceTripKit.Statue(p.Avatar, root.transform, "Body", lying ? VanceTripKit.Pose.Asleep : VanceTripKit.Pose.Live);
         if (statue == null)
         {
             Object.Destroy(root);
@@ -75,16 +77,17 @@ internal static class VanceTripSleepwalkers
             return null;
         }
         // The baked body stands where the avatar stood; it is moved to the feet and the head drops forward a little.
-        statue.transform.localPosition = Vector3.zero;
-        statue.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
-        VanceTripKit.Play("mumble", root.transform, new Vector3(0f, 1.6f, 0f), .55f, true);
-        Mod.Log("Vance trips: " + p.PlayerName + " is in the Vance world; a sleepwalker sways at " + feet + " for the sober.");
-        return new Walker { Root = root, At = feet, Phase = UnityEngine.Random.value * 6f };
+        // Lying, its back is about .12 m behind the line between feet and head.
+        statue.transform.localPosition = lying ? new Vector3(0f, .12f, .85f) : Vector3.zero;
+        statue.transform.localRotation = lying ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.Euler(8f, 0f, 0f);
+        VanceTripKit.Play("mumble", root.transform, new Vector3(0f, lying ? .2f : 1.6f, 0f), .55f, true);
+        Mod.Log("Vance trips: " + p.PlayerName + " is in the Vance world; " + (lying ? "the body lies and murmurs at " : "a sleepwalker sways at ") + feet + " for the sober.");
+        return new Walker { Root = root, At = feet, Phase = UnityEngine.Random.value * 6f, Lying = lying };
     }
 
     private static void Sway(Walker w)
     {
-        if (w.Root == null) return;
+        if (w.Root == null || w.Lying) return;
         float t = Time.time + w.Phase;
         w.Root.transform.position = w.At + new Vector3(Mathf.Sin(t * .37f) * .25f, 0f, Mathf.Sin(t * .23f) * .2f);
         var body = w.Root.transform.childCount > 0 ? w.Root.transform.GetChild(0) : null;
@@ -97,7 +100,7 @@ internal static class VanceTripSleepwalkers
         {
             var p = Player.Local;
             var at = p.transform.position + p.transform.forward * 2.2f;
-            var walker = Build(p, at);
+            var walker = Build(p, at, PreviewLying);
             if (walker != null)
             {
                 _preview = walker.Root;
@@ -123,7 +126,7 @@ internal static class VanceTripSleepwalkers
         Walkers.Clear();
         LastSurface.Clear();
         _preview = null;
-        Preview = false;
+        Preview = PreviewLying = false;
     }
 
     internal static string Describe() => "sleepwalkers: " + Walkers.Count + (Preview ? " (preview on)" : "");

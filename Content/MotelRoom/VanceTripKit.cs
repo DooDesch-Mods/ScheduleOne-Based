@@ -592,13 +592,27 @@ internal static class VanceTripKit
     private static GameObject? Template(string file)
     {
         if (Models.TryGetValue(file, out var cached)) return cached;
+        var root = ReadGlb(ModelPrefix + file + ".glb", file);
+        if (root != null)
+        {
+            _templates ??= NewTemplates();
+            root.transform.SetParent(_templates.transform, false);
+            root.name = "Model " + file;
+        }
+        Models[file] = root;
+        return root;
+    }
+
+    /// <summary>Reads an embedded GLB; the root is inactive and has one child per node. Null (logged) when it cannot be read.</summary>
+    internal static GameObject? ReadGlb(string resource, string file)
+    {
         GameObject? root = null;
         try
         {
             var read = GlbRead();
             if (read != null)
             {
-                using var stream = typeof(VanceTripKit).Assembly.GetManifestResourceStream(ModelPrefix + file + ".glb");
+                using var stream = typeof(VanceTripKit).Assembly.GetManifestResourceStream(resource);
                 if (stream == null) Mod.Warn("Vance trips: the model " + file + ".glb is not embedded.");
                 else
                 {
@@ -609,9 +623,6 @@ internal static class VanceTripKit
                     if (root == null) Mod.Warn("Vance trips: the model " + file + " did not read; see the MapExpansions log above.");
                     else
                     {
-                        _templates ??= NewTemplates();
-                        root.transform.SetParent(_templates.transform, false);
-                        root.name = "Model " + file;
                         int triangles = (int)(result!.GetType().GetField("Triangles")?.GetValue(result) ?? 0);
                         Mod.Log("Vance trips: model " + file + " read, " + triangles + " triangles.");
                     }
@@ -623,7 +634,6 @@ internal static class VanceTripKit
             Mod.Warn("Vance trips: the model " + file + " could not be read: " + (error.InnerException ?? error).Message);
             root = null;
         }
-        Models[file] = root;
         return root;
     }
 
@@ -885,6 +895,58 @@ internal static class VanceTripKit
     }
 
     /// <summary>
+    /// A copy of one drawn mesh that can be moved on its own, at the same place in the world, under a parent that is not turned
+    /// or scaled yet. Null when the mesh cannot be read.
+    /// </summary>
+    internal static Transform? CopyOne(MeshRenderer renderer, Transform parent)
+    {
+        var filter = renderer.GetComponent<MeshFilter>();
+        if (filter == null || filter.sharedMesh == null) return null;
+        var root = new GameObject(renderer.name).transform;
+        root.SetParent(parent, false);
+        void Stand(Matrix4x4 m)
+        {
+            root.position = m.GetColumn(3);
+            root.rotation = m.rotation;
+            root.localScale = m.lossyScale;
+        }
+        var part = root.gameObject;
+        if (!renderer.isPartOfStaticBatch)
+        {
+            Stand(renderer.transform.localToWorldMatrix);
+            part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            var plain = part.AddComponent<MeshRenderer>();
+            plain.sharedMaterials = renderer.sharedMaterials;
+            plain.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return root;
+        }
+        // The vertices of a static batch lie in its root's space; the copy is its own batch root, so it carries them along.
+        var setBatch = SetStaticBatch();
+        if (setBatch == null) { Object.Destroy(part); return null; }
+        var batchRoot = renderer.staticBatchRootTransform;
+        Stand(batchRoot != null ? batchRoot.localToWorldMatrix : Matrix4x4.identity);
+        part.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+        var copy = part.AddComponent<MeshRenderer>();
+        var own = new Dictionary<IntPtr, Material>();
+        copy.sharedMaterials = OwnMaterials(renderer.sharedMaterials, own);
+        if (own.Count > 0) CopyMaterials.Add((part, own.Values.ToList()));
+        copy.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        try
+        {
+            setBatch.Invoke(copy, new object[] { renderer.subMeshStartIndex, renderer.sharedMaterials.Length });
+            copy.staticBatchRootTransform = root;
+            copy.localBounds = TransformBounds(root.worldToLocalMatrix, renderer.bounds);
+        }
+        catch (Exception error)
+        {
+            Object.Destroy(part);
+            WarnOnce("static-batch-one", "Vance trips: a statically batched mesh could not be copied: " + error.Message);
+            return null;
+        }
+        return root;
+    }
+
+    /// <summary>
     /// True when the avatar stands upright: eyes well above the feet and not far ahead of them. A statue keeps its pose, so
     /// a seated or bent avatar would sit up out of a bed.
     /// </summary>
@@ -932,9 +994,10 @@ internal static class VanceTripKit
 
     /// <summary>
     /// How a statue holds its body: as the NPC stands right now, straight with the arms at the sides, the same with the eyes
-    /// shut, or seated.
+    /// shut, seated, curled up, or straight with the eyes open to the game's default and the pupils wide.
     /// </summary>
-    internal enum Pose { Live, Straight, Asleep, Seated, Curled }
+    /// Raise, Strike and Cheer are a worker's: the hammer over the shoulder, at the end of the blow, and both arms up.
+    internal enum Pose { Live, Straight, Asleep, Seated, Curled, Drunk, Raise, Strike, Cheer }
 
     // Bends the live skeleton into a pose for the moment of the bake and tells what each bone was. The bones are aimed from
     // joint to joint, parents first, so it works from any animation frame.
@@ -949,7 +1012,8 @@ internal static class VanceTripKit
             bool top = t.name == "LidTop";
             if (!top && t.name != "LidBottom") continue;
             bool shut = Quaternion.Angle(t.localRotation, Quaternion.identity) < 1f;
-            if (shut == asleep) continue;
+            // Half a blink would be baked into eyes whose lids are moved later.
+            if (shut == asleep && pose != Pose.Drunk) continue;
             was.Add((t, t.localRotation));
             // Open as far as the game's default eye: half for the top lid, .4 for the bottom one, of 90 degrees.
             t.localRotation = asleep ? Quaternion.identity : Quaternion.Euler(top ? -45f : 36f, 0f, 0f);
@@ -988,10 +1052,12 @@ internal static class VanceTripKit
             if (across.sqrMagnitude > 1e-8f) Turn(turned, Quaternion.AngleAxis(Vector3.SignedAngle(across, right, up), up));
         }
         Square("Hips", "LeftUpLeg", "RightUpLeg");
+        // The back bends into the blow and away from it.
+        var back = pose == Pose.Strike ? up + ahead * .55f : pose == Pose.Raise ? up - ahead * .15f : up;
         Aim("Hips", "Spine", up);
-        Aim("Spine", "Spine1", up);
-        Aim("Spine1", "Spine2", up);
-        Aim("Spine2", "Neck", up);
+        Aim("Spine", "Spine1", back);
+        Aim("Spine1", "Spine2", back);
+        Aim("Spine2", "Neck", back);
         Square("Spine2", "LeftArm", "RightArm");
         Aim("Neck", "Head", up);
         foreach (int side in new[] { -1, 1 })
@@ -1012,6 +1078,27 @@ internal static class VanceTripKit
                 Aim(s + "Leg", s + "Foot", -ahead * .75f - up * .65f);
                 Aim(s + "Arm", s + "ForeArm", ahead * .8f - up * .55f);
                 Aim(s + "ForeArm", s + "Hand", up + ahead * (side < 0 ? .1f : .35f) - outward * .25f);
+            }
+            else if (pose is Pose.Raise or Pose.Strike or Pose.Cheer)
+            {
+                Aim(s + "UpLeg", s + "Leg", -up + outward * .22f + ahead * .12f * side);
+                Aim(s + "Leg", s + "Foot", -up + outward * .05f);
+                bool hits = side > 0 && pose != Pose.Cheer;
+                if (pose == Pose.Cheer)
+                {
+                    Aim(s + "Arm", s + "ForeArm", up + outward * .7f);
+                    Aim(s + "ForeArm", s + "Hand", up + outward * .15f);
+                }
+                else if (pose == Pose.Raise)
+                {
+                    Aim(s + "Arm", s + "ForeArm", hits ? up * .9f + outward * .45f : ahead * .7f - up * .5f + outward * .3f);
+                    Aim(s + "ForeArm", s + "Hand", hits ? up * .75f - ahead * .6f : ahead * .8f + up * .3f);
+                }
+                else
+                {
+                    Aim(s + "Arm", s + "ForeArm", hits ? ahead - up * .25f : outward * .6f - up * .7f - ahead * .3f);
+                    Aim(s + "ForeArm", s + "Hand", hits ? ahead - up * .45f : -up + outward * .2f);
+                }
             }
             else
             {
@@ -1041,12 +1128,24 @@ internal static class VanceTripKit
         if (avatar == null) return null;
         VanceTripGags.OwnHeadForNow(avatar);
         var bent = Bend(avatar, pose);
+        var wide = new List<(SkinnedMeshRenderer Pupil, float Was)>();
+        if (pose == Pose.Drunk)
+            foreach (var pupil in avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (pupil.name != "Pupil" || pupil.sharedMesh == null || pupil.sharedMesh.blendShapeCount == 0) continue;
+                wide.Add((pupil, pupil.GetBlendShapeWeight(0)));
+                pupil.SetBlendShapeWeight(0, 100f);
+            }
         try { return Bake(avatar, parent, name, faceOnly, pose is Pose.Asleep or Pose.Curled); }
         finally
         {
             for (int i = bent.Count - 1; i >= 0; i--) bent[i].Bone.localRotation = bent[i].Was;
+            foreach (var (pupil, was) in wide) pupil.SetBlendShapeWeight(0, was);
         }
     }
+
+    /// <summary>Where the right hand of the last statue is, seen from its root.</summary>
+    internal static (Vector3 At, bool Known)? LastHand { get; private set; }
 
     private static GameObject? Bake(Il2CppScheduleOne.AvatarFramework.Avatar avatar, Transform parent, string name, bool faceOnly, bool asleep)
     {
@@ -1062,6 +1161,8 @@ internal static class VanceTripKit
         // The statue's +z is made the side the face is on.
         bool faceBack = FaceLooksBack(avatar, basis, name);
         var inverse = Matrix4x4.TRS(neck != null ? neck.position : basis.position, basis.rotation * Quaternion.Euler(0f, faceBack ? 180f : 0f, 0f), Vector3.one).inverse;
+        var fist = Bone(avatar, "RightHand");
+        LastHand = fist != null ? (inverse.MultiplyPoint3x4(fist.position), true) : null;
         var lower = LowerDetail(avatar.gameObject);
         // A far NPC shows only its impostor, a coarse stand-in mesh; baked, it is a blob. It never goes into a statue.
         foreach (var impostor in avatar.GetComponentsInChildren<Il2CppScheduleOne.Avatar.Impostors.AvatarImpostor>(true))
@@ -1105,7 +1206,9 @@ internal static class VanceTripKit
                 if (mesh == null) continue;
             }
             else continue;
-            var part = new GameObject(renderer.name);
+            // A lid keeps the name of its pivot, so it can be told from the eyeball and turned.
+            string pivot = renderer.transform.parent != null ? renderer.transform.parent.name : "";
+            var part = new GameObject(pivot is "LidTop" or "LidBottom" ? pivot : renderer.name);
             part.transform.SetParent(root.transform, false);
             var m = inverse * renderer.transform.localToWorldMatrix;
             part.transform.localPosition = m.GetColumn(3);
@@ -1223,7 +1326,7 @@ internal static class VanceTripKit
         if (Clips.TryGetValue(name, out var cached)) return cached;
         AudioClip? clip = null;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), "clap" => Clap(), _ => GameSound.Find(name) }; }
+        try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), "clap" => Clap(), "choir" => Choir(), _ => GameSound.Find(name) }; }
         catch (Exception error) { Mod.Warn("Vance trips: the sound " + name + " could not be built: " + error.Message); }
         if (clip == null) WarnOnce("clip " + name, "Vance trips: no sound named " + name + ".");
         if (clock.ElapsedMilliseconds >= SlowMs) Mod.Log("Vance trips: sound " + name + " ready in " + clock.ElapsedMilliseconds + " ms.");
@@ -1412,6 +1515,50 @@ internal static class VanceTripKit
         }
         for (int i = 0; i < data.Length; i++) data[i] = Math.Clamp(data[i], -.95f, .95f);
         return Make("birthday", data, rate);
+    }
+
+    // A chant far away: four low voices on "oh" in open fifths, over a drone that never breathes. The loop has no seam, since
+    // every note runs on into the next and the last into the first.
+    private static AudioClip Choir()
+    {
+        const int rate = 11025;
+        const float beat = 1.1f;
+        (int Note, float Beats)[] tune = { (50, 2f), (53, 1f), (52, 1f), (50, 2f), (48, 1f), (50, 1f), (55, 2f), (53, 1f), (52, 1f), (50, 3f), (45, 1f) };
+        int total = (int)(rate * beat * tune.Sum(n => n.Beats));
+        var data = new float[total];
+        // One period of the voice, looked up instead of computed: the clip is built while the game runs.
+        var wave = new float[1024];
+        for (int i = 0; i < wave.Length; i++)
+        {
+            float p = i / 1024f * MathF.PI * 2f;
+            wave[i] = MathF.Sin(p) + .5f * MathF.Sin(p * 2f) + .2f * MathF.Sin(p * 3f) + .06f * MathF.Sin(p * 4f);
+        }
+        int[] over = { 0, 0, 7, -12 };
+        for (int voice = 0; voice < over.Length; voice++)
+        {
+            float off = (voice - 1.5f) * .07f, at = voice * .05f;
+            double phase = 0;
+            foreach (var (note, beats) in tune)
+            {
+                int start = (int)(rate * at * beat), length = (int)(rate * (beats * beat + .5f));
+                double step = 440.0 * Math.Pow(2.0, (note + over[voice] + off - 69) / 12.0) / rate;
+                for (int i = 0; i < length; i++)
+                {
+                    phase += step;
+                    float swell = MathF.Min(1f, i / (rate * .5f)) * MathF.Min(1f, (length - i) / (rate * .5f));
+                    data[(start + i) % total] += wave[(int)((phase % 1.0) * 1024) & 1023] * swell * .11f;
+                }
+                at += beats;
+            }
+        }
+        // Echo of a large room.
+        foreach (float delay in new[] { .31f, .53f, .83f })
+        {
+            int shift = (int)(rate * delay);
+            for (int i = 0; i < total; i++) data[(i + shift) % total] += data[i] * .22f;
+        }
+        for (int i = 0; i < total; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
+        return Make("choir", data, rate);
     }
 
     /// <summary>Plays a clip at a point in the world (3D) or flat at the camera when position is null.</summary>

@@ -23,7 +23,7 @@ DOCS = REPO / "docs" / "img"
 
 # property code -> the key "baseddiag site=" takes.
 SITES = {"sweatshop": "sweatshop", "motelroom": "motelroom", "bungalow": "bungalow",
-         "storageunit": "storageunit", "seweroffice": "jen.seweroffice"}
+         "storageunit": "storageunit", "seweroffice": "jen.seweroffice", "barn": "barn"}
 
 
 def view(site, eye, target, fov=70, time_="1200", lift=1.0, setup=()):
@@ -53,6 +53,12 @@ PHOTOS = {
     "ray.storageunit-east": view("storageunit", (2.9, 4.9, 113.4), (-2.0, 4.0, 104.5), 75, "1200", 0.8),
     "ray.storageunit-south": view("storageunit", (-0.9, 4.9, 101.4), (1.9, 3.8, 95.4), 80, "1200", 0.8),
     "ray.storageunit-bay": view("storageunit", (-5.3, 2.2, 93.9), (-5.3, 0.3, 101.5), 70, "1200", 0.6),
+    "ray.barn-greenhouse": view("barn", (183.3, 2.0, -21.1), (197.0, 0.8, -25.0), 62, "1200", 0.8),
+    "ray.barn-cellar": view("barn", (183.7, -1.2, -6.2), (196.0, -2.0, -14.0), 72, "1200", 0.55),
+    # Vans in the first and in the new bay beside the barn.
+    "ray.barn-dock": view("barn", (181.6, 3.0, -10.4), (179.5, 0.9, -2.8), 50, "1200", 0.85,
+                          ("baseddiag site=barn dockroute deliver 3 soil 0", "baseddiag site=barn dockroute deliver 1 soil 2")),
+    "ray.barn-lean-to": view("barn", (183.4, 1.8, -1.2), (196.0, 1.0, -2.2), 66, "1200", 0.7),
     "jen.seweroffice-hall": copy("sewer-hall.jpg"),
     "jen.seweroffice-room": copy("sewer-room.jpg"),
     "jen.seweroffice-dock": copy("sewer-hatch.jpg"),

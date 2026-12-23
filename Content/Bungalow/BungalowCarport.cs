@@ -1,6 +1,5 @@
 using MapExpansions;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace Based.Content.Bungalow;
 
@@ -75,70 +74,10 @@ public static class BungalowCarport
     // The second bay is a copy of the Bungalow's own dock, so its ground marking reads "1" as well. The game paints the
     // number with one decal material per bay number; the copy takes the "2" of a vanilla second bay (the Barn's). The
     // template stays the Bungalow's dock, whose parking and access points fit this spot.
-    private const string MarkingPrefix = "Loading dock decal mat ";
-    private const string SecondBayMarking = MarkingPrefix + "2";
-
     private static void NumberSecondBay(string expansion, string? state)
     {
-        if (expansion != BungalowDefinition.CarportExpansionId || state != "complete") return;
-        Il2CppScheduleOne.Property.Property? bungalow = null;
-        foreach (var candidate in Il2CppScheduleOne.Property.Property.Properties)
-            if (candidate != null && candidate.PropertyCode == "bungalow") { bungalow = candidate; break; }
-        if (bungalow == null)
-        {
-            Mod.Warn("Bungalow carport: the property is not in the scene; the second bay keeps its \"1\" marking.");
-            return;
-        }
-        if (Runtime.SkippedBuilds.Skipped(BungalowDefinition.CarportExpansionId, "dock", DockId))
-        {
-            Mod.Log("Bungalow carport: MapExpansions left the second bay out because another dock holds its slot; that dock's marking stays as it is.");
-            return;
-        }
-        if (bungalow.LoadingDocks == null || bungalow.LoadingDocks.Length < 2 || bungalow.LoadingDocks[1] == null)
-        {
-            Mod.Warn("Bungalow carport: the property has " + (bungalow.LoadingDocks?.Length ?? 0) + " loading docks; the second bay's marking is not renumbered.");
-            return;
-        }
-        // MapExpansions puts each dock it builds under a root of this name; any other dock in slot 1 belongs to another mod.
-        string ownRoot = "MapExpansions." + BungalowDefinition.CarportExpansionId + "." + ExtensionId + ".Dock." + DockId;
-        var slotOne = bungalow.LoadingDocks[1].transform.parent;
-        if (slotOne == null || slotOne.name != ownRoot)
-        {
-            Mod.Log("Bungalow carport: slot 1 holds '" + (slotOne?.name ?? bungalow.LoadingDocks[1].name) + "', not the carport's dock; its marking stays as it is.");
-            return;
-        }
-        var marking = FindMarking(SecondBayMarking);
-        if (marking == null)
-        {
-            Mod.Warn("Bungalow carport: no vanilla dock uses '" + SecondBayMarking + "'; the second bay keeps its \"1\" marking.");
-            return;
-        }
-        int swapped = 0, kept = 0;
-        foreach (var decal in bungalow.LoadingDocks[1].GetComponentsInChildren<DecalProjector>(true))
-        {
-            var material = decal.material;
-            if (material == null || !material.name.StartsWith(MarkingPrefix, StringComparison.Ordinal)) { kept++; continue; }
-            if (material.name.StartsWith(SecondBayMarking, StringComparison.Ordinal)) { kept++; continue; }
-            decal.material = marking;
-            swapped++;
-        }
-        if (swapped == 0) Mod.Warn("Bungalow carport: the second bay has no number decal to renumber (" + kept + " decals kept).");
-        else Mod.Log("Bungalow carport: the second bay's marking reads \"2\" (" + swapped + " decal(s) set, " + kept + " kept).");
-    }
-
-    private static Material? FindMarking(string name)
-    {
-        foreach (var property in Il2CppScheduleOne.Property.Property.Properties)
-        {
-            if (property?.LoadingDocks == null) continue;
-            foreach (var dock in property.LoadingDocks)
-            {
-                if (dock == null) continue;
-                foreach (var decal in dock.GetComponentsInChildren<DecalProjector>(true))
-                    if (decal.material != null && decal.material.name.StartsWith(name, StringComparison.Ordinal)) return decal.material;
-            }
-        }
-        return null;
+        if (expansion == BungalowDefinition.CarportExpansionId && state == "complete")
+            DockMarking.Number("bungalow", expansion, ExtensionId, DockId, 1, "Bungalow carport");
     }
 
     // The first night fells the pines and sets the posts; the kit stands in the second bay. The second puts the roof on

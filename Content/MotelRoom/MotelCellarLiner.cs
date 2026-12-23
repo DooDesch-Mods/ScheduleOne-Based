@@ -102,7 +102,7 @@ internal static class MotelCellarLiner
         new("Motel cellar dug faces", 3, 5f, MotelDefinition.ExpansionId, MotelDefinition.BackRoomExpansionId);
     private static bool _dugWarned;
 
-    private static Material? WorldTiled(string name, float tile = DugTile)
+    internal static Material? WorldTiled(string name, float tile = DugTile)
     {
         var shared = SecretDAssets.MaterialFor(name);
         if (shared == null) return null;

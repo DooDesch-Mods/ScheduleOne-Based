@@ -36,6 +36,10 @@ BUILDS = {
     "ming-dock": ("sweatshop", "ming.loading-dock", (-58.0, -3.4, 154.5), (-58.0, -3.3, 148.5), 0),
     "motel-dock": ("motelroom", "donna.motel-dock", (-57.0, 0.6, 79.5), (-60.3, 1.0, 84.1), 0),
     "bay": ("storageunit", "ray.storageunit-bay", (-4.5, 0.5, 96.5), (-4.0, 0.8, 101.5), 0),
+    "greenhouse": ("barn", "ray.barn-greenhouse", (195.5, 0.4, -23.0), (186.0, 2.2, -23.5), 3),
+    "cellar": ("barn", "ray.barn-cellar", (189.5, -2.9, -9.0), (197.0, -1.4, -15.0), 8),
+    "lean-to": ("barn", "ray.barn-lean-to", (184.5, 0.2, -1.9), (195.0, 1.8, -1.9), 6),
+    "barn-dock": ("barn", "ray.barn-dock", (177.5, 0.1, -8.5), (181.0, 0.2, -3.5), 0),
 }
 AWAY = (-30.0, 1.5, 100.0)
 FAILED = []
@@ -105,9 +109,14 @@ def check(slot, name):
     log = s1(slot, "log", "--grep", "First look", "-n", "300")
     report(fact == 2 and (lamps > 0 or "the last blow on " + upgrade in log), name + " shows", "fact %d" % fact)
     time.sleep(4)
+    if lamps:
+        s1(slot, "cam", "set", "--eye", stand[0], stand[1] + 1.5, stand[2], "--target", *at, "--sight", "off")
+        time.sleep(1)
     shot(slot, name + "-lit")
     if lamps:
-        lit = re.findall(r"mxlight near '(?:.*/)?Copies/[^']*/Light' \w+ at [^:]*: active True, enabled (\w+)", run(slot, "mxlight", *map(str, middle(name)), "4.5", until="point/spot lights"))
+        s1(slot, "cam", "release")
+    if lamps:
+        lit = re.findall(r"mxlight near '(?:.*/)?Copies/[^']*/(?:Spot )?Light' \w+ at [^:]*: active True, enabled (\w+)", run(slot, "mxlight", *map(str, middle(name)), "4.5", until="point/spot lights"))
         report(len(lit) > 0 and lit.count("True") >= min(lamps, len(lit)) and "False" not in lit, name + " stays lit", "enabled: " + " ".join(lit))
     s1(slot, "tp", *AWAY)
     time.sleep(1)
@@ -141,7 +150,8 @@ def coop(host, client, name):
 
 def middle(name):
     return {"wing": (-57, 2, 140.6), "storey": (-173, 1.5, 115.5), "sunroom": (-179.7, -1.5, 115.4), "annex": (-71, 3, 78.3), "backroom": (-77.5, 3, 84.2),
-            "loft": (-5.5, 5.9, 108.8), "east": (0.6, 5.9, 108.8), "south": (1.1, 5.9, 97.7)}[name]
+            "loft": (-5.5, 5.9, 108.8), "east": (0.6, 5.9, 108.8), "south": (1.1, 5.9, 97.7),
+            "greenhouse": (190.2, 3.8, -23.5), "cellar": (191.9, -0.5, -12.2), "lean-to": (191.9, 2.8, -1.9)}[name]
 
 
 def night(slot):

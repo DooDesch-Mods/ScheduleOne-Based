@@ -26,6 +26,8 @@ internal static class VanceTripWake
     private static Step _step;
     private static float _since;
     private static bool _story, _blocked;
+    // What he says over the player instead of the count of minutes; null: nothing, or the count after a story trip.
+    private static string? _line;
     private static GameObject? _scene;
     private static Light? _flashLight;
     private static readonly List<(Renderer Renderer, bool Was)> HiddenVance = new();
@@ -36,8 +38,8 @@ internal static class VanceTripWake
 
     internal static bool Running => _step != Step.Off;
 
-    /// <summary>Starts the scene; story adds the flash, the polaroid and his line.</summary>
-    internal static void Mattress(bool story)
+    /// <summary>Starts the scene; story adds the flash, the polaroid and his line, line only something he says.</summary>
+    internal static void Mattress(bool story, string? line = null)
     {
         if (Running) Finish("a new mattress scene starts");
         if (!PlayerSingleton<PlayerCamera>.InstanceExists || !PlayerSingleton<PlayerMovement>.InstanceExists)
@@ -46,6 +48,7 @@ internal static class VanceTripWake
             return;
         }
         _story = story;
+        _line = story ? VanceTrips.LineCounted : line;
         var camera = PlayerSingleton<PlayerCamera>.Instance;
         PlayerSingleton<PlayerMovement>.Instance.CanMove = false;
         camera.AddActiveUIElement(BlockName);
@@ -87,7 +90,7 @@ internal static class VanceTripWake
         // The head sits about 1.6 m above his feet and a little in front of the spine.
         var headLocal = new Vector3(0f, 1.6f, .06f);
         statue.transform.SetPositionAndRotation(face - rotation * headLocal, rotation);
-        var cam = VanceTripKit.Model("20_polaroid_camera", _scene.transform, Vector3.zero, Quaternion.identity, 1.4f);
+        var cam = _line != null && !_story ? null : VanceTripKit.Model("20_polaroid_camera", _scene.transform, Vector3.zero, Quaternion.identity, 1.4f);
         if (cam != null)
         {
             cam.transform.position = face + down * .2f - axis * .05f;
@@ -124,14 +127,14 @@ internal static class VanceTripWake
                 _step = Step.Given;
                 break;
             case Step.Given when age > 2.6f:
-                if (_story) VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(VanceTrips.LineCounted), 3.6f);
+                if (_line != null) VanceTripUi.Say(Text.T(VanceTrips.SpeakerVance), Text.T(_line), 3.6f);
                 _step = Step.Spoke;
                 break;
-            case Step.Spoke when age > (_story ? 6.6f : 3.2f):
+            case Step.Spoke when age > (_line != null ? 6.6f : 3.2f):
                 if (PlayerSingleton<PlayerCamera>.InstanceExists) PlayerSingleton<PlayerCamera>.Instance.StopTransformOverride(.9f);
                 _step = Step.Standing;
                 break;
-            case Step.Standing when age > (_story ? 7.5f : 4.1f):
+            case Step.Standing when age > (_line != null ? 7.5f : 4.1f):
                 Finish("done");
                 break;
         }

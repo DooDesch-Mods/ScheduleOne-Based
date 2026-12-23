@@ -144,7 +144,9 @@ internal static class BuildChecks
     // the six faces of their mesh bounds. A LOD group counts with its first level only, and two levels of one group or
     // two faces of one renderer are never a pair. Prints one line per pair and a summary. Pairs of two readable meshes and pairs
     // of 100 cm² or more are always listed; the smaller pairs with a box side stop at 60 and the summary counts the rest.
-    internal static void ZFight(string filter, Vector3 centre, float radius)
+    // With a room only faces that look into it count: the spot 1 cm in front of the shared area has to lie inside. That leaves
+    // out the ends of floors and walls that a cellar buries in the ground.
+    internal static void ZFight(string filter, Vector3 centre, float radius, Bounds? room = null)
     {
         const float planeTolerance = .002f, minArea = .0004f;
         var renderers = new List<Renderer>();
@@ -177,12 +179,16 @@ internal static class BuildChecks
         var paths = renderers.Select(r => Path(r.transform, 8)).ToList();
         var faces = new List<Face>();
         var isBox = new bool[renderers.Count];
-        int readable = 0, boxes = 0;
+        // The panels of a build are boxes; a face just in front of which another panel begins is not seen.
+        var solids = new List<(int Owner, Matrix4x4 ToLocal, Bounds Box)>();
+        int readable = 0, boxes = 0, covered = 0;
         for (int i = 0; i < renderers.Count; i++)
         {
             var filterComponent = renderers[i].GetComponent<MeshFilter>();
             var mesh = filterComponent != null ? filterComponent.sharedMesh : null;
             if (mesh == null) continue;
+            if (renderers[i].name.StartsWith("MapExpansions.Panel.", StringComparison.Ordinal))
+                solids.Add((i, renderers[i].transform.worldToLocalMatrix, mesh.bounds));
             // Points are taken relative to the check's centre: a plane's distance from the world origin, 200 m away, carries
             // the float error of a small face's normal times that lever and would merge faces several millimetres apart.
             var m = Matrix4x4.Translate(-centre) * renderers[i].transform.localToWorldMatrix;
@@ -222,6 +228,10 @@ internal static class BuildChecks
         }
         // Per pair: summed area, the first shared area's centre, its normal, and the box over all shared areas' centres.
         var pairs = new Dictionary<(int, int), (float Area, Vector3 At, Vector3 Normal, Vector3 Min, Vector3 Max)>();
+        int outside = 0, tiled = 0;
+        // These materials tile in world space: two faces of one of them in one plane draw the same picture.
+        var ground = renderers.Select(r => r.sharedMaterial != null ? r.sharedMaterial.name.Replace(" (Instance)", "") : "").ToList();
+        bool SameTiling(int a, int b) => ground[a] == ground[b] && (ground[a].Contains("dirt_material") || ground[a].Contains("concrete_grey2") || ground[a].Contains("brick warehouse"));
         foreach (var list in buckets)
             foreach (int dd in new[] { 0, 1 })
             {
@@ -242,6 +252,10 @@ internal static class BuildChecks
                         // degree to each other can match there while they lie centimetres apart where they overlap, so the
                         // gap is measured again at the shared area's centre.
                         if (Mathf.Abs(Vector3.Dot(fb.Normal, at) - fb.Distance) > planeTolerance) continue;
+                        if (room is Bounds inside && !inside.Contains(at + centre + fa.Normal * .01f)) { outside++; continue; }
+                        if (SameTiling(fa.Owner, fb.Owner)) { tiled++; continue; }
+                        var front = at + centre + fa.Normal * .003f;
+                        if (solids.Any(s => s.Owner != fa.Owner && s.Owner != fb.Owner && s.Box.Contains(s.ToLocal.MultiplyPoint3x4(front)))) { covered++; continue; }
                         var key = fa.Owner < fb.Owner ? (fa.Owner, fb.Owner) : (fb.Owner, fa.Owner);
                         pairs.TryGetValue(key, out var sum);
                         bool first = sum.Area <= 0;
@@ -266,7 +280,7 @@ internal static class BuildChecks
             }
             Mod.Log($"baseddiag zfight: FAIL {paths[pair.Key.Item1]} {Kind(pair.Key.Item1)} | {paths[pair.Key.Item2]} {Kind(pair.Key.Item2)}: {pair.Value.Area * 1e4f:0} cm² in one plane, facing {F(pair.Value.Normal)}, at {F(pair.Value.At + centre)}, spread {F(pair.Value.Min + centre)}..{F(pair.Value.Max + centre)}");
         }
-        Mod.Log($"baseddiag zfight done: {pairs.Count} pairs over {renderers.Count} renderers ({readable} meshes, {boxes} boxes), {faces.Count} faces, filter '{filter}', within {radius:0} m of {F(centre)}, {builtItems} renderers of built items skipped, unlisted {unlisted} (largest {unlistedLargest * 1e4f:0} cm²)");
+        Mod.Log($"baseddiag zfight done: {pairs.Count} pairs over {renderers.Count} renderers ({readable} meshes, {boxes} boxes), {faces.Count} faces, filter '{filter}', within {radius:0} m of {F(centre)}, {builtItems} renderers of built items skipped, unlisted {unlisted} (largest {unlistedLargest * 1e4f:0} cm²), {covered} shared areas behind another panel, {tiled} of one world-tiled material" + (room.HasValue ? $", {outside} shared areas outside the room" : ""));
     }
 
     // Pairs of at least 100 cm² (in m²) are listed whatever the cap.

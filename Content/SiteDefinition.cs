@@ -247,6 +247,10 @@ internal sealed class SiteDefinition
         var sharedClass = quests.GroupBy(q => q.Quest.QuestType).FirstOrDefault(g => g.Count() > 1);
         if (sharedClass != null)
             throw new InvalidOperationException(string.Join(", ", sharedClass.Select(q => q.Site.Base.Id + "/" + q.Quest.UpgradeId)) + " share the quest class " + sharedClass.Key + ".");
+        // The page has one entry per phase after the order, and the running one is marked.
+        var noPhases = quests.FirstOrDefault(q => q.Site.UpgradeOf(q.Quest.UpgradeId).Phases.Count == 0);
+        if (noPhases.Quest != null)
+            throw new InvalidOperationException(noPhases.Site.Base.Id + "/" + noPhases.Quest.UpgradeId + " has a journal page but no phases to show on it.");
         // The journal finds a quest by its title.
         var sharedTitle = quests.GroupBy(q => q.Quest.Title).FirstOrDefault(g => g.Count() > 1);
         if (sharedTitle != null)
