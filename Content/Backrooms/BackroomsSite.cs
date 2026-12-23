@@ -36,7 +36,7 @@ public static class BackroomsDefinition
 internal static class BackroomsSite
 {
     // As the Backrooms mod builds it (Motel/MotelPlan.cs there): the yellow room and the hall north of it.
-    private const float Floor = -13.28f;
+    private const float Floor = -18.78f;
     private const float RoomWest = -76.8f, RoomEast = -68.8f, RoomSouth = 91f, RoomNorth = 99f;
     private const float Middle = (RoomWest + RoomEast) / 2f;
 
