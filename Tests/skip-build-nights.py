@@ -74,7 +74,7 @@ def part_on(slot):
     paid = before - cash(slot)
     line = sites(slot, "ray.storageunit")
     check("on: the order pays for all four builds", paid == 11500, "paid %s" % paid)
-    check("on: the order logs what it finished", "Builds finished by their order" in out, out.strip()[-300:])
+    check("on: the order logs what it finished", "until matched" in out, out.strip()[-300:])
     for upgrade, nights in (("loft", 3), ("east", 2), ("south", 2), ("bay", 1)):
         want = "ray.storageunit-%s=Complete (%d/%d)" % (upgrade, nights, nights)
         check("on: " + upgrade + " is finished", want in line, "want %s, got %s" % (want, line.strip()[-400:]))
