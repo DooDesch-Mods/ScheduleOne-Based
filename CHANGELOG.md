@@ -4,6 +4,14 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.10.1] - 2026-12-23
+
+### Fixed
+
+- Game 0.4.8 beta: the Sewer Office mushroom room builds again. It stopped the night and blocked saving.
+- Game 0.4.8 beta: the doors on the bungalow's upper floor open again, and other Based prompts show again.
+- Game 0.4.8 beta: the congregation robe is back.
+
 ## [1.10.0] - 2026-12-23
 
 ### Added
