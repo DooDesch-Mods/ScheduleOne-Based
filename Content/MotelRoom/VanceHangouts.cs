@@ -25,7 +25,6 @@ internal static class VanceHangouts
 
     internal const string PromptSit = "Sit with him", ChoiceGift = "Anything for me today?", NoticeNotTonight = "Not tonight.", NoticeNoGift = "He has nothing for you today.";
     internal const string LineAsleep = "Hnnn... mmh... the wall... hnnn...";
-    internal const string LineTonight = "Not yet. Tonight. When the clock says three-three-three. Where I dig.";
 
     private static readonly string[][] Talks =
     {
@@ -299,7 +298,7 @@ internal static class VanceHangouts
             var box = _seat.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(.9f, .6f, 1.85f);
-            _seatTalk = _seat.AddComponent<InteractableObject>();
+            _seatTalk = _seat.AddInteraction();
             _seatTalk.MaxInteractionRange = 2.6f;
             _seatTalk.SetMessage(Text.T(PromptSit));
             var talk = _seatTalk;
@@ -484,7 +483,7 @@ internal static class VanceHangouts
         return HintLine(kind, stage);
     }
 
-    /// <summary>The line of the "Show him the mix" answer: the order hint for a wrong mix, "Tonight." or "Not yet." for the right one.</summary>
+    /// <summary>The line of the "Show him the mix" answer: the order hint for a wrong mix, what to do with the right one, or "Not yet." while something is due.</summary>
     internal static string MixLine(VanceQuest.Mix mix)
     {
         _track = true;
@@ -496,7 +495,7 @@ internal static class VanceHangouts
             Pending[1] = (Hint.Order, stage);
             return HintLine(Hint.Order, stage);
         }
-        if (VanceStory.Has(VanceStory.Milestone.Tonight) || TonightReady()) return Text.T(LineTonight);
+        if (VanceFeeding.Line() is { } answer) return Text.T(answer);
         string? hint = null;
         bool night = VanceStory.Night();
         int due = VanceStory.DueTalk();
@@ -584,6 +583,7 @@ internal static class VanceHangouts
         _offers = new List<Offer>();
         _cachedKey = 0;
         _nextKey = _nextSlow = 0f;
+        VanceFeeding.Reset();
         VanceScene.Reset();
         VanceSounds.Reset();
     }

@@ -28,6 +28,9 @@ internal static class VanceTripKit
     private static MethodInfo? _glbRead;
     private static bool _glbLooked;
 
+    // A sound or a picture that takes this long to make is worth a line: the frame it is made in stands still.
+    private const long SlowMs = 30;
+
     internal static void WarnOnce(string key, string message)
     {
         if (Warned.Add(key)) Mod.Warn(message);
@@ -525,20 +528,20 @@ internal static class VanceTripKit
             var drops = new Vector3[26];
             for (int i = 0; i < drops.Length; i++)
             {
-                float turn = (float)rng.NextDouble() * Mathf.PI * 2f, far = .28f + .2f * (float)rng.NextDouble();
-                drops[i] = new Vector3(.5f + Mathf.Cos(turn) * far, .5f + Mathf.Sin(turn) * far, .006f + .024f * (float)rng.NextDouble() * (float)rng.NextDouble());
+                float turn = (float)rng.NextDouble() * MathF.PI * 2f, far = .28f + .2f * (float)rng.NextDouble();
+                drops[i] = new Vector3(.5f + MathF.Cos(turn) * far, .5f + MathF.Sin(turn) * far, .006f + .024f * (float)rng.NextDouble() * (float)rng.NextDouble());
             }
             for (int y = 0; y < s; y++)
             for (int x = 0; x < s; x++)
             {
                 float u = (x + .5f) / s, v = (y + .5f) / s;
-                float dx = u - .5f, dy = v - .5f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                float dx = u - .5f, dy = v - .5f, r = MathF.Sqrt(dx * dx + dy * dy);
                 float edge = .13f + .3f * Mathf.PerlinNoise(seed + u * 3.4f, seed * .7f + v * 3.4f) + .07f * Mathf.PerlinNoise(u * 15f, seed + v * 15f);
                 float solid = (edge - r) * 60f;
-                foreach (var drop in drops) solid = Mathf.Max(solid, (drop.z - Mathf.Sqrt((u - drop.x) * (u - drop.x) + (v - drop.y) * (v - drop.y))) * 260f);
+                foreach (var drop in drops) solid = MathF.Max(solid, (drop.z - MathF.Sqrt((u - drop.x) * (u - drop.x) + (v - drop.y) * (v - drop.y))) * 260f);
                 // Dried darker towards the rim.
-                float shade = Mathf.Lerp(.45f, 1f, Mathf.Clamp01((edge - r) * 9f)) * (.8f + .2f * Mathf.PerlinNoise(u * 24f, v * 24f));
-                px[y * s + x] = new Color(shade, shade, shade, Mathf.Clamp01(.5f + solid));
+                float shade = Mix(.45f, 1f, Unit((edge - r) * 9f)) * (.8f + .2f * Mathf.PerlinNoise(u * 24f, v * 24f));
+                px[y * s + x] = new Color(shade, shade, shade, Unit(.5f + solid));
             }
             return Tex("stain-" + seed, s, s, px);
         });
@@ -552,7 +555,9 @@ internal static class VanceTripKit
     internal static Texture2D Cached(string key, Func<Texture2D> build)
     {
         if (Textures.TryGetValue(key, out var t) && t != null) return t;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         t = build();
+        if (clock.ElapsedMilliseconds >= SlowMs) Mod.Log("Vance trips: picture " + key + " painted in " + clock.ElapsedMilliseconds + " ms.");
         Textures[key] = t;
         return t;
     }
@@ -1227,9 +1232,11 @@ internal static class VanceTripKit
     {
         if (Clips.TryGetValue(name, out var cached)) return cached;
         AudioClip? clip = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try { clip = name switch { "click" => Click(), "snore" => Snore(), "mumble" => Mumble(), "chew" => Chew(), "stomp" => Stomp(), "musicbox" => MusicBox(), "birthday" => Birthday(), "clap" => Clap(), "choir" => Choir(), _ => GameSound.Find(name) }; }
         catch (Exception error) { Mod.Warn("Vance trips: the sound " + name + " could not be built: " + error.Message); }
         if (clip == null) WarnOnce("clip " + name, "Vance trips: no sound named " + name + ".");
+        if (clock.ElapsedMilliseconds >= SlowMs) Mod.Log("Vance trips: sound " + name + " ready in " + clock.ElapsedMilliseconds + " ms.");
         Clips[name] = clip;
         return clip;
     }
@@ -1242,6 +1249,12 @@ internal static class VanceTripKit
         return clip;
     }
 
+    // Sounds and stains run millions of steps in one frame. UnityEngine.Mathf is a call into the game from here, so these
+    // loops use System math; PerlinNoise has no managed twin and stays.
+    private static float Unit(float value) => Math.Clamp(value, 0f, 1f);
+
+    private static float Mix(float from, float to, float t) => from + (to - from) * Unit(t);
+
     // A camera shutter: a sharp tick, a whine of the flash charging, a second tick.
     private static AudioClip Click()
     {
@@ -1251,8 +1264,8 @@ internal static class VanceTripKit
         for (int i = 0; i < data.Length; i++)
         {
             float t = i / (float)rate;
-            float tick = Mathf.Exp(-t * 300f) + (t > .09f ? Mathf.Exp(-(t - .09f) * 260f) * .7f : 0f);
-            float whine = t > .12f ? Mathf.Sin(t * Mathf.PI * 2f * (2400f + t * 3000f)) * .12f * Mathf.Exp(-(t - .12f) * 5f) : 0f;
+            float tick = MathF.Exp(-t * 300f) + (t > .09f ? MathF.Exp(-(t - .09f) * 260f) * .7f : 0f);
+            float whine = t > .12f ? MathF.Sin(t * MathF.PI * 2f * (2400f + t * 3000f)) * .12f * MathF.Exp(-(t - .12f) * 5f) : 0f;
             data[i] = (float)(rng.NextDouble() * 2 - 1) * tick * .8f + whine;
         }
         return Make("click", data, rate);
@@ -1268,11 +1281,11 @@ internal static class VanceTripKit
         for (int i = 0; i < data.Length; i++)
         {
             float t = i / (float)rate;
-            float inhale = t < 1.6f ? Mathf.Sin(t / 1.6f * Mathf.PI) : 0f;
-            float exhale = t > 2.1f && t < 3.6f ? Mathf.Sin((t - 2.1f) / 1.5f * Mathf.PI) * .4f : 0f;
-            float rasp = (Mathf.Sin(t * Mathf.PI * 2f * 38f) > 0f ? 1f : -1f) * .5f + (float)(rng.NextDouble() * 2 - 1) * .5f;
+            float inhale = t < 1.6f ? MathF.Sin(t / 1.6f * MathF.PI) : 0f;
+            float exhale = t > 2.1f && t < 3.6f ? MathF.Sin((t - 2.1f) / 1.5f * MathF.PI) * .4f : 0f;
+            float rasp = (MathF.Sin(t * MathF.PI * 2f * 38f) > 0f ? 1f : -1f) * .5f + (float)(rng.NextDouble() * 2 - 1) * .5f;
             low += (rasp - low) * .08f;
-            data[i] = low * inhale * .6f + Mathf.Sin(t * Mathf.PI * 2f * 520f) * exhale * .08f;
+            data[i] = low * inhale * .6f + MathF.Sin(t * MathF.PI * 2f * 520f) * exhale * .08f;
         }
         return Make("snore", data, rate);
     }
@@ -1286,9 +1299,9 @@ internal static class VanceTripKit
         for (int i = 0; i < data.Length; i++)
         {
             float t = i / (float)rate;
-            float syllable = Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 2.6f)) * (.6f + .4f * Mathf.Sin(t * 1.3f));
-            float pitch = 110f + 18f * Mathf.Sin(t * 4.1f);
-            float voice = Mathf.Sin(t * Mathf.PI * 2f * pitch) + .5f * Mathf.Sin(t * Mathf.PI * 4f * pitch) + .25f * Mathf.Sin(t * Mathf.PI * 6f * pitch);
+            float syllable = MathF.Max(0f, MathF.Sin(t * MathF.PI * 2.6f)) * (.6f + .4f * MathF.Sin(t * 1.3f));
+            float pitch = 110f + 18f * MathF.Sin(t * 4.1f);
+            float voice = MathF.Sin(t * MathF.PI * 2f * pitch) + .5f * MathF.Sin(t * MathF.PI * 4f * pitch) + .25f * MathF.Sin(t * MathF.PI * 6f * pitch);
             data[i] = (voice * .25f + (float)(rng.NextDouble() * 2 - 1) * .05f) * syllable * .5f;
         }
         return Make("mumble", data, rate);
@@ -1304,7 +1317,7 @@ internal static class VanceTripKit
         for (int i = 0; i < data.Length; i++)
         {
             float t = i / (float)rate;
-            float bite = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 3f)), 6f);
+            float bite = MathF.Pow(MathF.Max(0f, MathF.Sin(t * MathF.PI * 3f)), 6f);
             float noise = (float)(rng.NextDouble() * 2 - 1);
             low += (noise - low) * .2f;
             data[i] = low * bite * .9f;
@@ -1325,7 +1338,7 @@ internal static class VanceTripKit
             float noise = (float)(rng.NextDouble() * 2 - 1);
             low += (noise - low) * .42f;
             wide += (low - wide) * .07f;
-            data[i] = (low - wide) * (Mathf.Exp(-t * 95f) + .16f * Mathf.Exp(-t * 28f)) * 1.5f;
+            data[i] = (low - wide) * (MathF.Exp(-t * 95f) + .16f * MathF.Exp(-t * 28f)) * 1.5f;
         }
         return Make("clap", data, rate);
     }
@@ -1340,9 +1353,9 @@ internal static class VanceTripKit
         for (int i = 0; i < data.Length; i++)
         {
             float t = i / (float)rate;
-            float thud = Mathf.Sin(t * Mathf.PI * 2f * (62f - t * 50f)) * Mathf.Exp(-t * 9f);
+            float thud = MathF.Sin(t * MathF.PI * 2f * (62f - t * 50f)) * MathF.Exp(-t * 9f);
             low += ((float)(rng.NextDouble() * 2 - 1) - low) * .25f;
-            data[i] = thud * .9f + low * Mathf.Exp(-t * 30f) * .6f;
+            data[i] = thud * .9f + low * MathF.Exp(-t * 30f) * .6f;
         }
         return Make("stomp", data, rate);
     }
@@ -1358,17 +1371,17 @@ internal static class VanceTripKit
         for (int n = 0; n < tune.Length; n++)
         {
             if (tune[n] < 0) continue;
-            float pitch = 440f * Mathf.Pow(2f, (tune[n] - 69 + 12 + (float)(rng.NextDouble() - .5) * .35f) / 12f);
+            float pitch = 440f * MathF.Pow(2f, (tune[n] - 69 + 12 + (float)(rng.NextDouble() - .5) * .35f) / 12f);
             int start = (int)(rate * beat * (n + (float)rng.NextDouble() * .06f));
             for (int i = 0; i < rate * 1.6f; i++)
             {
                 float t = i / (float)rate;
-                float tone = Mathf.Sin(t * pitch * Mathf.PI * 2f) * Mathf.Exp(-t * 3.2f) + Mathf.Sin(t * pitch * 2.76f * Mathf.PI * 2f) * Mathf.Exp(-t * 11f) * .35f;
+                float tone = MathF.Sin(t * pitch * MathF.PI * 2f) * MathF.Exp(-t * 3.2f) + MathF.Sin(t * pitch * 2.76f * MathF.PI * 2f) * MathF.Exp(-t * 11f) * .35f;
                 // The tail of the last notes runs into the start, so the loop has no seam.
-                data[(start + i) % data.Length] += tone * .22f * Mathf.Min(1f, t * 400f);
+                data[(start + i) % data.Length] += tone * .22f * MathF.Min(1f, t * 400f);
             }
         }
-        for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
+        for (int i = 0; i < data.Length; i++) data[i] = Math.Clamp(data[i], -.95f, .95f);
         return Make("musicbox", data, rate);
     }
 
@@ -1396,18 +1409,18 @@ internal static class VanceTripKit
                 {
                     float t = i / (float)rate;
                     // Every note is reached by sliding, and sags at its end.
-                    float pitch = Mathf.Lerp(from, note, Mathf.Clamp01(t / .22f)) - .8f * Mathf.Clamp01((i - length * .7f) / (length * .3f)) + .18f * Mathf.Sin(t * 27f + voice);
+                    float pitch = Mix(from, note, Unit(t / .22f)) - .8f * Unit((i - length * .7f) / (length * .3f)) + .18f * MathF.Sin(t * 27f + voice);
                     phase += 440.0 * Math.Pow(2.0, (pitch - 69f + octave + off) / 12.0) / rate;
-                    float p = (float)(phase % 1.0) * Mathf.PI * 2f;
-                    float tone = Mathf.Sin(p) + .6f * Mathf.Sin(p * 2f) + .42f * Mathf.Sin(p * 3f) + .22f * Mathf.Sin(p * 4f) + .1f * Mathf.Sin(p * 5f);
-                    float swell = Mathf.Min(1f, t / .12f) * Mathf.Min(1f, (length - i) / (rate * .1f));
+                    float p = (float)(phase % 1.0) * MathF.PI * 2f;
+                    float tone = MathF.Sin(p) + .6f * MathF.Sin(p * 2f) + .42f * MathF.Sin(p * 3f) + .22f * MathF.Sin(p * 4f) + .1f * MathF.Sin(p * 5f);
+                    float swell = MathF.Min(1f, t / .12f) * MathF.Min(1f, (length - i) / (rate * .1f));
                     data[(start + i) % data.Length] += tone * swell * .075f;
                 }
                 from = note;
                 at += beats;
             }
         }
-        for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(data[i], -.95f, .95f);
+        for (int i = 0; i < data.Length; i++) data[i] = Math.Clamp(data[i], -.95f, .95f);
         return Make("birthday", data, rate);
     }
 
@@ -1424,8 +1437,8 @@ internal static class VanceTripKit
         var wave = new float[1024];
         for (int i = 0; i < wave.Length; i++)
         {
-            float p = i / 1024f * Mathf.PI * 2f;
-            wave[i] = Mathf.Sin(p) + .5f * Mathf.Sin(p * 2f) + .2f * Mathf.Sin(p * 3f) + .06f * Mathf.Sin(p * 4f);
+            float p = i / 1024f * MathF.PI * 2f;
+            wave[i] = MathF.Sin(p) + .5f * MathF.Sin(p * 2f) + .2f * MathF.Sin(p * 3f) + .06f * MathF.Sin(p * 4f);
         }
         int[] over = { 0, 0, 7, -12 };
         for (int voice = 0; voice < over.Length; voice++)
@@ -1439,7 +1452,7 @@ internal static class VanceTripKit
                 for (int i = 0; i < length; i++)
                 {
                     phase += step;
-                    float swell = Mathf.Min(1f, i / (rate * .5f)) * Mathf.Min(1f, (length - i) / (rate * .5f));
+                    float swell = MathF.Min(1f, i / (rate * .5f)) * MathF.Min(1f, (length - i) / (rate * .5f));
                     data[(start + i) % total] += wave[(int)((phase % 1.0) * 1024) & 1023] * swell * .11f;
                 }
                 at += beats;

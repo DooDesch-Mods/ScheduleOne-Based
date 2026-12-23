@@ -166,9 +166,17 @@ internal static class MotelVance
         }
         if (InstanceFinder.IsServer) Place();
         SetShown(true);
-        MotelVanceModel.Keep(true);
+        // While he feeds the player, his living copy stands in his place.
+        MotelVanceModel.Keep(!VanceFeeding.Active);
         Posture();
         Animate();
+    }
+
+    /// <summary>Breaks off the talk with him if one runs.</summary>
+    internal static void EndTalk()
+    {
+        if (_npc != null && _npc.Dialogue.IsDialogueInProgress) _npc.Dialogue.End();
+        if (_native != null && _native.DialogueHandler != null) _native.DialogueHandler.HideWorldspaceDialogue();
     }
 
     private static void Scan()

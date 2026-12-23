@@ -47,8 +47,9 @@ internal sealed record SiteFollowUp(string UpgradeId, string Title, string Done,
 }
 
 // Where one employee waits outside work, in world metres, and the point the employee turns to once there: the fire,
-// a colleague, the wall. Without a point to face, the place faces the middle of the site's places.
-internal readonly record struct StaffPlace(Vector3 At, Vector3? Faces = null)
+// a colleague, the wall. Without a point to face, the place faces the middle of the site's places. Requires names the
+// build whose room the place lies in; a place outdoors needs none.
+internal readonly record struct StaffPlace(Vector3 At, Vector3? Faces = null, string? Requires = null)
 {
     public static implicit operator StaffPlace(Vector3 at) => new(at);
 }
@@ -118,6 +119,12 @@ internal sealed class SiteDefinition
     // The notice while the player does not own the property yet.
     public string BuyFirst { get; init; } = "";
     public Vector3 QuestMarker { get; init; }
+    // Nobody sells this site: its folder is found in the world, and the first build is ordered from it like the others.
+    // Such a site may share its property with a sold one, and what its builds add to the
+    // employee limit comes on top of that one's.
+    public bool Found { get; init; }
+    // Height of the first upgrade's floor, where the crew's trash lands; NaN takes the first staff place.
+    public float Floor { get; init; } = float.NaN;
     public IReadOnlyDictionary<string, string> PhaseTitles { get; init; } = new Dictionary<string, string>();
     // What the morning after a phase sounds like; a phase that is not named here gets hammers and beams.
     public IReadOnlyDictionary<string, Runtime.WorkSound> PhaseSounds { get; init; } = new Dictionary<string, Runtime.WorkSound>();
@@ -191,14 +198,15 @@ internal sealed class SiteDefinition
         return limit;
     }
 
-    // The places in the order employees take them: when the builds bring places of their own, the finished builds'
-    // places first, in the folder's order, then the rest; otherwise the site's.
-    public IReadOnlyList<StaffPlace> PlacesInOrder(Func<string, UpgradeStage> stageOf)
+    // The places that exist now, in the order employees take them: when the builds bring places of their own, the
+    // finished builds' places in the folder's order; otherwise the site's, without those in a room not built yet. A
+    // place of an unbuilt room lies in a wall or over open ground, and the game walks the employee to whatever
+    // NavMesh is nearest, a floor below or out of sight.
+    public IReadOnlyList<StaffPlace> BuiltPlaces(Func<string, UpgradeStage> stageOf)
     {
-        if (FollowUps.All(f => f.Places.Count == 0)) return StaffPlaces;
-        var finished = FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete);
-        var open = FollowUps.Where(f => stageOf(f.UpgradeId) != UpgradeStage.Complete);
-        return finished.Concat(open).SelectMany(f => f.Places).ToArray();
+        if (FollowUps.All(f => f.Places.Count == 0))
+            return StaffPlaces.Where(p => p.Requires == null || stageOf(p.Requires) == UpgradeStage.Complete).ToArray();
+        return FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete).SelectMany(f => f.Places).ToArray();
     }
 
     // The most the site can ever hold, for places a joining client needs before the host's state arrives.
@@ -225,16 +233,16 @@ internal sealed class SiteDefinition
     public static void ValidateAll(IReadOnlyList<SiteDefinition> sites)
     {
         foreach (var site in sites) site.Validate();
-        void Distinct(string what, Func<SiteDefinition, object> key)
+        void Distinct(string what, Func<SiteDefinition, object> key, bool sold = false)
         {
-            var twice = sites.GroupBy(key).FirstOrDefault(g => g.Count() > 1);
+            var twice = sites.Where(s => !sold || !s.Found).GroupBy(key).FirstOrDefault(g => g.Count() > 1);
             if (twice != null) throw new InvalidOperationException(string.Join(", ", twice.Select(s => s.Base.Id)) + " share the " + what + " " + twice.Key + ".");
         }
         Distinct("base id", s => s.Base.Id);
-        Distinct("property", s => s.Base.PropertyId);
+        Distinct("property", s => s.Base.PropertyId, sold: true);
         Distinct("folder item", s => s.FolderItemId);
         Distinct("board surface", s => s.BoardSurfaceId);
-        Distinct("vendor conversation", s => s.VendorContainerId);
+        Distinct("vendor conversation", s => s.VendorContainerId, sold: true);
         var quests = sites.SelectMany(s => s.Quests.Select(q => (Site: s, Quest: q))).ToArray();
         var sharedClass = quests.GroupBy(q => q.Quest.QuestType).FirstOrDefault(g => g.Count() > 1);
         if (sharedClass != null)
@@ -259,6 +267,10 @@ internal sealed class SiteDefinition
             throw new InvalidOperationException(Base.Id + " needs a quest class and the text OrderEntry for " + UpgradeId + ".");
         if (FirstStaff is < 0) throw new InvalidOperationException(Base.Id + ": FirstStaff must not be negative.");
         if (FirstStaff != null && Upgrade.IsPermit) throw new InvalidOperationException(Base.Id + ": a permit adds no room, so FirstStaff needs a built first upgrade.");
+        if (Found && (Menu || VendorNpcId.Length > 0 || Upgrade.RightsPrice > 0))
+            throw new InvalidOperationException(Base.Id + ": a found site has no vendor, no menu and no rights to sell.");
+        if (Found && FirstStaff == null)
+            throw new InvalidOperationException(Base.Id + ": the game's employee limit belongs to the site that sells the property, so a found site names FirstStaff.");
         if (Menu && !Upgrade.IsPermit) throw new InvalidOperationException(Base.Id + ": a menu site starts with a permit.");
         if (FollowUps.Select(f => f.UpgradeId).Distinct().Count() != FollowUps.Count) throw new InvalidOperationException(Base.Id + " lists a follow-up twice.");
         foreach (var followUp in FollowUps)

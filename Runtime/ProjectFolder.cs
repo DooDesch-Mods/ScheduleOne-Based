@@ -457,7 +457,7 @@ internal static class ProjectFolder
         var box = model.AddComponent<BoxCollider>();
         box.size = new Vector3(PlanBoard.Width, PlanBoard.Height, TalkDepth);
         box.center = new Vector3(0f, 0f, TalkDepth / 2f);
-        var interact = model.AddComponent<InteractableObject>();
+        var interact = model.AddInteraction();
         interact.SetMessage(Text.T("Read plan"));
         interact.MaxInteractionRange = InteractionRange;
         interact.RequiresUniqueClick = true;

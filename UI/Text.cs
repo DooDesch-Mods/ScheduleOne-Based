@@ -431,7 +431,14 @@ internal static class Text
         ["Not tonight."] = "Nicht heute Nacht.",
         ["He has nothing for you today."] = "Er hat heute nichts für dich.",
         ["Hnnn... mmh... the wall... hnnn..."] = "Hnnn... mmh... die Wand... hnnn...",
-        ["Not yet. Tonight. When the clock says three-three-three. Where I dig."] = "Noch nicht. Heute Nacht. Wenn die Uhr drei-drei-drei sagt. Da, wo ich grabe.",
+        ["Give it here, landlord."] = "Gib her, Vermieter.",
+        ["Keep it warm. It wakes at night. Then you swallow."] = "Halt es warm. Nachts wacht es auf. Dann schluckst du.",
+        ["It is in you already. Follow the marks."] = "Es ist schon in dir. Folge den Zeichen.",
+        ["It smells like three-three-three."] = "Es riecht nach drei-drei-drei.",
+        ["Not for me. For you. Open."] = "Nicht für mich. Für dich. Mund auf.",
+        ["Wider."] = "Weiter.",
+        ["Now follow the marks, landlord."] = "Jetzt folge den Zeichen, Vermieter.",
+        ["Swallow me."] = "Schluck mich.",
         ["Sit, landlord. Not there. The wet side is mine."] = "Setz dich, Vermieter. Nicht dahin. Die nasse Seite gehört mir.",
         ["Mama said sleep is where the town eats you. She kept her eyes open."] = "Mama hat gesagt, im Schlaf frisst dich die Stadt. Sie hat die Augen offen gehalten.",
         ["I kept her eyes too."] = "Ihre Augen hab ich auch behalten.",
@@ -499,7 +506,7 @@ internal static class Text
         ["Sleep until the next morning, he is digesting"] = "Schlaf bis zum nächsten Morgen, er verdaut",
         ["Sleep first, then sit with Mr. Vance the next night"] = "Schlaf erst, dann setz dich in der nächsten Nacht zu Mr. Vance",
         ["Look in on Mr. Vance"] = "Sieh nach Mr. Vance",
-        ["Take the Vigil at night and follow the marks"] = "Nimm nachts das Vigil und folge den Zeichen",
+        ["Swallow the Vigil at night and follow the marks"] = "Schluck nachts das Vigil und folge den Zeichen",
         ["Feed him five trash bags"] = "Füttere ihn mit fünf Müllsäcken",
         ["Take what he left in his bucket"] = "Nimm, was er in seinem Eimer gelassen hat",
         ["Sit with Mr. Vance one last time"] = "Setz dich ein letztes Mal zu Mr. Vance",
@@ -507,8 +514,8 @@ internal static class Text
             "Mr. Vance ist jetzt dein Mieter. Er will nach Osten graben, dem Geräusch von Wasser entgegen.",
         ["Behind his wall lay a flyer: the Congregation of the Long Night, Room One, 1994. They did not sleep."] =
             "Hinter seiner Wand lag ein Flugblatt: Gemeinde der Langen Nacht, Zimmer Eins, 1994. Sie schliefen nicht.",
-        ["Wall Sweat, then Spoon Dust, then Cave Candy. Mr. Vance calls it the Vigil. Take it at night and follow the marks."] =
-            "Wall Sweat, dann Spoon Dust, dann Cave Candy. Mr. Vance nennt es das Vigil. Nimm es nachts und folge den Zeichen.",
+        ["Wall Sweat, then Spoon Dust, then Cave Candy. Mr. Vance calls it the Vigil. Swallow it at night and follow the marks."] =
+            "Wall Sweat, dann Spoon Dust, dann Cave Candy. Mr. Vance nennt es das Vigil. Schluck es nachts und folge den Zeichen.",
         ["You woke up on his mattress, with a polaroid of yourself asleep. He says you were gone six minutes. Now he is hungry."] =
             "Du bist auf seiner Matratze aufgewacht, mit einem Polaroid von dir im Schlaf. Er sagt, du warst sechs Minuten weg. Jetzt hat er Hunger.",
         ["In a town hall made of toys, Mr. Vance read your own numbers to you. The congregation waits for its landlord."] =
@@ -792,5 +799,19 @@ internal static class Text
         ["Hold, raise the mallet and strike down fast"] = "Halten, den Hammer heben und schnell zuschlagen",
         ["TOO SLOW!"] = "ZU LANGSAM!",
         ["8 ears of the black\ngrind. no lumps\nwater to the rivets\nstir till it sings\nboil. NOT over!\nlet it simmer, then drain\none day in the barrel\nhammer in the tap\n\ndrink with bread.\nnever alone.   V."] = "8 Ähren vom Schwarzen\nmahlen. keine Klumpen\nWasser bis zu den Nieten\nrühren, bis es singt\nkochen. NICHT über!\nköcheln lassen, dann ablassen\nein Tag im Fass\nden Hahn einschlagen\n\nmit Brot trinken.\nnie allein.   V.",
+        ["Yellow Room"] = "Gelber Raum",
+        ["Hall"] = "Halle",
+        ["Swept, scrubbed and never spoken of"] = "Gefegt, geschrubbt und nie erwähnt",
+        ["You can keep using what is already clear."] = "Was schon frei ist, kannst du weiter nutzen.",
+        ["Call the clean-up crew"] = "Ruf den Aufräumtrupp",
+        ["Same people, more of them. Same rule: nobody was ever here."] = "Dieselben Leute, nur mehr. Dieselbe Regel: Hier war nie jemand.",
+        ["Two weeks. Some of it moved since last time. They charge for that."] = "Zwei Wochen. Ein Teil davon hat sich seit dem letzten Mal bewegt. Das kostet extra.",
+        ["Clean-up: The first hall"] = "Aufräumen: Die erste Halle",
+        ["Clean-up: The wide hall"] = "Aufräumen: Die weite Halle",
+        ["Clean-up: The whole hall"] = "Aufräumen: Die ganze Halle",
+        ["Sorting what can be moved"] = "Sortieren, was sich bewegen lässt",
+        ["Hauling it out"] = "Raustragen",
+        ["Scrubbing the carpet"] = "Teppich schrubben",
+        ["The crew asks no questions. That is what you pay for."] = "Der Trupp stellt keine Fragen. Dafür bezahlst du.",
     });
 }

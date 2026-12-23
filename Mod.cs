@@ -48,7 +48,7 @@ public sealed class Mod : MelonMod
     private static IReadOnlyList<SiteDefinition>? _sites;
     internal static IReadOnlyList<SiteDefinition> Sites => _sites ??= new[]
         { MingSite.Create(), Content.StorageUnit.StorageSite.Create(), Content.Bungalow.BungalowSite.Create(), Content.MotelRoom.MotelSite.Create(),
-          Content.Sewer.SewerSite.Create(), Content.Barn.BarnSite.Create() };
+          Content.Sewer.SewerSite.Create(), Content.Backrooms.BackroomsSite.Create(), Content.Barn.BarnSite.Create() };
     // The vendors that name missing mods, without building the sites.
     private static readonly (string NpcId, string ContainerId, string Choice)[] NoticeVendors =
     {
@@ -179,6 +179,15 @@ public sealed class Mod : MelonMod
         LoggerInstance.Msg("Based initialized; " + Sites.Count + " site(s) registered with MapExpansions.");
     }
 
+    // Every mod has registered its expansions by now.
+    public override void OnLateInitializeMelon()
+    {
+        if (_initialized) StandIn();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StandIn() => Content.Backrooms.BackroomsSite.StandIn();
+
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
         // The folder item is an S1API item; without S1API there is nothing to register it with.
@@ -300,6 +309,8 @@ public sealed class Mod : MelonMod
             _worldDirty = true;
             try { Content.MotelRoom.MotelCurtains.AddSlots(); }
             catch (Exception error) { Contain("motel curtain slots", error); }
+            try { MotelRoofKeepOut.Apply(); }
+            catch (Exception error) { Contain("keeping employees off the motel roof", error); }
         }
     }
 
@@ -440,7 +451,7 @@ public sealed class Mod : MelonMod
             if (Time.unscaledTime >= _nextBind)
             {
                 _nextBind = Time.unscaledTime + 1f;
-                foreach (var site in Sites.Where(s => !s.Menu)) BindVendor(site);
+                foreach (var site in Sites.Where(s => !s.Menu && !s.Found)) BindVendor(site);
                 try { PlanCopies.Tick(Time.unscaledTime - _loadedAt); }
                 catch (Exception error) { Contain("plan copies at Ray", error); }
                 try { RayMenu.Tick(Time.unscaledTime - _loadedAt); }
@@ -879,6 +890,12 @@ public sealed class Mod : MelonMod
         string line = Text.T(key);
         try
         {
+            if (site.Found)
+            {
+                Notices.Send(Text.T(site.PropertyName), line, null, 8f, false);
+                Log("Purchase line of " + upgradeId + " shown: " + line);
+                return;
+            }
             var vendor = S1API.Entities.NPC.Get(site.VendorNpcId);
             if (vendor == null)
             {
@@ -1042,7 +1059,7 @@ public sealed class Mod : MelonMod
         if (upgradeId.Length == 0) { ClearOutlines(); return; }
         var state = Engine.GetUpgrade(site.Base.Id, upgradeId);
         bool orderable = state.Stage is UpgradeStage.RightsOwned or UpgradeStage.Constructing
-            || state.Stage == UpgradeStage.RightsMissing && upgradeId != site.UpgradeId && site.UpgradeOf(upgradeId).RightsPrice == 0;
+            || state.Stage == UpgradeStage.RightsMissing && (site.Found || upgradeId != site.UpgradeId) && site.UpgradeOf(upgradeId).RightsPrice == 0;
         if (orderable) OutlineBlocking(site, upgradeId);
         else ClearOutlines();
     }
@@ -1350,7 +1367,7 @@ public sealed class Mod : MelonMod
         // Employees above the game's limit would be dropped on load, and the next save would lose them for good.
         try
         {
-            foreach (var site in Sites) StaffRoom.Apply(site);
+            foreach (var site in Sites.Where(s => !s.Found)) StaffRoom.Apply(site);
         }
         catch (Exception error)
         {

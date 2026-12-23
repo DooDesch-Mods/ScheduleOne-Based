@@ -1,3 +1,4 @@
+using Based.Runtime;
 using System;
 using System.IO;
 using System.Reflection;
@@ -172,7 +173,7 @@ internal static class BungalowCake
         point.transform.localPosition = new Vector3(0f, top + LabelAbove, 0f);
         _labelPoint = point.transform;
         _labelAnchor = point.transform.position;
-        var interaction = label.AddComponent<InteractableObject>();
+        var interaction = label.AddInteraction();
         interaction.SetMessage(Message);
         interaction.SetInteractableState(InteractableObject.EInteractableState.Label);
         interaction.MaxInteractionRange = 2.5f;

@@ -1,3 +1,4 @@
+using Based.Runtime;
 using Based.Core;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.Interaction;
@@ -62,7 +63,7 @@ internal static class VanceQuestThrone
             var box = _root.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(1.3f, 1.5f, 1.7f);
-            var talk = _root.AddComponent<InteractableObject>();
+            var talk = _root.AddInteraction();
             talk.MaxInteractionRange = 3.2f;
             talk.SetMessage(Text.T("Sit on the throne"));
             talk.onHovered.AddListener((UnityAction)(() =>
