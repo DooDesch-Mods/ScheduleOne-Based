@@ -227,8 +227,12 @@ internal static class SupperRide
         }
         Pass(age);
         Streak(eye, age, way, Mathf.Max(Speed, fall), fall);
+        // Clouds that are not seen yet cost nothing.
+        bool cloudy = age > DiveAt + 4f;
         foreach (var (cloud, turn) in Clouds)
         {
+            if (cloud.gameObject.activeSelf != cloudy) cloud.gameObject.SetActive(cloudy);
+            if (!cloudy) continue;
             var to = cloud.position - eye;
             if (to.sqrMagnitude > 1f) cloud.rotation = Quaternion.LookRotation(to) * Quaternion.Euler(0f, 0f, turn);
         }
