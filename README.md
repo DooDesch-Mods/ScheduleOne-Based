@@ -4,7 +4,7 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases)
 
-![Version](https://img.shields.io/badge/version-1.10.1-blue)
+![Version](https://img.shields.io/badge/version-1.10.2-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -118,7 +118,7 @@ Something lives under Room One. Expand the Motel Room, listen on a rainy night a
 - Waiting employees smoke, drink coffee or Cuke and check their phone.
 - They chat in speech bubbles about your base, your product, the money, their wage and the police, in all 8 game languages.
 - Watch the waiting crew for a while and they react: they notice you, talk to you, act busy, show off and relax once you leave.
-- Settings in `MelonPreferences.cfg`, category `Based`: `StaffChatter` (off, rare, normal, chatty) and `IdleAnimations`.
+- Settings in `MelonPreferences.cfg`, category `Based`: `StaffChatter` (off, rare, normal, chatty), `IdleAnimations` and `SkipBuildNights` (off; when on, one construction order pays for every build the site still lacks and finishes them at once).
 - Your own lines go into `UserData/Based/Chatter/` as JSON packs. Other mods add lines through `BasedApi`.
 ## You pick the next base
 
@@ -185,7 +185,7 @@ Wait until no delivery is on its way to the Sweatshop, the Motel Room or the Sew
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
 - [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.9.8 or newer
 - [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.38.2 or newer
-- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.9.0 or newer
+- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.9.2 or newer
 
 ## Installation
 

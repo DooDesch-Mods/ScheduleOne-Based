@@ -31,6 +31,8 @@ public sealed class BasedState
     public int SchemaVersion { get; set; } = 1;
     public long Revision { get; set; }
     public long LastSleepCycle { get; set; } = -1;
+    // The host's SkipBuildNights setting, filled in the snapshot a client receives.
+    public bool SkipBuildNights { get; set; }
     public List<UpgradeState> Upgrades { get; set; } = new();
     public List<PurchaseRecord> Purchases { get; set; } = new();
     // The ids of the latest tips, so a tip a client sends again after a lost answer counts once.
@@ -141,5 +143,7 @@ public sealed class PurchaseRecord
 {
     public PurchaseCommand Command { get; set; } = null!;
     public PurchaseResult Result { get; set; } = null!;
-    public PurchaseRecord Copy() => new() { Command = Command, Result = Result };
+    // The builds one construction order finishes while build nights are skipped; empty for a normal order.
+    public List<string> Covers { get; set; } = new();
+    public PurchaseRecord Copy() => new() { Command = Command, Result = Result, Covers = (Covers ?? new()).ToList() };
 }
