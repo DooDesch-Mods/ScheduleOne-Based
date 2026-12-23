@@ -55,6 +55,7 @@ var checks = new (string Name, Action Run)[]
     ("the order day shows its own world state; a permit or an empty id is rejected", OrderDayWorldState),
     ("a hidden upgrade waits for its prerequisites and its nights, is discovered once, and only then sold", HiddenDiscovery),
     ("a missed night is reported once per cycle; story steps and player marks only move forward and survive save/load", HiddenNoticeAndStory),
+    ("with build nights skipped one order pays for every open build and finishes them; the default charges one", SkipBuildNights),
     ("definitions guard hidden upgrades; a bought hidden upgrade from an older save counts as discovered", HiddenDefinitionsAndMigration)
 };
 int failed = 0;
@@ -228,6 +229,38 @@ static void PermitMenu()
     engine.AdvanceSleep(4);
     engine = RoundTrip(engine, PermitFixture());
     Equal(2, engine.CompletedEffects("fixture").Count);
+}
+static void SkipBuildNights()
+{
+    var engine = Engine(PermitFixture());
+    Equal(PurchaseStatus.Applied, Pay(engine, "permit", "permit", PurchaseKind.Rights).Status);
+    Equal(6000, engine.BeginPurchase(Command("default", "storey", PurchaseKind.Construction)).Payment!.Amount);
+    engine.ReleasePurchase("default");
+
+    engine.SkipSetting = () => true;
+    var finished = new List<string>();
+    engine.FinishedAtOnce += (_, ids) => finished.AddRange(ids);
+    Equal("movers-need-build-nights", engine.BeginPurchase(Command("movers", "storey", PurchaseKind.Construction) with { Movers = true }).Reason);
+    Equal(true, engine.ExportSnapshot().SkipBuildNights);
+    var pending = engine.BeginPurchase(Command("all", "carport", PurchaseKind.Construction));
+    Equal(7500, pending.Payment!.Amount);
+    // The order keeps what it covers across a save and a setting turned off before the payment arrives.
+    engine = RoundTrip(engine, PermitFixture());
+    engine.FinishedAtOnce += (_, ids) => finished.AddRange(ids);
+    Equal(PurchaseStatus.Applied, engine.AcknowledgePayment("all", new(true, "receipt-all", "buyer", 7500)).Status);
+    Equal("carport,storey", string.Join(",", finished));
+    Equal((UpgradeStage.Complete, 3, 6000), (engine.GetUpgrade("fixture", "storey").Stage, engine.GetUpgrade("fixture", "storey").CompletedCycles, engine.GetUpgrade("fixture", "storey").ConstructionPaid));
+    Equal((UpgradeStage.Complete, 1500), (engine.GetUpgrade("fixture", "carport").Stage, engine.GetUpgrade("fixture", "carport").ConstructionPaid));
+    Equal(2, engine.CompletedEffects("fixture").Count);
+    engine = RoundTrip(engine, PermitFixture());
+    var undo = engine.Undo("fixture", "storey");
+    Equal((true, 6000, "buyer"), (undo.Applied, undo.Refund, undo.PayerId));
+
+    // A chain is covered as a whole, with the rights of the builds not bought yet.
+    var chain = Engine();
+    chain.SkipSetting = () => true;
+    Equal(PurchaseStatus.Applied, Pay(chain, "rights", "A", PurchaseKind.Rights).Status);
+    Equal(1700, chain.BeginPurchase(Command("chain", "A", PurchaseKind.Construction)).Payment!.Amount);
 }
 static void PermitDefinitions()
 {

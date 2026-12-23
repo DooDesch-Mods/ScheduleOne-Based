@@ -103,6 +103,12 @@ public sealed class Mod : MelonMod
     {
         Instance = this;
         Text.Register();
+        try
+        {
+            _skipBuildNights = MelonPreferences.CreateCategory("Based", "Based").CreateEntry("SkipBuildNights", false, "Skip build nights",
+                "A construction order pays for every build the site still lacks and finishes them at once. In co-op the host's setting counts.");
+        }
+        catch (Exception error) { LoggerInstance.Error("[Based] SkipBuildNights setting not set up: " + error); }
         try { StaffIdleLife.Initialize(); }
         catch (Exception error) { LoggerInstance.Error("[Based] Idle animations not set up: " + error); }
         try { ChatterDirector.Initialize(); }
@@ -136,6 +142,9 @@ public sealed class Mod : MelonMod
         var plainJen = Sites.FirstOrDefault(s => !s.Menu && s.VendorNpcId == JenDesk.JenId);
         if (plainJen != null) throw new InvalidOperationException(plainJen.Base.Id + ": Jen only serves menu sites.");
         Engine = new UpgradeEngine(Sites.Select(s => s.Base), new HostAuthority());
+        Engine.SkipSetting = () => _skipBuildNights?.Value ?? false;
+        Engine.FinishedAtOnce += FinishedAtOnce;
+        Log(Engine.SkipSetting() ? "Build nights are skipped (MelonPreferences Based.SkipBuildNights)." : "Builds take their nights (MelonPreferences Based.SkipBuildNights is off).");
         foreach (var site in Sites) site.RegisterWorld();
 #if DEBUG
         DockProbe.Register();
@@ -763,6 +772,28 @@ public sealed class Mod : MelonMod
             + string.Join(", ", Sites.Select((s, i) => i + "=" + s.Base.Id + " (" + s.Base.PropertyId + ")")) + ".");
     }
 
+    private static MelonPreferences_Entry<bool>? _skipBuildNights;
+
+    // The builds an order covers while it can still be placed: all the site lacks while build nights are skipped.
+    internal static IReadOnlyList<string> Ordered(SiteDefinition site, string upgradeId) =>
+        Engine.SkipsNights && Engine.GetUpgrade(site.Base.Id, upgradeId).Stage is UpgradeStage.RightsMissing or UpgradeStage.RightsOwned
+            ? Engine.Bundle(site.Base.Id, upgradeId) : new[] { upgradeId };
+
+    // What a morning does for a finished build, for builds finished by their order.
+    private static void FinishedAtOnce(string baseId, IReadOnlyList<string> upgradeIds)
+    {
+        Log("Builds finished by their order at " + baseId + ": " + string.Join(", ", upgradeIds) + ".");
+        foreach (string upgradeId in upgradeIds)
+        {
+            try
+            {
+                Content.Sewer.SewerUnveil.Finished(upgradeId);
+                FirstLook.Finished(upgradeId);
+            }
+            catch (Exception error) { Error("The first look at " + upgradeId + " could not be set up: " + error); }
+        }
+    }
+
     private static string? ValidatePurchase(PurchaseCommand command)
     {
         var site = Sites.FirstOrDefault(s => s.Base.Id == command.BaseId);
@@ -795,7 +826,7 @@ public sealed class Mod : MelonMod
     {
         var found = new Dictionary<IntPtr, string>();
         var others = new Dictionary<IntPtr, string>();
-        foreach (var area in site.VehicleClearOf(upgradeId))
+        foreach (var area in Ordered(site, upgradeId).SelectMany(site.VehicleClearOf))
         {
             var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < colliders.Length; i++)
@@ -814,7 +845,7 @@ public sealed class Mod : MelonMod
     }
 
     private static string VehicleBlockedText(SiteDefinition site, string upgradeId, string[] vehicles) =>
-        Text.T(site.FollowUp(upgradeId)!.VehicleBlocked, Text.Items(string.Join(Text.ItemSeparator, vehicles)));
+        Text.T(Ordered(site, upgradeId).Select(site.FollowUp).First(f => f is { VehicleClear.Count: > 0 })!.VehicleBlocked, Text.Items(string.Join(Text.ItemSeparator, vehicles)));
 
     // The vendor texts the buyer; without the vendor in the save the line goes out as a notification.
     private static void SayPurchaseLine(PurchaseCommand command)
@@ -827,6 +858,8 @@ public sealed class Mod : MelonMod
             return;
         }
         string upgradeId = command.UpgradeId;
+        // The vendor's line announces work that starts; an order without build nights has none.
+        if (Engine.SkipsNights) { Log("No purchase line for " + upgradeId + ": build nights are skipped."); return; }
         string key = site.FollowUp(upgradeId)?.PurchaseLine ?? "";
         if (key.Length == 0) return;
         string line = Text.T(key);
@@ -962,7 +995,7 @@ public sealed class Mod : MelonMod
     internal static BuildableItem[] BlockingItems(SiteDefinition site, string upgradeId)
     {
         var items = new Dictionary<IntPtr, BuildableItem>();
-        foreach (var area in site.KeepClearOf(upgradeId))
+        foreach (var area in Ordered(site, upgradeId).SelectMany(site.KeepClearOf))
         {
             var colliders = Physics.OverlapBox(area.center, area.extents, Quaternion.identity);
             for (int i = 0; i < colliders.Length; i++)
