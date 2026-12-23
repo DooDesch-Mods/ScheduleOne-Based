@@ -290,13 +290,15 @@ internal static class BuildPlan
         int staff = site.FollowUp(upgradeId)?.Staff ?? 0;
         int nights = upgrade.ConstructionCycles + (state.RainDelayed ? 1 : 0);
         bool building = cardState == "building";
+        bool atOnce = Mod.Engine.SkipsNights && cardState == "open";
         return new
         {
             id = upgradeId,
             name = mystery ? Mystery : NameOf(site, upgradeId),
             price = mystery || cardState == "done" || building ? ""
+                : atOnce && !upgrade.IsPermit ? Price(Mod.Engine.PriceOf(site.Base.Id, Mod.Ordered(site, upgradeId)))
                 : Price(upgrade.ConstructionPrice + (state.Stage == UpgradeStage.RightsMissing ? upgrade.RightsPrice : 0)),
-            nights = mystery || cardState == "done" ? ""
+            nights = mystery || cardState == "done" || atOnce ? ""
                 : building ? ConstructionJournal.NightsLeft(Math.Max(0, upgrade.ConstructionCycles - state.CompletedCycles)) : Nights(nights),
             staff = !mystery && staff > 0 ? Text.T("+{0} staff", staff) : "",
             state = cardState,
@@ -388,8 +390,11 @@ internal static class BuildPlan
         bool ownPlan = followUp is { Plan.Count: > 0 };
         var missing = SkippedBuilds.Of(site, upgradeId);
         // The crew's move is offered while something stands on the walls this order would open.
-        bool offerMovers = !locked && !buyRights && ordering && owned && !broken && reason.Length == 0
+        bool offerMovers = !Mod.Engine.SkipsNights && !locked && !buyRights && ordering && owned && !broken && reason.Length == 0
             && Mod.BlockingItems(site, upgradeId).Length > 0;
+        // With build nights skipped one order pays for every build the site still lacks.
+        bool atOnce = ordering && !buyRights && Mod.Engine.SkipsNights;
+        int construction = atOnce ? Mod.Engine.PriceOf(site.Base.Id, Mod.Ordered(site, upgradeId)) : upgrade.ConstructionPrice;
         var heldByCrew = state.Stage == UpgradeStage.Constructing ? CrewMoves.HeldNames(site, upgradeId) : Array.Empty<string>();
         return JsonConvert.SerializeObject(new
         {
@@ -413,16 +418,16 @@ internal static class BuildPlan
             take = !locked && (site.Menu || followUp == null) && ProjectFolder.Offered(site) ? Text.T("Take the project folder") : "",
             undo = !locked && missing.Count > 0 && NativeBus.IsHost ? Text.T("Undo build") + " - " + Price(state.ConstructionPaid) : "",
             buy = buyRights ? Text.T("Buy rights") + " - " + Price(upgrade.RightsPrice)
-                : Text.T("Order construction") + " - " + Price(upgrade.ConstructionPrice),
+                : Text.T("Order construction") + " - " + Price(construction),
             movers = offerMovers ? Text.T("With the crew's move") + " - " + Price(upgrade.ConstructionPrice + CrewMove.Fee) : "",
             rightsShown = rightsSold,
             rightsLabel = Text.T("Expansion rights"),
             rights = Price(upgrade.RightsPrice),
             rightsPaid = state.Stage != UpgradeStage.RightsMissing,
             constructionLabel = Text.T("Construction"),
-            construction = Price(upgrade.ConstructionPrice),
+            construction = Price(construction),
             constructionPaid = state.Stage >= UpgradeStage.Constructing,
-            duration = totalNights == 1 ? Text.T("One night of work") : Text.T("{0} nights of work", totalNights),
+            duration = atOnce ? "" : totalNights == 1 ? Text.T("One night of work") : Text.T("{0} nights of work", totalNights),
             cash = Text.T("Cash only"),
             notes = (heldByCrew.Length > 0
                     // The crew holds the room: the site's own rules about using it and clearing walls no longer apply.

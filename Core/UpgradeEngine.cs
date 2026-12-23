@@ -11,6 +11,15 @@ public sealed class UpgradeEngine
     // Core has no logger, so the runtime subscribes here to report what a restore had to adapt.
     public event Action<string>? MigrationWarning;
 
+    // The host's setting: a construction order pays for every build the site still lacks and finishes them at once.
+    public Func<bool> SkipSetting { get; set; } = () => false;
+
+    // The host's setting on every peer; a client reads it from the host's snapshot.
+    public bool SkipsNights { get { lock (_gate) return _authority.CanMutate ? SkipSetting() : _state.SkipBuildNights; } }
+
+    // The builds such an order finished, raised on the host.
+    public event Action<string, IReadOnlyList<string>>? FinishedAtOnce;
+
     public UpgradeEngine(IEnumerable<BaseDefinition> definitions, IAuthority authority)
     {
         _authority = authority ?? throw new ArgumentNullException(nameof(authority));
@@ -67,10 +76,13 @@ public sealed class UpgradeEngine
             // A rejection reserves nothing and is evaluated again on retry, so it is not stored.
             if (reason != null) return Reject(reason);
             var definition = FindDefinition(command.BaseId, command.UpgradeId);
-            int amount = command.Kind == PurchaseKind.Rights ? definition.RightsPrice : definition.ConstructionPrice + (command.Movers ? CrewMove.Fee : 0);
+            var covers = command.Kind == PurchaseKind.Construction && SkipsNights ? Bundle(command.BaseId, command.UpgradeId) : new List<string>();
+            int amount = command.Kind == PurchaseKind.Rights ? definition.RightsPrice
+                : covers.Count > 0 ? PriceOf(command.BaseId, covers)
+                : definition.ConstructionPrice + (command.Movers ? CrewMove.Fee : 0);
             var result = new PurchaseResult(PurchaseStatus.PaymentPending, "payment-required", _state.Revision,
                 new PaymentRequest(command.CommandId, command.PayerId, amount));
-            _state.Purchases.Add(new PurchaseRecord { Command = command, Result = result });
+            _state.Purchases.Add(new PurchaseRecord { Command = command, Result = result, Covers = covers });
             _purchaseVersion++;
             return result;
         }
@@ -112,6 +124,22 @@ public sealed class UpgradeEngine
             {
                 state.RightsPaid = request.Amount;
                 state.Stage = FindDefinition(record.Command.BaseId, record.Command.UpgradeId).IsPermit ? UpgradeStage.Complete : UpgradeStage.RightsOwned;
+            }
+            else if (record.Covers.Count > 0)
+            {
+                foreach (string id in record.Covers)
+                {
+                    var covered = FindState(record.Command.BaseId, id);
+                    var build = FindDefinition(record.Command.BaseId, id);
+                    if (covered.Stage == UpgradeStage.RightsMissing) covered.RightsPaid = build.RightsPrice;
+                    covered.ConstructionPaid = build.ConstructionPrice;
+                    covered.CompletedCycles = build.ConstructionCycles;
+                    covered.Stage = UpgradeStage.Complete;
+                    covered.LastSleepCycle = _state.LastSleepCycle;
+                    covered.RainDelayed = false;
+                    covered.RainDelayedCycle = 0;
+                }
+                FinishedAtOnce?.Invoke(record.Command.BaseId, record.Covers.ToArray());
             }
             else
             {
@@ -353,7 +381,7 @@ public sealed class UpgradeEngine
                 return new(false, "purchase-pending", _state.Revision);
             int refund = state.ConstructionPaid;
             string payer = _state.Purchases.LastOrDefault(p => p.Result.Status == PurchaseStatus.Applied && p.Command.BaseId == baseId &&
-                p.Command.UpgradeId == upgradeId && p.Command.Kind == PurchaseKind.Construction)?.Command.PayerId ?? "";
+                (p.Command.UpgradeId == upgradeId || p.Covers.Contains(upgradeId)) && p.Command.Kind == PurchaseKind.Construction)?.Command.PayerId ?? "";
             state.Stage = definition.RightsPrice > 0 ? UpgradeStage.RightsOwned : UpgradeStage.RightsMissing;
             state.CompletedCycles = 0;
             state.ConstructionPaid = 0;
@@ -615,6 +643,7 @@ public sealed class UpgradeEngine
         lock (_gate)
         {
             var snapshot = Copy(_state);
+            snapshot.SkipBuildNights = SkipSetting();
             snapshot.Purchases.Clear();
             // Clients only need to know where nobody may build; the objects' save data stays on the host.
             foreach (var job in snapshot.Moves)
@@ -680,6 +709,41 @@ public sealed class UpgradeEngine
             };
     }
 
+    // The builds an order of this one covers: itself and every other unfinished build of the site whose prerequisites
+    // are finished or covered too. Permits are bought on their own, and an undiscovered hidden build stays hidden.
+    public List<string> Bundle(string baseId, string upgradeId)
+    {
+        lock (_gate)
+        {
+            var covered = new List<string> { upgradeId };
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var build in _definitions[baseId].Upgrades)
+                {
+                    var state = FindState(baseId, build.Id);
+                    if (covered.Contains(build.Id) || build.IsPermit || state.Stage == UpgradeStage.Complete || build.Hidden && !state.Discovered) continue;
+                    if (!build.Prerequisites.All(p => covered.Contains(p) || FindState(baseId, p).Stage == UpgradeStage.Complete)) continue;
+                    covered.Add(build.Id);
+                    grew = true;
+                }
+            }
+            return covered;
+        }
+    }
+
+    // What these builds still cost together: construction, and rights not bought yet.
+    public int PriceOf(string baseId, IEnumerable<string> upgradeIds)
+    {
+        lock (_gate)
+            return upgradeIds.Sum(id =>
+            {
+                var build = FindDefinition(baseId, id);
+                return build.ConstructionPrice + (FindState(baseId, id).Stage == UpgradeStage.RightsMissing ? build.RightsPrice : 0);
+            });
+    }
+
     private string? CanPurchase(PurchaseCommand command, bool checkReservation)
     {
         if (!_definitions.TryGetValue(command.BaseId, out var baseDefinition)) return "unknown-base";
@@ -687,6 +751,8 @@ public sealed class UpgradeEngine
         if (definition == null) return "unknown-upgrade";
         if (!Enum.IsDefined(typeof(PurchaseKind), command.Kind)) return "invalid-purchase-kind";
         if (command.Movers && command.Kind != PurchaseKind.Construction) return "movers-need-construction";
+        // The crew moves objects for the length of a build; an order without build nights has none.
+        if (command.Movers && SkipsNights) return "movers-need-build-nights";
         var state = FindState(command.BaseId, command.UpgradeId);
         if (definition.Hidden && !state.Discovered) return "not-discovered";
         if (definition.Prerequisites.Any(p => FindState(command.BaseId, p).Stage != UpgradeStage.Complete)) return "prerequisite-incomplete";
@@ -728,6 +794,7 @@ public sealed class UpgradeEngine
         return new BasedState
         {
             SchemaVersion = state.SchemaVersion, Revision = state.Revision, LastSleepCycle = state.LastSleepCycle,
+            SkipBuildNights = state.SkipBuildNights,
             Upgrades = state.Upgrades.Select(s => s.Copy()).ToList(), Purchases = state.Purchases.Select(p => p.Copy()).ToList(),
             TipIds = (state.TipIds ?? new List<string>()).ToList(),
             Moves = (state.Moves ?? new List<MoveJob>()).Select(m => m?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
