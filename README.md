@@ -4,7 +4,7 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases)
 
-![Version](https://img.shields.io/badge/version-1.10.2-blue)
+![Version](https://img.shields.io/badge/version-1.11.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -13,7 +13,7 @@
 
 ![Based](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/header.jpg)
 
-> Too little room? Expand the Sweatshop, the Storage Unit, the Bungalow, the Motel Room or the Sewer Office, order the work and watch a crew build it night by night.
+> Too little room? Expand the Sweatshop, the Storage Unit, the Bungalow, the Motel Room, the Sewer Office or the Barn, order the work and watch a crew build it night by night.
 
 ## What it does
 
@@ -103,6 +103,32 @@ save a night, or go to sleep and the crew opens the wall.
 
 The loading hatch needs the mushroom room. Keep the alley clear, or the van cannot back in.
 
+## Barn
+
+Own the Barn and talk to Ray at Ray's Realty. The permit comes first, then one build at a time:
+
+| Build | Price | Nights | What you get |
+|---|---|---|---|
+| Permit | $1,500 | - | The plans and a project folder |
+| Greenhouse | $4,500 | 2 | A glass house on the south side, 3 more employees |
+| Cellar | $10,000 | 3 | A big room under the Barn, 5 more employees. Needs the greenhouse |
+| Third loading bay | $1,500 | 1 | A third delivery at the same time |
+| Lean-to | $4,000 | 2 | A long shed on the north side, 2 more employees |
+
+The Barn's hayloft stays as it is.
+
+## Bread and beer
+
+The crew finds more than dirt when it digs the cellar.
+
+- **Black rye:** an old sack in the cellar gives seeds every day. They grow in normal pots.
+- **Daily Bread:** bake eight ears in the lab oven and cut the loaves yourself.
+- **Last Rites:** find the recipe, get the brew kettle ($2,500) and the beer barrel ($1,200) through Hank, then brew.
+  Grind, stir, watch the gauge, hammer in the tap and fill the bottles by hand, or let a chemist do it.
+- Customers buy both. If you take them yourself, clear your evening first.
+- Bread and beer in one night: sit down, Landlord.
+- `ReducedTripEffects` in `MelonPreferences.cfg` calms the camera during trips.
+
 ## Mr. Vance
 
 Something lives under Room One. Expand the Motel Room, listen on a rainy night and find out who.
@@ -122,7 +148,7 @@ Something lives under Room One. Expand the Motel Room, listen on a rainy night a
 - Your own lines go into `UserData/Based/Chatter/` as JSON packs. Other mods add lines through `BasedApi`.
 ## You pick the next base
 
-The Sweatshop, the Storage Unit, the Bungalow, the Motel Room and the Sewer Office are done. The Discord votes on which property comes next:
+The Sweatshop, the Storage Unit, the Bungalow, the Motel Room, the Sewer Office and the Barn are done. The Discord votes on which property comes next:
 [mods.doodesch.de](https://mods.doodesch.de).
 
 ## Co-op
@@ -133,9 +159,18 @@ money comes from the player who clicks.
 ## Removing the mod
 
 Pick up what stands in the new rooms first. It disappears with the mod, and the Sweatshop keeps only its first employee.
-Wait until no delivery is on its way to the Sweatshop, the Motel Room or the Sewer Office, since the docks go with the mod.
+Wait until no delivery is on its way to the Sweatshop, the Motel Room, the Sewer Office or the Barn's third bay, since the docks go with the mod.
 
 ## Screenshots
+
+### Barn
+
+| | |
+|---|---|
+| ![The last supper takes off](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-flight.jpg) | ![Black rye in the greenhouse](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-greenhouse.jpg) |
+| ![Stirring the mash in the brew kettle](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-kettle.jpg) | ![Hammering the tap into the barrel](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-tap.jpg) |
+| ![The crew frames the greenhouse](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-crew.jpg) | ![The Barn with its greenhouse](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-outside.jpg) |
+| ![What the Barn used to be](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-ritual.jpg) | ![Cutting the loaves](https://raw.githubusercontent.com/DooDesch-Mods/ScheduleOne-Based/main/docs/img/barn-bread.jpg) |
 
 ### Sewer Office and Mr. Vance
 
