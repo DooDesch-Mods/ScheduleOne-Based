@@ -45,12 +45,13 @@ internal static class BrewInk
 
     /// <summary>
     /// One frame: the water turns (degrees a second), black comes off the paddle at a place in the disc (-1 to 1), and
-    /// nowhere is less of it than the floor.
+    /// nowhere is less of it than the floor. Thick is how much of the film is there at all.
     /// </summary>
-    internal static void Stir(Vector3 middle, float wide, float turning, Vector2 paddle, float give, float floor, float dt)
+    internal static void Stir(Vector3 middle, float wide, float turning, Vector2 paddle, float give, float floor, float thick, float dt)
     {
         if (_shown == null) return;
         _shown.localPosition = middle;
+        _film!.SetColor("_BaseColor", new Color(1f, 1f, 1f, thick));
         _shown.localScale = new Vector3(wide, 1f, wide);
         float half = (Size - 1) * .5f, sum = 0f;
         int count = 0;

@@ -608,19 +608,19 @@ internal static class BrewWork
             paddle.localRotation = Quaternion.Slerp(paddle.localRotation, Quaternion.Euler(Mathf.Sin(a) * 13f - 6f, -a * Mathf.Rad2Deg, -Mathf.Cos(a) * 13f), dt * 14f);
         }
         var mash = s["mash"];
-        // The black comes off the paddle and is drawn out by the turning water. When it lies everywhere, the foam of the
-        // finished mash comes up through it, first at the wall.
+        // The black comes off the paddle and is drawn out by the turning water. When it lies everywhere, it clears
+        // over the finished mash with its foam, which has lain under it unseen.
         BrewModels.Heap(s, 1f - Mathf.Clamp01(_progress / .22f));
         float up = Mathf.SmoothStep(0f, 1f, (_progress - .72f) / .26f);
         // Under a film that lies black everywhere the water is no longer seen; left there it would stand above the sinking film.
         BrewModels.Level(s.Water, _level, up <= 0f ? 1f : 0f);
         s.Water?.Rotate(0f, -_speed * dt * .5f, 0f, Space.Self);
-        BrewModels.Level(mash, _level - .0075f * (1f - up), up > 0f ? 1f : 0f);
+        BrewModels.Level(mash, _level, up > 0f ? 1f : 0f);
         BrewModels.Ripen(mash, 1f);
         mash?.Rotate(0f, -_speed * dt * .8f, 0f, Space.Self);
         float inside = BrewModels.Inside(_level);
-        BrewInk.Stir(new Vector3(0f, _level + Mathf.Lerp(.0018f, -.0020f, up), BrewModels.KettleZ), inside * 1.985f, _speed * .8f,
-            new Vector2(Mathf.Cos(_paddleAngle), Mathf.Sin(_paddleAngle)) * (.22f / inside), Mathf.Clamp01(pace / 260f) * 2.6f, Mathf.Clamp01((_progress - .34f) / .36f), dt);
+        BrewInk.Stir(new Vector3(0f, _level + Mathf.Lerp(.0018f, .0140f, (_progress - .5f) / .2f), BrewModels.KettleZ), inside * 1.985f, _speed * .8f,
+            new Vector2(Mathf.Cos(_paddleAngle), Mathf.Sin(_paddleAngle)) * (.22f / inside), Mathf.Clamp01(pace / 260f) * 2.6f, Mathf.Clamp01((_progress - .34f) / .36f), 1f - up, dt);
         bool wild = pace > 700f;
         if (pace > 60f) _progress = Mathf.Min(1f, _progress + Mathf.Min(pace, 520f) * dt / (360f * 8.5f) * (1f + _groove * .5f));
         // It wakes up: a light in all colours out of the kettle, bubbles of it, and with every half turn the next note.
