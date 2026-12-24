@@ -17,6 +17,17 @@ public sealed class UpgradeEngine
     // The host's setting on every peer; a client reads it from the host's snapshot.
     public bool SkipsNights { get { lock (_gate) return _authority.CanMutate ? SkipSetting() : _state.SkipBuildNights; } }
 
+    // The story switch of the running save, a story fact so that every peer reads the host's choice. Unset means on.
+    public const string StoryOffFact = "story.off";
+
+    public bool StoryOff => GetFact(StoryOffFact).Value > 0;
+
+    // Host, once per load: the setting of this session becomes the save's state.
+    public TransitionResult ApplyStorySetting(bool on) => SetFact(StoryOffFact, on ? 0 : 1);
+
+    // True when a hidden upgrade counts as found: by the player, or because without the story there is nothing to find.
+    public bool Found(string baseId, string upgradeId) => GetUpgrade(baseId, upgradeId).Discovered || StoryOff;
+
     // The builds such an order finished, raised on the host.
     public event Action<string, IReadOnlyList<string>>? FinishedAtOnce;
 
@@ -497,7 +508,7 @@ public sealed class UpgradeEngine
     {
         if (!Exists(baseId, upgradeId)) return false;
         var definition = FindDefinition(baseId, upgradeId);
-        if (!definition.Hidden || FindState(baseId, upgradeId).Discovered) return false;
+        if (!definition.Hidden || StoryOff || FindState(baseId, upgradeId).Discovered) return false;
         long last = -1;
         foreach (string prerequisite in definition.Prerequisites)
         {
@@ -723,7 +734,7 @@ public sealed class UpgradeEngine
                 foreach (var build in _definitions[baseId].Upgrades)
                 {
                     var state = FindState(baseId, build.Id);
-                    if (covered.Contains(build.Id) || build.IsPermit || state.Stage == UpgradeStage.Complete || build.Hidden && !state.Discovered) continue;
+                    if (covered.Contains(build.Id) || build.IsPermit || state.Stage == UpgradeStage.Complete || build.Hidden && !state.Discovered && !StoryOff) continue;
                     if (!build.Prerequisites.All(p => covered.Contains(p) || FindState(baseId, p).Stage == UpgradeStage.Complete)) continue;
                     covered.Add(build.Id);
                     grew = true;
@@ -754,7 +765,7 @@ public sealed class UpgradeEngine
         // The crew moves objects for the length of a build; an order without build nights has none.
         if (command.Movers && SkipsNights) return "movers-need-build-nights";
         var state = FindState(command.BaseId, command.UpgradeId);
-        if (definition.Hidden && !state.Discovered) return "not-discovered";
+        if (definition.Hidden && !state.Discovered && !StoryOff) return "not-discovered";
         if (definition.Prerequisites.Any(p => FindState(command.BaseId, p).Stage != UpgradeStage.Complete)) return "prerequisite-incomplete";
         // An upgrade without a rights price is ordered directly; there are no rights to sell for it.
         bool rightsFree = definition.RightsPrice == 0;

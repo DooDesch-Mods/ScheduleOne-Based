@@ -28,7 +28,7 @@ internal static class MotelJumpscare
     internal static void Tick()
     {
         if (_apparition != null && Time.time >= _hideAt) HideApparition();
-        if (_doneHere) return;
+        if (_doneHere || Runtime.StorySwitch.Off) return;
         var state = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId);
         if (state.Stage != UpgradeStage.Complete) return;
         var player = Il2CppScheduleOne.PlayerScripts.Player.Local;

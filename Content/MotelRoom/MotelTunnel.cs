@@ -118,7 +118,7 @@ internal static class MotelTunnel
     internal static bool Demand(out int have, out int need)
     {
         have = need = 0;
-        if (Cellar.Stage != UpgradeStage.Complete || Cellar.StoryStep < MotelDefinition.StoryTold) return false;
+        if (Runtime.StorySwitch.Off || Cellar.Stage != UpgradeStage.Complete || Cellar.StoryStep < MotelDefinition.StoryTold) return false;
         int next = Finished();
         if (next >= MotelDefinition.TunnelIds.Length || Digging()) return false;
         need = MotelDefinition.TunnelDemands[next];
@@ -144,7 +144,7 @@ internal static class MotelTunnel
     // Host: starts the next stage once the bucket holds enough. Runs each second from Tick.
     private static void HostStart()
     {
-        if (!NativeBus.IsHost || Cellar.Stage != UpgradeStage.Complete || Cellar.StoryStep < MotelDefinition.StoryTold) return;
+        if (!NativeBus.IsHost || Runtime.StorySwitch.Off || Cellar.Stage != UpgradeStage.Complete || Cellar.StoryStep < MotelDefinition.StoryTold) return;
         int next = Finished();
         if (next >= MotelDefinition.TunnelIds.Length || Stage(next) == UpgradeStage.Constructing) return;
         if (Cellar.Offerings < Needed(next)) return;
@@ -360,7 +360,7 @@ internal static class MotelTunnel
     private static bool Apply(int peer, Packet packet)
     {
         string who = peer < 0 ? "the host" : "peer " + peer;
-        if (Cellar.Stage != UpgradeStage.Complete || Cellar.StoryStep < MotelDefinition.StoryTold)
+        if (Runtime.StorySwitch.Off || Cellar.Stage != UpgradeStage.Complete || Cellar.StoryStep < MotelDefinition.StoryTold)
         {
             Mod.Warn("Mr. Vance's bucket: offering " + packet.Id + " (" + packet.What + ") from " + who + " refused: he has not asked for anything yet.");
             return false;

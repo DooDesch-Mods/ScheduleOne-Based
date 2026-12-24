@@ -44,6 +44,11 @@ internal static class FindQuests
         string title = Text.T(find.Title);
         string name = site.Base.Id + "/" + upgradeId;
         var quest = QuestManager.GetQuestByName(title);
+        if (!state.Discovered && StorySwitch.Off)
+        {
+            StorySwitch.Withdraw(quest, title);
+            return;
+        }
         if (state.Discovered)
         {
             if (quest == null) return;

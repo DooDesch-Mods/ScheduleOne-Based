@@ -154,6 +154,11 @@ internal static class VanceJournal
         var cellar = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId);
         if (cellar.Stage != UpgradeStage.Complete || cellar.StoryStep < MotelDefinition.StoryTalked) return;
         var quest = QuestManager.GetQuestByName(Title);
+        if (Runtime.StorySwitch.Off)
+        {
+            Runtime.StorySwitch.Withdraw(quest, "Room One");
+            return;
+        }
         if (quest == null)
         {
             if (GameQuest.GetQuest(Title) is { State: not (Il2CppScheduleOne.Quests.EQuestState.Active or Il2CppScheduleOne.Quests.EQuestState.Inactive) })

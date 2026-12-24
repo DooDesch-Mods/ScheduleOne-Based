@@ -144,7 +144,7 @@ internal static class StaffRoom
     private static int Limit(SiteDefinition site, int vanilla) => StagedLimit(site, vanilla) + FoundWith(site).Sum(f => StagedLimit(f, 0));
 
     private static int StagedLimit(SiteDefinition site, int vanilla) =>
-        site.StaffLimit(vanilla, id => Mod.StageOf(site, id), id => Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep);
+        site.StaffLimit(vanilla, id => Mod.StageOf(site, id), id => SiteDefinition.StaffStep(Mod.Engine.GetUpgrade(site.Base.Id, id).StoryStep, StorySwitch.Off, StorySwitch.PlaceKept));
 
     private static IEnumerable<SiteDefinition> FoundWith(SiteDefinition site) =>
         Mod.Sites.Where(s => s.Found && s != site && s.Base.PropertyId == site.Base.PropertyId);

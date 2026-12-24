@@ -31,8 +31,11 @@ internal sealed class BarnPage
         (_title, _about, _reward, _opens, _done, _create, Steps) = (title, about, reward, opens, done, create, steps);
     }
 
+    // The reward named while the story is off; the usual one when null.
+    internal string? OffReward { get; init; }
+
     internal string Title => Text.T(_title);
-    internal string DescriptionNow => Text.T(_about) + "\n\n" + Text.T(VanceJournal.RewardLine, Text.T(_reward));
+    internal string DescriptionNow => Text.T(_about) + "\n\n" + Text.T(VanceJournal.RewardLine, Text.T(Runtime.StorySwitch.Off && OffReward != null ? OffReward : _reward));
 
     internal void Reset()
     {
@@ -67,6 +70,7 @@ internal sealed class BarnPage
             if (++_waited == 10) Mod.Warn("Barn: the page \"" + _title + "\" has " + entries.Count + " entries, " + Steps.Length + " expected; it waits.");
             return;
         }
+        Redescribe(DescriptionNow);
         bool done = _done();
         // Open entries are set before the finished ones, or the game could count every entry as done.
         for (int pass = 0; pass < 2; pass++)
@@ -85,6 +89,19 @@ internal sealed class BarnPage
         // The last finished entry completes the page by itself; one that is still listed is completed here.
         if (QuestManager.GetQuestByName(Title) != null) quest.Complete();
         Mod.Log("Barn: the page \"" + _title + "\" completed.");
+    }
+
+    // The game keeps the description a page was created with; the switch can change what it has to say.
+    private void Redescribe(string text)
+    {
+        var quests = GameQuest.Quests;
+        if (quests == null) return;
+        foreach (var q in quests)
+        {
+            if (q == null || q.GetQuestTitle() != Title) continue;
+            if (q.Description != text) q.Description = text;
+            return;
+        }
     }
 
     internal string Describe()
@@ -108,13 +125,14 @@ internal static class BarnJournal
     internal static readonly BarnPage Bread = new("Daily Bread",
         "A sack of black rye has stood in the Barn's cellar wall since 1971. Somebody will know that smell.",
         "12 ears per plant instead of 8, candle stands and crosses from Mr. Vance",
-        () => BarnOffering.CellarDone, () => BarnOffering.Done, () => QuestManager.CreateQuest<BarnBreadQuest>(),
+        () => BarnOffering.CellarDone, () => BarnOffering.Done || Runtime.StorySwitch.Off && DailyBread.Discovered, () => QuestManager.CreateQuest<BarnBreadQuest>(),
         new("Take rye seed from the sack in the Barn's cellar", () => BlackRye.Found || BarnOffering.Harvested, () => true, () => Sack),
         new("Grow and harvest Black Rye", () => BarnOffering.Harvested, () => BlackRye.Found, () => CellarMiddle),
         new("Bake Daily Bread in a lab oven", () => DailyBread.Discovered, () => BarnOffering.Harvested, () => CellarMiddle),
         new(MeetAtNight, () => BarnOffering.Met, () => BarnOffering.Harvested && DailyBread.Discovered, () => BarnOffering.Doors + Vector3.up,
             () => !VanceStory.Finished ? RoomOneFirst : BarnOffering.TooEarly ? MeetTomorrow : MeetAtNight),
-        new("Break Daily Bread with Mr. Vance in the nave", () => BarnOffering.Done, () => BarnOffering.Met, () => BarnOffering.Circle + Vector3.up));
+        new("Break Daily Bread with Mr. Vance in the nave", () => BarnOffering.Done, () => BarnOffering.Met, () => BarnOffering.Circle + Vector3.up))
+        { OffReward = "12 ears per plant instead of 8" };
 
     internal static readonly BarnPage Rites = new("Last Rites",
         "Something sticks behind the sack of rye. It is old, it is folded, and it smells of beer.",
@@ -128,7 +146,7 @@ internal static class BarnJournal
         new("Fetch both behind Handy Hank's", () => BrewGear.Bought || BrewGear.Tapped, () => BrewGear.Paid, () => BrewGear.LotAt + Vector3.up),
         new("Brew black wort from 8 ears of black rye", () => BrewGear.Brewed, () => BrewGear.Bought, () => CellarMiddle),
         new("Let it ferment and tap the barrel", () => BrewGear.Tapped, () => BrewGear.Brewed, () => CellarMiddle),
-        new(OneNight, () => Beer.HasYeast, () => BrewGear.Tapped, () => BarnOffering.Circle + Vector3.up, () => BarnOffering.Held ? OneNight : BreadFirst));
+        new(OneNight, () => Beer.HasYeast, () => BrewGear.Tapped, () => BarnOffering.Circle + Vector3.up, () => BarnOffering.Held || Runtime.StorySwitch.Off ? OneNight : BreadFirst));
 
     internal static void Reset()
     {

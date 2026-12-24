@@ -56,6 +56,7 @@ var checks = new (string Name, Action Run)[]
     ("a hidden upgrade waits for its prerequisites and its nights, is discovered once, and only then sold", HiddenDiscovery),
     ("a missed night is reported once per cycle; story steps and player marks only move forward and survive save/load", HiddenNoticeAndStory),
     ("with build nights skipped one order pays for every open build and finishes them; the default charges one", SkipBuildNights),
+    ("without the story a hidden upgrade is sold without its reveal; the switch reaches clients, saves and pauses nothing away", StorySwitchedOff),
     ("definitions guard hidden upgrades; a bought hidden upgrade from an older save counts as discovered", HiddenDefinitionsAndMigration)
 };
 int failed = 0;
@@ -930,6 +931,35 @@ static BaseDefinition HiddenFixture() => new("fixture", "isolated-property", new
     new UpgradeDefinition("S", 0, 2500, 1, new[] { "A" }, Array.Empty<ConstructionPhase>(),
         new[] { new UpgradeEffect("space", "area-s", "ready") }, Hidden: true, RevealAfterSleeps: 3)
 });
+
+static void StorySwitchedOff()
+{
+    var engine = Engine(HiddenFixture());
+    Equal(false, engine.StoryOff);
+    Order(engine, "A", "a");
+    engine.AdvanceSleep(1); engine.AdvanceSleep(2);
+    Equal(false, engine.Found("fixture", "S"));
+    Equal("fact-set", engine.ApplyStorySetting(false).Reason);
+    Equal(true, engine.StoryOff);
+    // No wait and no find: nothing to see in the world, and the folder sells it.
+    Equal(false, engine.IsRevealReady("fixture", "S"));
+    Equal(true, engine.Found("fixture", "S"));
+    var client = Engine(HiddenFixture(), host: false); client.RestoreState(engine.ExportSnapshot());
+    Equal(true, client.StoryOff);
+    Equal("host-required", client.ApplyStorySetting(true).Reason);
+    // Switched on again before an order, the build is hidden as before.
+    engine.ApplyStorySetting(true);
+    Equal("not-discovered", engine.BeginPurchase(Command("on", "S", PurchaseKind.Construction)).Reason);
+    engine.ApplyStorySetting(false);
+    Equal(PurchaseStatus.Applied, Pay(engine, "off", "S", PurchaseKind.Construction).Status);
+    engine = RoundTrip(engine, HiddenFixture());
+    engine.AdvanceSleep(3);
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "S").Stage);
+    engine.ApplyStorySetting(true);
+    engine = RoundTrip(engine, HiddenFixture());
+    Equal(UpgradeStage.Complete, engine.GetUpgrade("fixture", "S").Stage);
+    Equal(true, engine.Found("fixture", "S"));
+}
 
 static UpgradeEngine HiddenBuilt()
 {
