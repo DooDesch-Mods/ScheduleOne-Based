@@ -7,6 +7,7 @@ next load of the save applies.
   again   on: Mr. Vance is there, the place stays
   story   off and on in the middle of Room One: the step and the page come back
   bread   off: "Daily Bread" ends with the first loaf and the field yields 12 ears
+  rites   off: "Last Rites" ends with the night of bread and beer, without the offering
 
 Needs a Debug build of Based and MapExpansions in a running test slot, on a save where the player owns the Motel Room and
 has no build on it (save 5 of template `played`). Prints PASS/FAIL per check.
@@ -31,8 +32,8 @@ S1 = r"F:\Projects\Mods\Schedule1\Workspace\tools\bridge\s1.py"
 CELLAR = mv.CELLAR
 BUY = "baseddiag site=motelroom buy construction " + CELLAR
 STATE = (r"baseddiag: vancestory setting=(\w+) save=(\w+) kept=(\w+) vance=(\w+) limit=(-?\d+) yield=(\d+) "
-         r"vent=\[(\w*)\] roomone=\[(\w*)\] bread=\[(\w*)\]")
-KEYS = ("setting", "save", "kept", "vance", "limit", "yield", "vent", "roomone", "bread")
+         r"vent=\[(\w*)\] roomone=\[(\w*)\] bread=\[(\w*)\] rites=\[(\w*)\] yeast=(\d+)")
+KEYS = ("setting", "save", "kept", "vance", "limit", "yield", "vent", "roomone", "bread", "rites", "yeast")
 
 
 def state(run):
@@ -161,6 +162,21 @@ def main():
     run.lines("give dailybread 1", r"dailybread|daily-bread|rror", 8000)
     ended = expect(run, "bread off: the page ends with the loaf, 12 ears", bread="none", **{"yield": "1"})
     run.check("bread off: the page was completed", "the page \"Daily Bread\" completed" in run.since(mark_start), ended)
+
+    # ---- Last Rites ----
+    run.lines("baseddiag brew gear read", r"baseddiag brew:|Exception")
+    time.sleep(2)
+    run.lines("baseddiag brew gear shut", r"baseddiag brew:|Exception")
+    page = settle(run, 8)
+    run.check("rites off: the page is open without the offering", page.get("rites", "none") not in ("none", ""), page)
+    run.lines("settime 2300", r"time|rror", 8000)
+    time.sleep(3)
+    began = run.lines("baseddiag barntrip supper", r"baseddiag barntrip:|Exception")
+    run.check("rites off: the night of bread and beer begins", "Exception" not in began, began[-300:])
+    said = run.wait_line(mark_start, r"Last supper: recorded \([^)]*\)", 240)
+    run.check("rites off: the night is recorded", bool(said), run.since(mark_start)[-300:])
+    expect(run, "rites off: the yeast is there and the page ends", rites="none", yeast="1")
+    run.lines("baseddiag barntrip supper off", r"baseddiag barntrip:|Exception")
 
     text = run.since(mark_start)
     trouble = [m.group(0) for m in re.finditer(r"\[Based\] (?![^\r\n]*\b0 failed\.)[^\r\n]*(Exception|could not|failed)[^\r\n]*", text)]

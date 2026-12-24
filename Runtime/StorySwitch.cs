@@ -64,7 +64,7 @@ internal static class StorySwitch
         }
         return "setting=" + (Mod.DebugStory ? "on" : "off") + " save=" + (On ? "on" : "off") + " kept=" + PlaceKept + " vance=" + MotelVance.Present
             + " limit=" + (motel == null ? -1 : motel.EmployeeCapacity) + " yield=" + Mod.Engine.GetFact(Content.Barn.BlackRye.YieldFact).Value
-            + " vent=[" + Page("The glowing vent") + "] roomone=[" + Page("Room One") + "] bread=[" + Page("Daily Bread") + "]";
+            + " vent=[" + Page("The glowing vent") + "] roomone=[" + Page("Room One") + "] bread=[" + Page("Daily Bread") + "] rites=[" + Page("Last Rites") + "] yeast=" + Mod.Engine.GetFact(Content.Barn.Beer.YeastFact).Value;
     }
 #endif
 
