@@ -209,6 +209,10 @@ internal sealed class SiteDefinition
         return FollowUps.Where(f => stageOf(f.UpgradeId) == UpgradeStage.Complete).SelectMany(f => f.Places).ToArray();
     }
 
+    // The story step a build's staff are counted against: without the story, or once a place was given without it, the
+    // finished build alone brings them.
+    public static int StaffStep(int step, bool storyOff, bool placeKept) => storyOff || placeKept ? int.MaxValue : step;
+
     // The most the site can ever hold, for places a joining client needs before the host's state arrives.
     public int MaxStaffLimit(int vanilla) => StaffLimit(vanilla, _ => UpgradeStage.Complete, _ => int.MaxValue);
 

@@ -155,10 +155,10 @@ internal static class MotelVance
         // The game picks his talk when the player presses the key, before the conversation-start hook runs; a story step
         // that moved since (his own choice, Donna's payment, the host's sync) needs his talk rebuilt right away.
         if (TalkKey(cellar.StoryStep) != _dialogueStep && !_npc.Dialogue.IsDialogueInProgress) RefreshDialogue();
-        bool present = cellar.Stage == UpgradeStage.Complete;
+        bool present = cellar.Stage == UpgradeStage.Complete && Runtime.StorySwitch.On;
         if (!present)
         {
-            if (_shown || _placed) Mod.Log("Mr. Vance leaves sight: the cellar is not finished.");
+            if (_shown || _placed) Mod.Log("Mr. Vance leaves sight: the cellar is not finished or the story is off.");
             SetShown(false);
             MotelVanceModel.Keep(false);
             _placed = false;

@@ -45,6 +45,8 @@ internal static class StoryQuests
         foreach (var site in sites)
             foreach (var story in site.Stories)
             {
+                // The story waits: nothing is asked, paid or written while it is off.
+                if (StorySwitch.Off) continue;
                 if (NativeBus.IsHost && story.Payment != null) SettlePayment(site, story, story.Payment);
                 if (story.Payment != null) RefreshChoice(site, story, story.Payment);
                 if (story.OwnJournal) continue;

@@ -59,7 +59,7 @@ internal static partial class MotelVanceCorner
         if (_active) Animate();
         if (Time.unscaledTime < _next) return;
         _next = Time.unscaledTime + CheckInterval;
-        bool show = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId).Stage == UpgradeStage.Complete;
+        bool show = Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId).Stage == UpgradeStage.Complete && Runtime.StorySwitch.On;
         if (_shown != show)
         {
             Mod.Log("Motel Vance corner " + (show ? "shown" : "hidden") + ".");

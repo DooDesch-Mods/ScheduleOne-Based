@@ -199,7 +199,7 @@ internal static class BarnDecor
     // Both of his lists: the dead drop order on the phone reads the first every time it opens, his shop at a meeting the second.
     private static void Sell()
     {
-        if (_failed || !BarnOffering.Held) return;
+        if (_failed || Runtime.StorySwitch.Off || !BarnOffering.Held) return;
         var supplier = MotelVance.Native?.TryCast<NativeSupplier>();
         var data = supplier?.SupplierData;
         if (supplier == null || data == null || data.DeliveryShopListings == null) { _sold = "no supplier"; return; }

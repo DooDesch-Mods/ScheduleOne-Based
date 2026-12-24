@@ -38,7 +38,7 @@ internal static class VanceGoblin
     }
 
     /// <summary>Whether the goblin gives wares instead of taking meth: the congregation was woken in the finale.</summary>
-    internal static bool Gives => VanceStory.Has(VanceStory.Milestone.Trip3) && VanceStory.Chosen == VanceStory.Choice.WakeThem;
+    internal static bool Gives => Runtime.StorySwitch.On && VanceStory.Has(VanceStory.Milestone.Trip3) && VanceStory.Chosen == VanceStory.Choice.WakeThem;
 
     internal static void Listen()
     {
