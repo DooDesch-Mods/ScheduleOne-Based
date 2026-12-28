@@ -76,8 +76,19 @@ internal static class DailyBread
     // built with the English texts; the player's language goes on the game's own definition alone.
     internal static void Localize(NativeStorable item, string name, string about)
     {
-        item.Name = Text.T(name);
-        item.Description = Text.T(about);
+        if (!DooDesch.Compat.GameCompat.Is048)
+        {
+            DooDesch.Compat.GameCompat.Set(item, Text.T(name), "Name");
+            DooDesch.Compat.GameCompat.Set(item, Text.T(about), "Description");
+            return;
+        }
+        // This only changes the native presentation, not the English network definition.
+        var registered = NativeRegistry.GetItem(item.ID);
+        if (registered == null || registered.Pointer != item.Pointer) return;
+        var definition = S1API.Items.ItemManager.GetDefinition(item.ID);
+        if (definition == null) { Mod.Warn("S1API could not resolve the product " + item.ID); return; }
+        definition.Name = Text.T(name);
+        definition.Description = Text.T(about);
     }
 
     private static void Build()

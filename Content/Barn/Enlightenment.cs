@@ -212,7 +212,7 @@ internal static class Enlightenment
         }
         if (Customers.ContainsKey(id)) return;
         Customers[id] = new Praying { Npc = npc, Began = Time.time };
-        Mod.Log("Enlightenment: " + npc.FullName + " begins to pray.");
+        Mod.Log("Enlightenment: " + DooDesch.Compat.GameCompat.NpcFullName(npc) + " begins to pray.");
     }
 
     internal static void CustomerEnds(string id)
@@ -282,7 +282,7 @@ internal static class Enlightenment
             {
                 praying.Follows = true;
                 schedule!.DisableSchedule();
-                Mod.Log("Enlightenment: " + npc.FullName + " follows " + near.PlayerName + " and sings.");
+                Mod.Log("Enlightenment: " + DooDesch.Compat.GameCompat.NpcFullName(npc) + " follows " + near.PlayerName + " and sings.");
             }
             if (Time.time < praying.NextStep) return;
             praying.NextStep = Time.time + .8f;
@@ -300,7 +300,7 @@ internal static class Enlightenment
         if (praying.Npc == null) return;
         var schedule = praying.Npc.GetComponentInChildren<Il2CppScheduleOne.NPCs.NPCScheduleManager>(true);
         if (schedule != null) schedule.EnableSchedule();
-        Mod.Log("Enlightenment: " + praying.Npc.FullName + " goes on with the day.");
+        Mod.Log("Enlightenment: " + DooDesch.Compat.GameCompat.NpcFullName(praying.Npc) + " goes on with the day.");
     }
 
     // Movement is the host's; the other peers follow the position it sends.
@@ -350,7 +350,7 @@ internal static class Enlightenment
             {
                 var found = VanceTripKit.Bone(avatar, bone);
                 if (found != null) praying.Bones[bone] = found;
-                else VanceTripKit.WarnOnce("pray-" + bone, "Enlightenment: " + praying.Npc.FullName + " has no bone " + bone + "; that part does not pray.");
+                else VanceTripKit.WarnOnce("pray-" + bone, "Enlightenment: " + DooDesch.Compat.GameCompat.NpcFullName(praying.Npc) + " has no bone " + bone + "; that part does not pray.");
             }
         }
         var up = avatar.transform.up;

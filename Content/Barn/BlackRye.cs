@@ -41,6 +41,7 @@ internal static class BlackRye
     private static string _outcome = "not built";
     private static float _next;
     private static bool _offered;
+    private static readonly Dictionary<string, (string Name, string Description)> ItemTexts = new();
 
     internal static bool Found => Mod.Engine.GetFact(FoundFact).Value > 0;
     internal static int EarsPerPlant => Mod.Engine.GetFact(YieldFact).Value > 0 ? EarsAfterOffering : Ears;
@@ -63,9 +64,12 @@ internal static class BlackRye
         int back = 0;
         foreach (var item in new NativeItem[] { _seed!, _ear! })
         {
-            if (NativeRegistry.ItemExists(item.ID)) continue;
-            NativeRegistry.Instance.AddToRegistry(item);
-            back++;
+            if (!NativeRegistry.ItemExists(item.ID))
+            {
+                NativeRegistry.Instance.AddToRegistry(item);
+                back++;
+            }
+            ApplyRegisteredText(item);
         }
         Mod.Log("Black rye registered: " + _outcome + ", " + back + " item(s) put into the registry.");
     }
@@ -117,13 +121,33 @@ internal static class BlackRye
     {
         item.hideFlags |= HideFlags.DontUnloadUnusedAsset;
         item.name = id;
-        item.ID = id;
-        // The language is fixed for the whole game session.
-        item.Name = Text.T(name);
-        item.Description = Text.T(description);
+        if (!DooDesch.Compat.GameCompat.Set(item, id, "_id", "ID") || item.ID != id)
+            throw new InvalidOperationException("could not assign the native item id " + id);
+        ItemTexts[id] = (name, description);
+        // 0.4.8 item getters read LocalizedString. After registration use S1API's display-text contract.
+        if (!DooDesch.Compat.GameCompat.Is048)
+        {
+            DooDesch.Compat.GameCompat.Set(item, Text.T(name), "Name");
+            DooDesch.Compat.GameCompat.Set(item, Text.T(description), "Description");
+        }
         var sprite = BreadModels.Icon(icon);
         // 0.4.8 made Icon get-only over _icon; 0.4.7 has only the public Icon field.
         if (sprite != null) DooDesch.Compat.GameCompat.Set(item, sprite, "_icon", "Icon");
+    }
+
+    internal static void ApplyRegisteredText(NativeItem item)
+    {
+        if (!DooDesch.Compat.GameCompat.Is048 || !ItemTexts.TryGetValue(item.ID, out var text)) return;
+        var registered = NativeRegistry.GetItem(item.ID);
+        if (registered == null || registered.Pointer != item.Pointer)
+        {
+            Mod.Warn("The item " + item.ID + " was not registered from the expected definition; its text is unchanged.");
+            return;
+        }
+        var definition = S1API.Items.ItemManager.GetDefinition(item.ID);
+        if (definition == null) { Mod.Warn("S1API could not resolve the registered item " + item.ID); return; }
+        definition.Name = Text.T(text.Name);
+        definition.Description = Text.T(text.Description);
     }
 
     // A copy of a vanilla prefab that shows one of the rye models instead of its own.

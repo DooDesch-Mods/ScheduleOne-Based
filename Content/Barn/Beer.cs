@@ -80,9 +80,12 @@ internal static class Beer
         int back = 0;
         foreach (var item in new NativeItem[] { _wort!, _young!, _bottle! })
         {
-            if (NativeRegistry.ItemExists(item.ID)) continue;
-            NativeRegistry.Instance.AddToRegistry(item);
-            back++;
+            if (!NativeRegistry.ItemExists(item.ID))
+            {
+                NativeRegistry.Instance.AddToRegistry(item);
+                back++;
+            }
+            BlackRye.ApplyRegisteredText(item);
         }
         Mod.Log("Beer: wort, young beer and bottle registered, " + back + " item(s) put into the registry.");
     }

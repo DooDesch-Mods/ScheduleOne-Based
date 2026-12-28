@@ -219,7 +219,7 @@ internal static class VanceJournal
         if (quests == null) return;
         foreach (var q in quests)
         {
-            if (q == null || q.GetQuestTitle() != Title) continue;
+            if (q == null || NativeTitle(q) != Title) continue;
             try
             {
                 if (q.Description != text) q.Description = text;
@@ -230,6 +230,12 @@ internal static class VanceJournal
             return;
         }
         WarnOnce("noquest", "Vance journal: the game's quest list has no \"Room One\" for the description yet.", info: true);
+    }
+
+    private static string NativeTitle(GameQuest quest)
+    {
+        if (DooDesch.Compat.GameCompat.TryGet<string>(quest, out var title, "DisplayTitle")) return title ?? string.Empty;
+        return DooDesch.Compat.GameCompat.Call(quest, new[] { "GetQuestTitle" }) as string ?? string.Empty;
     }
 
     private static void WarnOnce(string key, string message, bool info = false)

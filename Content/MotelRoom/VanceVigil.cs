@@ -219,7 +219,23 @@ internal static class VanceVigil
         line ??= Text.T(Lines[UnityEngine.Random.Range(0, Lines.Length)]);
         try
         {
-            conversation.SendMessage(new Message(line, Message.ESenderType.Other, true, UnityEngine.Random.Range(int.MinValue, int.MaxValue)), true, true);
+            // 0.4.8 changed both the constructor and conversation method. Use their exact signatures
+            // so the same DLL works with and without Polyfill's old API aliases.
+            var legacy = typeof(Message).GetConstructor(new[] { typeof(string), typeof(Message.ESenderType), typeof(bool), typeof(int) });
+            var current = typeof(Message).GetConstructor(new[] { typeof(string), typeof(Message.ESenderType), typeof(bool) });
+            Message message = current != null
+                ? (Message)current.Invoke(new object[] { line, Message.ESenderType.Other, true })
+                : legacy != null
+                    ? (Message)legacy.Invoke(new object[] { line, Message.ESenderType.Other, true, UnityEngine.Random.Range(int.MinValue, int.MaxValue) })
+                    : throw new MissingMethodException("Message constructor");
+            var send = conversation.GetType().GetMethod("SendMessage", new[] { typeof(Message), typeof(float), typeof(bool), typeof(bool) });
+            if (send != null) send.Invoke(conversation, new object[] { message, 0f, true, true });
+            else
+            {
+                send = conversation.GetType().GetMethod("SendMessage", new[] { typeof(Message), typeof(bool), typeof(bool) });
+                if (send == null) throw new MissingMethodException("MSGConversation.SendMessage");
+                send.Invoke(conversation, new object[] { message, true, true });
+            }
         }
         catch (Exception error)
         {
