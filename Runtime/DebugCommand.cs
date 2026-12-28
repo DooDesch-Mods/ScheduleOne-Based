@@ -206,6 +206,14 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     // game's save data, so a check can compare an object before the crew's move and after it.
                     CrewMoves.DebugItems(_site, args.Skip(1).ToList());
                     break;
+                case "nocode":
+                    // nocode = empties the local player's PlayerCode, as on a game whose Steam API did not start;
+                    // nocode <code> puts a code back. Host only: the value is a server-written SyncVar.
+                    var self = Il2CppScheduleOne.PlayerScripts.Player.Local ?? throw new InvalidOperationException("no local player");
+                    string previous = self.PlayerCode ?? "";
+                    self.PlayerCode = args.Count > 1 ? args[1] : "";
+                    Mod.Log("baseddiag: PlayerCode '" + previous + "' -> '" + self.PlayerCode + "', Based id '" + NativeBus.LocalPlayerId + "'.");
+                    break;
                 case "cash":
                     Mod.Log("baseddiag cash " + S1API.Money.Money.GetCashBalance().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ".");
                     break;
