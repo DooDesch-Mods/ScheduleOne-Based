@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.3] - 2026-12-28
+
+### Fixed
+
+- One expansion failing to build no longer takes Mr. Vance and the dug cellar with it. Saving and building stay off until it loads.
+
 ## [1.11.2] - 2026-12-28
 
 ### Fixed
