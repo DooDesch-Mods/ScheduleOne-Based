@@ -1,3 +1,4 @@
+using Il2CppScheduleOne.Core.Localization;
 using Il2CppScheduleOne.Interaction;
 using UnityEngine;
 
@@ -5,17 +6,24 @@ namespace Based.Runtime;
 
 internal static class Interactions
 {
-    // Adds the game's interaction prompt to an object. From game 0.4.8 on, its Awake reads a text that only objects
-    // authored in the editor carry and throws on one added at runtime, which leaves the component switched off and the
-    // prompt dead. Switching it on again runs the rest of its setup; the caller sets the text with SetMessage.
+    // Awake reads the serialized message before the caller can set the prompt.
+    // Leave inactive parents and objects inactive, including prompts enabled later by the story.
     internal static InteractableObject AddInteraction(this GameObject target)
     {
-        var interaction = target.AddComponent<InteractableObject>();
-        if (!interaction.enabled)
+        bool suspend = target.activeInHierarchy;
+        if (suspend) target.SetActive(false);
+        InteractableObject interaction;
+        try
         {
-            interaction.enabled = true;
-            Mod.Log("Interaction on '" + target.name + "' switched back on after its Awake failed.");
+            interaction = target.AddComponent<InteractableObject>();
+            interaction._defaultMessage = new LocalizableString();
+            interaction._defaultMessage.SetNonLocalizedString(string.Empty);
         }
+        finally
+        {
+            if (suspend) target.SetActive(true);
+        }
+        if (!interaction.enabled) Mod.Warn("Interaction on '" + target.name + "' is disabled after setup.");
         return interaction;
     }
 }

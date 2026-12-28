@@ -216,11 +216,12 @@ Wait until no delivery is on its way to the Sweatshop, the Motel Room, the Sewer
 
 ## Requirements
 
+- Schedule I 0.4.9f5
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
-- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
-- [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.9.8 or newer
-- [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.38.2 or newer
-- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.9.2 or newer
+- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.3.0 or newer
+- [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.9.10 or newer
+- [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.38.5 or newer
+- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.9.4 or newer
 
 ## Installation
 

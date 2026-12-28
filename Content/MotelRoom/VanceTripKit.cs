@@ -229,7 +229,7 @@ internal static class VanceTripKit
         var box = go.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = size;
-        var target = go.AddComponent<Il2CppScheduleOne.Interaction.InteractableObject>();
+        var target = go.AddInteraction();
         target.MaxInteractionRange = range;
         target.SetMessage(message());
         target.onHovered.AddListener((UnityEngine.Events.UnityAction)(() =>

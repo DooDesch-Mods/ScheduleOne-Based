@@ -202,11 +202,12 @@ Wait until no delivery is on its way to the Sweatshop, the Motel Room, the Sewer
 
 ## Requirements
 
+- Schedule I 0.4.9f5
 - [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
-- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
-- [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.9.8 or newer
-- [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.38.2 or newer
-- [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.9.2 or newer
+- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.3.0 or newer
+- [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.9.10 or newer
+- [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.38.5 or newer
+- [MapExpansions](https://thunderstore.io/c/schedule-i/p/DooDesch/MapExpansions/) 1.9.4 or newer
 
 ## Community
 
