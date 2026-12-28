@@ -16,7 +16,6 @@ the file back and loads again. Checks, each PASS or FAIL:
   copy          S1API's copy of the unreadable file is there
   restored      with the file back, the upper floor is built again and the game saves
 """
-import glob
 import importlib.util
 import os
 import re
@@ -30,7 +29,6 @@ _spec.loader.exec_module(_rpc)
 
 SAVE = 5
 SAVES = os.path.join(os.environ.get("USERPROFILE", ""), "AppData", "LocalLow", "TVGS", "Schedule I", "Saves")
-STATE = os.path.join(SAVES, "*", "SaveGame_%d" % SAVE, "Modded", "Saveables", "BasedSave", "based_state.json")
 BROKEN = b"{ this is not json"
 UNREAD = r"S1API could not read .*based_state\.json"
 
@@ -45,8 +43,16 @@ def write(path, data):
         handle.write(data)
 
 
-def stamps():
-    return {path: os.path.getmtime(path) for path in glob.glob(STATE)}
+def state_file(run):
+    """The slot's own stored state. Only the slot's emulated Steam profile is touched, never a real one."""
+    game = os.path.dirname(os.path.dirname(run.g.log_path()))
+    ini = os.path.join(game, "Schedule I_Data", "Plugins", "x86_64", "steam_settings", "configs.user.ini")
+    with open(ini, encoding="utf-8") as handle:
+        found = re.search(r"^account_steamid=(\d+)", handle.read(), re.M)
+    if not found:
+        raise SystemExit("[unreadable-save] no account_steamid in " + ini)
+    return os.path.join(SAVES, found.group(1), "SaveGame_%d" % SAVE, "Modded", "Saveables", "BasedSave",
+                        "based_state.json")
 
 
 def save(run):
@@ -84,12 +90,12 @@ def main():
     for command in ("phase complete", "phase storey-walls storey", "phase storey-roof storey", "phase complete storey"):
         run.cmd("baseddiag site=bungalow " + command, wait=5.0)
     built = bungalow(run)
-    before = stamps()
+    path = state_file(run)
+    before = os.path.getmtime(path) if os.path.isfile(path) else 0
     save(run)
-    written = [p for p, t in stamps().items() if before.get(p) != t]
-    if not run.check("stored", len(written) == 1, written or "no based_state.json was written"):
+    written = os.path.isfile(path) and os.path.getmtime(path) != before
+    if not run.check("stored", written, path if written else "not written: " + path):
         return run.summary()
-    path = written[0]
     good = read(path)
 
     menu(run)
