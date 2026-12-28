@@ -15,17 +15,19 @@ public sealed class BasedSave : Saveable
     // then SaveId is a placeholder and must not act as the payment session.
     internal static bool SaveIdKnown { get; private set; }
     [SaveableField("based_state")] private SavedWorld _world = new();
+    // The empty state the field holds until S1API reads the stored one.
+    private SavedWorld _unread;
     private static bool _loaded;
     public override SaveableLoadOrder LoadOrder => SaveableLoadOrder.BeforeBaseGame;
 
-    public BasedSave() { Instance = this; }
+    public BasedSave() { Instance = this; _unread = _world; }
 
     internal static void BeginLoad()
     {
         _saveId = Guid.NewGuid().ToString("N");
         SaveIdKnown = false;
         _loaded = false;
-        if (Instance != null) Instance._world = new SavedWorld { SaveId = _saveId };
+        if (Instance != null) Instance._world = Instance._unread = new SavedWorld { SaveId = _saveId };
     }
 
     internal static void AdoptSession(string id)
@@ -45,6 +47,12 @@ public sealed class BasedSave : Saveable
     {
         try
         {
+            // S1API 3.3.0 keeps the field's value when it cannot read the file and still calls OnLoaded. Restoring the
+            // empty state would take every expansion away, and the next save would replace the stored construction.
+            string? folder = Il2CppScheduleOne.Persistence.LoadManager.Instance?.LoadedGameFolderPath;
+            if (ReferenceEquals(_world, _unread) && !string.IsNullOrEmpty(folder) && File.Exists(StoredFile(folder)))
+                throw new InvalidOperationException("S1API could not read " + StoredFile(folder) + ". Saving is off so the " +
+                    "stored construction is not overwritten; the [Saveables] error above says why.");
             if (_world == null || _world.State == null || string.IsNullOrEmpty(_world.SaveId))
                 throw new InvalidOperationException("Based save data is incomplete.");
             Instance = this;
@@ -74,7 +82,7 @@ public sealed class BasedSave : Saveable
         if (Instance == null) throw new InvalidOperationException("S1API has not registered BasedSave.");
         if (string.IsNullOrEmpty(saveFolder))
             throw new InvalidOperationException("S1API did not load Based's save data and the save folder is unknown. Saving is off so stored construction is not overwritten.");
-        string file = Path.Combine(saveFolder, "Modded", "Saveables", nameof(BasedSave), "based_state.json");
+        string file = StoredFile(saveFolder);
         // Saving now would write an empty state over the stored one.
         if (File.Exists(file))
             throw new InvalidOperationException("S1API did not load Based's save data from " + file + ". Another mod's save data probably " +
@@ -85,6 +93,9 @@ public sealed class BasedSave : Saveable
         _loaded = true;
         Mod.Warn("S1API did not set up Based's save data for this save; Based created it itself.");
     }
+
+    private static string StoredFile(string saveFolder) =>
+        Path.Combine(saveFolder, "Modded", "Saveables", nameof(BasedSave), "based_state.json");
 
     protected override void OnSaved() => Mod.Log("Based state saved at revision " + _world.State.Revision + ".");
 
