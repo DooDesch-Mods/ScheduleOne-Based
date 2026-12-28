@@ -106,8 +106,12 @@ public static class SewerDock
         extension.Docks.Add(dock);
         state.PropertyExtensions.Add(extension);
 
-        // The drawn asphalt is the plaza's base mesh; its box collider stays, so nobody falls through an open hatch.
-        state.Rules.Add(Rule("alley-asphalt", "Base", "plaza", ObjectEffect.Cut, BoundsOf(HoleWest, -.3f, HoleSouth, HoleEast, .5f, HoleNorth)));
+        // The drawn asphalt is the plaza's base mesh up to 0.4.8 and the car park's own meshes since 0.4.9. The names
+        // match drawn meshes only, so the colliders stay and nobody falls through an open hatch.
+        bool carPark = !Application.version.StartsWith("0.4.7", StringComparison.Ordinal) &&
+                       !Application.version.StartsWith("0.4.8", StringComparison.Ordinal);
+        state.Rules.Add(Rule("alley-asphalt", carPark ? "Carpark_Plaza_LOD" : "Base", carPark ? "Carpark_Plaza" : "plaza",
+            ObjectEffect.Cut, BoundsOf(HoleWest, -.3f, HoleSouth, HoleEast, .5f, HoleNorth)));
         state.Rules.Add(new ObjectRule
         {
             Id = "alley-ground", Name = "", Side = WorldSide.Main, Effect = ObjectEffect.CutHoles,
