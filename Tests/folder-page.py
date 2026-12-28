@@ -19,6 +19,8 @@ import time
 
 S1 = r"F:\Projects\Mods\Schedule1\Workspace\tools\bridge\s1.py"
 SITES = ("motelroom", "sweatshop")
+# Indoors, so the wall nearest to the player is a room wall.
+STANDS = {"motelroom": (-69.0, 1.2, 80.0), "sweatshop": (-63.0, 0.8, 137.0)}
 AA_MODES = ("off", "fxaa", "smaa")
 # Longer than the board's check interval of one second.
 SETTLE = 3
@@ -105,6 +107,19 @@ def wall(slot, out, site, aa):
          "--settle", 30, "--sight", "off", "--fov", 55)
 
 
+def vance(slot, out):
+    """Based's other hidden cameras: the quest icons and the polaroid photo, to be looked at."""
+    icons = os.path.join(os.path.abspath(out), "vance-icons")
+    text = s1(slot, "run", "--until", "quest icons:|rror", "baseddiag", "site=motelroom", "quest", "icons", icons)[1]
+    report("quest icons:" in text and "failed" not in text, "Vance quest icons rendered", text[-300:])
+    text = s1(slot, "run", "--until", "trip photo:|rror", "baseddiag", "site=motelroom", "trip", "polaroid", "photo")[1]
+    found = re.search(r"written to (.+?\.png)", text)
+    if found:
+        report(keep(found.group(1), out, "vance-polaroid"), "Vance polaroid photo taken")
+    else:
+        report(False, "Vance polaroid photo taken", text[-300:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", required=True)
@@ -119,11 +134,14 @@ def main():
             folder(a.slot, site, "aa-" + aa, "baseddiag: anti-aliasing")
             pages(a.slot, a.out, site, aa, not a.no_repro)
             shot(a.slot, a.out, "%s-%s-hand" % (site, aa))
+        s1(a.slot, "tp", "--", *STANDS[site])
+        time.sleep(SETTLE)
         folder(a.slot, site, "wall", "baseddiag: folder hung on the")
         for aa in AA_MODES:
             folder(a.slot, site, "aa-" + aa, "baseddiag: anti-aliasing")
             time.sleep(SETTLE)
             wall(a.slot, a.out, site, aa)
+    vance(a.slot, a.out)
     print("%d check(s) failed, pictures in %s" % (failed, os.path.abspath(a.out)))
     sys.exit(1 if failed else 0)
 
