@@ -698,13 +698,28 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             case "state": Mod.Log("baseddiag: folder " + ProjectFolder.DebugState(_site)); break;
             case "lose": Based.UI.PlanBoard.DebugLose(_site); Mod.Log("baseddiag: folder page texture released."); break;
             case "pixel": Mod.Log("baseddiag: folder pixel " + Based.UI.PlanBoard.DebugPixel(_site) + "."); break;
+            case "dump": Mod.Log("baseddiag: folder page " + Based.UI.PlanBoard.DebugDump(_site)); break;
+            case "effects-on":
+            case "effects-off":
+                Based.UI.PlanBoard.DebugKeepFeatures = action == "effects-on";
+                Mod.Log("baseddiag: folder page painted with the game's effects " + (Based.UI.PlanBoard.DebugKeepFeatures ? "on." : "off."));
+                break;
+            case "aa-off":
+            case "aa-fxaa":
+            case "aa-smaa":
+                var mode = action == "aa-off" ? Il2CppScheduleOne.DevUtilities.GraphicsSettings.EAntiAliasingMode.Off
+                    : action == "aa-fxaa" ? Il2CppScheduleOne.DevUtilities.GraphicsSettings.EAntiAliasingMode.FXAA
+                    : Il2CppScheduleOne.DevUtilities.GraphicsSettings.EAntiAliasingMode.SMAA;
+                Il2CppScheduleOne.PlayerScripts.PlayerCamera.SetAntialiasingMode(mode);
+                Mod.Log("baseddiag: anti-aliasing " + mode + ".");
+                break;
             case "hold": Mod.Log("baseddiag: folder in hand from hotbar " + ProjectFolder.DebugHold(_site) + "."); break;
             case "drop": Mod.Log("baseddiag: hands free on hotbar " + ProjectFolder.DebugHold(_site, empty: true) + "."); break;
             case "close":
                 Based.UI.BuildPlan.Close("console");
                 Mod.Log("baseddiag: folder plan closed.");
                 break;
-            default: throw new ArgumentException("baseddiag folder give|open|close|hang|wall|state|hold|drop|lose|pixel");
+            default: throw new ArgumentException("baseddiag folder give|open|close|hang|wall|state|hold|drop|lose|pixel|dump|effects-on|effects-off|aa-off|aa-fxaa|aa-smaa");
         }
     }
 

@@ -2,6 +2,7 @@ using Based.Content;
 using Sideload.Api;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace Based.UI;
@@ -34,6 +35,9 @@ internal static class PlanBoard
     private static readonly Color BoardColour = new(.27f, .18f, .11f);
     private static readonly Dictionary<string, Board> Boards = new(StringComparer.Ordinal);
     private static Mesh? _mesh;
+    // The renderer features of the loaded render pipelines, and the pipeline they were last read under.
+    private static ScriptableRendererFeature[] _features = Array.Empty<ScriptableRendererFeature>();
+    private static IntPtr _pipeline;
 
     private static Board Of(SiteDefinition site)
     {
@@ -96,7 +100,10 @@ internal static class PlanBoard
             board.NextCheck = Time.unscaledTime + CheckInterval;
             // The page is only in the texture until the game drops it, and the state may not change again before the
             // next sleep, so a board in use is painted again at every check.
-            board.Camera!.Render();
+            // A change of the graphics quality can swap the pipeline and with it the features.
+            var pipeline = GraphicsSettings.currentRenderPipeline;
+            if (pipeline != null && pipeline.Pointer != _pipeline) ReadFeatures();
+            Paint(board);
             string state = BuildPlan.WallState(site);
             if (state != board.LastState)
             {
@@ -106,10 +113,71 @@ internal static class PlanBoard
                 Mod.Log("Project folder page repainted: " + site.Base.Id + ".");
             }
         }
-        if (Time.frameCount <= board.PaintUntil && Time.frameCount % PaintEvery == 0) board.Camera!.Render();
+        if (Time.frameCount <= board.PaintUntil && Time.frameCount % PaintEvery == 0) Paint(board);
+    }
+
+    // The page is filmed through the game's render pipeline, which runs its renderer features on this camera as on any
+    // other. Full-screen effects such as fog, reflections or water cover the flat page and leave a blank blue board, so
+    // the features are off for this one shot.
+    private static void Paint(Board board)
+    {
+        var off = new List<ScriptableRendererFeature>();
+        try
+        {
+#if DEBUG
+            if (!DebugKeepFeatures)
+#endif
+            foreach (var feature in _features)
+            {
+                if (feature == null || !feature.isActive) continue;
+                feature.SetActive(false);
+                off.Add(feature);
+            }
+            board.Camera!.Render();
+        }
+        finally
+        {
+            foreach (var feature in off) feature.SetActive(true);
+        }
+    }
+
+    private static void ReadFeatures()
+    {
+        var pipeline = GraphicsSettings.currentRenderPipeline;
+        _pipeline = pipeline == null ? IntPtr.Zero : pipeline.Pointer;
+        _features = Resources.FindObjectsOfTypeAll<ScriptableRendererFeature>().ToArray();
+        if (_features.Length == 0) Mod.Warn("No renderer features found; a full-screen effect of the game may cover the project folder's page.");
+        else Mod.Log("Project folder pages are painted without the renderer features: " + string.Join(", ", _features.Where(f => f.isActive).Select(f => f.name)) + ".");
     }
 
 #if DEBUG
+    // Leaves the renderer features on for the shots, to show what they do to the page.
+    internal static bool DebugKeepFeatures;
+
+    // Writes the painted page to a PNG and says how much of it is paper: a page under an effect has none.
+    internal static string DebugDump(SiteDefinition site)
+    {
+        var texture = Of(site).Texture ?? throw new InvalidOperationException("The board of " + site.Base.Id + " has no texture.");
+        var before = RenderTexture.active;
+        var copy = new Texture2D(PixelWidth, PixelHeight, TextureFormat.RGBA32, false);
+        RenderTexture.active = texture;
+        copy.ReadPixels(new Rect(0f, 0f, PixelWidth, PixelHeight), 0, 0, false);
+        RenderTexture.active = before;
+        int paper = 0, all = 0;
+        for (int y = 0; y < PixelHeight; y += 10)
+        for (int x = 0; x < PixelWidth; x += 10)
+        {
+            Color colour = copy.GetPixel(x, y);
+            float high = Mathf.Max(colour.r, Mathf.Max(colour.g, colour.b)), low = Mathf.Min(colour.r, Mathf.Min(colour.g, colour.b));
+            if (low > .7f && high - low < .12f) paper++;
+            all++;
+        }
+        string file = System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "based-board-" + site.BoardSurfaceId + ".png");
+        System.IO.File.WriteAllBytes(file, ImageConversion.EncodeToPNG(copy));
+        UnityEngine.Object.Destroy(copy);
+        return "paper=" + (paper / (float)all).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + ", file=" + file;
+    }
+
     // Throws the painted page away, as a graphics device that drops its render textures would.
     internal static void DebugLose(SiteDefinition site) => Of(site).Texture!.Release();
 
@@ -187,6 +255,7 @@ internal static class PlanBoard
             .OnCall("plan.state", _ => BuildPlan.WallState(site));
         board.LastState = "";
         board.PaintUntil = Time.frameCount + PaintFrames;
+        ReadFeatures();
         Mod.Log("Project folder page mounted: " + site.Base.Id + ".");
         return true;
     }
