@@ -45,8 +45,7 @@ def write(path, data):
 
 def state_file(run):
     """The slot's own stored state. Only the slot's emulated Steam profile is touched, never a real one."""
-    game = os.path.dirname(os.path.dirname(run.g.log_path()))
-    ini = os.path.join(game, "Schedule I_Data", "Plugins", "x86_64", "steam_settings", "configs.user.ini")
+    ini = os.path.join(run.g.root, "Schedule I_Data", "Plugins", "x86_64", "steam_settings", "configs.user.ini")
     with open(ini, encoding="utf-8") as handle:
         found = re.search(r"^account_steamid=(\d+)", handle.read(), re.M)
     if not found:
