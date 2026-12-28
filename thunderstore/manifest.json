@@ -1,14 +1,14 @@
 {
   "name": "Based",
-  "version_number": "1.11.1",
+  "version_number": "1.11.2",
   "website_url": "https://github.com/DooDesch-Mods/ScheduleOne-Based",
   "description": "Expand the Sweatshop: buy the rest of the floor and watch a crew build it over four nights.",
   "dependencies": [
     "LavaGang-MelonLoader-0.7.5",
     "ifBars-S1API_Forked-3.3.0",
-    "DooDesch-Personnel-2.9.10",
+    "DooDesch-Personnel-2.9.11",
     "DooDesch-Sideload-1.38.5",
-    "DooDesch-MapExpansions-1.9.4"
+    "DooDesch-MapExpansions-1.9.5"
   ],
   "contributors": [
     "DooDesch"
