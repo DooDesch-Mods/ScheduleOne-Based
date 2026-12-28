@@ -80,7 +80,8 @@ def load(run):
 
 def bungalow(run):
     lines = run.cmd("baseddiag sites", wait=1.0)
-    return next((l.strip()[-300:] for l in reversed(lines) if "baseddiag sites:" in l), "")
+    line = next((l for l in lines if "baseddiag sites:" in l and "property bungalow," in l), "")
+    return line.split("property bungalow,")[-1].split(", plan centre")[0].strip()
 
 
 def main():
