@@ -64,7 +64,7 @@ internal static class VanceGoblin
             Mod.Warn("Goblin: no gift, the target player " + (target == null ? "is gone" : "has no connection") + ".");
             return false;
         }
-        string code = target.PlayerCode ?? "";
+        string code = NativeBus.PeerPlayerId(target.Connection.ClientId);
         if (code.Length == 0)
         {
             Mod.Warn("Goblin: no gift, the target player has no player code.");

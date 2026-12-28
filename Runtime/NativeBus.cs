@@ -32,7 +32,8 @@ public static class NativeBus
     private static string? _incomingClient;
     private static string? _incomingHost;
     private static MethodInfo? _sendToConnection;
-    private const string HostId = "host";
+    // The id story progress and hidden finds already use for a player without a code.
+    private const string HostId = "local";
     private static string _loggedFallbackId = "";
 
     public static event Action<int, string>? HostReceived;
