@@ -32,6 +32,8 @@ public static class NativeBus
     private static string? _incomingClient;
     private static string? _incomingHost;
     private static MethodInfo? _sendToConnection;
+    private const string HostId = "host";
+    private static string _loggedFallbackId = "";
 
     public static event Action<int, string>? HostReceived;
     public static event Action<string>? ClientReceived;
@@ -50,16 +52,42 @@ public static class NativeBus
         }
     }
     public static int LocalPeerId => Player.Local?.Connection?.ClientId ?? -1;
-    public static string LocalPlayerId => Player.Local?.PlayerCode ?? "";
+    public static string LocalPlayerId
+    {
+        get
+        {
+            var player = Player.Local;
+            if (player == null) return "";
+            string id = IdOf(player);
+            if (id != player.PlayerCode && id != _loggedFallbackId)
+            {
+                _loggedFallbackId = id;
+                MelonLogger.Warning("[Based/Net] the game gave this player no PlayerCode; Based uses '" + id + "'.");
+            }
+            return id;
+        }
+    }
+
+    // The game can leave PlayerCode empty, and Based books purchases by player. The host's name stays the same over
+    // restarts; a client without a code is only known for as long as its connection lasts.
+    private static string IdOf(Player player)
+    {
+        string? code = player.PlayerCode;
+        if (!string.IsNullOrWhiteSpace(code)) return code;
+        if (IsHost && player.IsLocalPlayer) return HostId;
+        return player.Connection != null ? "peer-" + player.Connection.ClientId : "";
+    }
 
     public static string PeerPlayerId(int peerId)
     {
+        // The host's own packets never travel, so they need no connection to name their sender.
+        if (IsHost && peerId == LocalPeerId && Player.Local != null) return LocalPlayerId;
         var players = Player.PlayerList;
         for (int i = 0; players != null && i < players.Count; i++)
         {
             var player = players[i];
             if (player != null && player.Connection != null && player.Connection.ClientId == peerId)
-                return player.PlayerCode ?? "";
+                return IdOf(player);
         }
         return "";
     }
@@ -70,7 +98,7 @@ public static class NativeBus
         for (int i = 0; players != null && i < players.Count; i++)
         {
             var player = players[i];
-            if (player != null && player.Connection != null && player.PlayerCode == playerId) return true;
+            if (player != null && player.Connection != null && IdOf(player) == playerId) return true;
         }
         return false;
     }
