@@ -224,4 +224,6 @@ Built by DooDesch on [S1API](https://github.com/ifBars/S1API) by ifBars.
 
 DooDesch API License, see [LICENSE.md](LICENSE.md). Forks, changes and pull requests are welcome. Publishing or reuploading the mod or a changed copy needs written permission.
 
+This mod is written with help from generative AI tools (Anthropic Claude, OpenAI Codex).
+
 If you have fun with it, a like on the [Thunderstore page](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) really helps other people find it (thumbs up next to Download, you need to be logged in) - ty either way, and lemme know if anything breaks or you've got ideas
