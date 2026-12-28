@@ -225,8 +225,13 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "crewlock":
                     CrewMoves.DebugLock(args.Count > 1 ? args[1] : "smallstoragerack");
                     break;
+                case "crewlinkfail":
+                    // crewlinkfail = from now on every link the crew restores throws; crewlinkfail off ends it.
+                    CrewMoves.DebugFailLinks = args.Count < 2 || args[1] != "off";
+                    Mod.Log("baseddiag: crew link restores fail: " + CrewMoves.DebugFailLinks + ".");
+                    break;
                 case "moves":
-                    // moves = what the crew holds per build: objects, links, closed grids and walls.
+                    // moves =what the crew holds per build: objects, links, closed grids and walls.
                     foreach (var job in Mod.Engine.MoveJobs())
                         Mod.Log("baseddiag: crew move " + job.BaseId + "/" + job.UpgradeId + " packed=" + job.Packed + " items=" + job.Items.Count
                             + " [" + string.Join(", ", job.Items.Select(i => i.Name + "=" + i.Guid)) + "] refs=" + job.Refs.Count

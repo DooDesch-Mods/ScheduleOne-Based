@@ -9,10 +9,13 @@ On the host, on template `played` (the Sweatshop walls hold items there):
   finish  sleeps until the wing is finished, then checks that every object stands again with its own GUID, that one
           back on its own spot has the same save data as before, that the record is gone and the room open again.
   bungalow  every Bungalow build has no marked walls, so nothing has to be moved there.
+  place     a pot's placement ghost in the finished wing: the game accepts at least one spot.
+
+--link-fail makes every link restore of the finish throw, as the game's screens can; the room still has to open.
 
 Prints PASS/FAIL per check. Needs a Debug build of Based in a running test slot.
 
-usage: crew-move.py --slot mptest3 --state _drafts/based-crewmove/state.json order|held|finish|bungalow
+usage: crew-move.py --slot mptest3 --state _drafts/based-crewmove/state.json order|held|finish|place|bungalow [--link-fail]
 """
 import argparse
 import json
@@ -141,8 +144,15 @@ def held(slot, state_path):
     check_lock(slot, "reload")
 
 
-def finish(slot, state_path):
+def finish(slot, state_path, link_fail=False):
     before = json.load(open(state_path, encoding="utf-8"))["before"]
+    if link_fail:
+        job, text = moves(slot)
+        if not report(job is not None and int(job.group(5)) > 0, "the crew's record holds links to restore",
+                      "refs=" + job.group(5) if job else text[-300:]):
+            return
+        text = run(slot, "crew link restores fail|rror", "baseddiag", "crewlinkfail")
+        report("restores fail: True" in text, "link restores are forced to fail")
     for _ in range(8):
         st, _ = stage(slot)
         if st[0] == "Complete":
@@ -176,6 +186,31 @@ def finish(slot, state_path):
     report(not grids, "the room is open again")
 
 
+# (name, stand, aim) of spots in the finished wing, over its floor.
+WING_SPOTS = [("north", (-57.0, 141.8), (-57.0, 143.3)), ("north-east", (-55.8, 142.2), (-55.0, 143.8)),
+              ("east", (-56.6, 139.5), (-55.0, 139.5)), ("south", (-57.2, 138.6), (-57.2, 136.9))]
+WING_FLOOR = -0.25
+
+
+def place(slot):
+    run(slot, "baseddiag ghost:|rror", "baseddiag", "ghost", "hush")
+    held = run(slot, "ghost: (holding|gave)|Exception", "baseddiag", "ghost", "moisturepreservingpot")
+    report("ghost: holding" in held or "ghost: gave" in held, "a pot in hand", "" if "ghost:" in held else held[-300:])
+    valid, seen = [], []
+    for name, stand, aim in WING_SPOTS:
+        s1(slot, "tp", str(stand[0]), str(WING_FLOOR + 1), str(stand[1]))
+        s1(slot, "cam", "shot", "--eye", str(stand[0]), str(WING_FLOOR + 1.785), str(stand[1]), "--target", str(aim[0]),
+           str(WING_FLOOR), str(aim[1]), "--hud", "show", "--settle", "30", "--sight", "off", "--keep")
+        text = run(slot, "ghost: valid|rror", "baseddiag", "ghost", "read")
+        line = next((l.strip() for l in text.splitlines() if "ghost: valid" in l), "no ghost line")
+        seen.append("%s: %s" % (name, line[line.find("ghost:"):][:200]))
+        if "valid True" in line:
+            valid.append(name)
+    s1(slot, "cam", "release")
+    run(slot, "baseddiag ghost:|rror", "baseddiag", "ghost", "drop")
+    report(bool(valid), "a pot can stand in the finished wing", ", ".join(valid) if valid else " | ".join(seen))
+
+
 def client(slot, state_path, when):
     """The joined client's view: 'held' while the crew holds the objects, 'back' after the host's finish."""
     before = json.load(open(state_path, encoding="utf-8"))["before"]
@@ -206,11 +241,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", required=True)
     ap.add_argument("--state", required=True)
-    ap.add_argument("phase", choices=["order", "held", "finish", "bungalow", "client-held", "client-back"])
+    ap.add_argument("phase", choices=["order", "held", "finish", "place", "bungalow", "client-held", "client-back"])
+    ap.add_argument("--link-fail", action="store_true")
     a = ap.parse_args()
     os.makedirs(os.path.dirname(os.path.abspath(a.state)), exist_ok=True)
     {"order": lambda: order(a.slot, a.state), "held": lambda: held(a.slot, a.state),
-     "finish": lambda: finish(a.slot, a.state), "bungalow": lambda: bungalow(a.slot),
+     "finish": lambda: finish(a.slot, a.state, a.link_fail), "place": lambda: place(a.slot),
+     "bungalow": lambda: bungalow(a.slot),
      "client-held": lambda: client(a.slot, a.state, "held"),
      "client-back": lambda: client(a.slot, a.state, "back")}[a.phase]()
     print("crew-move %s: %d failed" % (a.phase, failed), flush=True)

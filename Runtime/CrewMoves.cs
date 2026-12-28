@@ -254,11 +254,22 @@ internal static class CrewMoves
             Notices.Send(title, Text.T("The crew found no room for {0} and tries again tomorrow.", Text.Items(names)), null, 8f, true);
             return back + moved > 0;
         }
-        foreach (var link in job.Refs) RestoreLink(key, property, link);
+        int linked = 0;
+        foreach (var link in job.Refs)
+        {
+            // The game's own screens follow a restored link and can throw. The objects stand again at this point, so one
+            // link must neither stop the others nor keep the room closed.
+            try { if (RestoreLink(key, property, link)) linked++; }
+            catch (Exception error)
+            {
+                Mod.Warn("Crew move of " + key + ": restoring the " + link.Kind + " link of " + link.Owner + " field " + link.Field
+                    + " failed; that setting may have to be made again: " + error);
+            }
+        }
         var removed = Mod.Engine.RemoveMoveJob(job.BaseId, job.UpgradeId);
         if (!removed.Applied) Mod.Error("Crew move of " + key + " is done, but its record could not be removed: " + removed.Reason);
         StuckAt.Remove(key);
-        Mod.Log("Crew move of " + key + " done: " + back + " object(s) back on their spot, " + moved + " on another spot, " + job.Refs.Count + " link(s) restored; room open.");
+        Mod.Log("Crew move of " + key + " done: " + back + " object(s) back on their spot, " + moved + " on another spot, " + linked + " of " + job.Refs.Count + " link(s) restored; room open.");
         if (job.Items.Count > 0) Notices.Send(title, Text.T("The crew put everything back."), null, 6f, true);
         return true;
     }
@@ -305,7 +316,8 @@ internal static class CrewMoves
         return home ? Outcome.Home : Outcome.Elsewhere;
     }
 
-    private static void RestoreLink(string key, Property property, MovedRef link)
+    // False when the object or employee that held the link is gone.
+    private static bool RestoreLink(string key, Property property, MovedRef link)
     {
         IConfigurable? owner = null;
         foreach (var configurable in property.Configurables)
@@ -314,8 +326,11 @@ internal static class CrewMoves
         if (fields == null || link.Field < 0 || link.Field >= fields.Count)
         {
             Mod.Warn("Crew move of " + key + ": the link of " + link.Owner + " field " + link.Field + " has no owner any more; skipped.");
-            return;
+            return false;
         }
+#if DEBUG
+        if (DebugFailLinks) throw new InvalidOperationException("Forced by baseddiag crewlinkfail.");
+#endif
         var field = fields[link.Field];
         switch (link.Kind)
         {
@@ -331,7 +346,13 @@ internal static class CrewMoves
             default: throw new InvalidOperationException("unknown link kind " + link.Kind);
         }
         Mod.Log("Crew move of " + key + ": restored the " + link.Kind + " link of " + link.Owner + " field " + link.Field + ".");
+        return true;
     }
+
+#if DEBUG
+    // Set by "baseddiag crewlinkfail": every link restore throws, as the game's screens can.
+    internal static bool DebugFailLinks;
+#endif
 
     private static T Need<T>(T? field, MovedRef link) where T : class =>
         field ?? throw new InvalidOperationException("field " + link.Field + " of " + link.Owner + " is no " + link.Kind + " field any more");
