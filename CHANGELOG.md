@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.4] - 2026-12-28
+
+### Fixed
+
+- Project folders show their plan again on game 0.4.9, in the hand and on the wall. The board was blank and blue.
+
 ## [1.11.3] - 2026-12-28
 
 ### Fixed
