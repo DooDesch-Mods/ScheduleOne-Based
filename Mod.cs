@@ -430,7 +430,7 @@ public sealed class Mod : MelonMod
                 Timed("Based.BackRoomCeiling", "motel back room ceiling", Content.MotelRoom.MotelBackRoomCeiling.Tick);
                 Timed("Based.FalseWallSkirting", "motel false wall skirting", Content.MotelRoom.MotelFalseWallSkirting.Tick);
             }
-            if (Failure.Length > 0) return;
+            if (Broken) return;
             if (!NativeBus.Start()) return;
             if (!NativeBus.IsConnected)
             {
@@ -439,14 +439,17 @@ public sealed class Mod : MelonMod
             }
             if (_waitingNetwork) { Log("Game network session connected; construction sync resumed."); _waitingNetwork = false; }
             if (NativeBus.IsHost && BasedSave.SaveIdKnown) Payments.SetSession(BasedSave.SaveId);
-            Payments.Tick();
-            Timed("Based.Tips", "tips", Tips.Tick);
-            Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
-            Timed("Based.StoryQuests", "story pages", () => StoryQuests.Tick(Sites));
-            Timed("Based.FindQuests", "find pages", () => FindQuests.Tick(Sites));
-            TickClientSync();
-            if (_worldDirty) ApplyWorld();
-            if (Failure.Length > 0) return;
+            if (Failure.Length == 0)
+            {
+                Payments.Tick();
+                Timed("Based.Tips", "tips", Tips.Tick);
+                Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
+                Timed("Based.StoryQuests", "story pages", () => StoryQuests.Tick(Sites));
+                Timed("Based.FindQuests", "find pages", () => FindQuests.Tick(Sites));
+                TickClientSync();
+                if (_worldDirty) ApplyWorld();
+            }
+            if (Broken) return;
             var load = LoadManager.Instance;
             if (load == null || !load.IsGameLoaded) return;
             if (_loadedAt < 0) _loadedAt = Time.unscaledTime;
@@ -1383,6 +1386,15 @@ public sealed class Mod : MelonMod
 
     private const string WorldStateFailure = "applying world state ";
 
+    // A failed world state leaves the other targets built, so what stands in them (Mr. Vance, the dug cellar, the sewer
+    // rooms) keeps running; buying, construction, sync and saving stay off. Every other failure stops the whole frame.
+    private static bool Broken => Failure.Length > 0 && !Failure.StartsWith(WorldStateFailure, StringComparison.Ordinal);
+
+#if DEBUG
+    // Set by "baseddiag failstate": this target's world state fails on every apply, also after loading a save again.
+    internal static string DebugFailState = "";
+#endif
+
     private static bool ApplyWorld()
     {
         var requested = new List<string>();
@@ -1390,6 +1402,14 @@ public sealed class Mod : MelonMod
         // A state that fails leaves the other targets alone: a broken back room must not keep the loading dock away.
         foreach (var target in DesiredWorld())
         {
+#if DEBUG
+            if (target.Key == DebugFailState)
+            {
+                Fail(WorldStateFailure + target.Key + "/" + target.Value, new InvalidOperationException("Forced by baseddiag failstate."));
+                failed = true;
+                continue;
+            }
+#endif
             if (!MapExpansionsApi.TrySetWorldState(target.Key, target.Value, out string error))
             {
                 Fail(WorldStateFailure + target.Key + "/" + target.Value, new InvalidOperationException(error));

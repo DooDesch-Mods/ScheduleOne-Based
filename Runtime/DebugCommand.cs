@@ -38,6 +38,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "sites":
                     Sites();
                     break;
+                case "failstate":
+                    // failstate <expansion id>|off = that world state fails from the next load on.
+                    Mod.DebugFailState = args.Count > 1 && args[1] != "off" ? args[1] : "";
+                    Mod.Log("baseddiag: failstate " + (Mod.DebugFailState.Length > 0 ? Mod.DebugFailState : "off") + ".");
+                    break;
                 case "door":
                     Mod.Log("baseddiag: " + (args.Count > 1 && args[1] == "motel"
                         ? Content.MotelRoom.MotelDoors.Debug(args)
