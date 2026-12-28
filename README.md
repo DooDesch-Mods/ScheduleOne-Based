@@ -4,9 +4,9 @@
 
 **Download:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) · [Thunderstore](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) · [GitHub Releases](https://github.com/DooDesch-Mods/ScheduleOne-Based/releases)
 
-![Version](https://img.shields.io/badge/version-1.11.0-blue)
+![Version](https://img.shields.io/badge/version-1.11.1-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
-![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
+![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.5-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
 
 [![MLVScan Based.dll](https://mlvscan.com/attestations/att_Zs1lJ6jSLY_iWG7atm74J4uI/badge.svg)](https://mlvscan.com/attestations/att_Zs1lJ6jSLY_iWG7atm74J4uI)
@@ -216,17 +216,19 @@ Wait until no delivery is on its way to the Sweatshop, the Motel Room, the Sewer
 
 ## Requirements
 
-- [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
-- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.2.5 or newer
-- [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.9.8 or newer
-- [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.38.2 or newer
-- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.9.2 or newer
+- Schedule I 0.4.9f5
+- Windows x64 - [.NET 6 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0) (x64)
+- [MelonLoader 0.7.5 Open-Beta](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.5)
+- [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.3.0 or newer
+- [Personnel](https://www.nexusmods.com/schedule1/mods/2275) 2.9.10 or newer
+- [Sideload](https://www.nexusmods.com/schedule1/mods/2360) 1.38.5 or newer
+- [MapExpansions](https://www.nexusmods.com/schedule1/mods/3033) 1.9.4 or newer
 
 ## Installation
 
 ### Recommended: Nexus Mods
 
-1. Install **MelonLoader 0.7.3** for Schedule I ([melonwiki.xyz](https://melonwiki.xyz/)).
+1. Install [MelonLoader 0.7.5](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.5) for Schedule I using the Windows x64 package.
 2. Download Based from [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3034) and install it with Vortex,
    or put **`Based.dll`** into your Schedule I `Mods/` folder.
 3. Get the mods under Requirements from their Nexus pages the same way.
@@ -265,5 +267,3 @@ Sounds from Freesound, CC0: [horror hit](https://freesound.org/people/Maximum993
 ## License
 
 DooDesch API License, see [LICENSE.md](LICENSE.md). Forks, changes and pull requests are welcome. Publishing or reuploading the mod or a changed copy needs written permission.
-
-This mod is written with help from generative AI tools (Anthropic Claude, OpenAI Codex).

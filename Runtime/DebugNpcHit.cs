@@ -20,7 +20,7 @@ internal static class DebugNpcHit
     {
         var matches = NPCManager.NPCRegistry.ToArray()
             .Where(n => n != null && (n.ID ?? "").IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0
-                        || n != null && (n.FullName ?? "").IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
+                        || n != null && DooDesch.Compat.GameCompat.NpcFullName(n).IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
             .ToList();
         if (matches.Count == 0) throw new InvalidOperationException("no NPC matches '" + part + "'");
         return matches.OrderBy(n => Vector3.Distance(n.transform.position, Player.Local.transform.position)).First();

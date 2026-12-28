@@ -332,7 +332,7 @@ internal static class SewerPallet
 
     internal static string Report() =>
         "sewer pallet: " + (_root != null ? Grids.Count + " grid(s), " + _capacity + " tiles" : "not built") + ", shows " + Shown.Count + " piece(s), van goods [" + _contents + "], use "
-        + (_use != null ? _use.interactionState + " '" + _use.message + "'" : "none");
+        + (_use != null ? _use.interactionState + " '" + (DooDesch.Compat.GameCompat.Get<string>(_use, "_currentMessage", "message") ?? "") + "'" : "none");
 
     internal static void Reset()
     {

@@ -4,6 +4,14 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.1] - 2026-12-28
+
+### Fixed
+
+- Room One now shows the current chapter and its reward in the journal. The description could stay on the first chapter.
+- Interaction prompts in the motel and other properties no longer cause errors when the world loads.
+- Black rye and Daily Bread show their names and descriptions on Schedule I 0.4.9f5.
+
 ## [1.11.0] - 2026-12-23
 
 ### Added

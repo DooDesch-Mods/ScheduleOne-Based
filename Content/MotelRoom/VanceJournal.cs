@@ -1,3 +1,4 @@
+using HarmonyLib;
 using Based.Core;
 using Based.Runtime;
 using Il2CppScheduleOne.DevUtilities;
@@ -126,7 +127,20 @@ internal static class VanceJournal
 
     private static readonly HashSet<string> Warned = new();
     private static float _next;
+    private static GameQuest? _page;
     private static string _shownDescription = "";
+
+    // S1API's prefix returns the description from creation. A postfix still runs
+    // when that prefix skips the getter. Only Room One follows the current chapter.
+    [HarmonyPatch(typeof(GameQuest), nameof(GameQuest.DisplayDescription), MethodType.Getter)]
+    private static class JournalDescription
+    {
+        private static void Postfix(GameQuest __instance, ref string __result)
+        {
+            if (_page != null && __instance == _page && __instance._localizedDescription?.Output is { } current)
+                __result = current;
+        }
+    }
 
     internal static string Title => Text.T("Room One");
 
@@ -134,6 +148,7 @@ internal static class VanceJournal
     {
         Warned.Clear();
         _next = 0f;
+        _page = null;
         _shownDescription = "";
     }
 
@@ -171,6 +186,11 @@ internal static class VanceJournal
             Mod.Log("Vance journal: page \"Room One\" started.");
             return;
         }
+        if (quest is not MotelVanceQuest)
+        {
+            WarnOnce("owner", "Vance journal: another quest has the Room One title. Its entries are unchanged.");
+            return;
+        }
         var entries = quest.QuestEntries;
         // S1API adds the entries a frame or two after the quest was created; a page saved with fewer entries waits too.
         if (entries.Count != Steps.Length)
@@ -178,6 +198,8 @@ internal static class VanceJournal
             WarnOnce("count" + entries.Count, "Vance journal: the page has " + entries.Count + " entries, " + Steps.Length + " expected; it waits.", info: true);
             return;
         }
+        // Completing the last entry can remove the quest from both lists.
+        if (!SetDescription(quest.ToS1(), DescriptionNow()) && VanceStory.Finished) return;
         int active = -1;
         var wants = new QuestState?[Steps.Length];
         for (int i = 0; i < Steps.Length; i++)
@@ -203,7 +225,6 @@ internal static class VanceJournal
         }
         for (int i = 0; i < Steps.Length; i++)
             if (wants[i] is { } want && want != QuestState.Active && entries[i].State != want) entries[i].SetState(want);
-        SetDescription(DescriptionNow());
         // The last finished entry completes the page by itself; one that is still listed is completed here.
         if (VanceStory.Finished && active < 0)
         {
@@ -212,24 +233,37 @@ internal static class VanceJournal
         }
     }
 
-    private static void SetDescription(string text)
+    private static bool SetDescription(GameQuest page, string text)
     {
-        if (_shownDescription == text) return;
-        var quests = GameQuest.Quests;
-        if (quests == null) return;
-        foreach (var q in quests)
+        try
         {
-            if (q == null || q.GetQuestTitle() != Title) continue;
-            try
+            if (page == null || page._localizedDescription == null)
             {
-                if (q.Description != text) q.Description = text;
+                WarnOnce("holder", "Vance journal: Room One has no description yet. Retrying.");
+                return false;
+            }
+            // Native callers can inline DisplayDescription and read Output directly.
+            var holder = page._localizedDescription;
+            if (holder.Output != text) holder.Output = text;
+            if (_page != page)
+            {
+                _page = page;
+                _shownDescription = "";
+            }
+            if (page._localizedDescription?.Output != text || page.DisplayDescription != text)
+            {
+                WarnOnce("stale", "Vance journal: Room One still shows another description. Retrying.");
+                return false;
+            }
+            if (_shownDescription != text)
+            {
                 _shownDescription = text;
                 Mod.Log("Vance journal: the description now reads \"" + text.Replace("\n", " ") + "\".");
             }
-            catch (Exception error) { WarnOnce("description", "Vance journal: the description could not be set: " + error.Message); }
-            return;
+            return true;
         }
-        WarnOnce("noquest", "Vance journal: the game's quest list has no \"Room One\" for the description yet.", info: true);
+        catch (Exception error) { WarnOnce("description", "Vance journal: the description could not be set: " + error); }
+        return false;
     }
 
     private static void WarnOnce(string key, string message, bool info = false)

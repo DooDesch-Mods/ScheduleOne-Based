@@ -56,7 +56,7 @@ internal static class GhostProbe
     private static void Hush()
     {
         var canvas = Singleton<Il2CppScheduleOne.UI.DialogueCanvas>.Instance;
-        var handler = canvas != null ? canvas.currentHandler : null;
+        var handler = canvas != null ? DooDesch.Compat.GameCompat.Get<Il2CppScheduleOne.Dialogue.DialogueHandler>(canvas, "_currentHandler", "currentHandler") : null;
         if (handler == null) { Mod.Log("baseddiag ghost: no dialogue open."); return; }
         handler.EndDialogue();
         Mod.Log("baseddiag ghost: dialogue with " + handler.name + " ended.");

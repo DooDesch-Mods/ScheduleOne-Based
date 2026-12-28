@@ -37,7 +37,7 @@ internal static class GcProbe
             if (conv == null) continue;
             string id = npc.ID ?? "?";
             IntPtr name = ReadName(conv.Pointer);
-            string expected = npc.FullName ?? "";
+            string expected = DooDesch.Compat.GameCompat.NpcFullName(npc);
             checkedCount++;
             IntPtr convClass = Marshal.ReadIntPtr(conv.Pointer);
             string state = convClass != Il2CppClassPointerStore<MSGConversation>.NativeClassPtr
@@ -121,7 +121,7 @@ internal static class GcProbe
         {
             if (conversation == null) { Mod.Log("gc probe: assigned null conversation to " + __instance?.ID + "."); return; }
             IntPtr name = ReadName(conversation.Pointer);
-            string state = Describe(name, Il2CppClassPointerStore<string>.NativeClassPtr, __instance.FullName ?? "", out _);
+            string state = Describe(name, Il2CppClassPointerStore<string>.NativeClassPtr, DooDesch.Compat.GameCompat.NpcFullName(__instance), out _);
             var callers = new List<string>();
             foreach (var frame in new System.Diagnostics.StackTrace(1, false).GetFrames() ?? Array.Empty<System.Diagnostics.StackFrame>())
             {

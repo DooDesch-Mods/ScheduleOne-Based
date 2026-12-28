@@ -707,7 +707,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
         string title = Text.T(_site.Title);
         foreach (var quest in UnityEngine.Object.FindObjectsOfType<Il2CppScheduleOne.Quests.Quest>(true))
         {
-            if (quest.Title != title) continue;
+            if (DooDesch.Compat.GameCompat.QuestTitle(quest) != title) continue;
             Il2CppScheduleOne.Quests.Quest.HoveredQuest = quest;
             Mod.Log("baseddiag: journal details of '" + title + "' requested, " + quest.Entries.Count + " entries.");
             return;
@@ -1224,7 +1224,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
             for (int i = 0; doors != null && i < doors.Length; i++) usable |= doors[i] != null && doors[i].Usable;
             if (usable) continue;
             stuck++;
-            Mod.Warn("baseddiag: " + stay.npc?.name + " stays in '" + building.BuildingName + "' with " + (doors?.Length ?? 0) + " doors, none usable.");
+            Mod.Warn("baseddiag: " + stay.npc?.name + " stays in '" + DooDesch.Compat.GameCompat.Get<string>(building, "Name", "BuildingName") + "' with " + (doors?.Length ?? 0) + " doors, none usable.");
         }
         Mod.Log("baseddiag: " + running + " stay-in-building events running, " + stuck + " without a usable door.");
     }

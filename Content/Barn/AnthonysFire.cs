@@ -109,8 +109,8 @@ internal static class AnthonysFire
             return;
         }
         if (Customers.ContainsKey(id)) return;
-        Customers[id] = new Drinker { Npc = npc, Look = new Drunk(npc.Avatar, npc.FullName), NextLine = Time.time + 1.5f };
-        Mod.Log("St. Anthony's Fire: " + npc.FullName + " drank.");
+        Customers[id] = new Drinker { Npc = npc, Look = new Drunk(npc.Avatar, DooDesch.Compat.GameCompat.NpcFullName(npc)), NextLine = Time.time + 1.5f };
+        Mod.Log("St. Anthony's Fire: " + DooDesch.Compat.GameCompat.NpcFullName(npc) + " drank.");
     }
 
     internal static void CustomerEnds(string id)

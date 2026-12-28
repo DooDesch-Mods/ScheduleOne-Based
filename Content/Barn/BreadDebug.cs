@@ -267,7 +267,7 @@ internal static class BreadDebug
         var eating = npc.Behaviour.ConsumeProductBehaviour;
         eating.SetProduct_Server(Loaf(), false);
         eating.Enable_Networked();
-        return npc.FullName + " eats Daily Bread at " + npc.transform.position.ToString("F1");
+        return DooDesch.Compat.GameCompat.NpcFullName(npc) + " eats Daily Bread at " + npc.transform.position.ToString("F1");
     }
 
     // Rye in every pot of the world, grown that far. Several growths go round the pots within ten metres from west to east.
