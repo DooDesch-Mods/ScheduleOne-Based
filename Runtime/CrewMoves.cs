@@ -80,7 +80,7 @@ internal static class CrewMoves
         string key = site.Base.Id + "/" + upgradeId;
         var property = PropertyOf(site) ?? throw new InvalidOperationException("the property " + site.Base.PropertyId + " is not in the scene");
         var items = Mod.BlockingItems(site, upgradeId);
-        var job = new MoveJob { BaseId = site.Base.Id, UpgradeId = upgradeId, Packed = true };
+        var job = new MoveJob { BaseId = site.Base.Id, UpgradeId = upgradeId, Packed = true, DropsReturned = true };
         var guids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in items)
         {
@@ -217,7 +217,7 @@ internal static class CrewMoves
         string key = job.BaseId + "/" + job.UpgradeId;
         var property = site != null ? PropertyOf(site) : null;
         if (property == null) throw new InvalidOperationException("the property of " + key + " is not in the scene");
-        var left = new List<MovedItem>();
+        if (!job.DropsReturned) ForgetReturned(key, job);
         int back = 0, moved = 0;
         Restoring = true;
         try
@@ -227,30 +227,27 @@ internal static class CrewMoves
             {
                 try
                 {
-                    switch (Restore(key, item, property))
-                    {
-                        case Outcome.Home: back++; break;
-                        case Outcome.Elsewhere: moved++; break;
-                        default: left.Add(item); break;
-                    }
+                    var outcome = Restore(key, item, property);
+                    if (outcome == Outcome.NoRoom) continue;
+                    if (outcome == Outcome.Home) back++; else moved++;
+                    // Out of the record at once: whatever happens from here on, this object never goes back a second
+                    // time, also not after the player picked it up.
+                    job.Items.Remove(item);
+                    Store(key, job);
                 }
                 catch (Exception error)
                 {
                     Mod.Error("Crew move of " + key + ": " + item.Name + " (" + item.Guid + ") could not go back; the crew keeps it: " + error);
-                    left.Add(item);
                 }
             }
         }
         finally { Restoring = false; }
         string title = site != null ? Text.T(site.PropertyName) : "Based";
-        if (left.Count > 0)
+        if (job.Items.Count > 0)
         {
             StuckAt[key] = cycle;
-            job.Items = left;
-            var kept = Mod.Engine.PutMoveJob(job);
-            if (!kept.Applied) Mod.Error("Crew move of " + key + ": the objects still held could not be stored: " + kept.Reason);
-            string names = string.Join(Text.ItemSeparator, left.Select(i => i.Name).Distinct());
-            Mod.Warn("Crew move of " + key + ": " + back + " back on their spot, " + moved + " on another spot, " + left.Count + " without a free spot (" + names + "); next try after the next night.");
+            string names = string.Join(Text.ItemSeparator, job.Items.Select(i => i.Name).Distinct());
+            Mod.Warn("Crew move of " + key + ": " + back + " back on their spot, " + moved + " on another spot, " + job.Items.Count + " without a free spot (" + names + "); next try after the next night.");
             Notices.Send(title, Text.T("The crew found no room for {0} and tries again tomorrow.", Text.Items(names)), null, 8f, true);
             return back + moved > 0;
         }
@@ -270,8 +267,43 @@ internal static class CrewMoves
         if (!removed.Applied) Mod.Error("Crew move of " + key + " is done, but its record could not be removed: " + removed.Reason);
         StuckAt.Remove(key);
         Mod.Log("Crew move of " + key + " done: " + back + " object(s) back on their spot, " + moved + " on another spot, " + linked + " of " + job.Refs.Count + " link(s) restored; room open.");
-        if (job.Items.Count > 0) Notices.Send(title, Text.T("The crew put everything back."), null, 6f, true);
+        if (back + moved > 0) Notices.Send(title, Text.T("The crew put everything back."), null, 6f, true);
         return true;
+    }
+
+    private static void Store(string key, MoveJob job)
+    {
+        var stored = Mod.Engine.PutMoveJob(job);
+        if (!stored.Applied) Mod.Error("Crew move of " + key + ": the objects still held could not be stored: " + stored.Reason);
+    }
+
+    private static bool Stands(MovedItem moved)
+    {
+        var item = Il2Cpp.GUIDManager.GetObject<BuildableItem>(new Il2CppSystem.Guid(moved.Guid));
+        return item != null && !item.IsDestroyed;
+    }
+
+    // A record without DropsReturned can list objects that were put back before a link restore failed and that the
+    // player has picked up since; putting those back again would copy them. The crew put them back if some of them stand
+    // and either a night has passed since the build was finished or most of them stand. With none of them standing the
+    // record reads like one whose objects never left the crew, so all of them go back.
+    private static void ForgetReturned(string key, MoveJob job)
+    {
+        var gone = job.Items.Where(i => !Stands(i)).ToList();
+        int standing = job.Items.Count - gone.Count;
+        // A record of a build this Based no longer knows has no finishing night to compare with.
+        var state = Mod.Engine.ExportState();
+        var upgrade = state.Upgrades.FirstOrDefault(u => u.BaseId == job.BaseId && u.UpgradeId == job.UpgradeId);
+        bool nightSince = upgrade != null && state.LastSleepCycle > upgrade.LastSleepCycle;
+        bool returned = standing > 0 && (nightSince || standing > gone.Count);
+        Mod.Log("Crew move of " + key + ": record of an older Based, " + standing + " of " + job.Items.Count + " object(s) stand, night since the build: "
+            + nightSince + "; " + (returned ? "the crew had put them back." : "the crew still holds them."));
+        job.DropsReturned = true;
+        if (!returned) return;
+        foreach (var item in gone)
+            Mod.Warn("Crew move of " + key + ": " + item.Name + " (" + item.Guid + ") was put back and is gone since; it does not go back a second time.");
+        job.Items.RemoveAll(gone.Contains);
+        Store(key, job);
     }
 
     private enum Outcome { Home, Elsewhere, NoRoom }
@@ -595,6 +627,48 @@ internal static class CrewMoves
         var list = new List<BuildableItem>();
         foreach (var item in property.BuildableItems) if (item != null) list.Add(item);
         return list;
+    }
+
+    // crewpickup <n> <guid...>: the player picks up the first n of these objects the game lets them, as by hand.
+    internal static void DebugPickup(int count, IEnumerable<string> guids)
+    {
+        var picked = new List<string>();
+        foreach (string guid in guids)
+        {
+            if (picked.Count >= count) break;
+            var item = Il2Cpp.GUIDManager.GetObject<BuildableItem>(new Il2CppSystem.Guid(guid));
+            if (item == null || item.IsDestroyed || !item.CanBePickedUp(out _)) continue;
+            string id = item.ItemInstance.Definition.ID;
+            try { item.PickupItem(); }
+            catch (Exception error) { Mod.Warn("baseddiag: picking up " + id + " threw: " + error); }
+            picked.Add(guid);
+            Mod.Log("baseddiag: picked up " + id + " (" + guid + ").");
+        }
+        Mod.Log("baseddiag: crewpickup done " + picked.Count + " [" + string.Join(",", picked) + "]");
+    }
+
+    // Every object the scene holds for the property, also one the property's own list or the GUID register lost.
+    internal static void DebugPlaced(SiteDefinition site)
+    {
+        var property = PropertyOf(site) ?? throw new InvalidOperationException("No property.");
+        var spots = new Dictionary<string, int>(StringComparer.Ordinal);
+        var guids = new HashSet<string>(StringComparer.Ordinal);
+        int count = 0, sameGuid = 0, unregistered = 0;
+        foreach (var item in UnityEngine.Object.FindObjectsOfType<BuildableItem>())
+        {
+            if (item == null || item.isGhost || item.IsDestroyed || item.ParentProperty?.Pointer != property.Pointer) continue;
+            count++;
+            if (!guids.Add(item.GUID.ToString())) sameGuid++;
+            var registered = Il2Cpp.GUIDManager.GetObject<BuildableItem>(item.GUID);
+            if (registered == null || registered.Pointer != item.Pointer) unregistered++;
+            var at = item.transform.position;
+            string spot = (item.ItemInstance?.Definition?.ID ?? item.name) + " at " + at.x.ToString("F2", CultureInfo.InvariantCulture) + ","
+                + at.y.ToString("F2", CultureInfo.InvariantCulture) + "," + at.z.ToString("F2", CultureInfo.InvariantCulture);
+            spots[spot] = spots.TryGetValue(spot, out int n) ? n + 1 : 1;
+        }
+        var doubled = spots.Where(s => s.Value > 1).Select(s => s.Value + "x " + s.Key).ToArray();
+        Mod.Log("baseddiag placed: objects=" + count + " doubled=" + doubled.Length + " sameguid=" + sameGuid + " unregistered=" + unregistered
+            + " listed=" + property.BuildableItems.Count + " [" + string.Join("; ", doubled) + "]");
     }
 
     // crewlock [itemId]: the game's build check on every tile of every grid the crew closed, once as a player meets it

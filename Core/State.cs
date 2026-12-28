@@ -80,6 +80,9 @@ public sealed class MoveJob
     public string BaseId { get; set; } = "";
     public string UpgradeId { get; set; } = "";
     public bool Packed { get; set; }
+    // Set by a crew that takes each object out of Items as soon as it stands again. A record without it comes from a
+    // Based up to 1.11.4, which listed every object until the last link was restored.
+    public bool DropsReturned { get; set; }
     public List<MovedItem> Items { get; set; } = new();
     public List<MovedRef> Refs { get; set; } = new();
     public List<string> Grids { get; set; } = new();
@@ -87,7 +90,7 @@ public sealed class MoveJob
 
     public MoveJob Copy() => new()
     {
-        BaseId = BaseId, UpgradeId = UpgradeId, Packed = Packed,
+        BaseId = BaseId, UpgradeId = UpgradeId, Packed = Packed, DropsReturned = DropsReturned,
         Items = (Items ?? new()).Select(i => i with { }).ToList(),
         Refs = (Refs ?? new()).Select(r => r with { }).ToList(),
         Grids = (Grids ?? new()).ToList(), Surfaces = (Surfaces ?? new()).ToList()

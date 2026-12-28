@@ -230,8 +230,16 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     CrewMoves.DebugFailLinks = args.Count < 2 || args[1] != "off";
                     Mod.Log("baseddiag: crew link restores fail: " + CrewMoves.DebugFailLinks + ".");
                     break;
+                case "crewpickup":
+                    // crewpickup <n> <guid...> = pick up the first n of these objects the game allows.
+                    CrewMoves.DebugPickup(int.Parse(args[1]), args.Skip(2));
+                    break;
+                case "placed":
+                    // placed = every object standing on the site's property, and those that share item and spot.
+                    CrewMoves.DebugPlaced(_site);
+                    break;
                 case "moves":
-                    // moves =what the crew holds per build: objects, links, closed grids and walls.
+                    // moves = what the crew holds per build: objects, links, closed grids and walls.
                     foreach (var job in Mod.Engine.MoveJobs())
                         Mod.Log("baseddiag: crew move " + job.BaseId + "/" + job.UpgradeId + " packed=" + job.Packed + " items=" + job.Items.Count
                             + " [" + string.Join(", ", job.Items.Select(i => i.Name + "=" + i.Guid)) + "] refs=" + job.Refs.Count

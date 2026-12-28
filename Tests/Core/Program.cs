@@ -337,12 +337,13 @@ static void CrewMoves()
     Equal(PurchaseStatus.Applied, engine.AcknowledgePayment("a-order", new(true, "r-order", "buyer", pending.Payment.Amount)).Status);
     Equal(true, engine.GetUpgrade("fixture", "A").Movers);
     Equal(500 + CrewMove.Fee, engine.GetUpgrade("fixture", "A").ConstructionPaid);
-    var job = new MoveJob { BaseId = "fixture", UpgradeId = "A", Packed = true, Grids = { "grid-1" } };
+    var job = new MoveJob { BaseId = "fixture", UpgradeId = "A", Packed = true, DropsReturned = true, Grids = { "grid-1" } };
     job.Items.Add(new MovedItem("item-1", "Rack", "{\"DataType\":\"PlaceableStorageData\"}"));
     job.Refs.Add(new MovedRef("botanist-1", 2, "ObjectList", "{\"ObjectGUIDs\":[\"item-1\"]}"));
     Equal(true, engine.PutMoveJob(job).Applied);
     engine = RoundTrip(engine);
     var saved = engine.MoveJobs().Single();
+    Equal(true, saved.DropsReturned);
     Equal("{\"DataType\":\"PlaceableStorageData\"}", saved.Items[0].Json);
     Equal(1, saved.Refs.Count);
     Equal("grid-1", saved.Grids[0]);
