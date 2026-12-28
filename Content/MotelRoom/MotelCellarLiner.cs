@@ -323,7 +323,9 @@ internal static class MotelCellarLiner
             return;
         }
         _root = root;
-        PlaceTally(tallyBase, tallyMain);
+        // The strokes on the wall are Mr. Vance's.
+        if (Runtime.StorySwitch.On) PlaceTally(tallyBase, tallyMain);
+        else _tally = "none, the story is off";
         ApplyHole();
         Physics.SyncTransforms();
         Mod.Log("Motel cellar liner built: " + _placed + "/" + _expected + " panels (" + (shell ? "dug shell for the room" : "flat panels only") + "), tally " + _tally + ".");

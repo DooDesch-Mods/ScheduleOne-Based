@@ -22,6 +22,7 @@ public sealed class BasedSave : Saveable
 
     internal static void BeginLoad()
     {
+        Runtime.StorySwitch.Reset();
         _saveId = Guid.NewGuid().ToString("N");
         SaveIdKnown = false;
         _loaded = false;

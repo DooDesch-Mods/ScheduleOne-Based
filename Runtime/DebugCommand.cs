@@ -478,6 +478,11 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "roomone":
                     Mod.Log("baseddiag: " + Content.MotelRoom.VanceJournal.Describe() + " | " + Content.MotelRoom.VanceJournal.DescriptionNow().Replace("\n", " "));
                     break;
+                case "vancestory":
+                    // vancestory [on|off] = the story setting, which the next load of a save applies; without one, the state.
+                    if (args.Count > 1) Mod.DebugStorySetting(args[1] == "on");
+                    Mod.Log("baseddiag: vancestory " + StorySwitch.Describe() + ".");
+                    break;
                 case "secret":
                     Secret(args);
                     break;

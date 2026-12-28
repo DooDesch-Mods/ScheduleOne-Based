@@ -102,9 +102,9 @@ internal static class LastSupper
             if (night <= 0) return (false, "not at night");
             if (!VanceStory.HostSet(Fact(player), night, "the last supper of " + player)) return (false, "not-saved");
             // The yeast is for the landlord whom the field has already taken.
-            if (!BarnOffering.Held || Mod.Engine.GetFact(Beer.YeastFact).Value > 0) return (true, "supper");
+            if (!BarnOffering.Held && Runtime.StorySwitch.On || Mod.Engine.GetFact(Beer.YeastFact).Value > 0) return (true, "supper");
             if (!VanceStory.HostSet(Beer.YeastFact, 1, "the yeast of 1971")) return (false, "yeast-not-saved");
-            MotelVance.SendText(LineYeast, "the yeast of 1971");
+            if (Runtime.StorySwitch.On) MotelVance.SendText(LineYeast, "the yeast of 1971");
             return (true, "supper and yeast");
         });
     }

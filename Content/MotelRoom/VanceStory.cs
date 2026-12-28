@@ -89,7 +89,7 @@ internal static class VanceStory
     private static UpgradeState Cellar => Mod.Engine.GetUpgrade(MotelDefinition.BaseId, MotelDefinition.CellarId);
 
     /// <summary>True once the rent is paid and Mr. Vance was told: from then on the quest line runs.</summary>
-    internal static bool RentTold => Cellar.Stage == UpgradeStage.Complete && Cellar.StoryStep >= MotelDefinition.StoryTold;
+    internal static bool RentTold => Runtime.StorySwitch.On && Cellar.Stage == UpgradeStage.Complete && Cellar.StoryStep >= MotelDefinition.StoryTold;
 
     /// <summary>The chapter open now (0 to 5). The stored value counts, and chapters 1 and 2 also open from their old state.</summary>
     internal static int Chapter

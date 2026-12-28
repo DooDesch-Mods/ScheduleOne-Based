@@ -687,6 +687,7 @@ internal static class Text
         ["Finish \"Room One\" with Mr. Vance first"] = "Bring erst \"Zimmer Eins\" mit Mr. Vance zu Ende",
         ["Break Daily Bread with Mr. Vance in the nave"] = "Brich Täglich Brot mit Mr. Vance in der Mitte der Scheune",
         ["A sack of black rye has stood in the Barn's cellar wall since 1971. Somebody will know that smell."] = "In der Kellerwand der Scheune steht seit 1971 ein Sack schwarzer Roggen. Irgendwer wird den Geruch kennen.",
+        ["12 ears per plant instead of 8"] = "12 Ähren pro Pflanze statt 8",
         ["12 ears per plant instead of 8, candle stands and crosses from Mr. Vance"] = "12 Ähren pro Pflanze statt 8, Kerzenständer und Kreuze von Mr. Vance",
         ["Last Rites"] = "Letzte Ölung",
         ["Something sticks behind the sack of rye. It is old, it is folded, and it smells of beer."] = "Hinter dem Roggensack steckt etwas. Es ist alt, gefaltet und riecht nach Bier.",

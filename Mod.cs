@@ -99,6 +99,14 @@ public sealed class Mod : MelonMod
         public bool CanMutate => InstanceFinder.IsServer;
     }
 
+#if DEBUG
+    internal static bool DebugStory => _vanceStory?.Value ?? true;
+    internal static void DebugStorySetting(bool on)
+    {
+        if (_vanceStory != null) _vanceStory.Value = on;
+    }
+#endif
+
     public override void OnInitializeMelon()
     {
         Instance = this;
@@ -109,6 +117,13 @@ public sealed class Mod : MelonMod
                 "A construction order pays for every build the site still lacks and finishes them at once. In co-op the host's setting counts.");
         }
         catch (Exception error) { LoggerInstance.Error("[Based] SkipBuildNights setting not set up: " + error); }
+        try
+        {
+            _vanceStory = MelonPreferences.CreateCategory("Based", "Based").CreateEntry("VanceStory", true, "Mr. Vance's story",
+                "Off: no light behind the motel, no Mr. Vance, no Room One; the cellar is an ordinary build and its employee place comes with it. "
+                + "Turning it off pauses the story, nothing is deleted. Takes effect at the next load. In co-op the host's setting counts.");
+        }
+        catch (Exception error) { LoggerInstance.Error("[Based] VanceStory setting not set up: " + error); }
         try { StaffIdleLife.Initialize(); }
         catch (Exception error) { LoggerInstance.Error("[Based] Idle animations not set up: " + error); }
         try { ChatterDirector.Initialize(); }
@@ -229,6 +244,7 @@ public sealed class Mod : MelonMod
             Tips.Reset();
             Secrets.Reset();
             StoryQuests.Reset();
+            StorySwitch.Reset();
             FindQuests.Reset();
             Content.MotelRoom.MotelSecret.Reset();
             Content.MotelRoom.MotelCellarLights.Reset();
@@ -439,6 +455,7 @@ public sealed class Mod : MelonMod
             }
             if (_waitingNetwork) { Log("Game network session connected; construction sync resumed."); _waitingNetwork = false; }
             if (NativeBus.IsHost && BasedSave.SaveIdKnown) Payments.SetSession(BasedSave.SaveId);
+            StorySwitch.Tick(_vanceStory?.Value ?? true);
             Payments.Tick();
             Timed("Based.Tips", "tips", Tips.Tick);
             Timed("Based.Secrets", "hidden build actions", Secrets.Tick);
@@ -524,13 +541,13 @@ public sealed class Mod : MelonMod
             Timed("Based.VanceTunnel", "Mr. Vance's tunnel", Content.MotelRoom.MotelTunnel.Tick);
             Timed("Based.VanceCorner", "Mr. Vance's corner", Content.MotelRoom.MotelVanceCorner.Tick);
             Timed("Based.CellarScare", "cellar scare", Content.MotelRoom.MotelJumpscare.Tick);
-            Timed("Based.VanceQuest", "Mr. Vance's hidden quest", Content.MotelRoom.VanceQuest.Tick);
+            if (StorySwitch.On) Timed("Based.VanceQuest", "Mr. Vance's hidden quest", Content.MotelRoom.VanceQuest.Tick);
             Timed("Based.VanceStory", "the Room One chapters", Content.MotelRoom.VanceStory.Tick);
             Timed("Based.VanceJournal", "the Room One journal page", Content.MotelRoom.VanceJournal.Tick);
-            Timed("Based.VanceHangouts", "the night talks and the daily gift", Content.MotelRoom.VanceHangouts.Tick);
-            Timed("Based.VanceFavours", "the favours", Content.MotelRoom.VanceFavours.Tick);
-            Timed("Based.VanceTrips", "the Vigil trips", Content.MotelRoom.VanceTrips.Tick);
-            Timed("Based.VanceRewards", "the chapter rewards", Content.MotelRoom.VanceRewards.Tick);
+            if (StorySwitch.On) Timed("Based.VanceHangouts", "the night talks and the daily gift", Content.MotelRoom.VanceHangouts.Tick);
+            if (StorySwitch.On) Timed("Based.VanceFavours", "the favours", Content.MotelRoom.VanceFavours.Tick);
+            if (StorySwitch.On) Timed("Based.VanceTrips", "the Vigil trips", Content.MotelRoom.VanceTrips.Tick);
+            if (StorySwitch.On) Timed("Based.VanceRewards", "the chapter rewards", Content.MotelRoom.VanceRewards.Tick);
         }
         catch (Exception error) { Contain("runtime update", error); }
     }
@@ -833,6 +850,7 @@ public sealed class Mod : MelonMod
     }
 
     private static MelonPreferences_Entry<bool>? _skipBuildNights;
+    private static MelonPreferences_Entry<bool>? _vanceStory;
 
     // The builds an order covers while it can still be placed: all the site lacks while build nights are skipped.
     internal static IReadOnlyList<string> Ordered(SiteDefinition site, string upgradeId) =>
@@ -949,7 +967,7 @@ public sealed class Mod : MelonMod
 
     // False for a hidden build nobody has found yet: no folder, no plan, no journal shows it.
     internal static bool Shown(SiteDefinition site, string upgradeId) =>
-        site.Shown(upgradeId, id => Engine.GetUpgrade(site.Base.Id, id).Discovered);
+        site.Shown(upgradeId, id => Engine.Found(site.Base.Id, id));
 
     internal static string Purchase(SiteDefinition site, string upgradeId, PurchaseKind kind, bool movers = false)
     {

@@ -33,7 +33,7 @@ internal static class BarnTasting
 
     private static bool Visited => Mod.Engine.GetFact(VisitedFact).Players.Contains(VanceStory.LocalPlayer);
 
-    internal static bool Due => Force || !Visited && BrewGear.Tapped && BarnOffering.Done && BarnOffering.CellarDone && VanceStory.Night() && VanceStory.NightId() >= Mod.Engine.GetFact(BrewGear.BarrelFact).Value;
+    internal static bool Due => Force || Runtime.StorySwitch.On && !Visited && BrewGear.Tapped && BarnOffering.Done && BarnOffering.CellarDone && VanceStory.Night() && VanceStory.NightId() >= Mod.Engine.GetFact(BrewGear.BarrelFact).Value;
 
     internal static void Listen()
     {

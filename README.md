@@ -138,13 +138,14 @@ Something lives under Room One. Expand the Motel Room, listen on a rainy night a
 - Three trips lead into his world. What you see there is up to him.
 - His papers hang on any wall of your own properties. Click to hang one, hold to take it down.
 - In co-op everyone can take part, and your friends see what a trip does to you.
+- Don't want the story? Turn `VanceStory` off: the cellar is an ordinary build and its employee place comes with it.
 
 ## Your crew has a life
 
 - Waiting employees smoke, drink coffee or Cuke and check their phone.
 - They chat in speech bubbles about your base, your product, the money, their wage and the police, in all 8 game languages.
 - Watch the waiting crew for a while and they react: they notice you, talk to you, act busy, show off and relax once you leave.
-- Settings in `MelonPreferences.cfg`, category `Based`: `StaffChatter` (off, rare, normal, chatty), `IdleAnimations` and `SkipBuildNights` (off; when on, one construction order pays for every build the site still lacks and finishes them at once).
+- Settings in `MelonPreferences.cfg`, category `Based`: `StaffChatter` (off, rare, normal, chatty), `IdleAnimations`, `VanceStory` (on; off pauses Mr. Vance's story from the next load) and `SkipBuildNights` (off; when on, one construction order pays for every build the site still lacks and finishes them at once).
 - Your own lines go into `UserData/Based/Chatter/` as JSON packs. Other mods add lines through `BasedApi`.
 ## You pick the next base
 

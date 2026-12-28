@@ -70,7 +70,7 @@ internal static class BarnOffering
     internal static bool Met => _met || Done;
 
     /// <summary>True while Mr. Vance wants this player's bread and the night has come.</summary>
-    internal static bool Due => Force || !Done && CellarDone && Harvested && VanceStory.Finished && !VanceStory.Asleep && VanceStory.Night()
+    internal static bool Due => Force || Runtime.StorySwitch.On && !Done && CellarDone && Harvested && VanceStory.Finished && !VanceStory.Asleep && VanceStory.Night()
         && VanceStory.NightId() >= Mod.Engine.GetFact(HarvestFact).Value;
 
     /// <summary>The first harvest was today; he smells it tomorrow.</summary>
@@ -117,6 +117,10 @@ internal static class BarnOffering
         _next = Time.unscaledTime + .5f;
         BarnOfferingMarks.Tick(Held);
         WatchHarvest();
+        if (Runtime.StorySwitch.Off && NativeBus.IsHost && DailyBread.Ready && Mod.Engine.GetFact(BlackRye.YieldFact).Value == 0
+            && NetworkSingleton<Il2CppScheduleOne.Product.ProductManager>.InstanceExists && DailyBread.Discovered
+            && VanceStory.HostSet(BlackRye.YieldFact, 1, "the first Daily Bread, the story is off"))
+            _noticeAt = Time.unscaledTime + 14f;
         if (!PlayerSingleton<PlayerCamera>.InstanceExists || Player.Local == null) return;
         bool idle = VanceTrips.Now == VanceTrips.Phase.Idle && !VanceTripWorld.Inside;
         var eye = PlayerSingleton<PlayerCamera>.Instance.transform.position;
