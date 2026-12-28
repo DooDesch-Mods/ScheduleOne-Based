@@ -4,6 +4,14 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.2] - 2026-12-28
+
+### Fixed
+
+- Dedicated servers without graphics no longer stop saving at the Sweatshop roof. Requires MapExpansions 1.9.5.
+- Buying a permit no longer fails with "The paying player is not available." when the game started without Steam.
+- A damaged Based save file is no longer overwritten with an empty one. Saving turns off and the log names the file.
+
 ## [1.11.1] - 2026-12-28
 
 ### Fixed
