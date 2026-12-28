@@ -8,9 +8,9 @@
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 > - **MapExpansions:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3033) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-MapExpansions/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.11.0-blue)
+![Version](https://img.shields.io/badge/version-1.11.1-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
-![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.3+-green)
+![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.5-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
 
 [![MLVScan Based.dll](https://mlvscan.com/attestations/att_Zs1lJ6jSLY_iWG7atm74J4uI/badge.svg)](https://mlvscan.com/attestations/att_Zs1lJ6jSLY_iWG7atm74J4uI)
@@ -203,7 +203,8 @@ Wait until no delivery is on its way to the Sweatshop, the Motel Room, the Sewer
 ## Requirements
 
 - Schedule I 0.4.9f5
-- [MelonLoader](https://melonwiki.xyz/) 0.7.3 or newer
+- Windows x64 - [.NET 6 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0) (x64)
+- [MelonLoader 0.7.5 Open-Beta](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.5)
 - [S1API](https://thunderstore.io/c/schedule-i/p/ifBars/S1API_Forked/) 3.3.0 or newer
 - [Personnel](https://thunderstore.io/c/schedule-i/p/DooDesch/Personnel/) 2.9.10 or newer
 - [Sideload](https://thunderstore.io/c/schedule-i/p/DooDesch/Sideload/) 1.38.5 or newer
@@ -222,7 +223,5 @@ Built by DooDesch on [S1API](https://github.com/ifBars/S1API) by ifBars.
 ## License
 
 DooDesch API License, see [LICENSE.md](LICENSE.md). Forks, changes and pull requests are welcome. Publishing or reuploading the mod or a changed copy needs written permission.
-
-This mod is written with help from generative AI tools (Anthropic Claude, OpenAI Codex).
 
 If you have fun with it, a like on the [Thunderstore page](https://thunderstore.io/c/schedule-i/p/DooDesch/Based/) really helps other people find it (thumbs up next to Download, you need to be logged in) - ty either way, and lemme know if anything breaks or you've got ideas
