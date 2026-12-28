@@ -267,3 +267,5 @@ Sounds from Freesound, CC0: [horror hit](https://freesound.org/people/Maximum993
 ## License
 
 DooDesch API License, see [LICENSE.md](LICENSE.md). Forks, changes and pull requests are welcome. Publishing or reuploading the mod or a changed copy needs written permission.
+
+This mod is written with help from generative AI tools (Anthropic Claude, OpenAI Codex).
