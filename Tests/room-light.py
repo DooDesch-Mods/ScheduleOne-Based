@@ -84,7 +84,7 @@ def look(r, slot, name, eye, target, dig=False):
             time.sleep(1.5)
             path = sewer.shot(r, slot, "light-%s-fill%s" % (name, intensity), eye, target, 80)
             seen[intensity] = sewer.middle_brightness(path) if path else 0.0
-        light(r, "on 1")
+        light(r, "on 3.5")
     sewer.s1(slot, "cam", "release")
     detail = ", ".join("%s %.1f" % (mode, value) for mode, value in seen.items())
     if dig:

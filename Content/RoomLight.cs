@@ -95,7 +95,7 @@ internal static class RoomLight
     private static bool _walls = true;
     private static bool _room = true;
     private static bool _fill = true;
-    private static float _fillIntensity = 1f, _fillRange = 3.2f;
+    private static float _fillIntensity = 3.5f, _fillRange = 3.2f;
 #if DEBUG
     private static readonly Dictionary<int, (MeshRenderer Renderer, uint Mask)> Before = new();
 #endif
