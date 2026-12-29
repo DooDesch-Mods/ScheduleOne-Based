@@ -4,6 +4,13 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.6] - 2026-12-29
+
+### Fixed
+
+- The Sweatshop no longer stays locked after the crew's move, so you can place things there again. A locked save opens when you load it.
+- Things you picked up in the locked room no longer come back a second time. If you had picked up all of them, they come back once.
+
 ## [1.11.5] - 2026-12-28
 
 ### Fixed
