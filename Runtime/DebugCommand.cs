@@ -225,6 +225,14 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                 case "crewlock":
                     CrewMoves.DebugLock(args.Count > 1 ? args[1] : "smallstoragerack");
                     break;
+                case "winglight":
+                {
+                    // winglight off = the wing's surfaces light as built; winglight on [x y z] = from the old room, or that point.
+                    float At(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
+                    Content.Ming.MingLight.Debug(args.Count < 2 || args[1] != "off",
+                        args.Count > 4 ? new UnityEngine.Vector3(At(2), At(3), At(4)) : null);
+                    break;
+                }
                 case "crewlinkfail":
                     // crewlinkfail = from now on every link the crew restores throws; crewlinkfail off ends it.
                     CrewMoves.DebugFailLinks = args.Count < 2 || args[1] != "off";

@@ -45,9 +45,9 @@ public static class MingWorld
     private const string FoldingTable = "Map/SpecialCustomerCamps/BikerCamp/Container/Props/Table_Foldout/Table_Foldout_LOD0";
 
     // The building's own materials, so that the wing reads as part of it.
-    private const string Wood = "wood planks medium brown mat";
-    private const string Trim = "wood brown";
-    private const string Wall = "wallpaper light green";
+    internal const string Wood = "wood planks medium brown mat";
+    internal const string Trim = "wood brown";
+    internal const string Wall = "wallpaper light green";
     private const string Exterior = "concrete bar green";
     private const string RoofEdge = "concrete bar green darker";
     private const string RoofTop = "concrete beige";
