@@ -12,7 +12,7 @@ namespace Based.Content;
 
 // The game lights rooms in two ways a built room's new surfaces have no part in: its room lamps only reach renderers on the
 // indoor rendering layer, and a room's ambient light and reflections reach no further than the boxes laid out for it, with
-// the sky's light outside them. The built surfaces of a finished room join that layer, and the property's own room gets one
+// the sky's light outside them. The built surfaces of a roofed room join that layer, and the property's own room gets one
 // more box over each built one. Outer walls and roof stay outdoors. The motel's cellar is left out: it is meant to be dark.
 internal static class RoomLight
 {
@@ -36,8 +36,8 @@ internal static class RoomLight
     private sealed class Room
     {
         public readonly string Name, Expansion;
-        // The built ceiling without which the room is open to the sky; null where its lamps are the sign, which come with
-        // the roof.
+        // The built ceiling without which the room is open to the sky; null where its lamps are the sign: they come with
+        // the roof, and a dig under rock has them before it has a ceiling.
         public readonly string? Ceiling;
         public readonly Vector3 Property;
         public readonly Bounds[] Boxes;
@@ -75,8 +75,8 @@ internal static class RoomLight
         // With the walkway in front of the room, up to its kerb.
         new("storage south room", StorageDefinition.ExpansionId, "south-ceiling", StorageAt, Box(-2.05f, 3.25f, 94.3f, 3.25f, 6f, 103.8f))
             { Hollowed = "Unit4" },
-        new("sewer hall", SewerDefinition.HallExpansionId, "hall-ceiling", SewerOfficeAt, Box(47.15f, -9f, 75.05f, 55.15f, -6.4f, 90.05f)),
-        new("sewer room", SewerDefinition.RoomExpansionId, "room-ceiling", SewerOfficeAt, Box(40.15f, -9f, 71.55f, 46.15f, -6.4f, 80.55f)),
+        new("sewer hall", SewerDefinition.HallExpansionId, null, SewerOfficeAt, Box(47.15f, -9f, 75.05f, 55.15f, -6.4f, 90.05f)),
+        new("sewer room", SewerDefinition.RoomExpansionId, null, SewerOfficeAt, Box(40.15f, -9f, 71.55f, 46.15f, -6.4f, 80.55f)),
         new("motel annex", MotelDefinition.ExpansionId, null, MotelRoomAt, Box(-73.89f, .72f, 75.94f, -67.89f, 3.52f, 80.94f)),
         new("motel back room", MotelDefinition.BackRoomExpansionId, "ceiling", MotelRoomAt, Box(-80.74f, .72f, 81.66f, -74.24f, 3.3f, 86.66f)),
     };
