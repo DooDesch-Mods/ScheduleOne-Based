@@ -74,7 +74,9 @@ internal static class MotelTunnel
             });
             Block(geometry, "tunnel-cap-south", CapWest, CapBottom, CapSouth, CapEast, CapTop, BreachSouth);
             Block(geometry, "tunnel-cap-north", CapWest, CapBottom, BreachNorth, CapEast, CapTop, CapNorth);
-            Block(geometry, "tunnel-cap-head", CapWest, BreachTop, BreachSouth, CapEast, CapTop, BreachNorth);
+            // Over the hole the wall is solid only from the top of the brick face: under a lintel at BreachTop (1.9 m) a
+            // standing player, 1.85 m tall, could not get back from the sewer into the tunnel.
+            Block(geometry, "tunnel-cap-head", CapWest, BrickTop, BreachSouth, CapEast, CapTop, BreachNorth);
         }
         // Rain falls wherever no roof is defined; the tunnel lies under the ground.
         state.WeatherCover.Add(Zone);
@@ -497,13 +499,14 @@ internal static class MotelTunnel
     private static readonly List<AudioClip> Scrapes = new();
     private static bool _scrapesTried;
 
-    // Each stage's parts; "_col" parts become colliders and are not drawn.
+    // Each stage's parts; "_col" parts become colliders and are not drawn. The breach needs none of its own: the blocks
+    // round the hole (Add) close the wall, and the bundle's tunnel_breach_col would put the low lintel back.
     private static readonly string[][] Parts =
     {
         Array.Empty<string>(),
         new[] { "tunnel_alcove", "tunnel_alcove_col" },
         new[] { "tunnel_gallery", "tunnel_gallery_col", "tunnel_end_brick", "tunnel_timbers", "tunnel_cable", "tunnel_bulb_1", "tunnel_bulb_2", "tunnel_bulb_3", "tunnel_bulb_4", "tunnel_bulb_5" },
-        new[] { "tunnel_gallery", "tunnel_gallery_col", "tunnel_breach", "tunnel_breach_col", "tunnel_timbers", "tunnel_cable", "tunnel_bulb_1", "tunnel_bulb_2", "tunnel_bulb_3", "tunnel_bulb_4", "tunnel_bulb_5" },
+        new[] { "tunnel_gallery", "tunnel_gallery_col", "tunnel_breach", "tunnel_timbers", "tunnel_cable", "tunnel_bulb_1", "tunnel_bulb_2", "tunnel_bulb_3", "tunnel_bulb_4", "tunnel_bulb_5" },
     };
 
     private static readonly Color Bulb = new(1f, .78f, .5f);
