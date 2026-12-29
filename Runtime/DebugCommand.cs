@@ -226,16 +226,9 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     CrewMoves.DebugLock(args.Count > 1 ? args[1] : "smallstoragerack");
                     break;
                 case "winglight":
-                {
-                    // winglight off = the wing's surfaces light as built; winglight on [x y z] = from the old room, or that
-                    // point; winglight lift <v> = with that much ambient light on top.
-                    float At(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
-                    string mode = args.Count > 1 ? args[1] : "on";
-                    Content.Ming.MingLight.Debug(mode != "off",
-                        mode == "on" && args.Count > 4 ? new UnityEngine.Vector3(At(2), At(3), At(4)) : null,
-                        mode == "lift" && args.Count > 2 ? At(2) : null);
+                    // winglight off|mask|room|on
+                    Content.Ming.MingLight.Debug(args.Count > 1 ? args[1] : "on");
                     break;
-                }
                 case "crewlinkfail":
                     // crewlinkfail = from now on every link the crew restores throws; crewlinkfail off ends it.
                     CrewMoves.DebugFailLinks = args.Count < 2 || args[1] != "off";
