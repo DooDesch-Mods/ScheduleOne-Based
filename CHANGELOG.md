@@ -4,6 +4,13 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.11.5] - 2026-12-28
+
+### Fixed
+
+- Game 0.4.9: with a built Sewer Office loading hatch, saving was blocked and the hatch failed to load. Both work again.
+- If Mr. Vance or his tunnel were gone because of this, they are back too. Your save needs no changes.
+
 ## [1.11.4] - 2026-12-28
 
 ### Fixed
