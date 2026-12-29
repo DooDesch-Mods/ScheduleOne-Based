@@ -4,6 +4,13 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.2] - 2026-12-29
+
+### Fixed
+
+- Since game 0.4.9 the ceiling lamps had missed new walls and floors in the Barn, Bungalow, Storage Unit, Sewer Office and Motel builds.
+- You can walk back from the sewer into Mr. Vance's tunnel standing up. The hole in the bricks was too low.
+
 ## [1.12.1] - 2026-12-29
 
 ### Fixed
