@@ -168,8 +168,12 @@ public static class MingWorld
             state.Moves.Add(sink);
         }
         // This unit and its stain hang in the corner the new west wall takes. Both are batched meshes that a move
-        // leaves drawn where they were built, so the wing takes them out.
-        Remove(state, "old-north-ac", "SM_AC (1)", "Chinese Restaurant", BoundsOf(-60.85f, 1.7f, 141.05f, -59.75f, 2.7f, 141.55f));
+        // leaves drawn where they were built, so copies with their own geometry stand 0.4 m further west.
+        var northAc = new Vector3(-60.30f, 2.25f, 141.15f);
+        var west = new Vector3(-.4f, 0f, 0f);
+        state.Copies.Add(Copy("north-ac-outside", Property + "/Chinese Restaurant/SM_AC (1)/SM_AC", northAc, northAc + west));
+        state.Copies.Add(Copy("north-ac-outside-rust", Property + "/Chinese Restaurant/Interior/Rust 1 (3)", northAc, northAc + west));
+        Remove(state, "old-north-ac","SM_AC (1)", "Chinese Restaurant", BoundsOf(-60.85f, 1.7f, 141.05f, -59.75f, 2.7f, 141.55f));
         Remove(state, "old-north-ac-stain", "Rust 1 (3)", "Interior", BoundsOf(-60.85f, -.3f, 141f, -59.75f, 2.1f, 141.3f));
 
         var geometry = new CopyDefinition
