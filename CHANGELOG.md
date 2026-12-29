@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.4] - 2026-12-29
+
+### Fixed
+
+- Sweatshop: the AC unit no longer sticks through the wall of the expanded upstairs.
+
 ## [1.12.3] - 2026-12-29
 
 ### Fixed
