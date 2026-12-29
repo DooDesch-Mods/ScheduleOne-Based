@@ -7,8 +7,10 @@ Run as the -Check of session.ps1 with a Debug build of Based, on template `playe
           Up to Based 1.11.4 the room stays closed and the load puts the two objects back although the player has them.
   reopen  on the save `stuck` left (-KeepSlot -Template none): loads it after a full restart, then once more with every
           link restore throwing, then saves and loads again. Room open, no object doubled, none back that was picked up.
+  healed  on the save a fix run left (-KeepSlot -Template none): the same checks after a restart, then saved and loaded
+          once more.
 
-usage: crew-link.py stuck|reopen   (the phase can also come from $env:CREW_LINK_PHASE; the slot from $env:S1_SLOT)
+usage: crew-link.py stuck|reopen|healed   (the phase can also come from $env:CREW_LINK_PHASE; the slot from $env:S1_SLOT)
 """
 import importlib.util
 import json
@@ -140,13 +142,27 @@ def reopen(slot, run):
     check_open(slot, "healed save loaded again", expected)
 
 
+def healed(slot, run):
+    with open(STATE + ".count", encoding="utf-8") as f:
+        expected = json.load(f)
+    time.sleep(10)
+    check_open(slot, "healed save after a restart", expected)
+    _cm.place(slot)
+    answer, _ = _us.save(run)
+    _cm.report(bool(answer and answer.get("ok")), "the game is saved again", str(answer))
+    _us.menu(run)
+    _us.load(run)
+    time.sleep(10)
+    check_open(slot, "saved and loaded once more", expected)
+
+
 def main():
     slot = os.environ.get("S1_SLOT") or "mptest9"
     phase = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CREW_LINK_PHASE", "")
-    if phase not in ("stuck", "reopen"):
+    if phase not in ("stuck", "reopen", "healed"):
         sys.exit(__doc__)
     run = _us._rpc.Run(slot)
-    {"stuck": stuck, "reopen": reopen}[phase](slot, run)
+    {"stuck": stuck, "reopen": reopen, "healed": healed}[phase](slot, run)
     print("crew-link %s: %d failed" % (phase, _cm.failed), flush=True)
     sys.exit(1 if _cm.failed else 0)
 
