@@ -219,6 +219,12 @@ def main():
     r.cmd("baseddiag %s tunnel" % SITE, wait=0.8)
     r.check("breach: all three stages finished, nothing more asked", r.wait_line(mark2, r"tunnel: finished 3/3, digging False, .*nothing asked", 4) is not None,
             r.lines(mark2, "tunnel:")[-1:])
+    # Standing, both ways through the hole: a sight line does not show whether the player's own capsule fits.
+    for way, back in (("into the sewer", ""), ("back into the tunnel", " back")):
+        mark3 = r.mark()
+        r.cmd("baseddiag pwalk breach%s" % back, wait=1.0)
+        done = r.wait_line(mark3, r"baseddiag pwalk breach%s: (PASS|FAIL) " % back, 20)
+        r.check("breach: the player walks %s standing" % way, done is not None and ": PASS " in done, done or r.lines(mark3, "pwalk")[-2:])
     shot(r, a.slot, "breach-sewer", (-50.5, SEWER_FLOOR + 1.6, 90.2), (-53.6, SEWER_FLOOR + .9, 90.45), fov=75)
     shot(r, a.slot, "breach-tunnel", (-55.8, SEWER_FLOOR + 1.6, 90.45), (-51.0, SEWER_FLOOR + 1.0, 90.6), fov=75)
     bad = errors_since(r, mark)

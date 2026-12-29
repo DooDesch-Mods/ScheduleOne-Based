@@ -28,7 +28,10 @@ internal static class DebugWalk
             new Vector3(-73.45f, -1.7f, 81.15f), new Vector3(-73.45f, -1.9f, 80.4f), new Vector3(-73.45f, -2.4f, 79.4f),
             new Vector3(-71.0f, -2.4f, 79.3f), new Vector3(-69.0f, -2.4f, 80.0f), new Vector3(-69.0f, -2.4f, 81.9f),
             new Vector3(-70.5f, -2.4f, 83.8f), new Vector3(-71.2f, -2.4f, 84.6f)
-        }
+        },
+        // From Mr. Vance's tunnel through the broken bricks into the sewer's west arm; "back" is the way home. Needs tunnel
+        // stage 3 with the last bricks down.
+        ["breach"] = new[] { new Vector3(-55.0f, -7.5f, 90.45f), new Vector3(-52.2f, -7.5f, 90.45f) }
     };
 
     private static Vector3[] _points = Array.Empty<Vector3>();
