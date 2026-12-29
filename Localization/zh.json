@@ -759,5 +759,10 @@
   "The crew asks no questions. That is what you pay for.": "清理队什么都不问。你付的就是这个钱。",
   "Hold, draw the mallet back and strike fast": "按住，把木槌向后拉，再快速敲下",
   "Hold, dig in deep and pull out a fistful ({0}/{1})": "按住，把手伸到深处，抓出一把 ({0}/{1})",
-  "It simmers for {0} hours": "要慢炖 {0} 小时"
+  "It simmers for {0} hours": "要慢炖 {0} 小时",
+  "Expansion: {0}": "扩建：{0}",
+  "Sure. I know a crew that can handle that place.": "当然。我认识一支能搞定那里的施工队。",
+  "Buy this property first: {0}": "先买下这处房产：{0}",
+  "Order the construction from Ray": "向 Ray 订购施工",
+  "The mod this expansion comes from is missing. The work goes on once it is back.": "此扩建所属的模组缺失。模组恢复后施工会继续。"
 }

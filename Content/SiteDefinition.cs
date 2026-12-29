@@ -155,6 +155,9 @@ internal sealed class SiteDefinition
     // Stories that follow finished builds of this site.
     public IReadOnlyList<SiteStory> Stories { get; init; } = Array.Empty<SiteStory>();
 
+    // Set for the property of another mod, which handed in a plan through BasedApi.Properties.
+    public Guests.GuestPlan? Guest { get; init; }
+
     public UpgradeDefinition Upgrade => Base.Upgrades.First(u => u.Id == UpgradeId);
     public UpgradeDefinition UpgradeOf(string upgradeId) => Base.Upgrades.First(u => u.Id == upgradeId);
 
@@ -244,7 +247,8 @@ internal sealed class SiteDefinition
         Distinct("board surface", s => s.BoardSurfaceId);
         Distinct("vendor conversation", s => s.VendorContainerId, sold: true);
         var quests = sites.SelectMany(s => s.Quests.Select(q => (Site: s, Quest: q))).ToArray();
-        var sharedClass = quests.GroupBy(q => q.Quest.QuestType).FirstOrDefault(g => g.Count() > 1);
+        // The builds of other mods share a pool of classes, one page per running build.
+        var sharedClass = quests.Where(q => q.Quest.QuestType != typeof(Guests.GuestQuest)).GroupBy(q => q.Quest.QuestType).FirstOrDefault(g => g.Count() > 1);
         if (sharedClass != null)
             throw new InvalidOperationException(string.Join(", ", sharedClass.Select(q => q.Site.Base.Id + "/" + q.Quest.UpgradeId)) + " share the quest class " + sharedClass.Key + ".");
         // The page has one entry per phase after the order, and the running one is marked.

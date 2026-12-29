@@ -759,5 +759,10 @@
   "The crew asks no questions. That is what you pay for.": "La squadra non fa domande. È per questo che paghi.",
   "Hold, draw the mallet back and strike fast": "Tieni premuto, porta indietro il mazzuolo e colpisci in fretta",
   "Hold, dig in deep and pull out a fistful ({0}/{1})": "Tieni premuto, affonda la mano e tira fuori una manciata ({0}/{1})",
-  "It simmers for {0} hours": "Sobbolle per {0} ore"
+  "It simmers for {0} hours": "Sobbolle per {0} ore",
+  "Expansion: {0}": "Ampliamento: {0}",
+  "Sure. I know a crew that can handle that place.": "Certo. Conosco una squadra che può occuparsene.",
+  "Buy this property first: {0}": "Prima compra questa proprietà: {0}",
+  "Order the construction from Ray": "Ordina i lavori da Ray",
+  "The mod this expansion comes from is missing. The work goes on once it is back.": "Manca la mod da cui viene questo ampliamento. I lavori riprenderanno quando tornerà."
 }

@@ -13,13 +13,15 @@
   <!-- CI checks out Workspace as a subfolder, and the checks are their own projects. The folder also stays out of the
        None and Content items: a DLL listed there wins over a HintPath, so old game snapshots would become references. -->
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;Tests/**;Unity/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Workspace/**;Tests/**;Unity/**;Examples/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Workspace/**/*.cs" />
     <Compile Remove="Tests/**/*.cs" />
     <!-- The Unity project that builds the cursed-look shader bundle; its editor script is not mod code. -->
     <Compile Remove="Unity/**/*.cs" />
+    <!-- Mods of their own that show the API. -->
+    <Compile Remove="Examples/**/*.cs" />
   </ItemGroup>
 
   <!-- Must come after the Remove above, or it would drop these generated and linked files again. -->

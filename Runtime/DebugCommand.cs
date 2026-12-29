@@ -1159,7 +1159,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
     // An item the player could pick up goes back into the inventory; one that can't (a full rack) is removed with its
     // contents. A phase jump skips the order's check, so a test save's furniture would otherwise stand in the build.
     private static string BuildId(string name) => name.Length == 0 ? _site.UpgradeId
-        : _site.BuildIds.FirstOrDefault(id => id == name || id.EndsWith("-" + name, StringComparison.Ordinal))
+        : _site.BuildIds.FirstOrDefault(id => id == name || id.EndsWith("-" + name, StringComparison.Ordinal) || id.EndsWith("." + name, StringComparison.Ordinal))
           ?? throw new ArgumentException("baseddiag: " + _site.Base.Id + " builds " + string.Join(", ", _site.BuildIds) + ", not " + name);
 
     private static void ClearBlockers(string upgradeId)
@@ -1714,7 +1714,7 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
     }
 
     private static ISiteCrew Crew() =>
-        _site.Crew ?? throw new InvalidOperationException(_site.Base.Id + " has no construction crew.");
+        _site.Crew ?? (_site.Guest != null ? Content.Guests.GuestCrew.Instance : null) ?? throw new InvalidOperationException(_site.Base.Id + " has no construction crew.");
 
     // The middle of the site's plan drawing, on the floor.
     private static Vector3 PlanCentre(SiteDefinition site)

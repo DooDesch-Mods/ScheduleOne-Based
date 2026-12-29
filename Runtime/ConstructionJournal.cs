@@ -28,6 +28,7 @@ internal static class ConstructionJournal
     private static readonly Dictionary<(SiteDefinition, string), Seen> Last = new();
     private static readonly Dictionary<(SiteDefinition, string), UpgradeStage> LastFollowUp = new();
     private static readonly List<Notice> Pending = new();
+    private static readonly HashSet<string> WithoutPage = new(StringComparer.Ordinal);
     private static float _next;
     private static bool _waiting;
 
@@ -36,6 +37,7 @@ internal static class ConstructionJournal
         Last.Clear();
         LastFollowUp.Clear();
         Pending.Clear();
+        WithoutPage.Clear();
         ConstructionSounds.Reset();
         _next = 0;
         _waiting = false;
@@ -82,7 +84,13 @@ internal static class ConstructionJournal
             case UpgradeStage.RightsOwned or UpgradeStage.Constructing:
                 if (quest == null)
                 {
-                    QuestManager.CreateQuest(page.QuestType);
+                    var type = page.QuestType == typeof(Content.Guests.GuestQuest) ? Content.Guests.GuestQuests.Of(state.Page) : page.QuestType;
+                    if (type == null)
+                    {
+                        if (WithoutPage.Add(name)) Mod.Warn("No journal page for " + name + ": more builds of other mods run than there are pages.");
+                        return;
+                    }
+                    QuestManager.CreateQuest(type);
                     Mod.Log("Construction quest of " + name + " started.");
                 }
                 else Apply(site, page, quest, state);

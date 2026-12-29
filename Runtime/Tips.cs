@@ -102,23 +102,24 @@ internal static class Tips
     }
 
     // Binds the choices once per foreman; the dialogue itself is rebuilt each time a conversation starts.
-    internal static void Bind(string baseId, S1API.Entities.NPC foreman)
+    // The base is asked for at each choice, because the crew that builds for other mods changes its site.
+    internal static void Bind(Func<string> baseId, S1API.Entities.NPC foreman)
     {
         if (!Bound.Add(foreman)) return;
-        foreman.Dialogue.OnChoiceSelected(Choice, () => Mod.Log("The player opened the tip choice at " + baseId + "."));
-        foreman.Dialogue.OnChoiceSelected(ProductChoice, () => Mod.Log("The player looks for product to tip at " + baseId + "."));
-        foreman.Dialogue.OnChoiceSelected(Never, () => Mod.Log("The player left the foreman at " + baseId + " without a tip."));
+        foreman.Dialogue.OnChoiceSelected(Choice, () => Mod.Log("The player opened the tip choice at " + baseId() + "."));
+        foreman.Dialogue.OnChoiceSelected(ProductChoice, () => Mod.Log("The player looks for product to tip at " + baseId() + "."));
+        foreman.Dialogue.OnChoiceSelected(Never, () => Mod.Log("The player left the foreman at " + baseId() + " without a tip."));
         for (int i = 0; i < CashShares.Length; i++)
         {
             int index = i;
-            foreman.Dialogue.OnChoiceSelected(CashChoice + i, () => Contained("cash tip", () => GiveCash(baseId, index)));
+            foreman.Dialogue.OnChoiceSelected(CashChoice + i, () => Contained("cash tip", () => GiveCash(baseId(), index)));
         }
         for (int i = 0; i < MaxProducts; i++)
         {
             int index = i;
-            foreman.Dialogue.OnChoiceSelected(ItemChoice + i, () => Contained("product tip", () => GiveProduct(baseId, index)));
+            foreman.Dialogue.OnChoiceSelected(ItemChoice + i, () => Contained("product tip", () => GiveProduct(baseId(), index)));
         }
-        Mod.Log("Tip choices bound to the foreman at " + baseId + ".");
+        Mod.Log("Tip choices bound to the foreman " + foreman.ID + ".");
     }
 
     // Adds the foreman's line and, while a build runs below the tip limit, the tip conversation.
