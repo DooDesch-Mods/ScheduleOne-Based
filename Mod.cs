@@ -300,7 +300,7 @@ public sealed class Mod : MelonMod
             RayMenu.Reset();
             JenDesk.Reset();
             Content.Sewer.SewerCover.Reset();
-            Content.Ming.MingLight.Reset();
+            Content.RoomLight.Reset();
             Content.Sewer.SewerHatch.Reset();
             Content.Sewer.SewerPallet.Reset();
             Content.Sewer.SewerBlast.Reset();
@@ -499,8 +499,8 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("sewer office builds at Jen", error); }
                 try { Content.Sewer.SewerCover.Tick(); }
                 catch (Exception error) { Contain("sky cover of the sewer office rooms", error); }
-                try { Content.Ming.MingLight.Tick(); }
-                catch (Exception error) { Contain("indoor light of the Sweatshop wing", error); }
+                try { Content.RoomLight.Tick(); }
+                catch (Exception error) { Contain("indoor light of built rooms", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.GuestCrew", "the crew for other mods' builds", Content.Guests.GuestCrew.Instance.TickSites);
