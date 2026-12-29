@@ -26,10 +26,6 @@ public static class MingWorld
     private const string Sink = Property + "/Standalone Sink";
     // Puts the sink's back flush against the new north wall.
     private static readonly Vector3 SinkOffset = new(0f, 0f, 4f);
-    private const string NorthAc = Property + "/Chinese Restaurant/SM_AC (1)";
-    private const string NorthAcStain = Property + "/Chinese Restaurant/Interior/Rust 1 (3)";
-    // The unit hangs in the corner the new west wall takes, and its stain runs down below it.
-    private static readonly Vector3 NorthAcOffset = new(-.4f, 0f, 0f);
     private const string RoomSwitch = Property + "/Contents/ModularSwitch";
     private const string Blinds = Property + "/Blinds (1)";
     private static readonly Vector3 BlindsPivot = new(-62.5f, 2.02f, 134.99f);
@@ -171,8 +167,14 @@ public static class MingWorld
             if (MapExpansionsFeatures.Fixtures) MakeOptional(sink);
             state.Moves.Add(sink);
         }
-        state.Moves.Add(new ObjectMoveDefinition { Id = "north-ac", Path = NorthAc, Offset = NorthAcOffset });
-        state.Moves.Add(new ObjectMoveDefinition { Id = "north-ac-stain", Path = NorthAcStain, Offset = NorthAcOffset });
+        // This unit and its stain hang in the corner the new west wall takes. Both are batched meshes that a move
+        // leaves drawn where they were built, so copies with their own geometry stand 0.4 m further west.
+        var northAc = new Vector3(-60.30f, 2.25f, 141.15f);
+        var west = new Vector3(-.4f, 0f, 0f);
+        state.Copies.Add(Copy("north-ac-outside", Property + "/Chinese Restaurant/SM_AC (1)/SM_AC", northAc, northAc + west));
+        state.Copies.Add(Copy("north-ac-outside-rust", Property + "/Chinese Restaurant/Interior/Rust 1 (3)", northAc, northAc + west));
+        Remove(state, "old-north-ac","SM_AC (1)", "Chinese Restaurant", BoundsOf(-60.85f, 1.7f, 141.05f, -59.75f, 2.7f, 141.55f));
+        Remove(state, "old-north-ac-stain", "Rust 1 (3)", "Interior", BoundsOf(-60.85f, -.3f, 141f, -59.75f, 2.1f, 141.3f));
 
         var geometry = new CopyDefinition
         {
