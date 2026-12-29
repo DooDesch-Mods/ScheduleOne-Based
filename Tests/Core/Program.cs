@@ -31,7 +31,11 @@ var checks = new (string Name, Action Run)[]
     ("construction limit applies per base", ConstructionPerBase),
     ("a held base keeps its build for the night while the other bases move on", HeldBasePerSite),
     ("saved reservations and construction are validated per base", RestorePerBase),
-    ("unknown saved upgrade is dropped with a warning", MigrateUnknownUpgrade),
+    ("unknown saved upgrades are paused with a warning", MigrateUnknownUpgrade),
+    ("paused upgrades survive saves without their definition and return with it", PausedUpgradesReturn),
+    ("a returning build completes when another one runs at its base", PausedBuildMeetsRunningBuild),
+    ("bases of other mods are added before the first save, never twice", AddedDefinitions),
+    ("pooled journal pages are shared by builds one after the other, and orders are numbered", PooledPages),
     ("changed cycle counts adapt with a warning", MigrateCycleCount),
     ("stored rejections from an older save are dropped", MigrateRejections),
     ("pending payment on removed content is released on load", MigratePendingOnRemovedContent),
@@ -640,6 +644,88 @@ static void MigrateUnknownUpgrade()
     Equal(2, warnings.Count);
     Equal(UpgradeStage.Constructing, restored.GetUpgrade("fixture", "A").Stage);
     Equal(false, restored.ExportState().Upgrades.Any(u => u.UpgradeId == "removed" || u.BaseId == "removed-base"));
+    Equal(2, restored.ExportState().Parked.Count);
+    Equal(0, restored.ExportSnapshot().Parked.Count);
+    // Nothing bought, nothing to keep.
+    var fresh = engine.ExportState(); fresh.Upgrades.Add(new UpgradeState { BaseId = "removed-base", UpgradeId = "A" });
+    warnings.Clear(); restored.RestoreState(fresh);
+    Equal(0, warnings.Count); Equal(0, restored.ExportState().Parked.Count);
+}
+static BaseDefinition Guest(string id = "guest", int builds = 2) => new(id, id + "-property", new[]
+{
+    new UpgradeDefinition("permit", 100, 0, 0, Array.Empty<string>(), Array.Empty<ConstructionPhase>(), Array.Empty<UpgradeEffect>())
+}.Concat(Enumerable.Range(1, builds).Select(i => new UpgradeDefinition("build-" + i, 0, 500, 3, new[] { "permit" },
+    new[] { new ConstructionPhase("frame", 1, "frame-" + i) }, new[] { new UpgradeEffect("world-state", id + "-" + i, "done") }, PooledPage: true))).ToArray());
+static void OrderGuest(UpgradeEngine engine, string build, string baseId = "guest")
+{
+    if (engine.GetUpgrade(baseId, "permit").Stage != UpgradeStage.Complete)
+        Equal(PurchaseStatus.Applied, PayAt(engine, baseId + "-permit", "permit", PurchaseKind.Rights, baseId));
+    Equal(PurchaseStatus.Applied, PayAt(engine, baseId + "-" + build, build, PurchaseKind.Construction, baseId));
+}
+static PurchaseStatus PayAt(UpgradeEngine engine, string id, string upgrade, PurchaseKind kind, string baseId)
+{
+    var begun = engine.BeginPurchase(Command(id, upgrade, kind, baseId: baseId));
+    return engine.AcknowledgePayment(id, new(true, id + "-receipt", "buyer", begun.Payment!.Amount)).Status;
+}
+static BasedState Stored(UpgradeEngine engine) => JsonSerializer.Deserialize<BasedState>(JsonSerializer.Serialize(engine.ExportState()))!;
+static void PausedUpgradesReturn()
+{
+    var engine = new UpgradeEngine(new[] { Fixture(), Guest() }, new AuthorityFlag(true));
+    OrderGuest(engine, "build-1"); engine.AdvanceSleep(1);
+    var without = Engine(); without.RestoreState(Stored(engine));
+    // Nights pass, and the game is saved twice without the mod.
+    without.AdvanceSleep(2); without.AdvanceSleep(3);
+    var again = Engine(); again.RestoreState(Stored(without));
+    Equal(2, again.ExportState().Parked.Count);
+    var with = new UpgradeEngine(new[] { Fixture(), Guest() }, new AuthorityFlag(true));
+    with.RestoreState(Stored(again));
+    Equal(0, with.ExportState().Parked.Count);
+    Equal(UpgradeStage.Complete, with.GetUpgrade("guest", "permit").Stage);
+    var build = with.GetUpgrade("guest", "build-1");
+    Equal(UpgradeStage.Constructing, build.Stage); Equal(1, build.CompletedCycles); Equal(500, build.ConstructionPaid);
+    with.AdvanceSleep(4); with.AdvanceSleep(5);
+    Equal(UpgradeStage.Complete, with.GetUpgrade("guest", "build-1").Stage);
+}
+static void PausedBuildMeetsRunningBuild()
+{
+    var both = new UpgradeEngine(new[] { Guest() }, new AuthorityFlag(true)); OrderGuest(both, "build-2");
+    var one = new UpgradeEngine(new[] { Guest(builds: 1) }, new AuthorityFlag(true)); one.RestoreState(Stored(both));
+    Equal(UpgradeStage.Complete, one.GetUpgrade("guest", "permit").Stage);
+    OrderGuest(one, "build-1");
+    var back = new UpgradeEngine(new[] { Guest() }, new AuthorityFlag(true)); back.RestoreState(Stored(one));
+    Equal(UpgradeStage.Constructing, back.GetUpgrade("guest", "build-1").Stage);
+    Equal(UpgradeStage.Complete, back.GetUpgrade("guest", "build-2").Stage);
+    Equal(3, back.GetUpgrade("guest", "build-2").CompletedCycles);
+}
+static void AddedDefinitions()
+{
+    var engine = Engine(); engine.AddDefinitions(new[] { Guest() });
+    Equal(2, engine.Definitions.Count); Equal(UpgradeStage.RightsMissing, engine.GetUpgrade("guest", "build-1").Stage);
+    Throws<DefinitionException>(() => engine.AddDefinitions(new[] { Guest() }));
+    Equal(2, engine.Definitions.Count);
+}
+static void PooledPages()
+{
+    var guests = Enumerable.Range(0, UpgradeEngine.PagePool + 1).Select(i => Guest("guest-" + i)).ToArray();
+    var engine = new UpgradeEngine(guests, new AuthorityFlag(true));
+    foreach (var guest in guests) OrderGuest(engine, "build-1", guest.Id);
+    var pages = guests.Select(g => engine.GetUpgrade(g.Id, "build-1").Page).ToArray();
+    Equal(UpgradeEngine.PagePool, pages.Where(p => p > 0).Distinct().Count());
+    Equal(0, pages[^1]);
+    Equal("guest-0", engine.PageOwner(pages[0])!.BaseId);
+    Equal(true, engine.GetUpgrade("guest-0", "build-1").OrderedAt < engine.GetUpgrade("guest-1", "build-1").OrderedAt);
+    Equal(true, engine.PageOwner(0) == null);
+    for (int night = 1; night <= 3; night++) engine.AdvanceSleep(night);
+    // Every page had a build, so a finished one's page goes to the next build, which then owns it.
+    OrderGuest(engine, "build-2", "guest-3");
+    int page = engine.GetUpgrade("guest-3", "build-2").Page;
+    Equal(true, page > 0);
+    Equal("build-2", engine.PageOwner(page)!.UpgradeId);
+    // A paused build keeps its page to itself.
+    var paused = new UpgradeEngine(new[] { Guest("other") }, new AuthorityFlag(true)); paused.RestoreState(Stored(engine));
+    Equal(true, paused.PageOwner(page) == null);
+    OrderGuest(paused, "build-1", "other");
+    Equal(false, paused.GetUpgrade("other", "build-1").Page == page);
 }
 static BaseDefinition WithCycles(int cycles) => new("fixture", "p", new[] { Upgrade("A", Array.Empty<string>(), "a", cycles) with { Phases = Array.Empty<ConstructionPhase>() } });
 static void MigrateCycleCount()
@@ -688,7 +774,7 @@ static void MigratePendingOnRemovedContent()
     var state = engine.ExportState();
     var restored = Engine(Fixture(false)); var warnings = Warnings(restored);
     restored.RestoreState(state);
-    Equal(2, warnings.Count);
+    Equal(1, warnings.Count);
     Equal(0, restored.PendingPurchases().Count);
     Equal(PurchaseStatus.RefundRequired, restored.AcknowledgePayment("removed", new(true, "late", "buyer", 100)).Status);
 }

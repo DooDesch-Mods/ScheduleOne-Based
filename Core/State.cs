@@ -34,6 +34,9 @@ public sealed class BasedState
     // The host's SkipBuildNights setting, filled in the snapshot a client receives.
     public bool SkipBuildNights { get; set; }
     public List<UpgradeState> Upgrades { get; set; } = new();
+    // Bought or begun builds whose definition is missing now, because the mod that brings it is not loaded or dropped the
+    // build. They wait here untouched and go back to Upgrades once the definition returns. Host only.
+    public List<UpgradeState> Parked { get; set; } = new();
     public List<PurchaseRecord> Purchases { get; set; } = new();
     // The ids of the latest tips, so a tip a client sends again after a lost answer counts once.
     public List<string> TipIds { get; set; } = new();
@@ -122,6 +125,11 @@ public sealed class UpgradeState
     public bool RainDelayed { get; set; }
     // The sleep cycle that rain took; only meaningful while RainDelayed is set.
     public long RainDelayedCycle { get; set; }
+    // The state revision that applied the construction order, so builds under construction sort by who was first. 0 in
+    // saves from before it was kept.
+    public long OrderedAt { get; set; }
+    // The shared journal page of a build whose definition has PooledPage, from 1; 0 without one.
+    public int Page { get; set; }
     // True from the rained-out night until the next night is processed.
     public bool WasRainedOut() => RainDelayed && LastSleepCycle == RainDelayedCycle;
     // A hidden upgrade the player found in the world; only then can it be bought and shown.
@@ -134,6 +142,9 @@ public sealed class UpgradeState
     public int Offerings { get; set; }
     // Players who already had the one-time event of this upgrade, such as a scare on first entry.
     public List<string> SeenBy { get; set; } = new();
+    // Whether losing this record would cost the player something.
+    public bool HasProgress() => Stage != UpgradeStage.RightsMissing || RightsPaid > 0 || ConstructionPaid > 0 || CompletedCycles > 0 ||
+        Discovered || StoryStep > 0 || Offerings > 0;
     public UpgradeState Copy()
     {
         var copy = (UpgradeState)MemberwiseClone();

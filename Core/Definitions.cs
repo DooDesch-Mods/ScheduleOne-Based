@@ -13,10 +13,12 @@ public sealed record UpgradeDefinition(
     bool OpenToRainOnOrderDay = false,
     string? OrderDayWorldState = null,
     bool Hidden = false,
-    int RevealAfterSleeps = 0)
+    int RevealAfterSleeps = 0,
+    bool PooledPage = false)
 {
     // A hidden upgrade appears nowhere until the player discovers it in the world. Discovery opens once every
     // prerequisite is complete and RevealAfterSleeps nights have passed since the last of them completed.
+    // PooledPage: the build has no journal class of its own and takes a free page of the pool when its construction starts.
     // A permit is rights without construction: buying it completes it.
     public bool IsPermit => ConstructionCycles == 0;
 

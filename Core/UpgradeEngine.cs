@@ -28,6 +28,41 @@ public sealed class UpgradeEngine
     }
 
     public IReadOnlyList<BaseDefinition> Definitions => Array.AsReadOnly(_definitions.Values.ToArray());
+
+    // Adds the bases other mods bring, before the first save is loaded. The state starts over with them.
+    public void AddDefinitions(IEnumerable<BaseDefinition> definitions)
+    {
+        var added = DefinitionRegistry.Create(definitions);
+        lock (_gate)
+        {
+            var twice = added.Keys.FirstOrDefault(_definitions.ContainsKey);
+            if (twice != null) throw new DefinitionException("Duplicate base: " + twice);
+            foreach (var pair in added) _definitions.Add(pair.Key, pair.Value);
+            Reset();
+        }
+    }
+
+    // How many shared journal pages there are for builds with PooledPage.
+    public const int PagePool = 16;
+
+    // The build a shared journal page belongs to: the one under construction, else the last one ordered that had it.
+    // Null for a page nobody has or whose build is parked.
+    public UpgradeState? PageOwner(int page)
+    {
+        lock (_gate)
+            return page < 1 ? null : _state.Upgrades.Where(u => u.Page == page)
+                .OrderByDescending(u => u.Stage == UpgradeStage.Constructing).ThenByDescending(u => u.OrderedAt).FirstOrDefault()?.Copy();
+    }
+
+    // A page no build ever had, else one whose builds are all finished; 0 when every page is taken.
+    private int FreePage()
+    {
+        var pages = Enumerable.Range(1, PagePool).ToArray();
+        var all = _state.Upgrades.Concat(_state.Parked).Where(u => u.Page > 0).ToArray();
+        int unused = pages.FirstOrDefault(p => all.All(u => u.Page != p));
+        return unused != 0 ? unused : pages.FirstOrDefault(p => all.All(u => u.Page != p || u.Stage == UpgradeStage.Complete));
+    }
+
     public long Revision { get { lock (_gate) return _state.Revision; } }
 
     // Counts every change to the purchase records. Reservations do not move the revision, so a caller
@@ -146,6 +181,8 @@ public sealed class UpgradeEngine
                 state.ConstructionPaid = request.Amount;
                 state.Movers = record.Command.Movers;
                 state.Stage = UpgradeStage.Constructing;
+                state.OrderedAt = _state.Revision + 1;
+                state.Page = FindDefinition(record.Command.BaseId, record.Command.UpgradeId).PooledPage ? FreePage() : 0;
                 state.LastSleepCycle = _state.LastSleepCycle;
                 state.RainDelayed = false;
                 state.RainDelayedCycle = 0;
@@ -645,6 +682,7 @@ public sealed class UpgradeEngine
             var snapshot = Copy(_state);
             snapshot.SkipBuildNights = SkipSetting();
             snapshot.Purchases.Clear();
+            snapshot.Parked.Clear();
             // Clients only need to know where nobody may build; the objects' save data stays on the host.
             foreach (var job in snapshot.Moves)
             {
@@ -795,7 +833,9 @@ public sealed class UpgradeEngine
         {
             SchemaVersion = state.SchemaVersion, Revision = state.Revision, LastSleepCycle = state.LastSleepCycle,
             SkipBuildNights = state.SkipBuildNights,
-            Upgrades = state.Upgrades.Select(s => s.Copy()).ToList(), Purchases = state.Purchases.Select(p => p.Copy()).ToList(),
+            Upgrades = state.Upgrades.Select(s => s.Copy()).ToList(),
+            Parked = (state.Parked ?? new List<UpgradeState>()).Select(s => s?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
+            Purchases = state.Purchases.Select(p => p.Copy()).ToList(),
             TipIds = (state.TipIds ?? new List<string>()).ToList(),
             Moves = (state.Moves ?? new List<MoveJob>()).Select(m => m?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
             Facts = (state.Facts ?? new List<StoryFact>()).Select(f => f?.Copy() ?? throw new ArgumentException("State lists must not contain null.")).ToList(),
@@ -808,14 +848,20 @@ public sealed class UpgradeEngine
     private void ValidateState(BasedState state, List<string> warnings)
     {
         if (state.SchemaVersion != 1 || state.Revision < 0 || state.LastSleepCycle < -1) throw new ArgumentException("Unsupported or invalid state header.");
+        UnparkReturned(state, warnings);
         var keys = new HashSet<(string, string)>();
         foreach (var upgrade in state.Upgrades.ToArray())
         {
             if (!keys.Add((upgrade.BaseId, upgrade.UpgradeId))) throw new ArgumentException("Duplicate saved upgrade.");
             if (!_definitions.TryGetValue(upgrade.BaseId, out var b) || !b.Upgrades.Any(u => u.Id == upgrade.UpgradeId))
             {
-                warnings.Add("Dropped saved upgrade without a definition: " + upgrade.BaseId + "/" + upgrade.UpgradeId + " at stage " + upgrade.Stage + ".");
                 state.Upgrades.Remove(upgrade);
+                if (upgrade.HasProgress())
+                {
+                    state.Parked.Add(upgrade);
+                    warnings.Add("Kept saved upgrade without a definition: " + upgrade.BaseId + "/" + upgrade.UpgradeId + " at stage " + upgrade.Stage
+                        + ". It is paused until the mod that brings it is back.");
+                }
                 continue;
             }
             var definition = FindDefinition(upgrade.BaseId, upgrade.UpgradeId);
@@ -914,6 +960,46 @@ public sealed class UpgradeEngine
         if (pending.Where(p => p.Command.Kind == PurchaseKind.Construction).GroupBy(p => p.Command.BaseId).Any(g => g.Count() > 1) ||
             pending.GroupBy(p => (p.Command.BaseId, p.Command.UpgradeId)).Any(g => g.Count() > 1))
             throw new ArgumentException("Conflicting saved reservations.");
+    }
+
+    private bool Known(UpgradeState upgrade) =>
+        _definitions.TryGetValue(upgrade.BaseId, out var b) && b.Upgrades.Any(u => u.Id == upgrade.UpgradeId);
+
+    // Puts parked builds back whose definition is here again. An entry of the same build that a session without a
+    // definition left in the live list holds nothing the parked one lacks.
+    private void UnparkReturned(BasedState state, List<string> warnings)
+    {
+        foreach (var parked in state.Parked.ToArray())
+        {
+            string name = parked.BaseId + "/" + parked.UpgradeId;
+            if (state.Parked.Any(p => p != parked && p.BaseId == parked.BaseId && p.UpgradeId == parked.UpgradeId))
+                throw new ArgumentException("Duplicate paused upgrade " + name + ".");
+            var live = state.Upgrades.FirstOrDefault(u => u.BaseId == parked.BaseId && u.UpgradeId == parked.UpgradeId);
+            if (!Known(parked))
+            {
+                if (live == null) { warnings.Add("Saved upgrade " + name + " stays paused at stage " + parked.Stage + ": nothing defines it."); continue; }
+                state.Upgrades.Remove(live);
+                continue;
+            }
+            state.Parked.Remove(parked);
+            if (live != null)
+            {
+                if (live.HasProgress()) { warnings.Add("Paused upgrade " + name + " was started again without it; the running one stays."); continue; }
+                state.Upgrades.Remove(live);
+            }
+            // Another build was ordered at the base while this one was gone. Its money is spent, so it is not lost.
+            if (parked.Stage == UpgradeStage.Constructing &&
+                state.Upgrades.Any(u => u.BaseId == parked.BaseId && u.Stage == UpgradeStage.Constructing && Known(u)))
+            {
+                parked.Stage = UpgradeStage.Complete;
+                parked.CompletedCycles = Math.Max(1, FindDefinition(parked.BaseId, parked.UpgradeId).ConstructionCycles);
+                parked.RainDelayed = false;
+                parked.RainDelayedCycle = 0;
+                warnings.Add("Paused upgrade " + name + " is back and completes at once: another build runs at its base.");
+            }
+            else warnings.Add("Paused upgrade " + name + " is back at stage " + parked.Stage + ".");
+            state.Upgrades.Add(parked);
+        }
     }
 
     private static void AdaptCycleCount(UpgradeState upgrade, UpgradeDefinition definition, List<string> warnings)
