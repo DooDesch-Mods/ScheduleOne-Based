@@ -14,7 +14,7 @@ Manor.
 
 ## Set up
 
-- `BasedApi.Version` is 3 or higher.
+- Based 1.12.0 or newer, where `BasedApi.Version` is 3 or higher.
 - Compile against `Based.dll` and `MapExpansions.dll` and declare both:
   `[assembly: MelonAdditionalDependencies("Based", "MapExpansions")]`.
 - Register in `OnInitializeMelon`, the MapExpansions expansion first. Based takes the plans once every mod had its turn;
@@ -131,7 +131,8 @@ Texts have at most 200 characters, no line breaks and no braces.
 
 ## Good to know
 
-- **Co-op:** every player needs your mod. Builds are only for sale when the host has the plan.
+- **Co-op:** every player needs your mod. Builds are only for sale when the host has the plan. Property plans are
+  not tested in co-op yet.
 - **Your mod is missing:** paid builds stay in the save and pause. They go on once your mod is back. The new floor is gone
   for that time, so things players placed on it are lost if they save without your mod.
 - **Your property is missing:** the same. Based looks for the property right before the game loads the properties, so

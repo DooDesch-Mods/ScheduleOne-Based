@@ -19,7 +19,8 @@ Based has a public API. If you are building a mod that needs what it provides, r
   ```
 
 - Declare the load dependency: `[assembly: MelonAdditionalDependencies("Based")]`.
-- Thunderstore: add `DooDesch-Based-1.7.3` to the `dependencies` of your `manifest.json`.
+- Thunderstore: add `DooDesch-Based-1.7.3` to the `dependencies` of your `manifest.json`, or
+  `DooDesch-Based-1.12.0` when you use property plans.
 
 ## Where the API is
 

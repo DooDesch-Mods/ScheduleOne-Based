@@ -8,7 +8,7 @@
 > - **Sideload:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/2360) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-Sideload/releases/latest)
 > - **MapExpansions:** [Nexus Mods](https://www.nexusmods.com/schedule1/mods/3033) · [GitHub](https://github.com/DooDesch-Mods/ScheduleOne-MapExpansions/releases/latest)
 
-![Version](https://img.shields.io/badge/version-1.11.6-blue)
+![Version](https://img.shields.io/badge/version-1.12.0-blue)
 ![Game](https://img.shields.io/badge/game-Schedule%20I-purple)
 ![MelonLoader](https://img.shields.io/badge/MelonLoader-0.7.5-green)
 [![Discord](https://mods.doodesch.de/img/badge.svg)](https://mods.doodesch.de) [![Polyfill](https://polyfill.doomods.com/badge/based.svg)](https://polyfill.doomods.com/mod/based)
@@ -150,6 +150,13 @@ Something lives under Room One. Expand the Motel Room, listen on a rainy night a
 - Watch the waiting crew for a while and they react: they notice you, talk to you, act busy, show off and relax once you leave.
 - Settings in `MelonPreferences.cfg`, category `Based`: `StaffChatter` (off, rare, normal, chatty) and `IdleAnimations`.
 - Your own lines go into `UserData/Based/Chatter/` as JSON packs. Other mods add lines through `BasedApi`.
+
+## For mod authors
+
+Based can expand a property of your mod, too: Ray sells the permit and the builds, the crew works night by night, and
+the project folder, the journal and the save come with it. Start with the
+[guide](https://github.com/DooDesch-Mods/ScheduleOne-Based/blob/main/docs/property-plans.md) and the example mod it links.
+
 ## You pick the next base
 
 The Sweatshop, the Storage Unit, the Bungalow, the Motel Room, the Sewer Office and the Barn are done. The Discord votes on which property comes next:
