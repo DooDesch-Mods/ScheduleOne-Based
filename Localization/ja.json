@@ -759,5 +759,10 @@
   "The crew asks no questions. That is what you pay for.": "清掃班は何も聞かない。その分の代金だ。",
   "Hold, draw the mallet back and strike fast": "長押しで木槌を振りかぶり、素早く打ちつける",
   "Hold, dig in deep and pull out a fistful ({0}/{1})": "長押しで奥まで手を入れ、ひとつかみ引き出す ({0}/{1})",
-  "It simmers for {0} hours": "{0}時間煮込む"
+  "It simmers for {0} hours": "{0}時間煮込む",
+  "Expansion: {0}": "増築: {0}",
+  "Sure. I know a crew that can handle that place.": "もちろん。あそこを任せられる作業班を知ってるよ。",
+  "Buy this property first: {0}": "まずこの物件を買ってください: {0}",
+  "Order the construction from Ray": "工事をRayに依頼",
+  "The mod this expansion comes from is missing. The work goes on once it is back.": "この増築を追加するModが見つかりません。戻れば工事は再開します。"
 }

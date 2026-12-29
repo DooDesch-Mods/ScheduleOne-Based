@@ -24,6 +24,8 @@ Based has a public API. If you are building a mod that needs what it provides, r
 ## Where the API is
 
 - Source: [`Api/`](Api/). The other folders are implementation, not API.
+- To have Based expand a property (permit, builds, crew, journal): [`docs/property-plans.md`](docs/property-plans.md) and the
+  example mod in [`Examples/ManorTerrace`](Examples/ManorTerrace).
 - With the DooDesch docs MCP server, `get_api_surface` returns the surface generated from the release tag.
 
 ## If the API lacks something

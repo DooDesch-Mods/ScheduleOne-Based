@@ -13,8 +13,8 @@ namespace Based;
 public static class BasedApi
 {
     /// <summary>Rises with every change of this API. 1: chatter packs, facts, placeholders, idle activities, events.
-    /// 2: builds and project folders.</summary>
-    public const int Version = 2;
+    /// 2: builds and project folders. 3: plans for properties of other mods.</summary>
+    public const int Version = 3;
 
     public static class Chatter
     {
@@ -126,15 +126,43 @@ public static class BasedApi
         }
     }
 
+    /// <summary>Lets another mod have its own property, or one Based leaves alone, expanded the way Based expands its own.
+    /// See docs/property-plans.md.</summary>
+    public static class Properties
+    {
+        /// <summary>Hands in a plan. Call it from OnInitializeMelon, after your expansion is registered with MapExpansions;
+        /// Based checks and takes the plans once every mod had its turn, and later ones are refused. Returns false for a
+        /// plan refused right away. A plan refused by the check is named in the log with the reason, and the property keeps
+        /// working without it.</summary>
+        public static bool Register(PropertyPlan plan)
+        {
+            var assembly = CallingAssembly();
+            return Content.Guests.GuestSites.Collect(plan, assembly);
+        }
+
+        /// <summary>Raised on every player's game when a build of a plan reached a new stage or phase and its world stands,
+        /// and once after a save was loaded for each build that was ordered. Use it to open walls of your own.</summary>
+        public static event Action<PropertyBuildState>? BuildChanged
+        {
+            add => Content.Guests.GuestSites.BuildChanged += value;
+            remove => Content.Guests.GuestSites.BuildChanged -= value;
+        }
+
+        /// <summary>How far a build is now, or null for a plan or build Based did not take. Valid once a save is loaded.</summary>
+        public static PropertyBuildState? StateOf(string planId, string buildId) => Content.Guests.GuestSites.StateOf(planId, buildId);
+    }
+
     // The calling mod's assembly name, for log lines and owner fields.
-    private static string Caller()
+    private static string Caller() => CallingAssembly()?.GetName().Name ?? "based";
+
+    private static System.Reflection.Assembly? CallingAssembly()
     {
         var frames = new System.Diagnostics.StackTrace().GetFrames();
         foreach (var frame in frames ?? Array.Empty<System.Diagnostics.StackFrame>())
         {
             var assembly = frame.GetMethod()?.DeclaringType?.Assembly;
-            if (assembly != null && assembly != typeof(BasedApi).Assembly) return assembly.GetName().Name ?? "another mod";
+            if (assembly != null && assembly != typeof(BasedApi).Assembly) return assembly;
         }
-        return "based";
+        return null;
     }
 }

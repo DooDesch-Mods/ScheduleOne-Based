@@ -6,7 +6,26 @@ namespace Based.UI;
 
 internal static class Text
 {
-    internal static string T(string value, params object[] arguments) => L10n.T(value, arguments);
+    // Texts another mod handed in, translated from that mod's own tables; null for a text nobody handed in.
+    internal static Func<string, string?>? Foreign { get; set; }
+
+    private const char Part = '\u001f';
+
+    // A key that carries its values, for texts that are stored as one key and shown later: T puts the values, themselves
+    // translated, into the translated template.
+    internal static string With(string template, params string[] values) => template + Part + string.Join(Part, values);
+
+    internal static string T(string value, params object[] arguments)
+    {
+        if (arguments.Length == 0 && value.IndexOf(Part) > 0)
+        {
+            var parts = value.Split(Part);
+            return L10n.T(parts[0], parts.Skip(1).Select(p => (object)T(p)).ToArray());
+        }
+        string own = L10n.T(value, arguments);
+        // Based's own translation of the same word wins, so another mod's text never changes Based's.
+        return arguments.Length == 0 && own == value && Foreign?.Invoke(value) is { } foreign ? foreign : own;
+    }
 
     internal const string ItemSeparator = "|";
 
@@ -811,5 +830,10 @@ internal static class Text
         ["Hauling it out"] = "Raustragen",
         ["Scrubbing the carpet"] = "Teppich schrubben",
         ["The crew asks no questions. That is what you pay for."] = "Der Trupp stellt keine Fragen. Dafür bezahlst du.",
+        ["Expansion: {0}"] = "Ausbau: {0}",
+        ["Sure. I know a crew that can handle that place."] = "Klar. Ich kenne eine Crew, die das hinkriegt.",
+        ["Buy this property first: {0}"] = "Kauf zuerst diese Immobilie: {0}",
+        ["Order the construction from Ray"] = "Beauftrage den Bau bei Ray",
+        ["The mod this expansion comes from is missing. The work goes on once it is back."] = "Die Mod, aus der dieser Ausbau stammt, fehlt. Der Bau geht weiter, sobald sie wieder da ist.",
     });
 }

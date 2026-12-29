@@ -253,6 +253,7 @@ internal static class PlanBoard
         rect.offsetMax = Vector2.zero;
         board.Surface = Surfaces.Mount(rect, site.BoardSurfaceId, "Based.Assets.based", designShortSide: 500)
             .OnCall("plan.state", _ => BuildPlan.WallState(site));
+        Content.Guests.GuestPhoto.Publish(site, (name, png) => board.Surface.Image(name, png));
         board.LastState = "";
         board.PaintUntil = Time.frameCount + PaintFrames;
         ReadFeatures();

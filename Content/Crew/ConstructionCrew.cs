@@ -269,7 +269,7 @@ internal abstract class ConstructionCrew : ISiteCrew
         if (index == ForemanIndex)
         {
             // The tip conversation depends on the cash and product the player carries, so it is built as the talk starts.
-            Based.Runtime.Tips.Bind(BaseId, npc);
+            Based.Runtime.Tips.Bind(() => BaseId, npc);
             npc.Dialogue.OnConversationStart(worker.RefreshDialogue);
         }
         worker.RefreshDialogue();

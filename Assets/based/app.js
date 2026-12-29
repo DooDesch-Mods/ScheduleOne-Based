@@ -80,15 +80,18 @@ const isGrey = state => state === 'locked';
 
 // The photo with what lies on it: the grey print of a locked build, the strip of a build under construction, the
 // stamp of a finished one. "delay" is when a change since the last look plays, or -1 on the wall, where nothing moves.
+// A picture of another mod's build comes from the mod and not from this folder, so it has no file name.
+const photoFile = (name, look) => name + look + (name.startsWith('s1://') ? '' : '.jpg');
+
 function photo(build, delay) {
   const node = div('photo');
-  node.appendChild(image('print', build.photo + '.jpg'));
+  node.appendChild(image('print', photoFile(build.photo, '')));
   const before = delay < 0 ? build.state : shownState[build.id] || build.seen;
   const changed = before !== build.state;
   shownState[build.id] = build.state;
 
   if (build.state !== 'mystery' && (isGrey(build.state) || isGrey(before))) {
-    const grey = image('print grey', build.photo + '-grey.jpg');
+    const grey = image('print grey', photoFile(build.photo, '-grey'));
     node.appendChild(grey);
     if (!isGrey(build.state)) setTimeout(() => { grey.className = 'print grey gone'; sound('colour'); }, delay);
   }

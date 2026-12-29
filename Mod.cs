@@ -183,6 +183,7 @@ public sealed class Mod : MelonMod
         S1API.GameTime.TimeManager.OnSleepStart += NightRain.SleepStarted;
         S1API.GameTime.TimeManager.OnSleepEnd += SleepEnded;
         foreach (var site in Sites) site.Crew?.Initialize(Log, Warn);
+        Content.Guests.GuestCrew.Instance.Initialize(Log, Warn);
         Content.MotelRoom.MotelVance.Initialize();
         _initialized = true;
         LoggerInstance.Msg("Based initialized; " + Sites.Count + " site(s) registered with MapExpansions.");
@@ -191,7 +192,29 @@ public sealed class Mod : MelonMod
     // Every mod has registered its expansions by now.
     public override void OnLateInitializeMelon()
     {
-        if (_initialized) StandIn();
+        if (!_initialized) return;
+        StandIn();
+        TakeGuests();
+    }
+
+    // The plans of other mods, once all of them had their turn. They join Based's own sites before any save is loaded.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void TakeGuests()
+    {
+        try
+        {
+            var guests = Content.Guests.GuestSites.Close(Sites);
+            if (guests.Count == 0) return;
+            var all = Sites.Concat(guests).ToArray();
+            SiteDefinition.ValidateAll(all);
+            Engine.AddDefinitions(guests.Select(s => s.Base));
+            _sites = all;
+        }
+        catch (Exception error)
+        {
+            Content.Guests.GuestSites.Drop();
+            Error("The property plans of other mods could not be taken; Based runs without them: " + error);
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -287,6 +310,8 @@ public sealed class Mod : MelonMod
             Content.MotelRoom.VancePapers.Reset();
             StaffRoom.Reset();
             foreach (var site in Sites) site.Crew?.Cleanup();
+            Content.Guests.GuestCrew.Instance.Cleanup();
+            Content.Guests.GuestSites.Reset();
             Payments.ResetForMenu();
             NativeBus.Stop();
             Engine.Reset();
@@ -475,6 +500,8 @@ public sealed class Mod : MelonMod
                 catch (Exception error) { Contain("sky cover of the sewer office rooms", error); }
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
+            Timed("Based.GuestCrew", "the crew for other mods' builds", Content.Guests.GuestCrew.Instance.TickSites);
+            Timed("Based.Guests", "other mods' properties", () => { if (NativeBus.IsHost || _snapshotReceived) Content.Guests.GuestSites.Tick(Time.unscaledTime - _loadedAt); });
             Timed("Based.StaffRescue", "staff check", () => StaffRescue.Tick(Sites));
             Timed("Based.StaffLimit", "employee limit", StaffRoom.Guard);
             Timed("Based.IdleLife", "idle animations", StaffIdleLife.Tick);
@@ -1262,6 +1289,12 @@ public sealed class Mod : MelonMod
         {
             string? upgradeId = Constructing(site);
             string name = upgradeId == null ? "" : BlockerNames(BlockingItems(site, upgradeId));
+            // Without its property the work of another mod's build stops, and nothing is lost.
+            if (upgradeId != null && Content.Guests.GuestSites.Waiting(site))
+            {
+                Log("Construction of " + site.Base.Id + " paused in sleep cycle " + cycle + ": its property is not in this game.");
+                held.Add(site.Base.Id);
+            }
             if (name.Length > 0)
             {
                 Warn("Construction of " + site.Base.Id + " held in sleep cycle " + cycle + ": " + name + " stands on a marked wall.");
@@ -1410,9 +1443,10 @@ public sealed class Mod : MelonMod
                 continue;
             }
 #endif
+            if (Content.Guests.GuestSites.Defer(target.Key, target.Value)) continue;
             if (!MapExpansionsApi.TrySetWorldState(target.Key, target.Value, out string error))
             {
-                Fail(WorldStateFailure + target.Key + "/" + target.Value, new InvalidOperationException(error));
+                Fail(WorldStateFailure + target.Key + "/" + target.Value + Content.Guests.GuestSites.Origin(target.Key), new InvalidOperationException(error));
                 failed = true;
                 continue;
             }
@@ -1450,9 +1484,25 @@ public sealed class Mod : MelonMod
 
     private static string Snapshot() => Wire + JsonConvert.SerializeObject(new StatePacket
         { Kind = "snapshot", SaveId = BasedSave.SaveId, Revision = Engine.Revision, State = Engine.ExportSnapshot(),
+          Guests = Content.Guests.GuestSites.Ids,
           Holds = new Dictionary<string, string>(_holds, StringComparer.Ordinal), HeldBy = _holds.Values.FirstOrDefault() ?? "" });
 
-    private static bool WorldApplied() => DesiredWorld().Keys.All(MapExpansionsApi.IsWorldStateApplied);
+    // A state that waits for another mod's property does not count, but on a client it holds the answer back for a while.
+    private static bool WorldApplied()
+    {
+        var desired = DesiredWorld();
+        bool Waits(KeyValuePair<string, string> target) => Content.Guests.GuestSites.Defer(target.Key, target.Value);
+        bool applied = desired.Where(t => !Waits(t)).All(t => MapExpansionsApi.IsWorldStateApplied(t.Key));
+        return applied && (NativeBus.IsHost || !Content.Guests.GuestSites.KeepsJoinWaiting());
+    }
+
+    // Host and client: another mod's property came into the scene, so what waited for it can stand.
+    internal static void ReapplyWorld(string why)
+    {
+        Log("World states applied again: " + why + ".");
+        _worldDirty = true;
+        ApplyWorld();
+    }
 
     private static void SendSnapshot(int peer)
     {
@@ -1516,6 +1566,7 @@ public sealed class Mod : MelonMod
                 return;
             }
             BasedSave.AdoptSession(packet.SaveId);
+            Content.Guests.GuestSites.HostHas(packet.Guests);
             Restore(packet.State);
             _holds = new Dictionary<string, string>(packet.Holds ?? new Dictionary<string, string>(), StringComparer.Ordinal);
             // A host of 1.6.1 or older sends one hold without its site; it was the first site under construction.
@@ -1536,6 +1587,8 @@ public sealed class Mod : MelonMod
         // Per base id: what holds that site's build. HeldBy stays for clients of 1.6.1 and older, which read one hold.
         public Dictionary<string, string>? Holds { get; set; }
         public string HeldBy { get; set; } = "";
+        // The ids of the plans other mods handed in on the host; null from a host that knows none of this.
+        public string[]? Guests { get; set; }
     }
 
     // Saving was refused, so the player gets told once instead of finding out after a quit.
@@ -1547,7 +1600,7 @@ public sealed class Mod : MelonMod
         try
         {
             if (MissingMods.Any) Notices.Send(Text.T("Construction paused, saving is off"), MissingMods.Line, null, 8f, false);
-            else Notices.Send("Based", Text.T("Saving is off: the expansion could not be applied."), null, 8f, false);
+            else Notices.Send(Content.Guests.GuestSites.OwnerInFailure(Failure) ?? "Based", Text.T("Saving is off: the expansion could not be applied."), null, 8f, false);
         }
         catch (Exception error) { Warn("Save warning could not be shown: " + error.Message); }
     }

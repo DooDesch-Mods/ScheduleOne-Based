@@ -121,6 +121,7 @@ internal static class BuildPlan
             })
             .OnCall("plan.sound", name => PlanSounds.Play(name) ? "ok" : "unknown-sound")
             .OnCall("plan.close", _ => { _closeRequested = true; return "ok"; });
+        Content.Guests.GuestPhoto.Publish(site, (name, png) => _surface.Image(name, png));
         Mod.Log("Construction plan opened for " + site.Base.Id + ".");
     }
 
@@ -271,10 +272,11 @@ internal static class BuildPlan
     internal static void ForgetSeen() => Seen.Clear();
 
     // The photo of the finished build in the page's folder; a build without one hangs up the mystery photo.
-    private static string Photo(string upgradeId, string state)
+    private static string Photo(string upgradeId, string state, bool guest)
     {
         const string None = "photo-mystery";
         if (state == "mystery") return None;
+        if (guest) return Content.Guests.GuestPhoto.NameOf(upgradeId);
         string name = "photo-" + upgradeId.Replace('.', '-');
         if (typeof(BuildPlan).Assembly.GetManifestResourceInfo("Based.Assets.based." + name + ".jpg") != null) return name;
         if (WithoutPhoto.Add(upgradeId)) Mod.Warn("No photo for the build " + upgradeId + " (Assets/based/" + name + ".jpg); the board shows the mystery photo.");
@@ -308,7 +310,7 @@ internal static class BuildPlan
             nightsTotal = building ? nights : 0,
             nightsDone = building ? Math.Min(nights, state.CompletedCycles + (state.RainDelayed ? 1 : 0)) : 0,
             status = cardState == "locked" ? LockReason(site, upgradeId) : cardState == "open" ? Text.T("Can be built now") : "",
-            photo = Photo(upgradeId, cardState)
+            photo = Photo(upgradeId, cardState, site.Guest != null)
         };
     }
 

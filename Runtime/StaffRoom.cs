@@ -41,6 +41,7 @@ internal static class StaffRoom
     internal static void Apply(SiteDefinition site)
     {
         var property = Singleton<PropertyManager>.Instance?.GetProperty(site.Base.PropertyId);
+        if (property == null && site.Guest != null) return;
         if (property == null)
         {
             // Any limit above the game's 1 means a finished room is waiting for its employees.
@@ -198,6 +199,7 @@ internal static class StaffRoom
         var spots = site.BuiltPlaces(id => Mod.StageOf(site, id)).Concat(FoundWith(site).SelectMany(f => f.BuiltPlaces(id => Mod.StageOf(f, id)))).ToArray();
         var center = Vector3.zero;
         foreach (var spot in site.StaffPlaces) center += spot.At / site.StaffPlaces.Count;
+        if (site.StaffPlaces.Count == 0) center = property.transform.position;
 
         var ours = new List<Transform>();
         for (int i = 0; i < known.Length; i++)
@@ -258,7 +260,8 @@ internal static class StaffRoom
     // The next free walkable spot around the employee arrival point, on its level and with a route to it.
     private static Vector3 Outside(Property property, List<Vector3> taken)
     {
-        var spawn = property.NPCSpawnPoint.position;
+        // Another mod's property can come without an arrival point.
+        var spawn = property.NPCSpawnPoint != null ? property.NPCSpawnPoint.position : property.transform.position;
         int agent = NavMeshUtility.GetNavMeshAgentID("Employee");
         for (int ring = 1; ring <= OutsideRings; ring++)
             for (int x = -ring; x <= ring; x++)

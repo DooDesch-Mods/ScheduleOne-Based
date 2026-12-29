@@ -20,11 +20,13 @@ public abstract class ConstructionQuest : Quest
     // The upgrade this page follows; the site's first upgrade unless a follow-up has a page of its own.
     protected virtual string? UpgradeId => null;
 
-    private SiteDefinition Site => Mod.Sites.First(s => s.Base.Id == BaseId);
-    private SiteQuest Page => Site.Quest(UpgradeId ?? Site.UpgradeId);
+    // Null for the page of another mod's build while that mod is missing.
+    private SiteDefinition? Site => Mod.Sites.FirstOrDefault(s => s.Base.Id == BaseId);
+    private static SiteQuest Page(SiteDefinition site, string? upgradeId) => site.Quest(upgradeId ?? site.UpgradeId);
 
-    protected override string Title => Text.T(Page.Title);
-    protected override string Description => Text.T("The crew finishes one stage each night you sleep.");
+    protected override string Title => Site is { } site ? Text.T(Page(site, UpgradeId).Title) : Text.T("Expansion paused");
+    protected override string Description => Text.T(Site != null ? "The crew finishes one stage each night you sleep."
+        : "The mod this expansion comes from is missing. The work goes on once it is back.");
     protected override bool AutoBegin => true;
 
     // Unity destroys runtime sprites when a save is left for the menu, so a destroyed one is built again.
@@ -49,8 +51,12 @@ public abstract class ConstructionQuest : Quest
     protected override void OnCreated()
     {
         base.OnCreated();
-        var site = Site;
-        var page = Page;
+        if (Site is not { } site)
+        {
+            Mod.Log("Journal page " + GetType().Name + " belongs to a build whose mod is missing; it waits.");
+            return;
+        }
+        var page = Page(site, UpgradeId);
         AddEntry(Text.T(page.OrderEntry), site.QuestMarker);
         foreach (var phase in site.UpgradeOf(page.UpgradeId).Phases) AddEntry(Text.T(site.PhaseTitles[phase.Id]), site.QuestMarker);
     }

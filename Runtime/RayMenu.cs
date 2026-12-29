@@ -47,7 +47,7 @@ internal static class RayMenu
 
     // Owned, with something left to build. A property not yet bought is Ray's own business in his estate agent menu.
     private static SiteDefinition[] Eligible() => MenuSites
-        .Where(site => Mod.Owns(site) && site.BuildIds.Any(id => Mod.StageOf(site, id) != UpgradeStage.Complete))
+        .Where(site => Mod.Owns(site) && Content.Guests.GuestSites.Sold(site) && site.BuildIds.Any(id => Mod.StageOf(site, id) != UpgradeStage.Complete))
         .ToArray();
 
     private static bool Bind(float sinceLoad)

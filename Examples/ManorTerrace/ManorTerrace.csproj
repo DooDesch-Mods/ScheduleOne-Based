@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Example for docs/property-plans.md. The defaults fit a checkout of Based with its build libraries. Elsewhere pass
+       MelonLoaderLibs (MelonLoader/net6), GameLibs (MelonLoader/Il2CppAssemblies), BasedDll and MapExpansionsDll. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ManorTerrace</AssemblyName>
+    <RootNamespace>ManorTerrace</RootNamespace>
+    <Version>1.0.0</Version>
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+    <Libs Condition="'$(Libs)' == ''">$(MSBuildThisFileDirectory)../../Workspace/lib/il2cpp</Libs>
+    <MelonLoaderLibs Condition="'$(MelonLoaderLibs)' == ''">$(Libs)/melonloader</MelonLoaderLibs>
+    <GameLibs Condition="'$(GameLibs)' == ''">$(Libs)/game</GameLibs>
+    <BasedDll Condition="'$(BasedDll)' == ''">$(MSBuildThisFileDirectory)../../bin/Release/net6.0/Based.dll</BasedDll>
+    <MapExpansionsDll Condition="'$(MapExpansionsDll)' == ''">$(Libs)/mapexpansions/MapExpansions.dll</MapExpansionsDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Based"><HintPath>$(BasedDll)</HintPath><Private>false</Private></Reference>
+    <Reference Include="MapExpansions"><HintPath>$(MapExpansionsDll)</HintPath><Private>false</Private></Reference>
+    <Reference Include="MelonLoader"><HintPath>$(MelonLoaderLibs)/MelonLoader.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(MelonLoaderLibs)/Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2Cppmscorlib"><HintPath>$(GameLibs)/Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameLibs)/UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Based reads the texts of a plan from every resource whose name ends in ".l10n.<code>.json". -->
+  <ItemGroup>
+    <EmbeddedResource Include="Localization/*.json" LogicalName="ManorTerrace.l10n.%(Filename).json" />
+  </ItemGroup>
+
+</Project>
