@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.1] - 2026-12-29
+
+### Fixed
+
+- The finished Sweatshop wing is lit like the old room again. Since game 0.4.9 the ceiling lamps had missed its new walls and floor.
+
 ## [1.12.0] - 2026-12-29
 
 ### Added
