@@ -1,0 +1,248 @@
+using Based.Content.Barn;
+using Based.Content.Bungalow;
+using Based.Content.Ming;
+using Based.Content.MotelRoom;
+using Based.Content.Sewer;
+using Based.Content.StorageUnit;
+using HarmonyLib;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+
+namespace Based.Content;
+
+// The game lights rooms in two ways a built room's new surfaces have no part in: its room lamps only reach renderers on the
+// indoor rendering layer, and a room's ambient light and reflections reach no further than the boxes laid out for it, with
+// the sky's light outside them. The built surfaces of a finished room join that layer, and the property's own room gets one
+// more box over each built one. Outer walls and roof stay outdoors. The motel's cellar is left out: it is meant to be dark.
+internal static class RoomLight
+{
+    private const string PanelPrefix = "MapExpansions.Panel.";
+    // The rendering layer the game's room lamps light.
+    private const uint Indoor = 2;
+    // Looked up by name: the mod also builds against and runs on game versions without these types.
+    private const string VolumeTypeName = "Il2CppScheduleOne.Reflections.InteriorVolume";
+    private const string SpaceTypeName = "Il2CppScheduleOne.Reflections.InteriorSpace";
+    // How far a wall's or ceiling's own middle lies outside the room it closes in.
+    private const float Shell = .3f;
+
+    // The middle of one of the property's own boxes, by which its room is found.
+    private static readonly Vector3 BarnAt = new(191.95f, 2.45f, -11f);
+    private static readonly Vector3 BungalowAt = new(-173f, -2.2f, 112.35f);
+    private static readonly Vector3 StorageAt = new(-6.5f, 1.6f, 109.25f);
+    private static readonly Vector3 SewerOfficeAt = new(51.1f, -7.7f, 72.1f);
+    private static readonly Vector3 MotelRoomAt = new(-70.9f, 2.1f, 84.2f);
+    private static readonly Vector3 SweatshopAt = new(-62.5f, 1.3f, 138f);
+
+    private sealed class Room
+    {
+        public readonly string Name, Expansion;
+        // The built ceiling without which the room is open to the sky; null where its lamps are the sign, which come with
+        // the roof.
+        public readonly string? Ceiling;
+        public readonly Vector3 Property;
+        public readonly Bounds[] Boxes;
+        public readonly List<GameObject> Added = new();
+        public int Marked;
+        public bool Warned;
+
+        public Room(string name, string expansion, string? ceiling, Vector3 property, params Bounds[] boxes)
+        {
+            Name = name;
+            Expansion = "MapExpansions." + expansion;
+            Ceiling = ceiling == null ? null : PanelPrefix + ceiling;
+            Property = property;
+            Boxes = boxes;
+        }
+    }
+
+    private static readonly Room[] Rooms =
+    {
+        new("sweatshop wing", MingDefinition.ExpansionId, "ceiling-", SweatshopAt, Box(-60f, -.26f, 135.9f, -53.97f, 2.85f, 145.03f)),
+        new("barn cellar", BarnDefinition.CellarExpansionId, null, BarnAt, Box(183.2f, -3f, -18.1f, 200.7f, -.2f, -4.1f)),
+        new("barn lean-to", BarnDefinition.LeanToExpansionId, null, BarnAt, Box(182.9f, .1f, -3.4f, 200.9f, 3.24f, -.4f)),
+        // The upper floor is L shaped: the terrace east of the south rooms stays outdoors.
+        new("bungalow upper floor", BungalowDefinition.StoreyExpansionId, null, BungalowAt,
+            Box(-176.17f, -.65f, 109.23f, -169.85f, 2.35f, 121.63f), Box(-169.85f, -.65f, 115.35f, -163.75f, 2.35f, 121.63f)),
+        new("bungalow sunroom", BungalowDefinition.SunroomExpansionId, null, BungalowAt, Box(-183.05f, -3.7f, 109.3f, -176.17f, -.85f, 121.4f)),
+        new("storage loft", StorageDefinition.ExpansionId, "loft-ceiling", StorageAt, Box(-8.75f, 3.25f, 103.8f, -2.05f, 6f, 113.8f)),
+        new("storage south room", StorageDefinition.ExpansionId, "south-ceiling", StorageAt, Box(.25f, 3.25f, 94.3f, 3.25f, 6f, 101.3f)),
+        new("sewer hall", SewerDefinition.HallExpansionId, "hall-ceiling", SewerOfficeAt, Box(47.15f, -9f, 75.05f, 55.15f, -6.4f, 90.05f)),
+        new("sewer room", SewerDefinition.RoomExpansionId, "room-ceiling", SewerOfficeAt, Box(40.15f, -9f, 71.55f, 46.15f, -6.4f, 80.55f)),
+        new("motel annex", MotelDefinition.ExpansionId, null, MotelRoomAt, Box(-73.89f, .72f, 75.94f, -67.89f, 3.52f, 80.94f)),
+        new("motel back room", MotelDefinition.BackRoomExpansionId, "ceiling", MotelRoomAt, Box(-80.74f, .72f, 81.66f, -74.24f, 3.3f, 86.66f)),
+    };
+
+    private static float _nextSearch;
+    private static int _next;
+    private static bool _noBoxes;
+    private static bool _walls = true;
+    private static bool _room = true;
+#if DEBUG
+    private static readonly Dictionary<int, (MeshRenderer Renderer, uint Mask)> Before = new();
+#endif
+
+    private static Bounds Box(float x1, float y1, float z1, float x2, float y2, float z2) => SiteKit.BoundsOf(x1, y1, z1, x2, y2, z2);
+
+    internal static void Reset()
+    {
+        foreach (var room in Rooms)
+        {
+            room.Added.Clear();
+            room.Marked = 0;
+            room.Warned = false;
+        }
+        _nextSearch = 0f;
+        _next = 0;
+        _noBoxes = false;
+        _walls = true;
+        _room = true;
+#if DEBUG
+        Before.Clear();
+#endif
+    }
+
+    // One room at a time: a whole round takes under three seconds.
+    internal static void Tick()
+    {
+        if (Time.unscaledTime < _nextSearch) return;
+        _nextSearch = Time.unscaledTime + .25f;
+        var room = Rooms[_next];
+        _next = (_next + 1) % Rooms.Length;
+        Apply(room);
+    }
+
+    private static void Apply(Room room)
+    {
+        var root = GameObject.Find(room.Expansion);
+        if (root == null) return;
+        var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+        if (!Finished(room, root, renderers)) return;
+        if (_walls) MarkIndoor(room, renderers);
+        // A reloaded scene took the added boxes with it.
+        room.Added.RemoveAll(box => box == null);
+        if (_room && room.Added.Count == 0 && !_noBoxes) AddBoxes(room);
+    }
+
+    private static bool Finished(Room room, GameObject root, IEnumerable<MeshRenderer> renderers)
+    {
+        if (room.Ceiling != null)
+        {
+            foreach (var renderer in renderers)
+                if (renderer.name.StartsWith(room.Ceiling, StringComparison.Ordinal) && Within(room, renderer.bounds.center)) return true;
+            return false;
+        }
+        foreach (var light in root.GetComponentsInChildren<UnityEngine.Light>(true))
+            if (Within(room, light.transform.position)) return true;
+        return false;
+    }
+
+    private static bool Within(Room room, Vector3 point)
+    {
+        foreach (var box in room.Boxes)
+        {
+            var shell = box;
+            shell.Expand(Shell * 2f);
+            if (shell.Contains(point)) return true;
+        }
+        return false;
+    }
+
+    // Only the built boxes: what MapExpansions copies from the game keeps the layers it has there.
+    private static void MarkIndoor(Room room, IEnumerable<MeshRenderer> renderers)
+    {
+        int count = 0;
+        foreach (var renderer in renderers)
+        {
+            if ((renderer.renderingLayerMask & Indoor) != 0 || !renderer.name.StartsWith(PanelPrefix, StringComparison.Ordinal)
+                || !Within(room, renderer.bounds.center)) continue;
+#if DEBUG
+            Before[renderer.GetInstanceID()] = (renderer, renderer.renderingLayerMask);
+#endif
+            renderer.renderingLayerMask |= Indoor;
+            count++;
+        }
+        if (count == 0) return;
+        room.Marked += count;
+        Mod.Log("The " + room.Name + ": the room lamps now reach " + count + " more surface(s), " + room.Marked + " since the load.");
+    }
+
+    private static void AddBoxes(Room room)
+    {
+        var volumeType = AccessTools.TypeByName(VolumeTypeName);
+        var spaceType = AccessTools.TypeByName(SpaceTypeName);
+        if (volumeType == null || spaceType == null)
+        {
+            _noBoxes = true;
+            Mod.Log("Built rooms: this game version lays out no interior boxes; none to add.");
+            return;
+        }
+        var volume = Il2CppType.From(volumeType);
+        Transform? space = null;
+        foreach (var found in UnityEngine.Object.FindObjectsOfType(volume))
+        {
+            var component = found.TryCast<Component>();
+            if (component == null || (component.transform.position - room.Property).sqrMagnitude > 1f) continue;
+            space = component.transform.parent;
+            break;
+        }
+        if (space == null)
+        {
+            if (!room.Warned) Mod.Warn("The " + room.Name + ": the property's own interior box is not there; the room keeps the sky's ambient light for now.");
+            room.Warned = true;
+            return;
+        }
+        foreach (var bounds in room.Boxes)
+        {
+            var box = new GameObject("Based_RoomLight " + room.Name);
+            box.transform.position = bounds.center;
+            box.transform.SetParent(space, true);
+            var added = box.AddComponent(volume);
+            var wrapper = Activator.CreateInstance(volumeType, added.Pointer);
+            AccessTools.DeclaredProperty(volumeType, "_size").SetValue(wrapper, bounds.size);
+            room.Added.Add(box);
+            Mod.Log("The " + room.Name + ": the property's ambient light and reflections now reach it, box of " + bounds.size + " at " + bounds.center + ".");
+        }
+        Rebuild(space, spaceType);
+    }
+
+    // The room reads its boxes once; it has to be told to read them again.
+    private static void Rebuild(Transform space, Type spaceType)
+    {
+        var component = space.GetComponent(Il2CppType.From(spaceType));
+        var wrapper = Activator.CreateInstance(spaceType, component.Pointer);
+        AccessTools.DeclaredMethod(spaceType, "MarkDirty").Invoke(wrapper, null);
+    }
+
+#if DEBUG
+    // Before and after from one camera. off = as MapExpansions builds it, mask = lamps only, room = boxes only, on = both.
+    internal static void Debug(string mode)
+    {
+        foreach (var (renderer, mask) in Before.Values)
+            if (renderer != null) renderer.renderingLayerMask = mask;
+        Before.Clear();
+        _walls = mode is "on" or "mask";
+        _room = mode is "on" or "room";
+        var spaceType = AccessTools.TypeByName(SpaceTypeName);
+        foreach (var room in Rooms)
+        {
+            room.Marked = 0;
+            foreach (var box in room.Added)
+            {
+                if (box == null) continue;
+                box.SetActive(_room);
+                if (spaceType != null) Rebuild(box.transform.parent, spaceType);
+            }
+            Apply(room);
+        }
+        Mod.Log("baseddiag roomlight: " + mode + ".");
+    }
+
+    // One line per room: whether it is built, how many surfaces joined the lamps' layer, how many boxes it got.
+    internal static void Report()
+    {
+        foreach (var room in Rooms)
+            Mod.Log("baseddiag roomlight: " + room.Name + " built=" + (GameObject.Find(room.Expansion) != null)
+                + " surfaces=" + room.Marked + " boxes=" + room.Added.Count + ".");
+    }
+#endif
+}
