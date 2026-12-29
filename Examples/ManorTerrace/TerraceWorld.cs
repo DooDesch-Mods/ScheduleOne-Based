@@ -98,9 +98,9 @@ internal static class TerraceWorld
             // An unseen wall between the posts keeps people and dropped things on the terrace.
             wood.Boxes.Add(new BoxDefinition { Id = id + "-guard", Kind = BoxKind.Block, Box = Box(x1 - half, Floor, z1 - half, x2 + half, Floor + 1.14f, z2 + half) });
         }
-        Run("rail-west", West - line, South + .25f, West - line, North - .1f);
-        Run("rail-north", West + .1f, North + line, East - .1f, North + line);
-        Run("rail-east", East + line, South + .25f, East + line, North - .1f);
+        Run("rail-west", West - line, South + .25f, West - line, North + line - half * 2f);
+        Run("rail-north", West - line, North + line, East + line, North + line);
+        Run("rail-east", East + line, South + .25f, East + line, North + line - half * 2f);
     }
 
     private const float RoofBeam = 12.9f;

@@ -9,6 +9,9 @@ It works for a property your mod adds and for a property of the game that Based 
 you can start from is in [`Examples/ManorTerrace`](../Examples/ManorTerrace): a garden terrace and a pergola for Hyland
 Manor.
 
+![The pergola on the finished terrace](img/property-plan-pergola.jpg)
+![The plan in the project folder](img/property-plan-folder.jpg)
+
 ## Set up
 
 - `BasedApi.Version` is 3 or higher.
@@ -129,7 +132,8 @@ Texts have at most 200 characters, no line breaks and no braces.
 ## Good to know
 
 - **Co-op:** every player needs your mod. Builds are only for sale when the host has the plan.
-- **Your mod is missing:** paid builds stay in the save and pause. They go on once your mod is back.
+- **Your mod is missing:** paid builds stay in the save and pause. They go on once your mod is back. The new floor is gone
+  for that time, so things players placed on it are lost if they save without your mod.
 - **Your property is missing:** the same. Based looks for the property right before the game loads the properties, so
   create it by then. Things placed in a new room can be lost when the property comes later.
 - **A world state fails:** Based turns saving off to protect the save, and the message names your mod.
