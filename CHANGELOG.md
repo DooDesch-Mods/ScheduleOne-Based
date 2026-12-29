@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.6] - 2026-12-29
+
+### Changed
+
+- Based now needs MapExpansions 1.9.8: items that never load no longer lock saving for good, your save is copied first.
+
 ## [1.12.5] - 2026-12-29
 
 ### Changed
