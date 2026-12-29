@@ -16,7 +16,7 @@ namespace Based.Content;
 // more box over each built one. Outer walls and roof stay outdoors. The motel's cellar is left out: it is meant to be dark.
 internal static class RoomLight
 {
-    private const string PanelPrefix = "MapExpansions.Panel.";
+    private const string PanelPrefix = "MapExpansions.Panel.", LiningPrefix = "MapExpansions.Lining ";
     // The rendering layer the game's room lamps light.
     private const uint Indoor = 2;
     // Looked up by name: the mod also builds against and runs on game versions without these types.
@@ -41,9 +41,11 @@ internal static class RoomLight
         public readonly string? Ceiling;
         public readonly Vector3 Property;
         public readonly Bounds[] Boxes;
+        // The game's object a hollowed room hangs under. MapExpansions lines the room there, outside the expansion's root.
+        public string? Hollowed { get; init; }
         public readonly List<GameObject> Added = new();
         public int Marked;
-        public bool Warned;
+        public bool Warned, HollowedMissing;
 
         public Room(string name, string expansion, string? ceiling, Vector3 property, params Bounds[] boxes)
         {
@@ -64,8 +66,15 @@ internal static class RoomLight
         new("bungalow upper floor", BungalowDefinition.StoreyExpansionId, null, BungalowAt,
             Box(-176.17f, -.65f, 109.23f, -169.85f, 2.35f, 121.63f), Box(-169.85f, -.65f, 115.35f, -163.75f, 2.35f, 121.63f)),
         new("bungalow sunroom", BungalowDefinition.SunroomExpansionId, null, BungalowAt, Box(-183.05f, -3.7f, 109.3f, -176.17f, -.85f, 121.4f)),
-        new("storage loft", StorageDefinition.ExpansionId, "loft-ceiling", StorageAt, Box(-8.75f, 3.25f, 103.8f, -2.05f, 6f, 113.8f)),
-        new("storage south room", StorageDefinition.ExpansionId, "south-ceiling", StorageAt, Box(.25f, 3.25f, 94.3f, 3.25f, 6f, 101.3f)),
+        new("storage loft", StorageDefinition.ExpansionId, "loft-ceiling", StorageAt, Box(-8.75f, 3.25f, 103.8f, -2.05f, 6f, 113.8f))
+            { Hollowed = "Unit6" },
+        // One room with the loft: the walkway and the unit east of it. The ceiling panel is the loft's own, run on to the
+        // east wall, so the lamps are the sign.
+        new("storage east room", StorageDefinition.ExpansionId, null, StorageAt, Box(-2.05f, 3.25f, 103.8f, 3.25f, 6f, 113.8f))
+            { Hollowed = "Unit5" },
+        // With the walkway in front of the room, up to its kerb.
+        new("storage south room", StorageDefinition.ExpansionId, "south-ceiling", StorageAt, Box(-2.05f, 3.25f, 94.3f, 3.25f, 6f, 103.8f))
+            { Hollowed = "Unit4" },
         new("sewer hall", SewerDefinition.HallExpansionId, "hall-ceiling", SewerOfficeAt, Box(47.15f, -9f, 75.05f, 55.15f, -6.4f, 90.05f)),
         new("sewer room", SewerDefinition.RoomExpansionId, "room-ceiling", SewerOfficeAt, Box(40.15f, -9f, 71.55f, 46.15f, -6.4f, 80.55f)),
         new("motel annex", MotelDefinition.ExpansionId, null, MotelRoomAt, Box(-73.89f, .72f, 75.94f, -67.89f, 3.52f, 80.94f)),
@@ -90,6 +99,7 @@ internal static class RoomLight
             room.Added.Clear();
             room.Marked = 0;
             room.Warned = false;
+            room.HollowedMissing = false;
         }
         _nextSearch = 0f;
         _next = 0;
@@ -117,7 +127,12 @@ internal static class RoomLight
         if (root == null) return;
         var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
         if (!Finished(room, root, renderers)) return;
-        if (_walls) MarkIndoor(room, renderers);
+        if (_walls)
+        {
+            MarkIndoor(room, renderers.Where(renderer => renderer.name.StartsWith(PanelPrefix, StringComparison.Ordinal)
+                && Within(room, renderer.bounds.center)));
+            if (room.Hollowed != null) MarkIndoor(room, Lining(room));
+        }
         // A reloaded scene took the added boxes with it.
         room.Added.RemoveAll(box => box == null);
         if (_room && room.Added.Count == 0 && !_noBoxes) AddBoxes(room);
@@ -147,14 +162,27 @@ internal static class RoomLight
         return false;
     }
 
-    // Only the built boxes: what MapExpansions copies from the game keeps the layers it has there.
+    // A hollowed room's walls and floor: MapExpansions draws them as one lining under the game's own object.
+    private static IEnumerable<MeshRenderer> Lining(Room room)
+    {
+        var hollowed = GameObject.Find(room.Hollowed);
+        if (hollowed == null)
+        {
+            if (!room.HollowedMissing) Mod.Warn("The " + room.Name + ": the game's " + room.Hollowed + " is not there; its walls and floor stay unlit by the lamps.");
+            room.HollowedMissing = true;
+            return Array.Empty<MeshRenderer>();
+        }
+        return hollowed.GetComponentsInChildren<MeshRenderer>(true)
+            .Where(renderer => renderer.name.StartsWith(LiningPrefix, StringComparison.Ordinal));
+    }
+
+    // Only the built surfaces: what MapExpansions copies from the game keeps the layers it has there.
     private static void MarkIndoor(Room room, IEnumerable<MeshRenderer> renderers)
     {
         int count = 0;
         foreach (var renderer in renderers)
         {
-            if ((renderer.renderingLayerMask & Indoor) != 0 || !renderer.name.StartsWith(PanelPrefix, StringComparison.Ordinal)
-                || !Within(room, renderer.bounds.center)) continue;
+            if ((renderer.renderingLayerMask & Indoor) != 0) continue;
 #if DEBUG
             Before[renderer.GetInstanceID()] = (renderer, renderer.renderingLayerMask);
 #endif
