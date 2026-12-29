@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.5] - 2026-12-29
+
+### Changed
+
+- Based now needs MapExpansions 1.9.7: saving stops if items in a property expansion fail to load, so they stay in your save.
+
 ## [1.12.4] - 2026-12-29
 
 ### Fixed
