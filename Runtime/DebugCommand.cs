@@ -226,9 +226,16 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     CrewMoves.DebugLock(args.Count > 1 ? args[1] : "smallstoragerack");
                     break;
                 case "roomlight":
-                    // roomlight [off|mask|room|on|report]
+                    // roomlight [off|mask|room|on|report] [fill intensity] [fill range]
                     if (args.Count > 1 && args[1] == "report") Content.RoomLight.Report();
-                    else Content.RoomLight.Debug(args.Count > 1 ? args[1] : "on");
+                    else
+                    {
+                        var fill = new float[2];
+                        for (int i = 0; i < fill.Length && i + 2 < args.Count; i++)
+                            if (!float.TryParse(args[i + 2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fill[i]))
+                                Mod.Warn("baseddiag roomlight: '" + args[i + 2] + "' is no number; the built-in value stays.");
+                        Content.RoomLight.Debug(args.Count > 1 ? args[1] : "on", fill[0], fill[1]);
+                    }
                     break;
                 case "crewlinkfail":
                     // crewlinkfail = from now on every link the crew restores throws; crewlinkfail off ends it.

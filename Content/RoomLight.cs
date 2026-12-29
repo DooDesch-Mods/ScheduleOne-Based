@@ -14,6 +14,8 @@ namespace Based.Content;
 // indoor rendering layer, and a room's ambient light and reflections reach no further than the boxes laid out for it, with
 // the sky's light outside them. The built surfaces of a finished room join that layer, and the property's own room gets one
 // more box over each built one. Outer walls and roof stay outdoors. The motel's cellar is left out: it is meant to be dark.
+// A dig under rock gets neither: its work lamps are spots that point down, so a soft point light beside each one carries
+// their light to the rock walls.
 internal static class RoomLight
 {
     private const string PanelPrefix = "MapExpansions.Panel.", LiningPrefix = "MapExpansions.Lining ";
@@ -24,6 +26,7 @@ internal static class RoomLight
     private const string SpaceTypeName = "Il2CppScheduleOne.Reflections.InteriorSpace";
     // How far a wall's or ceiling's own middle lies outside the room it closes in.
     private const float Shell = .3f;
+    private const string FillName = "Based_DigFill";
 
     // The middle of one of the property's own boxes, by which its room is found.
     private static readonly Vector3 BarnAt = new(191.95f, 2.45f, -11f);
@@ -43,9 +46,12 @@ internal static class RoomLight
         public readonly Bounds[] Boxes;
         // The game's object a hollowed room hangs under. MapExpansions lines the room there, outside the expansion's root.
         public string? Hollowed { get; init; }
+        // Dug out of rock: until its ceiling is in, only its work lamps light it.
+        public bool Dig { get; init; }
+        public readonly List<UnityEngine.Light> Fills = new();
         public readonly List<GameObject> Added = new();
         public int Marked;
-        public bool Warned, HollowedMissing;
+        public bool Warned, HollowedMissing, NoSpot;
 
         public Room(string name, string expansion, string? ceiling, Vector3 property, params Bounds[] boxes)
         {
@@ -75,8 +81,10 @@ internal static class RoomLight
         // With the walkway in front of the room, up to its kerb.
         new("storage south room", StorageDefinition.ExpansionId, "south-ceiling", StorageAt, Box(-2.05f, 3.25f, 94.3f, 3.25f, 6f, 103.8f))
             { Hollowed = "Unit4" },
-        new("sewer hall", SewerDefinition.HallExpansionId, "hall-ceiling", SewerOfficeAt, Box(47.15f, -9f, 75.05f, 55.15f, -6.4f, 90.05f)),
-        new("sewer room", SewerDefinition.RoomExpansionId, "room-ceiling", SewerOfficeAt, Box(40.15f, -9f, 71.55f, 46.15f, -6.4f, 80.55f)),
+        new("sewer hall", SewerDefinition.HallExpansionId, "hall-ceiling", SewerOfficeAt, Box(47.15f, -9f, 75.05f, 55.15f, -6.4f, 90.05f))
+            { Dig = true },
+        new("sewer room", SewerDefinition.RoomExpansionId, "room-ceiling", SewerOfficeAt, Box(40.15f, -9f, 71.55f, 46.15f, -6.4f, 80.55f))
+            { Dig = true },
         new("motel annex", MotelDefinition.ExpansionId, null, MotelRoomAt, Box(-73.89f, .72f, 75.94f, -67.89f, 3.52f, 80.94f)),
         new("motel back room", MotelDefinition.BackRoomExpansionId, "ceiling", MotelRoomAt, Box(-80.74f, .72f, 81.66f, -74.24f, 3.3f, 86.66f)),
     };
@@ -86,6 +94,8 @@ internal static class RoomLight
     private static bool _noBoxes;
     private static bool _walls = true;
     private static bool _room = true;
+    private static bool _fill = true;
+    private static float _fillIntensity = 3.5f, _fillRange = 3.2f;
 #if DEBUG
     private static readonly Dictionary<int, (MeshRenderer Renderer, uint Mask)> Before = new();
 #endif
@@ -100,12 +110,15 @@ internal static class RoomLight
             room.Marked = 0;
             room.Warned = false;
             room.HollowedMissing = false;
+            room.NoSpot = false;
+            room.Fills.Clear();
         }
         _nextSearch = 0f;
         _next = 0;
         _noBoxes = false;
         _walls = true;
         _room = true;
+        _fill = true;
 #if DEBUG
         Before.Clear();
 #endif
@@ -126,7 +139,11 @@ internal static class RoomLight
         var root = GameObject.Find(room.Expansion);
         if (root == null) return;
         var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
-        if (!Finished(room, root, renderers)) return;
+        if (!Finished(room, root, renderers))
+        {
+            if (room.Dig && _fill) Fill(room, root);
+            return;
+        }
         if (_walls)
         {
             MarkIndoor(room, renderers.Where(renderer => renderer.name.StartsWith(PanelPrefix, StringComparison.Ordinal)
@@ -149,6 +166,27 @@ internal static class RoomLight
         foreach (var light in root.GetComponentsInChildren<UnityEngine.Light>(true))
             if (Within(room, light.transform.position)) return true;
         return false;
+    }
+
+    // The fill hangs under its lamp, so it goes when the next state takes the lamp away. No shadows, and a short reach:
+    // the office's walls stop no light.
+    private static void Fill(Room room, GameObject root)
+    {
+        int lamps = 0, added = 0;
+        foreach (var lamp in root.GetComponentsInChildren<UnityEngine.Light>(true))
+        {
+            if (lamp.type != LightType.Spot || !Within(room, lamp.transform.position)) continue;
+            lamps++;
+            if (lamp.transform.Find(FillName) != null) continue;
+            room.Fills.Add(VanceTripKit.Lamp(lamp.transform, FillName, Vector3.zero, lamp.color, _fillRange, _fillIntensity));
+            added++;
+        }
+        room.Fills.RemoveAll(light => light == null);
+        if (added > 0)
+            Mod.Log("The " + room.Name + " dig: " + added + " fill light(s) beside its work lamps, intensity " + _fillIntensity + ", range " + _fillRange + " m.");
+        if (lamps > 0 || room.NoSpot) return;
+        room.NoSpot = true;
+        Mod.Warn("The " + room.Name + " dig has no spot lamp; its walls get no fill light.");
     }
 
     private static bool Within(Room room, Vector3 point)
@@ -242,18 +280,26 @@ internal static class RoomLight
     }
 
 #if DEBUG
-    // Before and after from one camera. off = as MapExpansions builds it, mask = lamps only, room = boxes only, on = both.
-    internal static void Debug(string mode)
+    // Before and after from one camera. off = as MapExpansions builds it, mask = lamps only, room = boxes only, on = all,
+    // with the digs' fill lights. A fill intensity or range above zero replaces the built-in one until the next load.
+    internal static void Debug(string mode, float fillIntensity = 0f, float fillRange = 0f)
     {
         foreach (var (renderer, mask) in Before.Values)
             if (renderer != null) renderer.renderingLayerMask = mask;
         Before.Clear();
         _walls = mode is "on" or "mask";
         _room = mode is "on" or "room";
+        _fill = mode == "on";
+        if (fillIntensity > 0f) _fillIntensity = fillIntensity;
+        if (fillRange > 0f) _fillRange = fillRange;
         var spaceType = AccessTools.TypeByName(SpaceTypeName);
         foreach (var room in Rooms)
         {
             room.Marked = 0;
+            // Destroyed at once: the next Apply looks for them by name.
+            foreach (var fill in room.Fills)
+                if (fill != null) UnityEngine.Object.DestroyImmediate(fill.gameObject);
+            room.Fills.Clear();
             foreach (var box in room.Added)
             {
                 if (box == null) continue;
@@ -270,7 +316,7 @@ internal static class RoomLight
     {
         foreach (var room in Rooms)
             Mod.Log("baseddiag roomlight: " + room.Name + " built=" + (GameObject.Find(room.Expansion) != null)
-                + " surfaces=" + room.Marked + " boxes=" + room.Added.Count + ".");
+                + " surfaces=" + room.Marked + " boxes=" + room.Added.Count + " fills=" + room.Fills.Count(light => light != null) + ".");
     }
 #endif
 }
