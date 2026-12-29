@@ -4,6 +4,20 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.0] - 2026-12-29
+
+### Added
+
+- Other mods can now have their properties expanded through Based: Ray sells the permit and the builds, and a crew works on them night by night.
+- When a mod like that is missing, the builds you paid for pause and stay in your save. They go on once the mod is back.
+
+### For mod authors
+
+- `BasedApi.Properties.Register` takes a plan with permit, builds, MapExpansions world states, crew spots and employee places. `BasedApi.Version` is 3.
+- `BasedApi.Properties.BuildChanged` tells your mod about every new stage, so you can open walls of your own.
+- Start with the [guide](https://github.com/DooDesch-Mods/ScheduleOne-Based/blob/main/docs/property-plans.md) and the [example mod](https://github.com/DooDesch-Mods/ScheduleOne-Based/tree/main/Examples/ManorTerrace).
+- Property plans are not tested in co-op yet.
+
 ## [1.11.6] - 2026-12-29
 
 ### Fixed
