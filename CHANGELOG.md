@@ -4,6 +4,14 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.3] - 2026-12-29
+
+### Fixed
+
+- Sewer Office: on game 0.4.9 the new hall and mushroom room are brighter while the crew is still digging them.
+- Storage Unit upper floor: the blue edge on the floor is gone, and the room lamps now reach the walls and floor of its rooms.
+- Needs MapExpansions 1.9.6, which stops the rain log spam on a co-op friend's game.
+
 ## [1.12.2] - 2026-12-29
 
 ### Fixed
