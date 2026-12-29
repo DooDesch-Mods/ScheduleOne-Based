@@ -1,4 +1,6 @@
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Based.Content.Ming;
 
@@ -13,13 +15,16 @@ internal static class MingLight
 
     private static readonly Vector3 OldRoom = new(-61.5f, MingWorld.FloorY + 1.4f, 139f);
     private static readonly Bounds Inside = SiteKit.BoundsOf(-60.2f, -.6f, 135.85f, -53.9f, 2.9f, 145.15f);
+    // Ambient light added on top of the old room's probe; zero takes the probe as it is.
+    private static float _lift = 0f;
 
     private static GameObject? _probe;
     private static float _nextSearch;
     private static int _anchored;
+    private static bool _liftFailed;
 #if DEBUG
     private static bool _off;
-    private static readonly System.Collections.Generic.Dictionary<int, (MeshRenderer Renderer, Transform? Own)> Before = new();
+    private static readonly System.Collections.Generic.Dictionary<int, (MeshRenderer Renderer, Transform? Own, LightProbeUsage Usage)> Before = new();
 #endif
 
     internal static void Reset()
@@ -27,6 +32,7 @@ internal static class MingLight
         _probe = null;
         _nextSearch = 0f;
         _anchored = 0;
+        _liftFailed = false;
 #if DEBUG
         _off = false;
         Before.Clear();
@@ -57,14 +63,35 @@ internal static class MingLight
         {
             if (renderer.probeAnchor == _probe.transform || !FacesIn(renderer)) continue;
 #if DEBUG
-            Before[renderer.GetInstanceID()] = (renderer, renderer.probeAnchor);
+            Before[renderer.GetInstanceID()] = (renderer, renderer.probeAnchor, renderer.lightProbeUsage);
 #endif
             renderer.probeAnchor = _probe.transform;
+            if (_lift != 0f && !_liftFailed) Lift(renderer);
             count++;
         }
         if (count == 0) return;
         _anchored += count;
-        Mod.Log("The Sweatshop wing: " + count + " surface(s) take their probe light from the old room at " + _probe.transform.position + " (" + _anchored + " since the load).");
+        Mod.Log("The Sweatshop wing: " + count + " surface(s) take their probe light from the old room at " + _probe.transform.position
+            + ", lift " + _lift.ToString("0.000") + " (" + _anchored + " since the load).");
+    }
+
+    private static void Lift(MeshRenderer renderer)
+    {
+        try
+        {
+            LightProbes.GetInterpolatedProbe(_probe!.transform.position, renderer, out var sh);
+            sh.AddAmbientLight(new Color(_lift, _lift, _lift));
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            block.CopySHCoefficientArraysFrom(new Il2CppStructArray<SphericalHarmonicsL2>(new[] { sh }));
+            renderer.SetPropertyBlock(block);
+            renderer.lightProbeUsage = LightProbeUsage.CustomProvided;
+        }
+        catch (Exception error)
+        {
+            _liftFailed = true;
+            Mod.Warn("The Sweatshop wing: the light could not be lifted; it takes the old room's probe as it is: " + error.Message);
+        }
     }
 
     private static bool FacesIn(MeshRenderer renderer)
@@ -79,20 +106,23 @@ internal static class MingLight
     }
 
 #if DEBUG
-    // Before and after from one camera: off gives every surface its own anchor back, a point moves the probe.
-    internal static void Debug(bool on, Vector3? at)
+    // Before and after from one camera: off gives every surface its own light back; on applies it again, from another
+    // point or with another lift.
+    internal static void Debug(bool on, Vector3? at, float? lift)
     {
+        foreach (var (renderer, own, usage) in Before.Values)
+            if (renderer != null)
+            {
+                renderer.probeAnchor = own;
+                renderer.lightProbeUsage = usage;
+            }
+        Before.Clear();
+        _anchored = 0;
         _off = !on;
-        if (!on)
-        {
-            foreach (var (renderer, own) in Before.Values)
-                if (renderer != null) renderer.probeAnchor = own;
-            Before.Clear();
-            _anchored = 0;
-        }
-        else if (at.HasValue && _probe != null) _probe.transform.position = at.Value;
+        if (lift.HasValue) _lift = lift.Value;
+        if (at.HasValue && _probe != null) _probe.transform.position = at.Value;
         _nextSearch = 0f;
-        Mod.Log("baseddiag winglight: " + (on ? "on" + (at.HasValue ? " at " + at.Value : "") : "off") + ".");
+        Mod.Log("baseddiag winglight: " + (on ? "on at " + (_probe != null ? _probe.transform.position : OldRoom) + ", lift " + _lift.ToString("0.000") : "off") + ".");
     }
 #endif
 }

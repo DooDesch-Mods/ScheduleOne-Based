@@ -227,10 +227,13 @@ public sealed class BasedDebugCommand : BaseConsoleCommand
                     break;
                 case "winglight":
                 {
-                    // winglight off = the wing's surfaces light as built; winglight on [x y z] = from the old room, or that point.
+                    // winglight off = the wing's surfaces light as built; winglight on [x y z] = from the old room, or that
+                    // point; winglight lift <v> = with that much ambient light on top.
                     float At(int i) => float.Parse(args[i], System.Globalization.CultureInfo.InvariantCulture);
-                    Content.Ming.MingLight.Debug(args.Count < 2 || args[1] != "off",
-                        args.Count > 4 ? new UnityEngine.Vector3(At(2), At(3), At(4)) : null);
+                    string mode = args.Count > 1 ? args[1] : "on";
+                    Content.Ming.MingLight.Debug(mode != "off",
+                        mode == "on" && args.Count > 4 ? new UnityEngine.Vector3(At(2), At(3), At(4)) : null,
+                        mode == "lift" && args.Count > 2 ? At(2) : null);
                     break;
                 }
                 case "crewlinkfail":
