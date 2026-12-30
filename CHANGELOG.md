@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.7] - 2026-12-30
+
+### Fixed
+
+- With skip construction, the Bungalow sunroom's glass frames no longer stay invisible until a reload. Needs MapExpansions 1.9.9.
+
 ## [1.12.6] - 2026-12-29
 
 ### Changed
