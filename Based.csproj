@@ -116,6 +116,7 @@
   <!-- The plan page goes through the single-file Sideload shim. -->
   <PropertyGroup>
     <SideloadShimPath Condition="Exists('$(MSBuildThisFileDirectory)../Sideload/Sideload.Api/Sideload.cs')">$(MSBuildThisFileDirectory)../Sideload/Sideload.Api/Sideload.cs</SideloadShimPath>
+    <SideloadShimPath Condition="'$(SideloadShimPath)' == '' And Exists('$(MSBuildThisFileDirectory)../Workspace/lib/sideload-api/Sideload.cs')">$(MSBuildThisFileDirectory)../Workspace/lib/sideload-api/Sideload.cs</SideloadShimPath>
     <SideloadShimPath Condition="'$(SideloadShimPath)' == '' And Exists('$(MSBuildThisFileDirectory)Workspace/lib/sideload-api/Sideload.cs')">$(MSBuildThisFileDirectory)Workspace/lib/sideload-api/Sideload.cs</SideloadShimPath>
   </PropertyGroup>
   <ItemGroup>
