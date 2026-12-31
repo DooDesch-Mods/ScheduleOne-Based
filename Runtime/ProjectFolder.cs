@@ -166,7 +166,13 @@ internal static class ProjectFolder
         }
         var held = HeldSite;
         SyncPlacement(held != null);
-        foreach (var site in Mod.Sites) PlanBoard.Tick(site, held == site || Of(site).Hung.Count > 0);
+        foreach (var site in Mod.Sites)
+        {
+            var hung = Of(site).Hung;
+            bool readable = held == site;
+            for (int i = 0; !readable && i < hung.Count; i++) readable = PlanBoard.Readable(hung[i].transform.position);
+            PlanBoard.Tick(site, held == site || hung.Count > 0, readable);
+        }
         if (held != null) PollClick(held);
     }
 

@@ -1,3 +1,4 @@
+using Based.Runtime;
 using Il2CppScheduleOne.Core.Weather;
 using UnityEngine;
 
@@ -30,6 +31,8 @@ internal static class SewerCover
         internal readonly Bounds Inside;
         internal readonly Vector3 ProbePoint;
         internal GameObject? Box, Probe;
+        // One of the panels that was anchored: gone once the room is built anew.
+        internal MeshRenderer? Witness;
         internal int Anchored;
     }
 
@@ -42,28 +45,37 @@ internal static class SewerCover
         new("mushroom room", SewerDefinition.RoomExpansionId, SewerChamber.Room, SewerChamber.ProbeAt)
     };
 
+    // Both lookups walk the whole scene. The panels change only with a room's world state; the enclosures come up with
+    // the scene, so that search stops after its tries.
+    private static readonly WorldStateGate Gate = new("Sewer sky cover", 3, 2f, SewerDefinition.HallExpansionId, SewerDefinition.RoomExpansionId);
+    private const int Searches = 30;
     private static int _misses;
-    // The search walks every enclosure of the scene, so it runs at most once a second.
-    private static float _nextSearch;
 
     internal static void Reset()
     {
         _misses = 0;
-        _nextSearch = 0f;
+        Gate.Reset();
         foreach (var room in Rooms)
         {
             room.Box = null;
             room.Probe = null;
+            room.Witness = null;
             room.Anchored = 0;
         }
     }
 
+    // Called once a second.
     internal static void Tick()
     {
-        if (Time.unscaledTime < _nextSearch) return;
-        _nextSearch = Time.unscaledTime + 1f;
-        foreach (var room in Rooms) AnchorProbes(room);
-        if (Rooms.All(r => r.Box != null)) return;
+        foreach (var room in Rooms)
+            if (room.Witness is not null && room.Witness == null)
+            {
+                room.Witness = null;
+                Gate.Retry();
+            }
+        if (Gate.Due())
+            foreach (var room in Rooms) AnchorProbes(room);
+        if (_misses >= Searches || Rooms.All(r => r.Box != null)) return;
         foreach (var world in UnityEngine.Object.FindObjectsOfType<WorldEnclosure>())
         {
             var boxes = world._enclosures;
@@ -78,7 +90,7 @@ internal static class SewerCover
             }
         }
         // The enclosures come up with the scene; only a search that keeps failing half a minute after the load counts.
-        if (++_misses != 30) return;
+        if (++_misses != Searches) return;
         Mod.Warn("No sky enclosure of the game covers the Sewer Office; its new rooms keep the outdoor sky look.");
     }
 
@@ -109,7 +121,9 @@ internal static class SewerCover
         int count = 0;
         foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
         {
-            if (!renderer.name.StartsWith(PanelPrefix, StringComparison.Ordinal) || renderer.probeAnchor == room.Probe.transform) continue;
+            if (!renderer.name.StartsWith(PanelPrefix, StringComparison.Ordinal)) continue;
+            room.Witness = renderer;
+            if (renderer.probeAnchor == room.Probe.transform) continue;
             renderer.probeAnchor = room.Probe.transform;
             count++;
         }

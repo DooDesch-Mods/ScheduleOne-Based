@@ -4,6 +4,7 @@ using Based.Content.Ming;
 using Based.Content.MotelRoom;
 using Based.Content.Sewer;
 using Based.Content.StorageUnit;
+using Based.Runtime;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
 using UnityEngine;
@@ -52,6 +53,11 @@ internal static class RoomLight
         public readonly List<GameObject> Added = new();
         public int Marked;
         public bool Warned, HollowedMissing, NoSpot;
+        // A room is looked up again only after its expansion's world state changed, or what was lit came apart.
+        public readonly WorldStateGate Gate;
+        public GameObject? Root;
+        // For a room whose property box was not there yet: when to try again, and how long the last wait was.
+        public float Again, Wait;
 
         public Room(string name, string expansion, string? ceiling, Vector3 property, params Bounds[] boxes)
         {
@@ -60,6 +66,7 @@ internal static class RoomLight
             Ceiling = ceiling == null ? null : PanelPrefix + ceiling;
             Property = property;
             Boxes = boxes;
+            Gate = new WorldStateGate("Room light " + name, 3, 3f, expansion);
         }
     }
 
@@ -89,7 +96,6 @@ internal static class RoomLight
         new("motel back room", MotelDefinition.BackRoomExpansionId, "ceiling", MotelRoomAt, Box(-80.74f, .72f, 81.66f, -74.24f, 3.3f, 86.66f)),
     };
 
-    private static float _nextSearch;
     private static int _next;
     private static bool _noBoxes;
     private static bool _walls = true;
@@ -112,8 +118,10 @@ internal static class RoomLight
             room.HollowedMissing = false;
             room.NoSpot = false;
             room.Fills.Clear();
+            room.Root = null;
+            room.Again = room.Wait = 0f;
+            room.Gate.Reset();
         }
-        _nextSearch = 0f;
         _next = 0;
         _noBoxes = false;
         _walls = true;
@@ -124,20 +132,33 @@ internal static class RoomLight
 #endif
     }
 
-    // One room at a time: a whole round takes under three seconds.
+    // Called once a second; at most one room is looked up per call. The lookup walks the whole scene, so a room that
+    // has had its tries stays alone until something about it changes.
     internal static void Tick()
     {
-        if (Time.unscaledTime < _nextSearch) return;
-        _nextSearch = Time.unscaledTime + .25f;
-        var room = Rooms[_next];
-        _next = (_next + 1) % Rooms.Length;
-        Apply(room);
+        for (int i = 0; i < Rooms.Length; i++)
+        {
+            var room = Rooms[_next];
+            _next = (_next + 1) % Rooms.Length;
+            // A rebuild destroys the root that was lit.
+            if (room.Root is not null && room.Root == null)
+            {
+                room.Root = null;
+                room.Gate.Retry();
+            }
+            bool again = room.Again > 0f && Time.unscaledTime >= room.Again;
+            if (!again && !room.Gate.Due()) continue;
+            room.Again = 0f;
+            Apply(room);
+            return;
+        }
     }
 
     private static void Apply(Room room)
     {
         var root = GameObject.Find(room.Expansion);
         if (root == null) return;
+        room.Root = root;
         var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
         if (!Finished(room, root, renderers))
         {
@@ -255,6 +276,8 @@ internal static class RoomLight
         {
             if (!room.Warned) Mod.Warn("The " + room.Name + ": the property's own interior box is not there; the room keeps the sky's ambient light for now.");
             room.Warned = true;
+            room.Wait = room.Wait > 0f ? Math.Min(room.Wait * 2f, 120f) : 10f;
+            room.Again = Time.unscaledTime + room.Wait;
             return;
         }
         foreach (var bounds in room.Boxes)
