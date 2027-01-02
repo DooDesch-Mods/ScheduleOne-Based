@@ -4,6 +4,12 @@ All notable changes to Based are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to Semantic Versioning.
 
+## [1.12.8] - 2027-01-02
+
+### Fixed
+
+- The stutter once a second that came with many expansions built is gone.
+
 ## [1.12.7] - 2026-12-30
 
 ### Fixed
