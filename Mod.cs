@@ -449,7 +449,7 @@ public sealed class Mod : MelonMod
             // The folder reports a failed expansion too, so it runs before the failure check as well.
             if (LoadManager.Instance?.IsGameLoaded == true)
             {
-                TickFolder();
+                Timed("Based.Folder", "project folder", TickFolder);
                 // The curtains are vanilla state on a vanilla property: they follow the save and the other players
                 // whether or not construction sync runs, so they tick before its gates.
                 Timed("Based.Curtains", "motel curtains", Content.MotelRoom.MotelCurtains.Tick);
@@ -490,17 +490,13 @@ public sealed class Mod : MelonMod
             if (Time.unscaledTime >= _nextBind)
             {
                 _nextBind = Time.unscaledTime + 1f;
-                foreach (var site in Sites.Where(s => !s.Menu && !s.Found)) BindVendor(site);
-                try { PlanCopies.Tick(Time.unscaledTime - _loadedAt); }
-                catch (Exception error) { Contain("plan copies at Ray", error); }
-                try { RayMenu.Tick(Time.unscaledTime - _loadedAt); }
-                catch (Exception error) { Contain("expansion menu at Ray", error); }
-                try { JenDesk.Tick(Time.unscaledTime - _loadedAt); }
-                catch (Exception error) { Contain("sewer office builds at Jen", error); }
-                try { Content.Sewer.SewerCover.Tick(); }
-                catch (Exception error) { Contain("sky cover of the sewer office rooms", error); }
-                try { Content.RoomLight.Tick(); }
-                catch (Exception error) { Contain("indoor light of built rooms", error); }
+                // Each as a section of its own: these fire in one frame, and a profiler has to tell them apart.
+                Timed("Based.Vendors", "vendor dialogue", () => { foreach (var site in Sites.Where(s => !s.Menu && !s.Found)) BindVendor(site); });
+                Timed("Based.PlanCopies", "plan copies at Ray", () => PlanCopies.Tick(Time.unscaledTime - _loadedAt));
+                Timed("Based.RayMenu", "expansion menu at Ray", () => RayMenu.Tick(Time.unscaledTime - _loadedAt));
+                Timed("Based.JenDesk", "sewer office builds at Jen", () => JenDesk.Tick(Time.unscaledTime - _loadedAt));
+                Timed("Based.SewerCover", "sky cover of the sewer office rooms", Content.Sewer.SewerCover.Tick);
+                Timed("Based.RoomLight", "indoor light of built rooms", Content.RoomLight.Tick);
             }
             Timed("Based.Crew", "crew", () => { foreach (var site in Sites) TickCrew(site); });
             Timed("Based.GuestCrew", "the crew for other mods' builds", Content.Guests.GuestCrew.Instance.TickSites);

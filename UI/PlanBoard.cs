@@ -1,4 +1,5 @@
 using Based.Content;
+using Il2CppScheduleOne.PlayerScripts;
 using Sideload.Api;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -29,6 +30,8 @@ internal static class PlanBoard
     internal const float Width = 1.5f, Height = .872f, Depth = .012f;
     private const int PixelWidth = 1720, PixelHeight = 1000;
     private const float CornerRadius = .03f, CheckInterval = 1f;
+    // Beyond this the page cannot be read, so it is neither checked nor painted; coming closer does both at once.
+    private const float ReadRange = 40f;
     private const int CornerSegments = 6, PaintFrames = 60, PaintEvery = 5;
     // Each site's hidden camera stands apart, so one board never films another.
     private static readonly Vector3 HiddenAt = new(0f, -4000f, 0f), BoardSpacing = new(20f, 0f, 0f);
@@ -84,8 +87,11 @@ internal static class PlanBoard
         return model;
     }
 
+    internal static bool Readable(Vector3 at) => !Il2CppScheduleOne.DevUtilities.PlayerSingleton<PlayerCamera>.InstanceExists
+        || (Il2CppScheduleOne.DevUtilities.PlayerSingleton<PlayerCamera>.Instance.transform.position - at).sqrMagnitude < ReadRange * ReadRange;
+
     // Runs while a folder of the site exists in the world or in a hand. Without one the page stays down.
-    internal static void Tick(SiteDefinition site, bool wanted)
+    internal static void Tick(SiteDefinition site, bool wanted, bool readable)
     {
         if (!wanted) return;
         var board = Of(site);
@@ -95,6 +101,7 @@ internal static class PlanBoard
             Reset(site);
             if (!Mount(site, board)) return;
         }
+        if (!readable) return;
         if (Time.unscaledTime >= board.NextCheck)
         {
             board.NextCheck = Time.unscaledTime + CheckInterval;
